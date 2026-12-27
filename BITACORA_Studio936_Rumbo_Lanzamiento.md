@@ -438,3 +438,12 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Pruebas:** `node cantalo/pruebas/detector.prueba.js` (necesita ffmpeg). Falta probar con voz real, Flow 8 y teclado MIDI reales.
 - **Límite:** por micrófono o cable reconoce una nota a la vez; los acordes solo entran por MIDI.
 - **Sigue:** probarlo con Val y, si gusta, llevarlo a los canales del DAW.
+
+### Cántalo dentro de los canales del DAW (27 dic 2026, misma rama)
+
+- **Cómo se usa:** en Vista Continua, agregar un canal (+). En el canal vacío sale "o Cántalo"; si ya tiene tomas, está en ⋮. Se canta, se oye con el instrumento y "Poner en el canal" lo deja ahí.
+- **Qué se reutiliza:** el resultado entra como una toma normal de `suite-pro-track-recorder.js` (`addRenderedTake`), así que hereda onda, volumen, mute, tijera, nube y reproducción. Nombre y tempo salen de `Studio936AppBridge`. El auxiliar usa la clave de Oído IA y solo envía las notas y el pedido escrito.
+- **Canales nuevos:** Saxo, Violín y Bajo. Voz y Batería no llevan Cántalo.
+- **Voz no cambia.** Solo se escribe en ella con "Poner este canal en Voz", que pide confirmar si ya tiene notas y se puede deshacer.
+- **Límite conocido (ya existía):** sin sesión iniciada ni carpeta configurada, el audio de cualquier toma se pierde al cerrar la página.
+- **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.

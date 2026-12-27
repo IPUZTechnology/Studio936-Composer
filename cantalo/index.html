@@ -11,6 +11,7 @@
 </head>
 <body>
 <header>
+  <button type="button" id="back" hidden>← Volver al estudio</button>
   <img src="logo.png" alt="Studio 9:36" width="58" height="57">
   <h1>Cántalo</h1>
   <div class="song">
@@ -36,6 +37,7 @@
     <label class="fld" id="devbox" hidden>Entrada <select id="dev"><option value="">Predeterminada</option></select></label>
     <label class="up">Subir audio<input type="file" id="file" accept="audio/*"></label>
   </section>
+  <div class="row" id="to" hidden><span id="stitle"></span><label class="fld">Sección <select id="ssec"></select></label><label class="fld">Canal <select id="slane"></select></label><button type="button" id="deliver">Poner en el canal</button></div>
   <section id="shape">
     <div class="col">
       <h2>Arreglo</h2>
@@ -56,6 +58,11 @@
         <label class="slide">Entrada<input type="range" id="ataque" min="0" max="100"><span><small>De golpe</small><small>Suave</small></span></label>
         <label class="slide">Movimiento<input type="range" id="mueve" min="0" max="100"><span><small>Quieto</small><small>Ondulado</small></span></label></div>
     </div>
+  </section>
+  <section id="studio" hidden>
+    <h2>Con tu pentagrama de Voz</h2>
+    <div class="row"><button type="button" id="bring">Traer las notas de Voz</button><button type="button" id="send">Poner este canal en Voz</button><button type="button" id="unsend" hidden>Deshacer en Voz</button></div>
+    <p id="snote"></p>
   </section>
   <section id="mix"><h2>Canales</h2><div id="tracks"></div><button type="button" id="add">+ Canal</button></section>
 </main>

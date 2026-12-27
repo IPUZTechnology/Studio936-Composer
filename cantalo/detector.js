@@ -44,20 +44,20 @@
     for (let t = 1; t <= end; t++) {
       const o = x[start + t - 1], q = x[start + t + WIN - 1];
       mt += q * q - o * o;
-      if (t < TAU_MIN - 1) { nsdf[t] = 1; continue; }
       let ac = 0;
       for (let j = 0; j < WIN; j++) ac += x[start + j] * x[start + j + t];
       nsdf[t] = 2 * ac / (m0 + mt + 1e-12);
     }
     // Picos entre cruces por cero; gana el primero que se acerca al más alto.
-    let t = TAU_MIN, best = 0;
+    // Se recorre desde el inicio: en notas muy agudas el primer pico ya va subiendo en TAU_MIN.
+    let t = 1, best = 0;
     while (t < end && nsdf[t] > 0) t++;
     const peaks = [];
     while (t < end) {
       while (t < end && nsdf[t] <= 0) t++;
       let p = t;
       while (t < end && nsdf[t] > 0) { if (nsdf[t] > nsdf[p]) p = t; t++; }
-      if (p > TAU_MIN && p < end) { peaks.push(p); best = Math.max(best, nsdf[p]); }
+      if (p >= TAU_MIN && p < end) { peaks.push(p); best = Math.max(best, nsdf[p]); }
     }
     const p = peaks.find((k) => nsdf[k] >= best * 0.9);
     if (!p) return { midi: 0, clarity: 0 };

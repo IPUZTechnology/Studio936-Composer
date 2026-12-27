@@ -9,6 +9,7 @@
     electrica: { nombre: 'Guitarra eléctrica', art: 'una guitarra eléctrica', color: '#00ffcc', centro: 62, lectura: 12, clave: 'sol', notas: 'E2 A2 C3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 A5' },
     acustica: { nombre: 'Guitarra acústica', art: 'una guitarra acústica', color: '#ffae73', centro: 58, lectura: 12, clave: 'sol', notas: 'E2 G2 B2 D3 Fs3 A3 Cs4 E4 G4 As4 D5' },
     bajo: { nombre: 'Bajo', art: 'un bajo', color: '#e27dff', centro: 38, lectura: 12, clave: 'fa', notas: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3' },
+    piano: { nombre: 'Piano', art: 'un piano', color: '#f4f1e8', centro: 62, lectura: 0, clave: 'sol', notas: 'A1 Ds2 A2 Ds3 A3 Ds4 A4 Ds5 A5 Ds6' },
     // Sin grabaciones: estos los fabrica la app. Son el sintetizador del teclado MIDI.
     rhodes: { nombre: 'Rhodes', art: 'un Rhodes', color: '#7ab8ff', centro: 62, sinte: true, lectura: 0, clave: 'sol' },
     sinte: { nombre: 'Sintetizador', art: 'un sintetizador', color: '#ff5fd2', centro: 65, sinte: true, sopla: true, lectura: 0, clave: 'sol' },
@@ -114,6 +115,17 @@
     return h;
   }
 
+  // Toca un canal en silencio y devuelve el audio, para guardarlo como toma en el estudio.
+  async function render(inst, seconds, paintNotes) {
+    const bank = await load(inst), live = ctx, playing = alive, sr = 44100, off = new (root.OfflineAudioContext || root.webkitOfflineAudioContext)(2, Math.ceil(seconds * sr), sr);
+    const bus = off.createGain(), lim = off.createDynamicsCompressor(), room = off.createConvolver(), send = off.createGain();
+    lim.threshold.value = -6; lim.ratio.value = 20; lim.knee.value = 0; lim.attack.value = .001; lim.release.value = .08; send.gain.value = .16;
+    const n = Math.floor(sr * 1.2), ir = off.createBuffer(2, n, sr); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2) * .5; } room.buffer = ir;
+    bus.connect(lim); bus.connect(send); send.connect(room); room.connect(lim); lim.connect(off.destination);
+    ctx = off; alive = []; try { paintNotes(bank, bus); } finally { ctx = live; alive = playing; }
+    return off.startRendering();
+  }
+
   function take(buf, chan, when, from) {
     const src = ctx.createBufferSource(); src.buffer = buf; src.connect(chan);
     src.start(when, from || 0);
@@ -144,5 +156,5 @@
     return { delay: (s.latency || 0.01) + (ctx.outputLatency || ctx.baseLatency || 0), close() { try { src.disconnect(); node.disconnect(); } catch (_) {} stream.getTracks().forEach((t) => t.stop()); } };
   }
 
-  root.CantaloMotor = { INST, context, load, channel, setLevel, note, take, click, silence, openInput, analyser: () => analyser, now: () => (ctx ? ctx.currentTime : 0) };
+  root.CantaloMotor = { INST, context, load, channel, setLevel, note, take, click, silence, render, openInput, analyser: () => analyser, now: () => (ctx ? ctx.currentTime : 0) };
 })(window);

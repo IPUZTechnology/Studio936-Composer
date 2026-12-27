@@ -1,0 +1,62 @@
+// Studio 936 — Cántalo dentro del estudio.
+// Abre cantalo/ encima del estudio y le presta la canción actual (nombre, tempo, secciones y las
+// notas de Voz). Voz no cambia: solo se escribe en ella cuando la persona lo pide desde Cántalo.
+(function () {
+  'use strict';
+  const STRUCTURE_KEY = 's936_suitepro_structure_v4';
+  let box = null, frame = null, wanted = null;
+
+  function sections() {
+    let parts = [];
+    try { const raw = JSON.parse(localStorage.getItem(STRUCTURE_KEY) || '{}'); parts = (raw.draft && Array.isArray(raw.draft.parts)) ? raw.draft.parts : []; } catch (_) {}
+    const seen = {};
+    return parts.filter((p) => p && p.section).map((p) => {
+      const n = seen[p.section] = (seen[p.section] || 0) + 1;            // misma llave que usa Voz
+      const key = n === 1 ? p.section : p.section + '__occ' + (n - 1);
+      return { key, label: String(p.label || p.section), bars: Math.max(1, Number(p.bars) || 4), notes: voz(key).length };
+    });
+  }
+  function voz(key) { try { return window.Studio936Pentagram.getNotes(key) || []; } catch (_) { return []; } }
+  function setVoz(key, notes) {
+    window.Studio936Pentagram.setNotes(key, notes);
+    try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } })); } catch (_) {}
+  }
+  function song() {
+    const b = window.Studio936AppBridge || {};
+    return { title: (b.getTitle && b.getTitle()) || 'Sin nombre', bpm: Number(b.getBpm && b.getBpm()) || 95, sections: sections() };
+  }
+
+  const tell = (what) => { try { frame.contentWindow.postMessage({ cantalo: what }, location.origin); } catch (_) {} };
+  const TR = () => window.Studio936TrackRecorder;
+  // Guarda el resultado como una toma normal del canal: misma onda, volumen, mute, tijera y nube.
+  function deliver(o) {
+    const marks = (window.Studio936SuiteProChart && window.Studio936SuiteProChart.getSongSectionBoundaries && window.Studio936SuiteProChart.getSongSectionBoundaries()) || [];
+    const m = marks.find((b) => (b.instanceKey || b.section) === o.key); let start = m ? m.startSec : 0;
+    if (!m) { const bar = 240 / song().bpm; for (const s of sections()) { if (s.key === o.key) break; start += s.bars * bar; } }
+    return TR().addRenderedTake(o.key, o.lane, o.audio, start, o.name, o.replace);
+  }
+  // El auxiliar usa la misma conexión y la misma clave de Oído IA. Solo viajan las notas y el pedido escrito.
+  async function ai(prompt) {
+    let key = ''; try { key = localStorage.getItem('studio936_gemini_key') || ''; } catch (_) {}
+    if (!key) throw { code: 'sin_clave' };
+    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }) });
+    if (r.status === 429) throw { code: 'rate_limited' }; if (!r.ok) throw { code: 'http' };
+    const d = await r.json(); return JSON.parse(d.candidates[0].content.parts[0].text.replace(/```(json)?/g, ''));
+  }
+  // where: { lane, key } cuando se entra desde un canal.
+  function open(where) {
+    wanted = where || null;
+    if (!box) {
+      box = document.createElement('div'); box.id = 's936Cantalo';
+      box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex';
+      frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
+      frame.src = 'cantalo/index.html?estudio=1'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      box.appendChild(frame); document.body.appendChild(box);
+    } else { box.style.display = 'flex'; tell('abrir'); }
+    try { frame.focus(); } catch (_) {}
+  }
+  // Se esconde en vez de borrarse, para no perder las grabaciones de la sesión.
+  function close() { if (!box) return; tell('cerrar'); box.style.display = 'none'; }
+
+  window.Studio936Cantalo = { open, close, song, voz, setVoz, deliver, ai, lanes: () => TR().listInstruments(), want: () => { const w = wanted; wanted = null; return w; } };
+})();

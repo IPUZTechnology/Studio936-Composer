@@ -1,6 +1,9 @@
 // Cántalo — la pantalla: canales, grabación, arreglo e ideas.
 {
-  const D = CantaloDetector, M = CantaloMotor, V = CantaloVisual, I = M.INST, $ = (i) => document.getElementById(i), STORE = 'studio936.cantalo.v1', REC_MAX = 60, PRE = 0.15;
+  const D = CantaloDetector, M = CantaloMotor, V = CantaloVisual, I = M.INST, $ = (i) => document.getElementById(i),
+    // Dentro del estudio: la canción actual, prestada por js/suite-pro-cantalo.js. Cada canción guarda sus canales.
+    HOME = (() => { try { return /[?&]estudio=1/.test(location.search) && parent !== window ? parent.Studio936Cantalo || null : null; } catch (_) { return null; } })(), REC_MAX = 60, PRE = 0.15;
+  let song = HOME ? HOME.song() : null, STORE = 'studio936.cantalo.v1' + (song ? ':' + song.title : ''), vozBefore = null;
   const ICON = {
     saxo: '<path d="M8 8c1-3 5-4 8-2 2 1 2 3 2 5l-1 14c0 6 3 10 8 10s8-4 8-9v-6"/><path d="M29 20c1-2 2-3 2-5h6c0 2-1 4-4 5zM17.500 14h4M17.200 19h4M17 24h4M24 29l3 3"/>',
     violin: '<path d="M20 3v13M17 4h6M20 16c-5 0-6 3-5 6 0 2-3 3-3 7 0 5 4 7 8 7s8-2 8-7c0-4-3-5-3-7 1-3 0-6-5-6zM16 26v4M24 26v4M20 22v9"/>',
@@ -9,6 +12,7 @@
     bajo: '<path d="M35 3 20 18M31 2l6 5M29 7h4M20 18c-3-5-9-4-7 1 0 3-7 2-8 8-1 5 4 9 9 8 5-1 5-6 8-8 4 1 6-4 3-7M12 23l6 6"/>',
     rhodes: '<path d="M4 12h32v16H4zM12 12v16M20 12v16M28 12v16M9 12v8M15 12v8M25 12v8M31 12v8"/>',
     sinte: '<path d="M3 20h4l4-10 6 20 6-20 6 20 4-10h4"/>',
+    piano: '<path d="M4 8h32v24H4zM12 20v12M20 20v12M28 20v12M10 8v12h4V8M18 8v12h4V8M26 8v12h4V8"/>',
     colchon: '<path d="M4 15c5-7 11-7 16 0s11 7 16 0M4 22c5-7 11-7 16 0s11 7 16 0M4 29c5-7 11-7 16 0s11 7 16 0"/>'
   };
   const IDEAS = { normal: 'Tal cual', suave: 'Suave y ligado', cortado: 'Cortado', segunda: 'Con segunda voz', octava: 'Con octava', eco: 'Con eco' };
@@ -24,8 +28,10 @@
     t.raw.notes.forEach((q) => { const n = Math.round(q.dur / .01), a = Math.round(q.start / .01); for (let k = 0; k < n; k++) t.raw.trace[a + k] = round(q.pitch + q.bend[Math.floor(k / n * 20)]); });
     t.raw.trace = Array.from(t.raw.trace, (v) => v || 0); return t;
   }
+  function restore() {
   try { const o = JSON.parse(localStorage.getItem(STORE)); if (o && o.tracks && o.tracks.every((t) => I[t.inst])) { S = o; uid = 1 + Math.max(...o.tracks.map((t) => +t.id.slice(1))); view = o.view || view; src = o.src || src; S.tracks.forEach((t) => { t.sound = 'inst'; t.take = null; t.tone = t.tone || { brillo: 50, ataque: 20, mueve: 35 }; }); } } catch (_) {}
-  const fresh = !S; if (!S) S = { bpm: 96, key: 'auto', found: null, cur: 0, tracks: [demo()] };
+  }
+  restore(); const fresh = !S; if (!S) S = { bpm: 96, key: 'auto', found: null, cur: 0, tracks: [demo()] };
   const T = () => S.tracks[S.cur], C = () => I[T().inst];
   const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ ...S, view, src })); } catch (_) {} };
   const say = (t) => { $('say').textContent = t; };
@@ -161,13 +167,13 @@
       if (!n.length) throw { code: 'vacio' }; if (!S.tracks.includes(t)) return;
       mark(); t.notes = n.sort((a, c) => a[0] - c[0]).map(([beat, dur, m, vel]) => ({ beat, dur: Math.min(16, Math.max(.06, dur)), midi: Math.round(m), cents: 0, vel: Math.max(.15, Math.min(1, Number.isFinite(vel) ? vel : .8)) }));
       t.idea = 'auxiliar'; t.sound = 'inst'; t.fix = ''; sel = -1; save(); if (playing) stop(); paint(); say(String(out.dice || 'Listo, así quedó tu idea.').slice(0, 220)); if (!rec) play();
-    } catch (e) { say(e && e.code === 'rate_limited' ? 'El auxiliar está ocupado. Espera un momento y vuelve a pedirlo.' : 'El auxiliar no pudo hacerlo esta vez. Tu melodía sigue igual.'); }
+    } catch (e) { say(e && e.code === 'sin_clave' ? 'Al auxiliar le falta la clave de Oído IA. Ponla con el botón de la llave, en el panel de Voz.' : e && e.code === 'rate_limited' ? 'El auxiliar está ocupado. Espera un momento y vuelve a pedirlo.' : 'El auxiliar no pudo hacerlo esta vez. Tu melodía sigue igual.'); }
     b.disabled = false; b.textContent = 'Hacerlo';
   }
 
   // ---------- pantalla ----------
   function paint() {
-    dirty = true; const t = T(), c = C(); document.documentElement.style.setProperty('--c', c.color);
+    dirty = true; const t = T(), c = C(); if (HOME && $('slane').options.length && !busy) { if (paint.t !== t.id + t.inst) { paint.t = t.id + t.inst; $('slane').value = laneOf(t); } lane(); } document.documentElement.style.setProperty('--c', c.color);
     $('insts').innerHTML = Object.entries(I).map(([id, i]) => `<button type="button" data-i="${id}" style="--k:${i.color}" class="${id === t.inst ? 'on' : ''}" aria-pressed="${id === t.inst}"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[id]}</svg>${i.nombre}</button>`).join('');
     const press = (q, k, v) => document.querySelectorAll(q).forEach((b) => { const on = b.dataset[k] === v; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     press('#views button', 'v', view); press('.from button', 's', src); press('#sound button', 'o', t.sound);
@@ -244,8 +250,71 @@
   // Sin teclado MIDI a la mano: las teclas A a K del computador son las teclas blancas.
   const KEYS = 'awsedftgyhujk', kb = (e, on) => { if (src !== 'midi' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !/range|checkbox/.test(e.target.type)) return; const i = KEYS.indexOf(e.key.toLowerCase()); if (i >= 0 && e.key.length === 1) onMidi({ data: [on ? 144 : 128, (T().inst === 'bajo' ? 36 : 60) + i, on ? 96 : 0] }); };
   addEventListener('keydown', (e) => kb(e, true)); addEventListener('keyup', (e) => kb(e, false));
+  // ---------- la canción del estudio ----------
+  const part = () => song.sections.find((p) => p.key === $('ssec').value);
+  function studio() {
+    if (!HOME) return; const old = $('ssec').value; $('studio').hidden = $('back').hidden = $('to').hidden = false; $('stitle').textContent = song.title;
+    $('ssec').replaceChildren(...song.sections.map((p) => new Option(p.label + ' (' + p.bars + ' compases)', p.key))); if (song.sections.some((p) => p.key === old)) $('ssec').value = old;
+    if (!$('slane').options.length) $('slane').replaceChildren(...HOME.lanes().filter((l) => LANE[l.id]).map((l) => new Option(l.label, l.id)));
+    hint();
+  }
+  function hint() {
+    const p = part(); $('bring').disabled = !p || !p.notes; $('send').disabled = !p; $('send').dataset.sure = ''; $('send').textContent = 'Poner este canal en Voz';
+    $('snote').textContent = p ? (p.notes ? 'Voz tiene ' + p.notes + ' notas en ' + p.label + '. No se tocan hasta que tú lo pidas.' : 'Voz está vacío en ' + p.label + '.') : 'Tu canción todavía no tiene secciones. Créalas en el Editor de Voz y vuelve.';
+  }
+  // Canal del estudio → instrumento de Cántalo.
+  const LANE = { guitarra: 'acustica', piano: 'piano', tecladomidi: 'rhodes', setelectronico: 'sinte', saxo: 'saxo', violin: 'violin', bajo: 'bajo', otro: 'saxo' };
+  const laneOf = (t) => t.lane && t.lane.id || Object.keys(LANE).find((k) => LANE[k] === t.inst) || (t.inst === 'electrica' ? 'guitarra' : 'otro');
+  function lane() { const o = HOME.lanes().find((l) => l.id === $('slane').value); $('deliver').textContent = (T().lane && T().lane.take && T().lane.id === $('slane').value && T().lane.key === $('ssec').value ? 'Actualizar el canal ' : 'Poner en el canal ') + (o ? o.label : ''); $('deliver').disabled = !part() || !T().notes.length || !!T().demo; }
+  // Al entrar desde un canal se abre su propia pista de Cántalo, con ese instrumento ya elegido.
+  function goLane(w) {
+    if (!w || !LANE[w.lane]) return; let i = S.tracks.findIndex((t) => t.lane && t.lane.id === w.lane && t.lane.key === w.key);
+    if (i < 0) { const t = blank(LANE[w.lane]); t.lane = { id: w.lane, key: w.key }; S.tracks = S.tracks.filter((q) => !q.demo); S.tracks.push(t); i = S.tracks.length - 1; }
+    S.cur = i; sel = -1; src = w.lane === 'tecladomidi' ? 'midi' : src === 'midi' ? 'boca' : src; if (src === 'midi') midiOn(); if (song.sections.some((p) => p.key === w.key)) $('ssec').value = w.key; $('slane').value = w.lane; hint(); save(); paint();
+    say(T().notes.length ? 'Este es tu canal. Grábalo otra vez o cámbiale la idea.' : src === 'midi' ? 'Pulsa Grabar y toca tu teclado. Después lo pones en el canal.' : 'Pulsa Grabar y cántalo. Sonará con ' + C().art + ' y lo pones en el canal.');
+  }
+  async function deliver() {
+    const t = T(), p = part(), id = $('slane').value, b = $('deliver'); if (!p || !t.notes.length || rec || busy) return; if (playing) stop();
+    busy = true; b.disabled = true; b.textContent = 'Preparando…';
+    try {
+      const spb = 60 / S.bpm, room = p.bars * 4 * spb, ns = t.notes.filter((q) => q.beat * spb < room - .02), end = Math.min(room, Math.max(...ns.map((q) => (q.beat + q.dur) * spb)) + 1.2), lv = 1 - t.amount / 100 * .55, tk = takes.get(t.take), real = t.sound === 'real' && tk && t.raw.bpm === S.bpm;
+      if (!ns.length) throw 0;
+      const buf = await M.render(t.inst, end, (bank, bus) => { if (real) { M.take(tk.buf, bus, 0, tk.pre); return; } ns.forEach((q, i) => { const o = ns[i - 1]; M.note(bank, t.inst, bus, q, q.beat * spb, Math.min(q.dur * spb, room - q.beat * spb), lv, !!o && q.beat - o.beat - o.dur < .06 && o.midi !== q.midi && q.beat > o.beat, tone(t)); }); });
+      const old = t.lane && t.lane.take && t.lane.id === id && t.lane.key === p.key ? t.lane.take : null, r = await HOME.deliver({ lane: id, key: p.key, audio: buf, name: real ? 'Tu grabación' : I[t.inst].nombre, replace: old });
+      t.lane = { id, key: p.key, take: r.id }; save(); const cut = t.notes.length - ns.length;
+      say('Listo: está en el canal ' + r.label + ', en ' + p.label + '.' + (cut ? ' Quedaron ' + cut + ' notas por fuera, porque la sección tiene ' + p.bars + ' compases.' : '') + (r.kept ? '' : ' Ojo: el audio del canal solo dura hasta que cierres la página. Inicia sesión y guarda la canción para conservarlo.'));
+    } catch (_) { say('No pude ponerlo en el canal. Tu idea sigue aquí; vuelve a intentar.'); }
+    busy = false; lane();
+  }
+  const refresh = () => { song = HOME.song(); studio(); };
+  function enter() {
+    const before = song.title; song = HOME.song();
+    if (song.title !== before) { stop(); save(); STORE = 'studio936.cantalo.v1:' + song.title; S = null; undo = []; takes.clear(); vozBefore = null; $('unsend').hidden = true; restore(); if (!S) { S = { bpm: song.bpm, key: 'auto', found: null, cur: 0, tracks: [demo()] }; findKey(); build(T()); } sel = -1; }
+    S.bpm = song.bpm; save(); studio(); paint(); goLane(HOME.want());
+  }
+  if (HOME) {
+    $('back').onclick = () => { if (rec) finish(); stop(); HOME.close(); };
+    $('ssec').onchange = hint; $('slane').onchange = lane; $('deliver').onclick = deliver;
+    $('bring').onclick = () => {
+      if (rec) return; const p = part(), n = HOME.voz(p.key); if (!n.length) return; if (playing) stop(); mark(); const t = T().notes.length && !T().demo ? blank(T().inst) : T(); if (t !== T()) { S.tracks.push(t); S.cur = S.tracks.length - 1; }
+      delete t.demo; t.take = null; t.sound = 'inst'; t.idea = 'normal'; t.amount = 100; const spb = 60 / S.bpm;
+      t.raw = { bpm: S.bpm, poly: true, trace: [], frameTime: .01, src: 'voz', notes: n.map((q) => ({ start: (q.bar * 4 + q.beat) * spb, dur: Math.max(.1, q.duration * spb * .96), pitch: q.midi, vel: .8 })).sort((a, b) => a.start - b.start) };
+      const m = n.map((q) => q.midi).sort((a, b) => a - b)[n.length >> 1]; t.oct = 12 * Math.round((I[t.inst].centro - m) / 12); findKey(); build(t); sel = -1; save(); paint(); say('Aquí están las notas de Voz de ' + p.label + ', tocadas con ' + I[t.inst].art + '. Voz sigue igual.'); play();
+    };
+    $('send').onclick = () => {
+      const p = part(), t = T(), b = $('send'); if (rec) return; if (!t.notes.length) { say('Este canal está vacío. Graba algo primero.'); return; }
+      if (HOME.voz(p.key).length && !b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Sí, reemplazar Voz en ' + p.label; $('snote').textContent = 'Voz ya tiene notas en ' + p.label + '. Pulsa otra vez para reemplazarlas; después puedes deshacer.'; return; }
+      const max = p.bars * 4, q4 = (v) => Math.round(v * 4) / 4, seen = new Set(), out = []; let cut = 0;
+      t.notes.forEach((q) => { const at = q4(q.beat), id = at + ':' + q.midi; if (at >= max) { cut++; return; } if (seen.has(id)) return; seen.add(id); out.push({ bar: Math.floor(at / 4), beat: at % 4, duration: Math.min(max - at, Math.max(.25, q4(q.dur))), midi: q.midi, syllable: '' }); });
+      vozBefore = { key: p.key, label: p.label, notes: clone(HOME.voz(p.key)) }; HOME.setVoz(p.key, out); $('unsend').hidden = false; refresh();
+      say('Puse ' + out.length + ' notas en Voz, en ' + p.label + '.' + (cut ? ' Quedaron ' + cut + ' por fuera porque la sección tiene ' + p.bars + ' compases.' : ''));
+    };
+    $('unsend').onclick = () => { if (!vozBefore) return; HOME.setVoz(vozBefore.key, vozBefore.notes); say('Voz volvió a como estaba en ' + vozBefore.label + '.'); vozBefore = null; $('unsend').hidden = true; refresh(); };
+    addEventListener('message', (e) => { if (e.origin !== location.origin || !e.data) return; if (e.data.cantalo === 'abrir') enter(); if (e.data.cantalo === 'cerrar' && playing) stop(); });
+    S.bpm = song.bpm; studio(); sampleFn = { json: HOME.ai }; $('ask').hidden = false; goLane(HOME.want());
+  }
   if (fresh) { findKey(); build(T()); }
   const ro = new ResizeObserver(() => paint()); ro.observe($('stage')); if (document.fonts) document.fonts.load('60px "Noto Music"', '𝄞♯').then(() => paint(), () => {});
-  say(T().demo ? 'Elige un instrumento, pulsa Grabar y cántalo. Mientras tanto, escucha el ejemplo.' : '¿Seguimos? Pulsa Grabar para cantar otra idea.'); paint();
+  if (!(HOME && T().lane)) say(T().demo ? 'Elige un instrumento, pulsa Grabar y cántalo. Mientras tanto, escucha el ejemplo.' : '¿Seguimos? Pulsa Grabar para cantar otra idea.'); paint();
   if (window.claude && window.claude.use) window.claude.use('sample').then((f) => { if (f) { sampleFn = f; $('ask').hidden = false; } }, () => {});
 }

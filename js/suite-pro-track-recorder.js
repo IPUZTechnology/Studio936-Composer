@@ -15,6 +15,9 @@
     { id: 'bateria', label: 'Batería' },
     { id: 'tecladomidi', label: 'MIDI' },
     { id: 'setelectronico', label: 'Electro' },
+    { id: 'saxo', label: 'Saxo' },
+    { id: 'violin', label: 'Violín' },
+    { id: 'bajo', label: 'Bajo' },
     { id: 'otro', label: 'Otro instrumento' }
   ];
 
@@ -916,6 +919,19 @@
     return take;
   }
 
+  // Cántalo entrega aquí un audio ya tocado por el instrumento. Entra por el mismo camino que una
+  // grabación (disco, nube, onda, tijera). replaceId: la toma anterior de Cántalo que se actualiza.
+  async function addRenderedTake(sectionKey, instrumentId, buffer, startSec, name, replaceId) {
+    const info = INSTRUMENTS.find(i => i.id === instrumentId);
+    if (!info || !sectionKey || isRecordingActiveNow()) throw new Error('Canal no disponible');
+    currentInstrument = instrumentId;
+    recordAnchorCtxTime = null;
+    const take = await saveOneSegmentTake(sectionKey, audioBufferToWavBlob(buffer), startSec || 0, buffer.duration, 'Cántalo: ' + name);
+    if (replaceId && listTakesForSection(sectionKey).some(t => t.id === replaceId)) removeTake(sectionKey, replaceId);
+    const saved = listTakesForSection(sectionKey).find(t => t.id === take.id) || take;
+    return { id: take.id, label: info.label, kept: !!(saved.savedToDisk || saved.savedToCloud) };
+  }
+
   // Owner: "la grabación puede cruzar de una sección a la siguiente sin
   // parar... debe empalmar" -- si la toma completa cruzó el límite de
   // una o más secciones, se corta en software (sample-accurate, sin
@@ -1123,6 +1139,7 @@
       .s936tr-lanemenu.is-open{display:flex;flex-direction:column;gap:6px;}
       .s936tr-lanemenu-row{display:flex;align-items:center;gap:6px;font-size:.68rem;color:#c9d8d5;}
       .s936tr-lanemenu-row input[type=range]{flex:1;accent-color:#5be8c9;}
+      .s936tr-cantalo{border:0;background:none;padding:2px 6px;color:#00ffcc;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;}
       .s936tr-lanemenubtn{padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c9d8d5;font-size:.68rem;cursor:pointer;text-align:left;}
       .s936tr-lanemenubtn.danger{color:#ff9d9d;border-color:rgba(255,120,120,.3);}
       .s936tr-lanemore-wrap{position:relative;flex-shrink:0;}
@@ -1494,8 +1511,8 @@
   installStyles();
 
   const LANE_INSTRUMENTS = INSTRUMENTS;
-  const LANE_ICONS = { voz: '🎤', guitarra: '🎸', piano: '🎹', bateria: '🥁', tecladomidi: '🎛️', setelectronico: '💻', otro: '🎵' };
-  const LANE_COLORS = { voz: '#378ADD', guitarra: '#639922', piano: '#7F77DD', bateria: '#D4537E', tecladomidi: '#EF9F27', setelectronico: '#5DCAA5', otro: '#888780' };
+  const LANE_ICONS = { voz: '🎤', guitarra: '🎸', piano: '🎹', bateria: '🥁', tecladomidi: '🎛️', setelectronico: '💻', saxo: '🎷', violin: '🎻', bajo: '𝄢', otro: '🎵' };
+  const LANE_COLORS = { voz: '#378ADD', guitarra: '#639922', piano: '#7F77DD', bateria: '#D4537E', tecladomidi: '#EF9F27', setelectronico: '#5DCAA5', saxo: '#D9B52F', violin: '#E0637A', bajo: '#B765D6', otro: '#888780' };
   const laneMuteSolo = {};
   function getLaneState(sectionKey, instrumentId) {
     if (!laneMuteSolo[sectionKey]) laneMuteSolo[sectionKey] = {};
@@ -1604,6 +1621,9 @@
     // de onda, sus propias agarraderas de recorte y su propio menú de
     // clic derecho. "track" ya no es una toma, es el CARRIL donde viven
     // todas las de este canal.
+    // Cántalo: cantar (o tocar) y dejar el resultado en ESTE canal. No aplica a la voz ni a la batería.
+    const canCantalo = !!window.Studio936Cantalo && instrumentId !== 'voz' && instrumentId !== 'bateria';
+    const openCantalo = () => { currentInstrument = instrumentId; window.Studio936Cantalo.open({ lane: instrumentId, key: sectionKey }); };
     const clipBoxes = [];
     function applyOpacityToClips() {
       const op = state.muted ? '0.12' : String(0.15 + (state.volume != null ? state.volume : 0.8) * 0.4);
@@ -1622,6 +1642,13 @@
     if (!takes || !takes.length) {
       track.classList.add('is-empty');
       track.textContent = 'Vacío — grabá con REC';
+      if (canCantalo) {
+        const sing = document.createElement('button');
+        sing.type = 'button'; sing.className = 's936tr-cantalo'; sing.textContent = 'o Cántalo';
+        sing.title = 'Cántalo con la boca y queda en este canal con sonido de ' + info.label;
+        sing.onclick = (e) => { e.stopPropagation(); openCantalo(); };
+        track.style.flexDirection = 'column'; track.appendChild(sing);
+      }
     } else {
       const pxPerSec = secondsPerBar > 0 ? (320 / secondsPerBar) : 32;
       let neededWidthPx = 0;
@@ -1740,6 +1767,12 @@
     delRow.textContent = '🗑 Borrar pista';
     delRow.onclick = (e) => { e.stopPropagation(); takes.forEach(t => removeTake(sectionKey, t.id)); row.remove(); if (menu.parentNode) menu.parentNode.removeChild(menu); };
     menu.append(playRow, panRow, delRow);
+    if (canCantalo) {
+      const singRow = document.createElement('button');
+      singRow.type = 'button'; singRow.className = 's936tr-lanemenubtn'; singRow.textContent = 'Cántalo';
+      singRow.onclick = (e) => { e.stopPropagation(); closeLaneMenu(); openCantalo(); };
+      menu.insertBefore(singRow, panRow);
+    }
     moreWrap.append(moreBtn, menu);
     function closeLaneMenu() { menu.classList.remove('is-open'); if (menu.parentNode !== moreWrap) moreWrap.appendChild(menu); }
     menu._closeSelf = closeLaneMenu;
@@ -1865,7 +1898,8 @@
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake,
+    startRecording, stopRecording, stopAndSaveTake, addRenderedTake,
+    listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
   };
 })();
