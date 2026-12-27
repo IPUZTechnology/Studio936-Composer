@@ -427,3 +427,14 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - **"Péndulo loco rotado durante la reproducción"** — reportado por Val en una ronda anterior de esta misma sesión, no se pudo reproducir todavía con la información dada (no se tocó código de transporte/playhead). Sigue abierto, esperando más detalle (qué botón de play se usó, qué se ve exactamente que falla) antes de tocar ese código a ciegas.
 - La numeración "Cambio N" de las sesiones anteriores no se usó en esta — si se quiere mantener un solo hilo numerado hacia adelante, falta decidir si esta sesión se re-numera hacia atrás o si conviven los dos esquemas (por commit descriptivo vs. por número).
 
+---
+
+## Cántalo — prueba aparte (27 dic 2026, rama `claude/cantalo-prueba`)
+Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que salga tocado por el saxo, con sus notas en el pentagrama. Se hizo como página aparte en `cantalo/`; **no se tocó ningún archivo de la app**.
+- **Entradas:** boca, instrumento por cable o Flow 8 (sin los filtros de llamada del navegador), teclado MIDI con pedal y archivo de audio.
+- **Sonidos:** saxo, violín, guitarras y bajo grabados (CC BY 3.0, crédito en `cantalo/sonidos/CREDITOS.md`); Rhodes, sintetizador y colchón fabricados por la app.
+- **Arreglo:** control de «como lo canté» a «perfecto», ideas de un toque, auxiliar con texto (solo en la página publicada), edición de notas y canales.
+- **Visuales:** pentagrama, cinta de notas y escenario.
+- **Pruebas:** `node cantalo/pruebas/detector.prueba.js` (necesita ffmpeg). Falta probar con voz real, Flow 8 y teclado MIDI reales.
+- **Límite:** por micrófono o cable reconoce una nota a la vez; los acordes solo entran por MIDI.
+- **Sigue:** probarlo con Val y, si gusta, llevarlo a los canales del DAW.

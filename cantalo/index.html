@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Cántalo</title>
+<meta name="claude:search" content="Estudio musical para cantar una idea con la boca, tocarla con un instrumento o un teclado MIDI y oírla en saxo, violín, guitarra, bajo, Rhodes o sintetizador. Muestra la melodía en pentagrama, cinta de notas y escenario circular, con canales por instrumento. Fondo negro con verde menta y un color por instrumento. También: voz a MIDI, tarareo a partitura.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&family=Noto+Music&display=swap">
+<link rel="stylesheet" href="cantalo.css">
+</head>
+<body>
+<header>
+  <img src="logo.png" alt="Studio 9:36" width="58" height="57">
+  <h1>Cántalo</h1>
+  <div class="song">
+    <label class="fld">Tempo <span class="step"><button type="button" id="slower" aria-label="Más lento">−</button><input id="bpm" type="number" min="40" max="220" value="96" inputmode="numeric"><button type="button" id="faster" aria-label="Más rápido">+</button></span></label>
+    <label class="fld">Tonalidad <select id="key"></select></label>
+    <label class="check"><input type="checkbox" id="phones"> Uso audífonos</label>
+  </div>
+</header>
+<main>
+  <nav id="insts" aria-label="Instrumento del canal"></nav>
+  <section id="stage" aria-label="Lo que cantas">
+    <canvas id="cv" tabindex="0" aria-label="Notas de la melodía. Flechas izquierda y derecha para elegir una nota, arriba y abajo para cambiarla."></canvas>
+    <div id="now"><b id="nname">Listo</b><span id="nsub"></span><i id="tune" hidden><em></em></i></div>
+    <div id="views" role="group" aria-label="Forma de verlo"><button type="button" data-v="staff">Pentagrama</button><button type="button" data-v="ribbon">Cinta de notas</button><button type="button" data-v="scene">Escenario</button></div>
+    <div id="count" hidden></div>
+  </section>
+  <p id="say" role="status"></p>
+  <section id="deck">
+    <button type="button" id="rec"><i></i><span>Grabar</span></button>
+    <button type="button" id="play">Escuchar</button>
+    <label class="check"><input type="checkbox" id="loop"> Repetir</label>
+    <div class="from" role="group" aria-label="De dónde viene el sonido"><button type="button" data-s="boca">Con la boca</button><button type="button" data-s="cable">Instrumento o Flow 8</button><button type="button" data-s="midi">Teclado MIDI</button></div>
+    <label class="fld" id="devbox" hidden>Entrada <select id="dev"><option value="">Predeterminada</option></select></label>
+    <label class="up">Subir audio<input type="file" id="file" accept="audio/*"></label>
+  </section>
+  <section id="shape">
+    <div class="col">
+      <h2>Arreglo</h2>
+      <label class="slide">¿Cuánto lo corrijo?<input type="range" id="amount" min="0" max="100" step="5"><span><small>Como lo canté</small><small>Perfecto</small></span></label>
+      <label class="slide">Separar notas repetidas<input type="range" id="split" min="0" max="100" step="10"><span><small>Ligadas</small><small>Muy separadas</small></span></label>
+      <div class="row" id="octs"><button type="button" id="odown">Bajar una octava</button><button type="button" id="oup">Subir una octava</button></div>
+      <div class="row" id="sound" role="group" aria-label="Qué suena"><button type="button" data-o="inst">Suena el instrumento</button><button type="button" data-o="real">Suena mi grabación</button></div>
+      <p id="fix"></p>
+    </div>
+    <div class="col">
+      <h2>¿Con qué idea?</h2>
+      <div class="row" id="ideas"></div>
+      <form id="ask" hidden><label for="want">Dile tu idea al auxiliar</label><div class="row"><input id="want" maxlength="240" placeholder="Más triste, como una balada"><button>Hacerlo</button></div></form>
+      <h2>Nota elegida</h2>
+      <div class="row" id="edit"><button type="button" data-e="up">Subir</button><button type="button" data-e="down">Bajar</button><button type="button" data-e="long">Alargar</button><button type="button" data-e="short">Acortar</button><button type="button" data-e="del">Borrar</button><button type="button" id="undo">Deshacer</button></div>
+      <div id="tone" hidden><h2>Moldea el sonido</h2>
+        <label class="slide">Brillo<input type="range" id="brillo" min="0" max="100"><span><small>Oscuro</small><small>Brillante</small></span></label>
+        <label class="slide">Entrada<input type="range" id="ataque" min="0" max="100"><span><small>De golpe</small><small>Suave</small></span></label>
+        <label class="slide">Movimiento<input type="range" id="mueve" min="0" max="100"><span><small>Quieto</small><small>Ondulado</small></span></label></div>
+    </div>
+  </section>
+  <section id="mix"><h2>Canales</h2><div id="tracks"></div><button type="button" id="add">+ Canal</button></section>
+</main>
+<footer>Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0.</footer>
+<script src="detector.js"></script><script src="motor.js"></script><script src="visual.js"></script><script src="app.js"></script>
+</body>
+</html>
