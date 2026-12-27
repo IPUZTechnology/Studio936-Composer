@@ -508,6 +508,6 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Acordes sugeridos (`js/acordes-guia.js`): el Chart muestra en punteado el acorde que propone la melodía en los compases vacíos y en los que chocan. Nada cambia sin un clic. Las tensiones del jazz (9, 13, ♭9, m7♭5…) cuentan como correctas. Cada sugerencia trae colores, los mapas verificados del motor Entrada + Drop a distintas alturas y paso directo al Chord Maker. Reemplaza a «Auto-Acordes», que pisaba todos los acordes.
 - Los acordes de relleno del Chart (cuando la sección no tiene propios) no cuentan como escritos: si no encajan, también se sugiere.
 - Falla corregida: lo ajustado en el Chord Maker (acordes, ritmo y digitación) no se guardaba con la canción y podía verse en otra. Ahora va en `chart` (`js/song-voz.js`). Las canciones guardadas antes lo suman la próxima vez que se guarden.
-- El Chord Maker muestra la digitación guardada aunque esté en trastes altos.
+- El Chord Maker muestra la digitación guardada aunque esté en trastes altos. Con «Guitarra (cuerdas)» y «Guitarra Eléctrica» el Chart abre el mástil (antes abría un piano).
 - Voces: Voz, Voz 2, Voz 3…, cada una con su mezcla y su nombre.
 - Prueba: `node pruebas/acordes.prueba.js`. Sin probar: al oído, voz real, iPad físico, cuenta real en la nube.

@@ -138,8 +138,12 @@
 .s936ag-ghost button{border:1.5px dashed rgba(255,190,92,.75);background:rgba(255,190,92,.08);color:#ffce85;border-radius:8px;font:800 12px/1 inherit;padding:5px 9px;cursor:pointer}
 .s936ag-ghost button:hover{background:rgba(255,190,92,.22)}
 .s936ag-ghost button+button{border-style:solid;color:#0c1112;background:#ffbe5c}
+.s936ag-ghost.choca{align-self:flex-end;justify-content:flex-end;gap:4px;height:18px;margin:-16px 0 -2px;position:relative;z-index:1}
+.s936ag-ghost.choca button{font-size:10px;padding:2px 7px}
 .has-ghost>:not(.s936ag-ghost){display:none!important}
-.has-ghost>.s936ag-ghost button{font-size:17px;padding:10px 14px}
+.has-ghost>.s936ag-ghost{flex-wrap:wrap;width:100%;gap:0 6px}
+.has-ghost>.s936ag-ghost button{font-size:12px;padding:2px 9px;position:relative;z-index:1}
+.s936ag-ghostmap{flex:0 0 100%;opacity:.5;pointer-events:none;margin-top:-9px}
 .s936ag-btn{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f4f2;border-radius:8px;padding:7px 11px;font:700 12px/1.2 inherit;cursor:pointer}
 .s936ag-btn:hover{background:rgba(255,255,255,.12)}
 .s936ag-btn.is-main{background:#00ffcc;border-color:#00ffcc;color:#00201a}
@@ -219,7 +223,9 @@
         const spot = it.state === 'vacio' ? cell : cell.querySelector('[data-beat="' + it.beat + '"]') || cell, name = it.options[0].name, g = el('div', 's936ag-ghost ' + it.state), open = el('button', '', name), yes = el('button', '', '✓');
         open.type = yes.type = 'button'; open.title = it.state === 'vacio' ? 'Sugerido por tu melodía. Ábrelo para oírlo o cambiarle el color.' : it.chord + ' choca con tu melodía. Ábrelo para oír opciones.'; yes.title = 'Usar ' + name; yes.setAttribute('aria-label', 'Usar ' + name);
         open.onclick = (e) => { e.stopPropagation(); show(idOf(it)); }; yes.onclick = (e) => { e.stopPropagation(); const m = chart().maps(name, null)[0]; use(it, name, m && m.voicing); }; g.onclick = (e) => e.stopPropagation(); g.append(open, yes);
-        if (it.state === 'vacio') { if (spot.classList.contains('has-ghost')) return; spot.classList.add('has-ghost'); } spot.append(g);
+        if (it.state === 'vacio') { const m = chart().maps(name, null)[0], map = el('div', 's936ag-ghostmap s936-ch-cont-minireal'); map.append(chart().draw(name, m && m.voicing)); g.append(map); }
+        if (it.state === 'vacio') { if (spot.classList.contains('has-ghost')) return; spot.classList.add('has-ghost'); spot.append(g); return; }
+        const title = spot.querySelector('.s936-ch-cont-chordname'); title ? title.after(g) : spot.append(g);
       });
     });
   }

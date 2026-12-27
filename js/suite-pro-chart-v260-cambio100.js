@@ -26,6 +26,8 @@ window.Studio936SuiteProChart = (() => {
     drums: "piano",
     guitar: "guitar",
     lead: "guitar",
+    guitarsteel: "guitar",
+    guitarelectric: "guitar",
     ukulele: "ukulele",
     bass: "bass"
   };
