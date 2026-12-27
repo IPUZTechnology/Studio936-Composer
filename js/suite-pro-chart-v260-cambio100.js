@@ -1435,7 +1435,7 @@ window.Studio936SuiteProChart = (() => {
       // visual (is-collapsed) para el hover.
       document.querySelectorAll('.s936-lanes-collapse-rail').forEach(el => {
         el.classList.toggle('is-collapsed', collapsed);
-        el.style.left = (collapsed ? 56 : 320) + 'px';
+        el.style.left = (collapsed ? 56 : 248) + 'px';
       });
     });
   }
@@ -1457,7 +1457,7 @@ window.Studio936SuiteProChart = (() => {
       rail.classList.add('is-collapsed');
       rail.style.left = '56px';
     } else {
-      rail.style.left = '320px';
+      rail.style.left = '248px';
     }
     rail.title = 'Colapsar/expandir controles';
     const dots = document.createElement('div');
@@ -1579,7 +1579,7 @@ window.Studio936SuiteProChart = (() => {
    cambia a position:relative -- el desplazamiento real ahora lo pone
    JS por transform (ver syncStickyHeaderColumn más abajo), que no
    tiene ese límite y funciona en TODO el rango de scroll. */
-.s936-ch-cont-headerspacer{width:320px;flex-shrink:0;transition:width .15s ease;position:relative;z-index:7;background:#0b0d0d}
+.s936-ch-cont-headerspacer{width:248px;flex-shrink:0;transition:width .15s ease;position:relative;z-index:7;background:#0b0d0d}
 /* Cambio 433: cuando el botón único de track-recorder.js colapsa TODAS
    las columnas de nombre a la vez (incluida esta, la de Chart/Lyric),
    320px → 56px — mismo ancho que la columna colapsada de instrumento,
@@ -9555,7 +9555,7 @@ body.s936-chart-stage main{
       // ya, no hay que darle Play primero para poder agarrarlo.
       (() => {
         const collapsedNow = !!(window.Studio936TrackRecorder && window.Studio936TrackRecorder.isLanesCollapsed && window.Studio936TrackRecorder.isLanesCollapsed());
-        playhead.style.transform = "translateX(" + (collapsedNow ? 56 : 320) + "px)";
+        playhead.style.transform = "translateX(" + (collapsedNow ? 56 : 248) + "px)";
       })();
 
       // Arrastre manual: agarrar el péndulo y moverlo navega el scroll
@@ -9567,7 +9567,7 @@ body.s936-chart-stage main{
       const seekFromClientX = (clientX) => {
         const scRect = scroller.getBoundingClientRect();
         const collapsed = !!(window.Studio936TrackRecorder && window.Studio936TrackRecorder.isLanesCollapsed && window.Studio936TrackRecorder.isLanesCollapsed());
-        const stickyColWidth = collapsed ? 56 : 320;
+        const stickyColWidth = collapsed ? 56 : 248;
         const contentX = (clientX - scRect.left) + scroller.scrollLeft;
         const visibleTimelineWidth = Math.max(0, scroller.clientWidth - stickyColWidth);
         scroller.scrollLeft = Math.max(0, contentX - stickyColWidth - visibleTimelineWidth / 2);
@@ -9703,7 +9703,7 @@ body.s936-chart-stage main{
           // que la posición que suena quede centrada en el espacio
           // visible de verdad, no en el ancho total del scroller.
           const collapsed = !!(window.Studio936TrackRecorder && window.Studio936TrackRecorder.isLanesCollapsed && window.Studio936TrackRecorder.isLanesCollapsed());
-          const stickyColWidth = collapsed ? 56 : 320;
+          const stickyColWidth = collapsed ? 56 : 248;
           const visibleTimelineWidth = Math.max(0, scroller.clientWidth - stickyColWidth);
           scroller.scrollLeft = Math.max(0, targetLeft - stickyColWidth - visibleTimelineWidth / 2);
           // Owner: "péndulo blanco... debe viajar con el play" --

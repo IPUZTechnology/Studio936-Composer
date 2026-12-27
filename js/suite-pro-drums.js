@@ -738,9 +738,12 @@
 
   function playStep(ctx, step) {
     const pattern = selectedPattern(ctx);
-    if (pattern.kick.includes(step)) kick();
-    if (pattern.snare.includes(step)) snare();
-    if (pattern.hat.includes(step)) hat(step % 4 === 0);
+    // Primero la batería grabada; los géneros electrónicos y lo que no haya cargado siguen con el sintetizador.
+    const kit = ["trance","eurotrance","electro","house","techno","dnb","dubstep","deephouse","dembow"].includes(selectedStyle(ctx)) ? "electronic" : "studio";
+    const real = (lane, vel, level) => window.Studio936Bateria?.hit(audioCtx, audioCtx.destination, lane, { kit, vel, volume: state.volume * level, roomOut: audioCtx.destination });
+    if (pattern.kick.includes(step) && !real("kick", .85, 1)) kick();
+    if (pattern.snare.includes(step) && !real("snare", .8, 1)) snare();
+    if (pattern.hat.includes(step) && !real("hatClosed", step % 4 === 0 ? .75 : .5, 1)) hat(step % 4 === 0);
   }
 
   function paintActiveStep() {

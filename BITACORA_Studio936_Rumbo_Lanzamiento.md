@@ -491,3 +491,12 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - `js/guitarras-reales.js` las toca en los acordes de la app (guitarra, cuerdas y eléctrica) y en Cántalo, que suma «Guitarra española». Se descargan solo al usarlas (3 a 4,5 MB cada una). Si no cargan, los acordes siguen con el sonido anterior.
 - `herramientas/guitarras.py` rehace los archivos desde las grabaciones originales.
 - Las tomas ya puestas en los canales no cambian: hay que actualizarlas desde Cántalo.
+
+### Batería real y columna de canales (27 dic 2026)
+
+- Batería grabada (`js/baterias/`, créditos ahí): acústica (dominio público, por defecto), rock y percusión latina (conga, tumba, bongó, campana, claves, maraca, güiro, pandereta, palmas). Hasta cuatro fuerzas y tomas que se alternan; el platillo cerrado calla al abierto.
+- La batería rock obliga a dar crédito en la canción publicada: «Drum samples provided by DrumGizmo.org». La app lo avisa en Cántalo y en el editor de batería.
+- `js/bateria-real.js` la toca en el Play de la canción, el editor de batería, el módulo Drums y Cántalo. Carga aparte de los demás instrumentos (la falla de los Cambios 472-474). Si no carga, suena la de antes. La «Electrónica» y los géneros electrónicos de Drums siguen con el sintetizador.
+- Pesa 0,6 a 1,4 MB por archivo. La acústica y la percusión bajan al primer toque; la rock, solo al usarla. Se rehace con `herramientas/baterias.py`.
+- La columna de canales pasa de 320 a 248 px (sin hueco antes de la canción) y Voz usa los mismos botones que los demás. Las dos voces se llaman «Voz · partitura» y «Voz · grabada».
+- Sin probar: cómo suena al oído (solo se midió), iPad físico.

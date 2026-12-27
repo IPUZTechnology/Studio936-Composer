@@ -217,7 +217,7 @@
     style.id = 's936pg-styles';
     style.textContent = `
       .s936pg-lanerow{display:flex;gap:3px;}
-      .s936pg-labelspacer{width:320px;flex-shrink:0;box-sizing:border-box;background:#121212;border-radius:5px;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;position:relative;z-index:7;}
+      .s936pg-labelspacer{width:248px;flex-shrink:0;box-sizing:border-box;background:#121212;border-radius:5px;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;position:relative;z-index:7;}
       .s936pg-lane-icon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;flex-shrink:0;border-radius:10px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.35);cursor:pointer;padding:0;}
       .s936pg-lane-icon:hover{background:rgba(94,234,212,.22);}
       .s936pg-lane-icon svg{width:30px;height:30px;}
@@ -328,7 +328,7 @@
       .s936pg-undobar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border:1px solid rgba(94,234,212,.35);border-radius:8px;color:#e2e8f0;font-size:11px;}
       .s936pg-undobar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
       .s936pg-undo{border:0;border-radius:6px;padding:5px 9px;background:#0f766e;color:#fff;font-weight:700;font-size:11px;cursor:pointer;}
-      .s936pg-oido-btn{box-sizing:border-box;height:29px;min-width:29px;justify-content:center;border-radius:6px;border:1px solid transparent;font-size:11px;font-weight:700;padding:0 7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+      .s936pg-oido-btn{box-sizing:border-box;height:29px;min-width:29px;justify-content:center;border-radius:6px;border:1px solid transparent;width:29px;flex-shrink:0;font-size:15px;line-height:1;padding:0;cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap;}
       .s936pg-oido-key{background:rgba(255,255,255,.06);color:#c5c6c7;border-color:rgba(255,255,255,.12);}
       .s936pg-oido-key:hover{background:rgba(255,255,255,.12);}
       .s936pg-oido-rec{background:rgba(16,185,129,.15);color:#34d399;border-color:rgba(16,185,129,.4);}
@@ -966,6 +966,7 @@ Return strictly valid JSON and nothing else.`;
   let _oidoRecorder = null;
   let _oidoChunks = [];
   async function toggleOidoRecording(btn) {
+    const small = btn.classList.contains('s936pg-oido-btn');
     if (!getGeminiKey()) { openApiKeyPrompt(); return; }
     if (_oidoRecorder && _oidoRecorder.state === 'recording') {
       _oidoRecorder.stop();
@@ -977,7 +978,7 @@ Return strictly valid JSON and nothing else.`;
       const mr = new MediaRecorder(stream, { mimeType: 'audio/webm' });
       mr.ondataavailable = (e) => { if (e.data && e.data.size) _oidoChunks.push(e.data); };
       mr.onstop = async () => {
-        btn.textContent = '🎙️ Grabar';
+        btn.textContent = small ? '🎙️' : '🎙️ Grabar';
         btn.classList.remove('is-recording');
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(_oidoChunks, { type: 'audio/webm' });
@@ -985,7 +986,7 @@ Return strictly valid JSON and nothing else.`;
       };
       _oidoRecorder = mr;
       mr.start();
-      btn.textContent = '⏹ Detener';
+      btn.textContent = small ? '⏹' : '⏹ Detener';
       btn.classList.add('is-recording');
     } catch (e) {
       showOidoModal('warn', 'Micrófono no disponible', e?.message || 'No se pudo acceder al micrófono.', true);
@@ -1006,12 +1007,12 @@ Return strictly valid JSON and nothing else.`;
     const recBtn = document.createElement('button');
     recBtn.type = 'button';
     recBtn.className = 's936pg-oido-btn s936pg-oido-rec';
-    recBtn.title = 'Grabar con Oído IA';
-    recBtn.textContent = '🎙️ Grabar';
+    recBtn.title = 'Cantar y que la IA escriba la partitura (usa tu llave de Gemini)';
+    recBtn.textContent = '🎙️';
     recBtn.onclick = () => toggleOidoRecording(recBtn);
     const uploadLabel = document.createElement('label');
     uploadLabel.className = 's936pg-oido-btn s936pg-oido-upload';
-    uploadLabel.title = 'Subir un audio para transcribir';
+    uploadLabel.title = 'Subir un audio y que la IA escriba la partitura (usa tu llave de Gemini)';
     uploadLabel.textContent = '📁';
     const uploadInput = document.createElement('input');
     uploadInput.type = 'file';
@@ -1039,7 +1040,7 @@ Return strictly valid JSON and nothing else.`;
     const openBtn = document.createElement('button');
     openBtn.type = 'button';
     openBtn.className = 's936pg-oido-btn s936pg-oido-key';
-    openBtn.textContent = '⛶ Editor';
+    openBtn.textContent = '⛶';
     openBtn.title = 'Abrir el editor grande — letra y partitura de toda la canción';
     openBtn.onclick = () => openBigEditor(null, 0, null);
     const chordsBtn = document.createElement('button');
@@ -1122,7 +1123,7 @@ Return strictly valid JSON and nothing else.`;
       applied++;
     });
     try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } })); } catch (_) {}
-    btn.textContent = applied ? '✓ Aplicado a toda la canción' : 'Sin notas todavía';
+    btn.textContent = btn.classList.contains('s936pg-oido-btn') ? (applied ? '✓' : '∅') : applied ? '✓ Aplicado a toda la canción' : 'Sin notas todavía';
     btn.classList.add('is-busy');
     setTimeout(() => { btn.textContent = label; btn.classList.remove('is-busy'); }, 1600);
   }
@@ -1921,7 +1922,7 @@ Return strictly valid JSON and nothing else.`;
         col.className = 's936pg-lane-col';
         const name = document.createElement('span');
         name.className = 's936pg-lane-name';
-        name.textContent = 'Voz';
+        name.textContent = 'Voz · partitura';
         // La misma barra se muda a la fila nueva en cada redibujo (así no se corta una grabación).
         ensureVozPanel();
         col.append(name, _vozPanelEl);

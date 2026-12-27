@@ -1456,7 +1456,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
          desplazamiento real lo pone JS por transform
          (syncStickyHeaderColumn, en suite-pro-chart-...js), que no tiene
          ese límite y funciona en TODO el rango de scroll. */
-      .s936tr-lanelabel{display:flex;align-items:center;gap:10px;width:320px;flex-shrink:0;overflow:hidden;background:#121212;border-radius:5px;box-sizing:border-box;min-height:76px;padding:0 10px 0 8px;position:relative;z-index:7;}
+      .s936tr-lanelabel{display:flex;align-items:center;gap:10px;width:248px;flex-shrink:0;overflow:hidden;background:#121212;border-radius:5px;box-sizing:border-box;min-height:76px;padding:0 10px 0 8px;position:relative;z-index:7;}
       .s936tr-lane-col{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;}
       .s936tr-lane-line{display:flex;align-items:center;gap:6px;min-width:0;}
       .s936tr-lanename{flex:1;min-width:0;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -1495,9 +1495,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-clipbox.is-recording-live{transition:width .15s linear;}
       .s936tr-live-wave{position:absolute;top:0;left:0;height:100%;pointer-events:none;}
       .s936tr-live-timerlabel{position:absolute;right:6px;bottom:4px;font-size:.62rem;font-weight:700;color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.6);z-index:6;pointer-events:none;white-space:nowrap;}
-      .s936tr-laneadd{position:relative;padding-left:0;margin-top:2px;}
+      .s936tr-laneadd{display:flex;align-items:flex-start;gap:6px;width:248px;box-sizing:border-box;margin-top:2px;}
       .s936tr-laneaddbtn{width:20px;height:20px;padding:0;border-radius:50%;border:1px solid rgba(91,232,201,.35);background:rgba(91,232,201,.1);color:#5be8c9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;line-height:1;}
-      .s936tr-lanepicker{display:none;position:absolute;left:26px;top:0;background:#0d1a1a;border:1px solid rgba(91,232,201,.3);border-radius:8px;padding:3px;gap:2px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+      .s936tr-lanepicker{display:none;flex:1;background:#0d1a1a;border:1px solid rgba(91,232,201,.3);border-radius:8px;padding:3px;gap:2px;z-index:20;flex-wrap:wrap;box-sizing:border-box;min-width:0;box-shadow:0 8px 24px rgba(0,0,0,.5);}
       .s936tr-lanepicker button{width:24px;height:24px;padding:0;border:none;background:none;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;}
     `;
     document.head.appendChild(style);
@@ -1946,7 +1946,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     iconSpan.style.border = '1px solid ' + color + '4d';
     const nameSpan = document.createElement('span');
     nameSpan.className = 's936tr-lanename';
-    nameSpan.textContent = info.label;
+    nameSpan.textContent = instrumentId === 'voz' ? 'Voz · grabada' : info.label;
     nameSpan.style.color = color;
     const track = document.createElement('div');
     track.className = 's936tr-lanetrack';

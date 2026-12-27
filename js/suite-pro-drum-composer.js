@@ -23,7 +23,7 @@ const LANES = [
 
 const KITS = [
   ["studio","Studio acústica"],
-  ["rock","Rock grande"],
+  ["rock","Rock grande (pide crédito)"],
   ["latin","Latin / percusión"],
   ["electronic","Electrónica"],
   ["soft","Soft / balada"]
@@ -314,6 +314,7 @@ function playLane(id,velocity,pattern,when){
   const lane=pattern.lanes[id];
   const volume=clamp(velocity,0,1)*lane.volume*pattern.masterVolume;
   const kit=pattern.kit;
+  if(window.Studio936Bateria?.hit(audioCtx,audioCtx.destination,id,{kit,voice:pattern.percussionVoice,vel:velocity,volume:lane.volume*pattern.masterVolume,when,roomOut:audioCtx.destination})) return;
   switch(id){
     case "kick":
       playTone(kit==="electronic"?145:112,volume,when,.22,"sine",kit==="electronic"?48:42);
@@ -410,6 +411,7 @@ function render(options={}){
   sectionOptions.forEach(entry=>sectionSelect.appendChild(option(entry[0],entry[1],sectionKey)));
   const kitSelect=document.createElement("select");
   KITS.forEach(entry=>kitSelect.appendChild(option(entry[0],entry[1],pattern.kit)));
+  kitSelect.title="Si publicas una canción con «Rock grande», pon en los créditos: Drum samples provided by DrumGizmo.org";
   const presetSelect=document.createElement("select");
   PRESETS.forEach(entry=>presetSelect.appendChild(option(entry[0],entry[1],pattern.preset)));
   const barsInput=document.createElement("input");

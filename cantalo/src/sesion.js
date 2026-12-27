@@ -11,6 +11,7 @@ const ICON = {
   bajo: 'M35 3 20 18M31 2l6 5M29 7h4M20 18c-3-5-9-4-7 1 0 3-7 2-8 8-1 5 4 9 9 8 5-1 5-6 8-8 4 1 6-4 3-7M12 23l6 6',
   rhodes: 'M4 12h32v16H4zM12 12v16M20 12v16M28 12v16M9 12v8M15 12v8M25 12v8M31 12v8',
   bateria: 'M6 17c0-3 6-5 14-5s14 2 14 5-6 5-14 5-14-2-14-5zM6 17v11c0 3 6 5 14 5s14-2 14-5V17M4 5l12 9M36 5 24 14',
+  bateriaRock: 'M6 17c0-3 6-5 14-5s14 2 14 5-6 5-14 5-14-2-14-5zM6 17v11c0 3 6 5 14 5s14-2 14-5V17M4 5l12 9M36 5 24 14',
   sinte: 'M3 20h4l4-10 6 20 6-20 6 20 4-10h4',
   piano: 'M4 8h32v24H4zM12 20v12M20 20v12M28 20v12M10 8v12h4V8M18 8v12h4V8M26 8v12h4V8',
   colchon: 'M4 15c5-7 11-7 16 0s11 7 16 0M4 22c5-7 11-7 16 0s11 7 16 0M4 29c5-7 11-7 16 0s11 7 16 0'
@@ -232,7 +233,7 @@ function hint() {
 }
 // Canal del estudio → instrumento de Cántalo.
 const LANE = { guitarra: 'acustica', piano: 'piano', bateria: 'bateria', tecladomidi: 'rhodes', sintetizador: 'sinte', setelectronico: 'sinte', saxo: 'saxo', violin: 'violin', bajo: 'bajo', otro: 'saxo' };
-const laneOf = (t) => t.lane && t.lane.id || Object.keys(LANE).find((k) => LANE[k] === t.inst) || (t.inst === 'electrica' || t.inst === 'espanola' ? 'guitarra' : 'otro');
+const laneOf = (t) => t.lane && t.lane.id || Object.keys(LANE).find((k) => LANE[k] === t.inst) || (t.inst === 'electrica' || t.inst === 'espanola' ? 'guitarra' : t.inst === 'bateriaRock' ? 'bateria' : 'otro');
 const lanes = HOME ? HOME.lanes().filter((l) => LANE[l.id]) : [];
 // Dónde cae lo próximo que se grabe: después de lo que ya hay en el canal, en esta sección o en la que siga.
 function nextSpot() {
@@ -286,7 +287,7 @@ export const act = {
       if (cross) { const r = tk && analyzeTake(t, tk); t.raw = r && r.notes.length ? { ...r, bpm: S.bpm } : null; t.oct = 0; delete t.demo; }
       if (t.raw && !t.raw.drums && (t.raw.src === 'boca' || t.raw.src === 'audio')) { const m = t.raw.notes.map((q) => q.pitch).sort((a, c) => a - c)[t.raw.notes.length >> 1]; t.oct = 12 * Math.round((I[id].centro - m) / 12); }
     });
-    say(T().notes.length ? 'Tu misma idea, ahora con ' + I[id].art + '.' : I[id].golpes ? 'Listo, una batería. Hazla con la boca: «pum» es el bombo, «ka» el redoblante y «ts» el platillo.' : 'Listo, ' + I[id].art + '. ' + (src === 'boca' ? 'Cántalo.' : 'Tócalo.')); if (was && T().notes.length) play();
+    say(T().notes.length ? 'Tu misma idea, ahora con ' + I[id].art + '.' : I[id].golpes ? 'Listo, ' + I[id].art + '. Hazla con la boca: «pum» es el bombo, «ka» el redoblante y «ts» el platillo.' : 'Listo, ' + I[id].art + '. ' + (src === 'boca' ? 'Cántalo.' : 'Tócalo.')); if (was && T().notes.length) play();
   },
   view(v) { view = v; save(); paint(); loop(); },
   source(v) { if (!v || rec) return; src = v; save(); paint(); say({ boca: 'Con la boca: canta «pa, para, pa» cerca del micrófono, una nota a la vez.', cable: 'Conecta la guitarra o el Flow 8, elige la entrada y toca una nota a la vez.', midi: 'Buscando el teclado MIDI…' }[v]); if (v === 'midi') midiOn(); if (v === 'cable') devices(); },

@@ -272,17 +272,10 @@
     }
   }
 
-  function playSampledDrum(ctx, destination, kind, duration, volume, time) {
-    ensureDrumKitLoaded(ctx);
-    const note = DRUM_NOTE_BY_KIND[kind];
-    if (note == null || !hasDrumKit() || !player) return false;
-    try {
-      player.queueWaveTable(ctx, destination, drumKit, time, note, duration, volume);
-      return true;
-    } catch (err) {
-      console.warn('Studio936 SampleEngine: fallo reproduciendo golpe de batería ' + kind, err);
-      return false;
-    }
+  // Baterías grabadas (js/bateria-real.js). false = todavía no cargó, o es la electrónica: suena el sintetizador.
+  function playSampledDrum(ctx, destination, kind, opts) {
+    const d = global.Studio936Bateria;
+    return !!(d && d.hit(ctx, destination, kind, opts));
   }
 
   global.Studio936SampleEngine = {

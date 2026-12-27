@@ -131,7 +131,7 @@ function App() {
       <aside>
         <Shape m={m} />{m.inHome && <Voice m={m} />}
         <section id="mix"><h2>Canales de Cántalo</h2><div id="tracks">{m.S.tracks.map((k, i) => <Track key={k.id} k={k} i={i} m={m} />)}</div><button type="button" id="add" disabled={m.rec} onClick={act.add}>+ Canal</button></section>
-        <footer>Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0. Guitarras: Meta Open Sound y Karoryfer, dominio público.</footer>
+        <footer>Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0. Guitarras: Meta Open Sound y Karoryfer, dominio público. Batería: Virtuosity Drums (Versilian Studios y Karoryfer), dominio público. Batería rock: MuldjordKit de Lars Muldjord, CC BY 4.0, mezcla y golpes elegidos por Studio 936; si publicas una canción con ella, pon en los créditos «Drum samples provided by DrumGizmo.org».</footer>
       </aside>
     </main>
   </>;

@@ -925,21 +925,12 @@ function playDrumNoise(volume,when,decay,filterType='highpass',frequency=4200){
 function playSongDrumLane(laneId,velocity,pattern,when){
     const kit = String(pattern?.kit || 'studio');
     const v = Math.max(.01,Math.min(1,Number(velocity)||.7)) * (Number(project.grooveVol || 7) / 7) * .72 * channelMix.drums.vol;
-    // Cambio 448: si hay un sample real (WebAudioFont) para este golpe,
-    // se usa ESE en vez de las capas de tono+ruido sintetizadas de
-    // abajo — un solo golpe de sample ya trae el cuerpo+ataque juntos,
-    // así que no tiene sentido sumarle las capas viejas encima.
-    // playSampledDrum ya dispara la carga del kit sola si todavía no
-    // está lista (mismo patrón que playSampledNote) — no hace falta
-    // pedirla aparte acá.
+    // Primero la batería grabada; si no ha cargado, este golpe suena con el sintetizador de abajo.
     const sampleEngine = window.Studio936SampleEngine;
     if (sampleEngine) {
         const outGain = audioCtx.createGain();
         connectOut(outGain, 'drums');
-        const dur = laneId === 'crash' ? .6 : laneId === 'ride' ? .35 : laneId === 'hatOpen' ? .25 : .3;
-        if (sampleEngine.playSampledDrum(audioCtx, outGain, laneId, dur, Math.min(1, v * 1.3), when)) return;
-        // si todavía no está lista (cargando o falló), sigue hacia abajo
-        // y toca con el sintetizador de siempre en este golpe puntual.
+        if (sampleEngine.playSampledDrum(audioCtx, outGain, laneId, { kit, voice: pattern?.percussionVoice, vel: Number(velocity) || .7, volume: Number(project.grooveVol || 7) / 7 * channelMix.drums.vol, when, roomOut: window.__studio936MasterBus || audioCtx.destination })) return;
     }
     switch(String(laneId)){
         case 'kick':

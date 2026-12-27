@@ -11,7 +11,8 @@
     espanola: { nombre: 'Guitarra española', art: 'una guitarra española', color: '#ff9f9f', centro: 58, lectura: 12, clave: 'sol', real: 'espanola' },
     bajo: { nombre: 'Bajo', art: 'un bajo', color: '#e27dff', centro: 38, lectura: 12, clave: 'fa', notas: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3' },
     piano: { nombre: 'Piano', art: 'un piano', color: '#f4f1e8', centro: 62, lectura: 0, clave: 'sol', notas: 'A1 Ds2 A2 Ds3 A3 Ds4 A4 Ds5 A5 Ds6' },
-    bateria: { nombre: 'Batería', art: 'una batería', color: '#ff8a5c', centro: 38, golpes: { 36: 'Bombo', 38: 'Redoblante', 42: 'Platillo', 46: 'Platillo abierto', 45: 'Tom', 39: 'Palmas', 49: 'Crash' }, lectura: 0, clave: 'percusion' },
+    bateria: { nombre: 'Batería', art: 'una batería', color: '#ff8a5c', kit: 'studio', centro: 38, golpes: { 36: 'Bombo', 38: 'Redoblante', 42: 'Platillo', 46: 'Platillo abierto', 45: 'Tom', 39: 'Palmas', 49: 'Crash' }, lectura: 0, clave: 'percusion' },
+    bateriaRock: { nombre: 'Batería rock', art: 'una batería de rock', color: '#ff6b6b', kit: 'rock', centro: 38, golpes: { 36: 'Bombo', 38: 'Redoblante', 42: 'Platillo', 46: 'Platillo abierto', 45: 'Tom', 39: 'Palmas', 49: 'Crash' }, lectura: 0, clave: 'percusion' },
     // Sin grabaciones: estos los fabrica la app. Son el sintetizador del teclado MIDI.
     rhodes: { nombre: 'Rhodes', art: 'un Rhodes', color: '#7ab8ff', centro: 62, sinte: true, lectura: 0, clave: 'sol' },
     sinte: { nombre: 'Sintetizador', art: 'un sintetizador', color: '#ff5fd2', centro: 65, sinte: true, sopla: true, lectura: 0, clave: 'sol' },
@@ -41,7 +42,9 @@
   function load(id) {
     if (banks[id]) return banks[id];
     context();
-    if (INST[id].sinte || INST[id].golpes) return (banks[id] = Promise.resolve([]));
+    if (INST[id].sinte) return (banks[id] = Promise.resolve([]));
+    // Si la batería grabada no carga, quedan los golpes fabricados.
+    if (INST[id].golpes) return (banks[id] = root.Studio936Bateria.loadKit(ctx, INST[id].kit).then(() => []).catch(() => { delete banks[id]; return []; }));
     if (INST[id].real) return (banks[id] = root.Studio936Guitarras.load(ctx, INST[id].real, true).then(() => []).catch((e) => { delete banks[id]; throw e; }));
     banks[id] = Promise.all(INST[id].notas.split(' ').map(async (nm) => {
       const r = await fetch('sonidos/' + id + '-' + nm + '.mp3');
@@ -100,8 +103,10 @@
   const PIEZA = { 35: 36, 37: 38, 40: 38, 41: 45, 43: 45, 44: 42, 47: 45, 48: 45, 50: 45, 51: 49, 52: 49, 53: 49, 55: 49, 57: 49, 59: 49 }, EN_TECLA = [36, 39, 38, 39, 38, 45, 42, 45, 42, 45, 46, 49];
   const piece = (m) => (INST.bateria.golpes[m] ? m : PIEZA[m] || EN_TECLA[((m % 12) + 12) % 12]);
   let hiss = null;
-  function drum(chan, q, when) {
-    const m = piece(Math.round(q.midi)), v = q.vel, out = ctx.createGain(), ends = [];
+  function drum(chan, q, when, kit) {
+    const m = piece(Math.round(q.midi)), v = q.vel, B = root.Studio936Bateria, r = B && B.hit(ctx, chan, B.NOTE[m], { vel: v, when, kit });
+    if (r) { alive.push(r); r.src.onended = () => { alive = alive.filter((k) => k !== r); }; return r; }
+    const out = ctx.createGain(), ends = [];
     if (!hiss) { hiss = new AudioBuffer({ length: 88200, sampleRate: 44100 }); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const env = (peak, decay, at) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, when); g.gain.exponentialRampToValueAtTime(Math.max(.001, peak), when + (at || .0015)); g.gain.exponentialRampToValueAtTime(.0001, when + decay); g.connect(out); return g; };
     const tone = (type, f0, f1, fall, peak, decay) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(f1, when + fall); o.connect(env(peak, decay)); o.start(when); o.stop(when + decay + .02); ends.push(o); };
@@ -121,7 +126,7 @@
 
   // Una nota con la fuerza y los deslices de quien la cantó. live: 1 = toda la expresión, 0 = plana.
   function note(bank, inst, chan, q, when, dur, live, tied, tone) {
-    if (INST[inst].golpes) return drum(chan, q, when);
+    if (INST[inst].golpes) return drum(chan, q, when, INST[inst].kit);
     if (INST[inst].real) { const h = root.Studio936Guitarras.play(ctx, chan, INST[inst].real, { midi: q.midi, cents: q.cents, vel: q.vel, when, dur: Math.max(.12, dur) }); if (h) { alive.push(h); h.src.onended = () => { alive = alive.filter((k) => k !== h); }; } return h; }
     if (INST[inst].sinte) return synth(inst, chan, q, when, dur, live, tone);
     const s = bank.reduce((a, b) => (Math.abs(b.midi - q.midi) < Math.abs(a.midi - q.midi) ? b : a));
