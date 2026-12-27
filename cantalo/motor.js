@@ -10,6 +10,7 @@
     acustica: { nombre: 'Guitarra acústica', art: 'una guitarra acústica', color: '#ffae73', centro: 58, lectura: 12, clave: 'sol', notas: 'E2 G2 B2 D3 Fs3 A3 Cs4 E4 G4 As4 D5' },
     bajo: { nombre: 'Bajo', art: 'un bajo', color: '#e27dff', centro: 38, lectura: 12, clave: 'fa', notas: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3' },
     piano: { nombre: 'Piano', art: 'un piano', color: '#f4f1e8', centro: 62, lectura: 0, clave: 'sol', notas: 'A1 Ds2 A2 Ds3 A3 Ds4 A4 Ds5 A5 Ds6' },
+    bateria: { nombre: 'Batería', art: 'una batería', color: '#ff8a5c', centro: 38, golpes: { 36: 'Bombo', 38: 'Redoblante', 42: 'Platillo', 46: 'Platillo abierto', 45: 'Tom', 39: 'Palmas', 49: 'Crash' }, lectura: 0, clave: 'percusion' },
     // Sin grabaciones: estos los fabrica la app. Son el sintetizador del teclado MIDI.
     rhodes: { nombre: 'Rhodes', art: 'un Rhodes', color: '#7ab8ff', centro: 62, sinte: true, lectura: 0, clave: 'sol' },
     sinte: { nombre: 'Sintetizador', art: 'un sintetizador', color: '#ff5fd2', centro: 65, sinte: true, sopla: true, lectura: 0, clave: 'sol' },
@@ -39,7 +40,7 @@
   function load(id) {
     if (banks[id]) return banks[id];
     context();
-    if (INST[id].sinte) return (banks[id] = Promise.resolve([]));
+    if (INST[id].sinte || INST[id].golpes) return (banks[id] = Promise.resolve([]));
     banks[id] = Promise.all(INST[id].notas.split(' ').map(async (nm) => {
       const r = await fetch('sonidos/' + id + '-' + nm + '.mp3');
       if (!r.ok) throw new Error('No cargó el sonido ' + nm);
@@ -93,8 +94,32 @@
     alive.push(h); end[0].onended = () => { alive = alive.filter((k) => k !== h); pan.disconnect(); }; return h;
   }
 
+  // Batería. Cualquier nota que llegue (por ejemplo, de un teclado MIDI) cae en la pieza que le toca.
+  const PIEZA = { 35: 36, 37: 38, 40: 38, 41: 45, 43: 45, 44: 42, 47: 45, 48: 45, 50: 45, 51: 49, 52: 49, 53: 49, 55: 49, 57: 49, 59: 49 }, EN_TECLA = [36, 39, 38, 39, 38, 45, 42, 45, 42, 45, 46, 49];
+  const piece = (m) => (INST.bateria.golpes[m] ? m : PIEZA[m] || EN_TECLA[((m % 12) + 12) % 12]);
+  let hiss = null;
+  function drum(chan, q, when) {
+    const m = piece(Math.round(q.midi)), v = q.vel, out = ctx.createGain(), ends = [];
+    if (!hiss) { hiss = new AudioBuffer({ length: 88200, sampleRate: 44100 }); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+    const env = (peak, decay, at) => { const g = ctx.createGain(); g.gain.setValueAtTime(.0001, when); g.gain.exponentialRampToValueAtTime(Math.max(.001, peak), when + (at || .0015)); g.gain.exponentialRampToValueAtTime(.0001, when + decay); g.connect(out); return g; };
+    const tone = (type, f0, f1, fall, peak, decay) => { const o = ctx.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, when); o.frequency.exponentialRampToValueAtTime(f1, when + fall); o.connect(env(peak, decay)); o.start(when); o.stop(when + decay + .02); ends.push(o); };
+    const noise = (type, hz, qv, peak, decay, at) => { const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(); s.buffer = hiss; f.type = type; f.frequency.value = hz; f.Q.value = qv; s.connect(f); f.connect(env(peak, decay, at)); s.start(when, Math.random() * .8); s.stop(when + decay + .02); ends.push(s); };
+    const metal = (peak, decay, hz) => [1, 1.34, 1.79, 2.21, 2.68, 3.4].forEach((r) => { const o = ctx.createOscillator(), f = ctx.createBiquadFilter(); o.type = 'square'; o.frequency.value = 317 * r; f.type = 'highpass'; f.frequency.value = hz; o.connect(f); f.connect(env(peak / 6, decay)); o.start(when); o.stop(when + decay + .02); ends.push(o); });
+    if (m === 36) { tone('sine', 165, 47, .075, .95 * v, .42); tone('triangle', 95, 52, .05, .35 * v, .16); noise('bandpass', 3200, .8, .22 * v * v, .018); }
+    else if (m === 38) { tone('triangle', 245, 178, .04, .5 * v, .15); tone('sine', 335, 270, .03, .24 * v, .1); noise('highpass', 1500, .4, .42 * v, .2); noise('bandpass', 4800, .7, .3 * v, .11); }
+    else if (m === 42) { metal(.5 * v, .055, 7200); noise('highpass', 8200, .7, .3 * v, .06); }
+    else if (m === 46) { metal(.5 * v, .42, 6500); noise('highpass', 7600, .6, .24 * v, .46); }
+    else if (m === 45) { tone('sine', 190, 104, .11, .75 * v, .42); noise('bandpass', 1400, .7, .1 * v, .04); }
+    else if (m === 39) { noise('bandpass', 1500, 1.1, .5 * v, .17, .012); noise('bandpass', 1900, 1.4, .4 * v, .05); }
+    else { metal(.42 * v, 1.5, 4200); noise('highpass', 5200, .4, .34 * v, 1.7); }
+    out.gain.value = .8; out.connect(chan);
+    const h = { stop(t) { try { out.gain.setTargetAtTime(0, t, .02); ends.forEach((n) => n.stop(t + .12)); } catch (_) {} } };
+    alive.push(h); ends[ends.length - 1].onended = () => { alive = alive.filter((k) => k !== h); setTimeout(() => { try { out.disconnect(); } catch (_) {} }, 400); }; return h;
+  }
+
   // Una nota con la fuerza y los deslices de quien la cantó. live: 1 = toda la expresión, 0 = plana.
   function note(bank, inst, chan, q, when, dur, live, tied, tone) {
+    if (INST[inst].golpes) return drum(chan, q, when);
     if (INST[inst].sinte) return synth(inst, chan, q, when, dur, live, tone);
     const s = bank.reduce((a, b) => (Math.abs(b.midi - q.midi) < Math.abs(a.midi - q.midi) ? b : a));
     const I = INST[inst], src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), dyn = ctx.createGain(), env = ctx.createGain();
@@ -156,5 +181,5 @@
     return { delay: (s.latency || 0.01) + (ctx.outputLatency || ctx.baseLatency || 0), close() { try { src.disconnect(); node.disconnect(); } catch (_) {} stream.getTracks().forEach((t) => t.stop()); } };
   }
 
-  root.CantaloMotor = { INST, context, load, channel, setLevel, note, take, click, silence, render, openInput, analyser: () => analyser, now: () => (ctx ? ctx.currentTime : 0) };
+  root.CantaloMotor = { INST, piece, context, load, channel, setLevel, note, take, click, silence, render, openInput, analyser: () => analyser, now: () => (ctx ? ctx.currentTime : 0) };
 })(window);

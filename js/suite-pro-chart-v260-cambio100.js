@@ -1232,6 +1232,7 @@ window.Studio936SuiteProChart = (() => {
           centralStarted: !!bridgeState.started,
           version: VERSION,
           section: _chartRhythmSteps[0]?.section || "",
+          bar: _chartRhythmSteps[0]?.bar || 0,
           scope: scope || "auto",
           sourceLabel: sourceLabel || ""
         }
@@ -1267,6 +1268,8 @@ window.Studio936SuiteProChart = (() => {
         stopChartRhythmConsole({});
         return;
       }
+      // Al repetir, las grabaciones de los canales también vuelven a empezar.
+      if (_chartRhythmIndex && _chartRhythmIndex % _chartRhythmSteps.length === 0) window.dispatchEvent(new CustomEvent("studio936:chart-practice-loop"));
       const step = _chartRhythmSteps[_chartRhythmIndex % _chartRhythmSteps.length];
       _chartRhythmIndex += 1;
 
@@ -1553,6 +1556,7 @@ window.Studio936SuiteProChart = (() => {
   letter-spacing:.4px;white-space:nowrap;position:absolute;top:0;left:2px;
   z-index:5;background:#0b0d0d;padding:0 4px 0 0;border-radius:3px}
 .s936-ch-cont-row{display:flex;gap:3px;margin-bottom:3px}
+.s936-ch-cont-chordrow{min-height:76px;align-items:flex-start}
 /* Cambio 414: Val aclaró que había pedido duplicar el ALTO, no el ancho
    — se revierte a 320px (posición cero, como antes del Cambio 413). */
 /* Owner, con captura real: "la barra de controles de canales se debe
@@ -8807,15 +8811,12 @@ body.s936-chart-stage main{
       // a isChartChannelAudible(). Cambio 441: también actualiza el
       // estado visual de muteBtn (abajo) si el volumen sube desde 0 con
       // mute activo, para que no queden dos controles contradictorios.
-      const volWrap = document.createElement("div");
-      volWrap.className = "s936-ch-mini-vol";
       const volSlider = document.createElement("input");
       volSlider.type = "range";
       volSlider.min = "0"; volSlider.max = "1"; volSlider.step = "0.01";
       volSlider.value = String(_chartChannelVolume);
       volSlider.title = "Volumen de Chart";
       volSlider.oninput = () => { _chartChannelVolume = Number(volSlider.value); };
-      volWrap.appendChild(volSlider);
 
       // Cambio 441: ☰ Estructura de la canción pasa de estar escondida
       // en el "⋮" a ser un botón siempre visible — Val la quiere
@@ -8874,7 +8875,13 @@ body.s936-chart-stage main{
       // visibles por barra (Solo, Volumen, y el tercero propio de cada
       // canal), todo lo demás al "⋮". En Chart, Mute pasa a esconderse
       // (antes estaba visible desde el Cambio 441).
-      bar.append(buildLaneColumn([nameSpan, volWrap], [soloBtn, estructuraBtn, moreWrap]));
+      // El volumen va en el ⋮, igual que en los demás canales.
+      const volRow = document.createElement("label");
+      volRow.className = "s936tr-lanemenu-row";
+      volRow.append("Volumen", volSlider);
+      volRow.onclick = (e) => e.stopPropagation();
+      moreWrap.querySelector(".s936-ch-mini-more-menu").append(volRow);
+      bar.append(buildLaneColumn([nameSpan], [soloBtn, estructuraBtn, moreWrap]));
       return bar;
     }
 
@@ -9070,7 +9077,7 @@ body.s936-chart-stage main{
         block.appendChild(rulerRow);
 
         const chordRow = document.createElement("div");
-        chordRow.className = "s936-ch-cont-row";
+        chordRow.className = "s936-ch-cont-row s936-ch-cont-chordrow";
         // Cambio 368: columna fija reservada.
         // Cambio 425: BUG real encontrado — la caja del espaciador
         // (320px, con su fondo redondeado) se creaba y agregaba SIEMPRE,

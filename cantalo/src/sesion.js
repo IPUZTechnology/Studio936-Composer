@@ -10,6 +10,7 @@ const ICON = {
   acustica: 'M34 3 23 15M31 3l5 4M25 14c-4-3-9-1-9 2 0 3-9 2-11 8-1 7 4 12 11 11 6-2 5-10 8-11 4 0 5-6 1-10zM15 23a3 3 0 1 0 1 5M9 27l4 4',
   bajo: 'M35 3 20 18M31 2l6 5M29 7h4M20 18c-3-5-9-4-7 1 0 3-7 2-8 8-1 5 4 9 9 8 5-1 5-6 8-8 4 1 6-4 3-7M12 23l6 6',
   rhodes: 'M4 12h32v16H4zM12 12v16M20 12v16M28 12v16M9 12v8M15 12v8M25 12v8M31 12v8',
+  bateria: 'M6 17c0-3 6-5 14-5s14 2 14 5-6 5-14 5-14-2-14-5zM6 17v11c0 3 6 5 14 5s14-2 14-5V17M4 5l12 9M36 5 24 14',
   sinte: 'M3 20h4l4-10 6 20 6-20 6 20 4-10h4',
   piano: 'M4 8h32v24H4zM12 20v12M20 20v12M28 20v12M10 8v12h4V8M18 8v12h4V8M26 8v12h4V8',
   colchon: 'M4 15c5-7 11-7 16 0s11 7 16 0M4 22c5-7 11-7 16 0s11 7 16 0M4 29c5-7 11-7 16 0s11 7 16 0'
@@ -21,7 +22,7 @@ const clone = (x) => JSON.parse(JSON.stringify(x)), round = (v) => Math.round(v 
 let uid = 1, S = null, view = 'staff', src = 'boca', sel = -1, undo = [], takes = new Map(), playing = null, rec = null, live = null, dev = '', from = 0, sampleFn = null, midi = null, held = new Map(), pedal = false, ringing = [], busy = false;
 
 // Lo que la pantalla necesita saber además de la canción. Cada cambio avisa a React con emit().
-const ui = { say: '', phones: false, loop: false, loading: false, thinking: false, delivering: false, sure: false, helper: false, devices: [], sec: '', lane: '', note: '', name: 'Listo', sub: '', tune: null, count: null };
+const ui = { abajo: false, at: 0, say: '', phones: false, loop: false, loading: false, thinking: false, delivering: false, sure: false, helper: false, devices: [], sec: '', lane: '', note: '', name: 'Listo', sub: '', tune: null, count: null };
 let version = 0, canvas = null; const subs = new Set();
 const emit = () => { version++; subs.forEach((f) => f()); };
 
@@ -43,15 +44,15 @@ const key = () => S.key === 'auto' ? S.found : S.key === 'libre' ? null : { root
 const len = () => Math.max(4, ...S.tracks.map((t) => Math.ceil(Math.max(0, ...t.notes.map((q) => q.beat + q.dur)) / 4 - .02) * 4));
 const mark = () => { undo.push(clone({ S, sel })); if (undo.length > 40) undo.shift(); };
 
-function findKey() { const all = S.tracks.flatMap((t) => t.raw ? t.raw.notes : []); S.found = all.length >= 4 ? D.detectKey(all) : null; if (S.found) S.found = { root: S.found.root, minor: S.found.minor }; }
+function findKey() { const all = S.tracks.flatMap((t) => t.raw && !t.raw.drums ? t.raw.notes : []); S.found = all.length >= 4 ? D.detectKey(all) : null; if (S.found) S.found = { root: S.found.root, minor: S.found.minor }; }
 // Rehace las notas del canal desde lo que se cantó: ajuste, octava e idea.
 function build(t) {
   if (!t.raw) { t.notes = []; t.fix = ''; return; }
-  const k = key(), r = t.raw, a = t.amount / 100;
-  const out = D.arrange(r.notes, { bpm: r.bpm, grid: .25, amount: a, key: k, poly: r.poly });
+  const k = I[t.inst].golpes ? null : key(), r = t.raw, a = t.amount / 100;
+  const out = D.arrange(r.notes, { bpm: r.bpm, grid: .25, amount: a, key: k, poly: r.poly || !!r.drums });
   let tone = 0, time = 0;
   out.forEach((q, i) => { const o = r.notes[i]; if (Math.abs(o.pitch - q.midi) * a > .12) tone++; if (Math.abs(q.beat - o.start * r.bpm / 60) * 60 / r.bpm > .025) time++; });
-  t.fix = !out.length ? '' : tone + time === 0 ? 'No tuve que corregir nada: quedó como lo hiciste.' : 'Te corregí la afinación en ' + tone + ' y el tiempo en ' + time + ' de ' + out.length + ' notas. La línea blanca es lo que cantaste.';
+  t.fix = !out.length ? '' : r.drums ? 'Oí ' + out.length + ' golpes. Si uno no es, arrástralo arriba o abajo hasta su pieza.' : tone + time === 0 ? 'No tuve que corregir nada: quedó como lo hiciste.' : 'Te corregí la afinación en ' + tone + ' y el tiempo en ' + time + ' de ' + out.length + ' notas. La línea blanca es lo que cantaste.';
   out.forEach((q) => { q.midi += t.oct; });
   t.notes = idea(out, t.idea, k).map((q) => ({ ...q, beat: round(q.beat), dur: round(q.dur), cents: Math.round(q.cents || 0) }));
 }
@@ -131,33 +132,45 @@ function heard(r, x, end) {
   if (r !== rec) return;
   const sr = M.context().sampleRate, a = end - r.input.delay - x.length / sr; if (a + x.length / sr < r.t0 - PRE) return;
   if (r.first == null) r.first = a; r.chunks.push(x); r.n += x.length;
+  if (I[r.t.inst].golpes) { beats(r, sr, a + x.length / sr); return; }
   const l = D.live(r.recent.subarray(r.recent.length - Math.round(sr * .1)), sr); live = l;     // La voz se muestra en la octava donde va a sonar el instrumento.
   if (src === 'boca' && r.up == null && l.midi) { (r.seen = r.seen || []).push(l.midi); if (r.seen.length > 7) { const m = r.seen.sort((p, q) => p - q)[r.seen.length >> 1]; r.up = 12 * Math.round((I[r.t.inst].centro - m) / 12); r.trace.forEach((p) => { if (p[1]) p[1] += r.up; }); } }
   if (l.midi) l.midi += r.up || 0; r.trace.push([Math.max(0, (a - r.t0) * S.bpm / 60), l.midi]);
   if (M.now() - r.t0 > REC_MAX) finish();
 }
+// Mientras se graba, muestra cada golpe apenas suena. Al terminar se vuelve a oír todo con calma.
+function beats(r, sr, end) {
+  let lv = 0; for (let i = r.recent.length - 1024; i < r.recent.length; i++) lv = Math.max(lv, Math.abs(r.recent[i])); live = { midi: 0, level: lv / 3 }; r.hits = r.hits || [];
+  if (M.now() - (r.heardAt || 0) > .06) {
+    r.heardAt = M.now(); const w = r.recent.length / sr;
+    D.drums(r.recent, sr, { gate: .02 }).notes.forEach((q) => { const at = (end - w + q.start - r.t0) * S.bpm / 60, old = r.hits.find((k) => Math.abs(k.beat - at) < .09 * S.bpm / 60); if (q.start > w - .07 || at < -.1) return; if (old) { old.midi = q.pitch; return; } r.hits.push({ beat: Math.max(0, at), dur: .2, midi: q.pitch, vel: q.vel }); });
+  }
+  if (M.now() - r.t0 > REC_MAX) finish();
+}
 function finish() {
   const r = rec; if (!r) return; rec = null; M.silence(); r.input.close(); live = null; ui.count = null;
-  if (src === 'midi') { held.forEach((o, n) => { if (o.h) o.h.stop(M.now()); if (o.at >= r.t0 - PRE) r.midi.push({ start: Math.max(0, o.at - r.t0), dur: M.now() - o.at, pitch: n, vel: o.v }); }); held.clear(); r.midi.sort((a, b) => a.start - b.start); accept(r.t, { notes: r.midi, trace: [], poly: true, src }, null); return; }
+  if (src === 'midi') { held.forEach((o, n) => { if (o.h) o.h.stop(M.now()); if (o.at >= r.t0 - PRE) r.midi.push({ start: Math.max(0, o.at - r.t0), dur: M.now() - o.at, pitch: n, vel: o.v }); }); held.clear(); r.midi.sort((a, b) => a.start - b.start); accept(r.t, { notes: I[r.t.inst].golpes ? r.midi.map((q) => ({ ...q, pitch: M.piece(q.pitch) })) : r.midi, trace: [], poly: true, src, drums: !!I[r.t.inst].golpes }, null); return; }
   const sr = M.context().sampleRate, x = new Float32Array(r.n); let o = 0; r.chunks.forEach((c) => { x.set(c, o); o += c.length; });
   if (x.length < sr * .3) { say('Quedó muy corto. Pulsa Grabar, espera los cuatro golpes y cántalo.'); paint(); return; }
   listen(r.t, x, sr, r.t0 - r.first);
 }
 function analyzeTake(t, tk) {
-  const a = D.analyze(tk.x, tk.sr, { split: t.split / 100 }), cut = Math.round(Math.max(0, tk.pre) / a.frameTime);
-  return { notes: a.notes.map((q) => ({ ...q, start: Math.max(0, q.start - tk.pre) })), trace: a.trace.slice(cut), frameTime: a.frameTime, poly: false, src: tk.src };
+  const drums = !!I[t.inst].golpes, a = drums ? D.drums(tk.x, tk.sr) : D.analyze(tk.x, tk.sr, { split: t.split / 100 }), cut = Math.round(Math.max(0, tk.pre) / a.frameTime);
+  return { notes: a.notes.map((q) => ({ ...q, start: Math.max(0, q.start - tk.pre) })), trace: a.trace.slice(cut), frameTime: a.frameTime, poly: false, src: tk.src, drums };
 }
 function listen(t, x, sr, pre, from) {
   const buf = M.context().createBuffer(1, x.length, sr); buf.getChannelData(0).set(x);
-  const id = 'k' + Date.now(), tk = { x, sr, pre: Math.max(0, pre), buf, src: from || src }, bowed = tk.src === 'cable' && I[t.inst].sopla; takes.set(id, tk);
+  const id = 'k' + Date.now(), tk = { x, sr, pre: Math.max(0, pre), buf, src: from || src, at: Date.now() }, bowed = tk.src === 'cable' && I[t.inst].sopla; takes.set(id, tk);
   const split = t.split; if (bowed) t.split = 0; const raw = analyzeTake(t, tk); const s2 = t.split; t.split = split; accept(t, raw, id, s2);
 }
-function accept(t, raw, take, split) {
-  if (!raw.notes.length) { say('No alcancé a oír una melodía. Acércate al micrófono y canta una nota a la vez.'); paint(); return; }
+async function accept(t, raw, take, split) {
+  if (!raw.notes.length) { say(I[t.inst].golpes ? 'No alcancé a oír los golpes. Acércate al micrófono y haz «pum», «ka», «ts».' : 'No alcancé a oír una melodía. Acércate al micrófono y canta una nota a la vez.'); paint(); return; }
   mark(); if (split != null) t.split = split; delete t.demo; t.raw = { ...raw, bpm: S.bpm }; t.take = take; t.idea = 'normal'; t.sound = raw.src === 'cable' ? 'real' : 'inst';
-  const m = raw.notes.map((q) => q.pitch).sort((a, b) => a - b)[raw.notes.length >> 1]; t.oct = raw.src === 'boca' || raw.src === 'audio' ? 12 * Math.round((I[t.inst].centro - m) / 12) : 0;
+  const m = raw.notes.map((q) => q.pitch).sort((a, b) => a - b)[raw.notes.length >> 1]; t.oct = raw.drums ? 0 : raw.src === 'boca' || raw.src === 'audio' ? 12 * Math.round((I[t.inst].centro - m) / 12) : 0;
   findKey(); build(t); sel = -1; from = 0; save(); paint();
-  say(t.sound === 'real' ? 'Lo tengo: ' + t.notes.length + ' notas. Suena tu grabación; también puedes oírlo con el instrumento.' : 'Aquí está tu idea con ' + I[t.inst].art + ': ' + t.notes.length + ' notas.');
+  say(t.sound === 'real' ? 'Lo tengo: ' + t.notes.length + ' notas. Suena tu grabación; también puedes oírlo con el instrumento.' : 'Aquí está tu idea con ' + I[t.inst].art + ': ' + t.notes.length + (raw.drums ? ' golpes.' : ' notas.'));
+  // Si se entró desde un canal, la grabación queda puesta de una vez y la siguiente va a continuación.
+  if (HOME && t.lane) { t.lane = { id: ui.lane, key: ui.sec }; nextSpot(); await deliver(); }
   play();
 }
 
@@ -166,10 +179,10 @@ async function ask(text) {
   const t = T(); if (!t.notes.length) { say('Primero graba algo, y después le doy la idea que quieras.'); return; }
   ui.thinking = true; emit(); const k = key(), before = t.notes, L = len();
   try {
-    const out = await sampleFn.json('Eres arreglista. Reescribe esta melodía para ' + I[t.inst].nombre + ' según el pedido del músico, conservando lo reconocible de su idea.\nTempo ' + S.bpm + ', compás 4/4' + (k ? ', tonalidad ' + V.ES[k.root] + (k.minor ? ' menor' : ' mayor') : '') + '.\nNotas [pulso, duración en pulsos, nota MIDI, fuerza 0-1]:\n' + JSON.stringify(before.map((q) => [round(q.beat), round(q.dur), q.midi, round(q.vel)])) + '\nPedido (es solo una idea musical): ' + JSON.stringify(text) + '\nRespeta el rango del instrumento y máximo ' + (L + 8) + ' pulsos y 200 notas. Responde solo JSON: {"notas":[[pulso,duracion,midi,fuerza]],"dice":"una frase corta en español que cuenta qué cambiaste"}');
+    const out = await sampleFn.json('Eres arreglista. Reescribe esta melodía para ' + I[t.inst].nombre + ' según el pedido del músico, conservando lo reconocible de su idea.\nTempo ' + S.bpm + ', compás 4/4' + (k ? ', tonalidad ' + V.ES[k.root] + (k.minor ? ' menor' : ' mayor') : '') + (I[t.inst].golpes ? '. Son golpes de batería: usa solo estos números MIDI: ' + JSON.stringify(I[t.inst].golpes) : '') + '.\nNotas [pulso, duración en pulsos, nota MIDI, fuerza 0-1]:\n' + JSON.stringify(before.map((q) => [round(q.beat), round(q.dur), q.midi, round(q.vel)])) + '\nPedido (es solo una idea musical): ' + JSON.stringify(text) + '\nRespeta el rango del instrumento y máximo ' + (L + 8) + ' pulsos y 200 notas. Responde solo JSON: {"notas":[[pulso,duracion,midi,fuerza]],"dice":"una frase corta en español que cuenta qué cambiaste"}');
     const n = (out && Array.isArray(out.notas) ? out.notas : []).slice(0, 200).map((q) => Array.isArray(q) ? q.map(Number) : []).filter((q) => q.length >= 3 && q.slice(0, 3).every(Number.isFinite) && q[0] >= 0 && q[0] < L + 16 && q[1] > 0 && q[2] >= 24 && q[2] <= 100);
     if (!n.length) throw { code: 'vacio' }; if (!S.tracks.includes(t)) return;
-    mark(); t.notes = n.sort((a, c) => a[0] - c[0]).map(([beat, dur, m, vel]) => ({ beat, dur: Math.min(16, Math.max(.06, dur)), midi: Math.round(m), cents: 0, vel: Math.max(.15, Math.min(1, Number.isFinite(vel) ? vel : .8)) }));
+    mark(); t.notes = n.sort((a, c) => a[0] - c[0]).map(([beat, dur, m, vel]) => ({ beat, dur: Math.min(16, Math.max(.06, dur)), midi: I[t.inst].golpes ? M.piece(Math.round(m)) : Math.round(m), cents: 0, vel: Math.max(.15, Math.min(1, Number.isFinite(vel) ? vel : .8)) }));
     t.idea = 'auxiliar'; t.sound = 'inst'; t.fix = ''; sel = -1; save(); if (playing) stop(); paint(); say(String(out.dice || 'Listo, así quedó tu idea.').slice(0, 220)); if (!rec) play();
   } catch (e) { say(e && e.code === 'sin_clave' ? 'Al auxiliar le falta la clave de Oído IA. Ponla con el botón de la llave, en el panel de Voz.' : e && e.code === 'rate_limited' ? 'El auxiliar está ocupado. Espera un momento y vuelve a pedirlo.' : 'El auxiliar no pudo hacerlo esta vez. Tu melodía sigue igual.'); }
   ui.thinking = false; emit();
@@ -178,22 +191,24 @@ async function ask(text) {
 // ---------- pantalla ----------
 let shownLane = '';
 function paint() { const t = T(); if (HOME && !busy && shownLane !== t.id + t.inst) { shownLane = t.id + t.inst; ui.lane = laneOf(t); } draw(); emit(); }
-let hits = [];
+let hits = [], maps = [];
+// Siempre 8 compases a la vista: en una línea si hay ancho, en dos si es una tableta y en cuatro en el celular.
+const sheet = () => { const w = canvas ? canvas.clientWidth : 1200, h = canvas ? canvas.clientHeight : 400, rows = view !== 'staff' ? 1 : w < 560 ? 4 : h > 250 ? 2 : 1; return { rows, per: 32 / rows, span: 32 }; };
 function draw() {
   const cv = canvas, t = T(), spb = 60 / S.bpm, was = [ui.name, ui.sub, ui.tune, ui.count].join(); if (!cv) return; let pos = null; ui.count = null; ui.tune = null;
   if (playing) { pos = (M.now() - playing.t0) / spb; }
   if (rec) { pos = (M.now() - rec.t0) / spb; if (pos < 0) { const n = Math.ceil(-pos); ui.count = n > 4 ? '' : String(5 - n); } }
-  const span = cv.clientWidth < 640 ? 8 : Math.max(8, Math.min(16, len()));
+  const page = sheet(), span = page.span;
   if (pos != null && pos >= 0) from = Math.floor(pos / span) * span;
   const conv = t.raw ? t.raw.bpm / 60 * (t.raw.frameTime || .01) : 0, shown = t.idea !== 'auxiliar' && t.raw;
   if (shown && (!t._tr || t._k !== t.oct + '|' + t.raw.trace.length + '|' + t.take)) { Object.defineProperty(t, '_tr', { value: t.raw.trace.filter((_, i) => i % 2 === 0).map((v, i) => [i * 2 * conv, v ? v + t.oct : 0]), configurable: true, enumerable: false }); Object.defineProperty(t, '_k', { value: t.oct + '|' + t.raw.trace.length + '|' + t.take, configurable: true, enumerable: false }); }
   const an = M.analyser(); let wave = null; if (view === 'scene' && an) { wave = new Float32Array(an.fftSize); an.getFloatTimeDomainData(wave); if (rec && live) { const r = rec.recent; for (let i = 0; i < wave.length; i++) wave[i] = r[r.length - 1024 + i] * 2; } }
-  const o = { inst: C(), key: key(), notes: rec ? [] : t.notes, trace: rec ? rec.trace : shown ? t._tr : [], from, span, pos: pos != null && pos >= 0 ? pos : null, rec: !!rec, sel, liveMidi: live && live.midi, level: live ? live.level : 0, wave, tracks: S.tracks.filter((k) => !rec || k !== t).map((k) => ({ id: k.id, color: I[k.inst].color, notes: k.notes })) };
-  if (cv.clientWidth) { V[view](cv, o); hits = o.hits; }
+  const o = { inst: C(), key: key(), notes: rec ? rec.hits || [] : t.notes, trace: rec ? rec.trace : shown ? t._tr : [], from, span, rows: page.rows, compact: cv.clientHeight < 300, pos: pos != null && pos >= 0 ? pos : null, rec: !!rec, sel, liveMidi: live && live.midi, level: live ? live.level : 0, wave, tracks: S.tracks.filter((k) => !rec || k !== t).map((k) => ({ id: k.id, color: I[k.inst].color, notes: k.notes })) };
+  if (cv.clientWidth) { V[view](cv, o); hits = o.hits; maps = o.maps || []; }
   const q = live && live.midi ? { midi: live.midi } : pos != null && !rec ? t.notes.find((k) => pos >= k.beat && pos < k.beat + k.dur) : t.notes[sel];
-  if (q) { const d = q.midi - Math.round(q.midi); ui.name = V.name(q.midi, o.key); if (rec && live && live.midi) ui.tune = Math.round(50 + d * 90); ui.sub = rec ? (Math.abs(d) < .15 ? 'Afinado' : d > 0 ? 'Un poco alto' : 'Un poco bajo') : C().nombre; }
+  if (q) { const d = q.midi - Math.round(q.midi); ui.name = C().golpes ? C().golpes[M.piece(Math.round(q.midi))] : V.name(q.midi, o.key); if (rec && live && live.midi) ui.tune = Math.round(50 + d * 90); ui.sub = rec ? (Math.abs(d) < .15 ? 'Afinado' : d > 0 ? 'Un poco alto' : 'Un poco bajo') : C().nombre; }
   else if (rec) { ui.name = pos < 0 ? 'Prepárate' : '···'; ui.sub = 'Te escucho'; }
-  else if (!playing) { ui.name = C().nombre; ui.sub = t.notes.length ? t.notes.length + ' notas' : 'Canal vacío'; }
+  else if (!playing) { ui.name = C().nombre; ui.sub = t.notes.length ? t.notes.length + (C().golpes ? ' golpes' : ' notas') : 'Canal vacío'; }
   if ([ui.name, ui.sub, ui.tune, ui.count].join() !== was) emit();
   if (playing && pos >= playing.len) { if (ui.loop) { playing.t0 += playing.len * spb; playing.len = len(); schedule(playing.t0); } else if (pos > playing.len + .5) stop(); }
 }
@@ -201,7 +216,8 @@ let raf = 0; function loop() { if (raf) return; const f = () => { raf = 0; draw(
 function change(fn, re) { mark(); fn(T()); if (re !== false) build(T()); save(); if (playing) stop(); paint(); }
 function edit(e) {
   const q = T().notes[sel]; if (!q) return; mark(); const t = T(), n = t.notes;
-  if (e === 'up') q.midi++; if (e === 'down') q.midi--; if (e === 'up' || e === 'down') q.cents = 0; if (e === 'long') q.dur += .25; if (e === 'short') q.dur = Math.max(.125, q.dur - .25);
+  if (C().golpes && (e === 'up' || e === 'down')) { const l = V.PIECES, k = l.indexOf(M.piece(q.midi)); q.midi = l[(k + (e === 'up' ? 1 : l.length - 1)) % l.length]; }
+  else { if (e === 'up') q.midi++; if (e === 'down') q.midi--; } if (e === 'up' || e === 'down') q.cents = 0; if (e === 'long') q.dur += .25; if (e === 'short') q.dur = Math.max(.125, q.dur - .25);
   if (e === 'del') { n.splice(sel, 1); sel = Math.min(sel, n.length - 1); } t.sound = 'inst'; save(); paint();
   const s = n[sel]; if (s && !playing && !rec && e !== 'del') hear(t, s);
 }
@@ -215,30 +231,38 @@ function hint() {
   ui.note = p ? (p.notes ? 'Voz tiene ' + p.notes + ' notas en ' + p.label + '. No se tocan hasta que tú lo pidas.' : 'Voz está vacío en ' + p.label + '.') : 'Tu canción todavía no tiene secciones. Créalas en el Editor de Voz y vuelve.'; emit();
 }
 // Canal del estudio → instrumento de Cántalo.
-const LANE = { guitarra: 'acustica', piano: 'piano', tecladomidi: 'rhodes', setelectronico: 'sinte', saxo: 'saxo', violin: 'violin', bajo: 'bajo', otro: 'saxo' };
+const LANE = { guitarra: 'acustica', piano: 'piano', bateria: 'bateria', tecladomidi: 'rhodes', sintetizador: 'sinte', setelectronico: 'sinte', saxo: 'saxo', violin: 'violin', bajo: 'bajo', otro: 'saxo' };
 const laneOf = (t) => t.lane && t.lane.id || Object.keys(LANE).find((k) => LANE[k] === t.inst) || (t.inst === 'electrica' ? 'guitarra' : 'otro');
 const lanes = HOME ? HOME.lanes().filter((l) => LANE[l.id]) : [];
+// Dónde cae lo próximo que se grabe: después de lo que ya hay en el canal, en esta sección o en la que siga.
+function nextSpot() {
+  if (!HOME) return; const w = ui.want; ui.want = null; if (w != null) { ui.at = w; return; }
+  const i = song.sections.findIndex((p) => p.key === ui.sec); ui.at = 0;
+  for (let k = Math.max(0, i); k < song.sections.length; k++) { const p = song.sections[k], f = HOME.free(ui.lane, p.key); if (f < p.bars) { if (T().lane) T().lane.key = p.key; ui.sec = p.key; ui.at = f; return; } }
+}
 const inLane = () => { const l = T().lane; return !!(l && l.take && l.id === ui.lane && l.key === ui.sec); };
 // Al entrar desde un canal se abre su propia pista de Cántalo, con ese instrumento ya elegido.
 function goLane(w) {
   if (!w || !LANE[w.lane]) return; let i = S.tracks.findIndex((t) => t.lane && t.lane.id === w.lane && t.lane.key === w.key);
+  if (i >= 0 && w.bar != null) i = -1;
   if (i < 0) { const t = blank(LANE[w.lane]); t.lane = { id: w.lane, key: w.key }; S.tracks = S.tracks.filter((q) => !q.demo); S.tracks.push(t); i = S.tracks.length - 1; }
-  S.cur = i; sel = -1; src = w.lane === 'tecladomidi' ? 'midi' : src === 'midi' ? 'boca' : src; if (src === 'midi') midiOn(); if (song.sections.some((p) => p.key === w.key)) ui.sec = w.key; ui.lane = w.lane; hint(); save(); paint();
-  say(T().notes.length ? 'Este es tu canal. Grábalo otra vez o cámbiale la idea.' : src === 'midi' ? 'Pulsa Grabar y toca tu teclado. Después lo pones en el canal.' : 'Pulsa Grabar y cántalo. Sonará con ' + C().art + ' y lo pones en el canal.');
+  S.cur = i; sel = -1; src = w.lane === 'tecladomidi' ? 'midi' : src === 'midi' ? 'boca' : src; if (src === 'midi') midiOn(); if (song.sections.some((p) => p.key === w.key)) ui.sec = w.key; ui.lane = w.lane; ui.want = w.bar != null ? w.bar : null; ui.at = w.bar != null ? w.bar : T().lane.take ? HOME.where(w.key, T().lane.take) || 0 : HOME.free(w.lane, w.key); if (part() && ui.at >= part().bars) ui.at = 0; hint(); save(); paint();
+  say(T().notes.length ? 'Este es tu canal. Graba más, mueve las notas o cámbiale la idea.' : src === 'midi' ? 'Pulsa Grabar y toca tu teclado. Queda en el canal.' : C().golpes ? 'Pulsa Grabar y hazla con la boca: «pum» es el bombo, «ka» el redoblante y «ts» el platillo.' : 'Pulsa Grabar y cántalo. Sonará con ' + C().art + ' y queda en el canal.');
 }
 async function deliver() {
   const t = T(), p = part(), id = ui.lane; if (!p || !t.notes.length || rec || busy) return; if (playing) stop();
   busy = ui.delivering = true; emit();
   try {
-    const spb = 60 / S.bpm, room = p.bars * 4 * spb, ns = t.notes.filter((q) => q.beat * spb < room - .02), end = Math.min(room, Math.max(...ns.map((q) => (q.beat + q.dur) * spb)) + 1.2), lv = 1 - t.amount / 100 * .55, tk = takes.get(t.take), real = t.sound === 'real' && tk && t.raw.bpm === S.bpm;
+    const spb = 60 / S.bpm, room = Math.max(1, p.bars - ui.at) * 4 * spb, ns = t.notes.filter((q) => q.beat * spb < room - .02), end = Math.min(room, Math.max(...ns.map((q) => (q.beat + q.dur) * spb)) + 1.2), lv = 1 - t.amount / 100 * .55, tk = takes.get(t.take), real = t.sound === 'real' && tk && t.raw.bpm === S.bpm;
     if (!ns.length) throw 0;
     const buf = await M.render(t.inst, end, (bank, bus) => { if (real) { M.take(tk.buf, bus, 0, tk.pre); return; } ns.forEach((q, i) => { const o = ns[i - 1]; M.note(bank, t.inst, bus, q, q.beat * spb, Math.min(q.dur * spb, room - q.beat * spb), lv, !!o && q.beat - o.beat - o.dur < .06 && o.midi !== q.midi && q.beat > o.beat, tone(t)); }); });
-    const old = t.lane && t.lane.take && t.lane.id === id && t.lane.key === p.key ? t.lane.take : null, r = await HOME.deliver({ lane: id, key: p.key, audio: buf, name: real ? 'Tu grabación' : I[t.inst].nombre, replace: old });
+    const old = t.lane && t.lane.take && t.lane.id === id && t.lane.key === p.key ? t.lane.take : null, moved = old && Math.abs(ui.at - (HOME.where(p.key, old) ?? ui.at)) > .01, r = await HOME.deliver({ lane: id, key: p.key, bar: old && !moved ? null : ui.at, original: tk ? { audio: tk.buf, source: tk.src, recordedAt: tk.at } : null, audio: buf, name: real ? 'Tu grabación' : I[t.inst].nombre, replace: old });
     t.lane = { id, key: p.key, take: r.id }; save(); const cut = t.notes.length - ns.length;
-    say('Listo: está en el canal ' + r.label + ', en ' + p.label + '.' + (cut ? ' Quedaron ' + cut + ' notas por fuera, porque la sección tiene ' + p.bars + ' compases.' : '') + (r.kept ? ' Guarda la canción para que quede con ella.' : ' Ojo: este navegador no dejó guardar el audio. Inicia sesión y guarda la canción para no perderlo.'));
+    say('Listo: está en el canal ' + r.label + ', en ' + p.label + ', compás ' + (Math.floor(ui.at) + 1) + '.' + (r.original ? ' Tu original quedó guardado.' : '') + (cut ? ' Quedaron ' + cut + ' notas por fuera, porque la sección tiene ' + p.bars + ' compases.' : '') + (r.kept ? ' Guarda la canción para que quede con ella.' : ' Ojo: este navegador no dejó guardar el audio. Inicia sesión y guarda la canción para no perderlo.'));
   } catch (_) { say('No pude ponerlo en el canal. Tu idea sigue aquí; vuelve a intentar.'); }
   busy = ui.delivering = false; paint();
 }
+function undeliver() { const t = T(), l = t.lane; if (!l || !l.take) return; HOME.drop(l.key, l.take); t.lane = { id: l.id, key: l.key }; ui.at = HOME.free(l.id, l.key); if (part() && ui.at >= part().bars) ui.at = 0; save(); paint(); say('La quité del canal. Tu idea sigue aquí.'); }
 const refresh = () => { song = HOME.song(); studio(); };
 function enter() {
   const before = song.title; song = HOME.song();
@@ -248,10 +272,22 @@ function enter() {
 
 // ---------- lo que hace cada botón ----------
 let drag = null;
+const near = (x, y) => (hits || []).filter((k) => x >= k[0] && x <= k[0] + k[2] && y >= k[1] && y <= k[1] + k[3]).sort((p, q) => Math.abs(p[1] + p[3] / 2 - y) - Math.abs(q[1] + q[3] / 2 - y) || Math.abs(p[0] + 14 - x) - Math.abs(q[0] + 14 - x))[0];
+const mapAt = (y) => maps.find((m) => y >= m.top && y < m.bottom) || maps[y < maps[0].top ? 0 : maps.length - 1];
 const reload = () => { if (playing) stop(); paint(); };
 export const act = {
-  record, play, edit, ask, deliver,
-  inst(id) { if (rec) return; const was = playing; change((t) => { t.inst = id; t.sound = 'inst'; if (t.raw && (t.raw.src === 'boca' || t.raw.src === 'audio')) { const m = t.raw.notes.map((q) => q.pitch).sort((a, c) => a - c)[t.raw.notes.length >> 1]; t.oct = 12 * Math.round((I[id].centro - m) / 12); } }); say(T().notes.length ? 'Tu misma idea, ahora con ' + I[id].art + '.' : 'Listo, ' + I[id].art + '. ' + (src === 'boca' ? 'Cántalo.' : 'Tócalo.')); if (was) play(); },
+  record, play, edit, ask, deliver, undeliver,
+  at(v) { ui.at = v; emit(); },
+  dock() { ui.abajo = !ui.abajo; HOME.dock(ui.abajo); emit(); },
+  inst(id) {
+    if (rec) return; const was = playing, cross = !!I[id].golpes !== !!C().golpes;
+    change((t) => {
+      t.inst = id; t.sound = 'inst'; t.idea = 'normal'; const tk = takes.get(t.take);
+      if (cross) { const r = tk && analyzeTake(t, tk); t.raw = r && r.notes.length ? { ...r, bpm: S.bpm } : null; t.oct = 0; delete t.demo; }
+      if (t.raw && !t.raw.drums && (t.raw.src === 'boca' || t.raw.src === 'audio')) { const m = t.raw.notes.map((q) => q.pitch).sort((a, c) => a - c)[t.raw.notes.length >> 1]; t.oct = 12 * Math.round((I[id].centro - m) / 12); }
+    });
+    say(T().notes.length ? 'Tu misma idea, ahora con ' + I[id].art + '.' : I[id].golpes ? 'Listo, una batería. Hazla con la boca: «pum» es el bombo, «ka» el redoblante y «ts» el platillo.' : 'Listo, ' + I[id].art + '. ' + (src === 'boca' ? 'Cántalo.' : 'Tócalo.')); if (was && T().notes.length) play();
+  },
   view(v) { view = v; save(); paint(); loop(); },
   source(v) { if (!v || rec) return; src = v; save(); paint(); say({ boca: 'Con la boca: canta «pa, para, pa» cerca del micrófono, una nota a la vez.', cable: 'Conecta la guitarra o el Flow 8, elige la entrada y toca una nota a la vez.', midi: 'Buscando el teclado MIDI…' }[v]); if (v === 'midi') midiOn(); if (v === 'cable') devices(); },
   device(id) { dev = id; emit(); },
@@ -269,7 +305,7 @@ export const act = {
   track(i, a) { if (rec) return; const t = S.tracks[i]; if (a === 'mute' || a === 'solo') { t[a] = !t[a]; levels(); } else if (a === 'del') { mark(); if (playing) stop(); S.tracks.splice(i, 1); if (!S.tracks.length) S.tracks.push(blank('saxo')); S.cur = Math.min(S.cur > i ? S.cur - 1 : S.cur, S.tracks.length - 1); sel = -1; } else { S.cur = i; sel = -1; } save(); paint(); },
   volume(i, v) { S.tracks[i].vol = v; levels(); save(); emit(); },
   toggle(k) { ui[k] = !ui[k]; emit(); },
-  section(k) { ui.sec = k; hint(); }, lane(k) { ui.lane = k; emit(); },
+  section(k) { ui.sec = k; ui.at = Math.min(part().bars - 1, HOME.free(ui.lane, k)); hint(); }, lane(k) { ui.lane = k; ui.at = part() ? Math.min(part().bars - 1, HOME.free(k, ui.sec)) : 0; emit(); },
   back() { if (rec) finish(); stop(); HOME.close(); },
   bring() {
       if (rec) return; const p = part(), n = HOME.voz(p.key); if (!n.length) return; if (playing) stop(); mark(); const t = T().notes.length && !T().demo ? blank(T().inst) : T(); if (t !== T()) { S.tracks.push(t); S.cur = S.tracks.length - 1; }
@@ -288,10 +324,34 @@ export const act = {
   unsend() { if (!vozBefore) return; HOME.setVoz(vozBefore.key, vozBefore.notes); say('Voz volvió a como estaba en ' + vozBefore.label + '.'); vozBefore = null; refresh(); },
   canvas(el) { canvas = el; if (el) paint(); },
   redraw: () => draw(),
-  down(e) { drag = { x: e.clientX, f: from, m: false }; canvas.setPointerCapture(e.pointerId); },
-  move: (e) => { if (!drag || playing || rec || view === 'scene') return; const d = e.clientX - drag.x; if (Math.abs(d) > 8) drag.m = true; if (drag.m) { const span = canvas.clientWidth < 640 ? 8 : 16; from = Math.max(0, Math.min(Math.max(0, len() - span), drag.f - d / canvas.clientWidth * span)); draw(); } },
-  up: (e) => { const g = drag; drag = null; if (!g || g.m || rec) return; const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, h = (hits || []).filter((k) => x >= k[0] && x <= k[0] + k[2] && y >= k[1] && y <= k[1] + k[3]).sort((p, q) => Math.abs(p[1] + 22 - y) - Math.abs(q[1] + 22 - y))[0]; sel = h ? h[4] : -1; paint(); if (h && !playing) hear(T(), T().notes[sel]); },
-  keys: (e) => { const n = T().notes.length; if (!n || rec) return; const k = { ArrowUp: 'up', ArrowDown: 'down', Delete: 'del', Backspace: 'del' }[e.key]; if (k && sel >= 0) { e.preventDefault(); edit(k); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); sel = Math.max(0, Math.min(n - 1, sel + (e.key === 'ArrowRight' ? 1 : -1))); const sp = canvas.clientWidth < 640 ? 8 : 16; from = Math.floor(T().notes[sel].beat / sp) * sp; paint(); } }
+  // Las notas se agarran: arriba o abajo cambia la nota, a los lados el tiempo, y del final se alarga.
+  down(e) {
+    if (!maps.length && view !== 'scene') return;
+    const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top, h = rec || view === 'scene' ? null : near(x, y), q = h && T().notes[h[4]];
+    canvas.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, f: from, m: false };
+    if (!q) return; const m = mapAt(y); sel = h[4]; Object.assign(drag, { q, was: { ...q }, end: h[2] > 34 && x > h[0] + h[2] - 13, db: m.beat(x) - q.beat, dy: y - m.y(q.midi), midi: q.midi });
+    paint(); if (!playing) hear(T(), q);
+  },
+  move(e) {
+    const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top;
+    if (!drag) { if (view !== 'scene') { const h = near(x, y); canvas.style.cursor = !h ? 'default' : h[2] > 34 && x > h[0] + h[2] - 13 ? 'ew-resize' : 'grab'; } return; }
+    if (!drag.m && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
+    const { q } = drag; if (!drag.m) { drag.m = true; if (q) { undo.push(clone({ S, sel })); if (undo.length > 40) undo.shift(); T().sound = 'inst'; } }
+    if (!q) { if (!playing && !rec && view !== 'scene') { from = Math.max(0, Math.min(Math.max(0, len() - 32), Math.round((drag.f - (e.clientX - drag.x) / canvas.clientWidth * 32) / 4) * 4)); draw(); } return; }
+    const m = mapAt(y), at = Math.round((m.beat(x) - (drag.end ? 0 : drag.db)) * 4) / 4;
+    if (drag.end) q.dur = Math.max(.25, at - q.beat);
+    else { q.beat = Math.max(0, at); q.midi = m.midi(y - drag.dy); q.cents = 0; if (q.midi !== drag.midi) { drag.midi = q.midi; if (!playing) hear(T(), { ...q, dur: .4 }); } }
+    draw();
+  },
+  up() { const g = drag; drag = null; if (!g || rec) return; if (g.m && g.q) { T().notes.sort((a, c) => a.beat - c.beat); sel = T().notes.indexOf(g.q); save(); if (playing) stop(); paint(); } else if (!g.q && !g.m) { sel = -1; paint(); } },
+  // Doble clic en un espacio vacío: nota nueva.
+  add_note(e) {
+    if (rec || view === 'scene') return; const b = canvas.getBoundingClientRect(), x = e.clientX - b.left, y = e.clientY - b.top; if (near(x, y)) return;
+    const m = mapAt(y), beat = Math.floor(m.beat(x) * 4) / 4; if (beat < 0 || m.beat(x) > m.last) return;
+    mark(); const t = T(); if (t.demo) { t.notes = []; t.raw = null; delete t.demo; } const q = { beat, dur: C().golpes ? .25 : 1, midi: m.midi(y), cents: 0, vel: .8 };
+    t.notes.push(q); t.notes.sort((a, c) => a.beat - c.beat); t.sound = 'inst'; sel = t.notes.indexOf(q); save(); if (playing) stop(); paint(); hear(t, q);
+  },
+  keys: (e) => { const n = T().notes.length; if (!n || rec) return; const k = { ArrowUp: 'up', ArrowDown: 'down', Delete: 'del', Backspace: 'del' }[e.key]; if (k && sel >= 0) { e.preventDefault(); edit(k); } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); sel = Math.max(0, Math.min(n - 1, sel + (e.key === 'ArrowRight' ? 1 : -1))); from = Math.floor(T().notes[sel].beat / 32) * 32; paint(); } }
 };
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !/INPUT|SELECT|BUTTON|TEXTAREA|A/.test(e.target.tagName)) { e.preventDefault(); rec ? finish() : play(); } });
 // Sin teclado MIDI a la mano: las teclas A a K del computador son las teclas blancas.
@@ -305,6 +365,10 @@ if (HOME) {
   S.bpm = song.bpm; studio(); sampleFn = { json: HOME.ai }; ui.helper = true; goLane(HOME.want());
 }
 if (window.claude && window.claude.use) window.claude.use('sample').then((f) => { if (f) { sampleFn = f; ui.helper = true; emit(); } }, () => {});
+
+// En el atril la pantalla no se apaga mientras Cántalo esté abierto.
+const awake = () => { try { if (navigator.wakeLock && document.visibilityState === 'visible') navigator.wakeLock.request('screen').catch(() => {}); } catch (_) {} };
+addEventListener('pointerdown', awake, { once: true }); document.addEventListener('visibilitychange', awake);
 
 // ---------- lo que lee la pantalla ----------
 export const store = { subscribe: (f) => { subs.add(f); return () => subs.delete(f); }, snapshot: () => version };

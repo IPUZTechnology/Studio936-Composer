@@ -20,6 +20,7 @@ function Header({ m }) {
     {m.inHome && <button type="button" id="back" onClick={act.back}>← Volver al estudio</button>}
     <img src="logo.png" alt="Studio 9:36" width="58" height="57" />
     <h1>Cántalo</h1>
+    {m.inHome && <button type="button" id="dock" onClick={act.dock}>{ui.abajo ? 'Pantalla completa' : 'Abajo, con mis canales'}</button>}
     <div className="song">
       <label className="fld">Tempo <span className="step"><button type="button" id="slower" aria-label="Más lento" onClick={() => act.tempo(S.bpm - 2)}>−</button><Commit id="bpm" type="number" min="40" max="220" inputMode="numeric" value={S.bpm} onCommit={act.tempo} /><button type="button" id="faster" aria-label="Más rápido" onClick={() => act.tempo(S.bpm + 2)}>+</button></span></label>
       <label className="fld">Tonalidad <select id="key" value={S.key} onChange={(e) => act.key(e.target.value)}>
@@ -50,7 +51,7 @@ function Stage({ m }) {
       <div id="views" role="group" aria-label="Forma de verlo">{[['staff', 'Pentagrama'], ['ribbon', 'Cinta de notas'], ['scene', 'Escenario']].map(([v, n]) => <Btn key={v} data-v={v} on={m.view === v} onClick={() => act.view(v)}>{n}</Btn>)}</div>
     </div>
     {counting && <div id="count">{ui.count}</div>}
-    <canvas id="cv" ref={cv} hidden={counting} tabIndex={0} onPointerDown={act.down} onPointerMove={act.move} onPointerUp={act.up} onKeyDown={act.keys} aria-label="Notas de la melodía. Flechas izquierda y derecha para elegir una nota, arriba y abajo para cambiarla." />
+    <canvas id="cv" ref={cv} hidden={counting} tabIndex={0} onPointerDown={act.down} onPointerMove={act.move} onPointerUp={act.up} onPointerCancel={act.up} onDoubleClick={act.add_note} onKeyDown={act.keys} aria-label="Notas de la melodía. Arrastra una nota para moverla y su final para alargarla. Doble clic en un espacio vacío para agregar una. Flechas izquierda y derecha para elegir, arriba y abajo para cambiarla." />
   </section>;
 }
 
@@ -72,24 +73,26 @@ function ToLane({ m }) {
     <b id="stitle">{song.title}</b>
     <label className="fld">Sección <select id="ssec" value={ui.sec} onChange={(e) => act.section(e.target.value)}>{song.sections.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.bars} compases)</option>)}</select></label>
     <label className="fld">Canal <select id="slane" value={ui.lane} onChange={(e) => act.lane(e.target.value)}>{m.lanes.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
+    {m.section && <label className="fld">Desde el compás <select id="sat" value={Math.floor(ui.at)} onChange={(e) => act.at(+e.target.value)}>{Array.from({ length: m.section.bars }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</select></label>}
     <button type="button" id="deliver" disabled={!m.section || !t.notes.length || !!t.demo || m.rec || ui.delivering} onClick={act.deliver}>{ui.delivering ? 'Preparando…' : (m.inLane ? 'Actualizar el canal ' : 'Poner en el canal ') + (l ? l.label : '')}</button>
+    {m.inLane && <button type="button" id="undeliver" disabled={m.rec || ui.delivering} onClick={act.undeliver}>Quitar del canal</button>}
   </section>;
 }
 
 function Shape({ m }) {
-  const { t, ui } = m, [want, setWant] = useState(''), note = t.notes[m.sel];
+  const { t, ui } = m, [want, setWant] = useState(''), note = t.notes[m.sel], drums = !!m.c.golpes;
   return <section id="shape">
     <div className="col">
       <h2>Arreglo</h2>
       <Slide label="¿Cuánto lo corrijo?" low="Como lo canté" high="Perfecto" id="amount" step="5" value={t.amount} disabled={!t.raw} onCommit={act.amount} />
-      <Slide label="Separar notas repetidas" low="Ligadas" high="Muy separadas" id="split" step="10" value={t.split} disabled={!m.hasTake} onCommit={act.split} />
-      <div className="row"><button type="button" id="odown" disabled={!t.raw} onClick={() => act.octave(-12)}>Bajar una octava</button><button type="button" id="oup" disabled={!t.raw} onClick={() => act.octave(12)}>Subir una octava</button></div>
+      {!drums && <Slide label="Separar notas repetidas" low="Ligadas" high="Muy separadas" id="split" step="10" value={t.split} disabled={!m.hasTake} onCommit={act.split} />}
+      {!drums && <div className="row"><button type="button" id="odown" disabled={!t.raw} onClick={() => act.octave(-12)}>Bajar una octava</button><button type="button" id="oup" disabled={!t.raw} onClick={() => act.octave(12)}>Subir una octava</button></div>}
       {m.hasTake && <div className="row" id="sound" role="group" aria-label="Qué suena"><Btn data-o="inst" on={t.sound === 'inst'} onClick={() => act.sound('inst')}>Suena el instrumento</Btn><Btn data-o="real" on={t.sound === 'real'} onClick={() => act.sound('real')}>Suena mi grabación</Btn></div>}
       <p id="fix">{t.fix}</p>
     </div>
     <div className="col">
       <h2>¿Con qué idea?</h2>
-      <div className="row" id="ideas">{Object.entries(IDEAS).map(([id, n]) => <Btn key={id} data-d={id} on={id === t.idea} disabled={!t.raw || m.rec} onClick={() => act.idea(id)}>{n}</Btn>)}</div>
+      <div className="row" id="ideas">{Object.entries(IDEAS).filter(([id]) => !drums || ['normal', 'suave', 'eco'].includes(id)).map(([id, n]) => <Btn key={id} data-d={id} on={id === t.idea} disabled={!t.raw || m.rec} onClick={() => act.idea(id)}>{n}</Btn>)}</div>
       {ui.helper && <form id="ask" onSubmit={(e) => { e.preventDefault(); if (want.trim()) act.ask(want.trim()); }}><label htmlFor="want">Dile tu idea al auxiliar</label><div className="row"><input id="want" maxLength={240} placeholder="Más triste, como una balada" value={want} onChange={(e) => setWant(e.target.value)} /><button disabled={ui.thinking}>{ui.thinking ? 'Pensando…' : 'Hacerlo'}</button></div></form>}
       <h2>Nota elegida</h2>
       <div className="row" id="edit">{[['up', 'Subir'], ['down', 'Bajar'], ['long', 'Alargar'], ['short', 'Acortar'], ['del', 'Borrar']].map(([e, n]) => <button type="button" key={e} data-e={e} disabled={!note} onClick={() => act.edit(e)}>{n}</button>)}<button type="button" id="undo" disabled={!m.canUndo} onClick={act.undo}>Deshacer</button></div>
@@ -100,7 +103,7 @@ function Shape({ m }) {
 
 const Voice = ({ m }) => <section id="studio">
   <h2>Con tu pentagrama de Voz</h2>
-  <div className="row"><button type="button" id="bring" disabled={!m.section || !m.section.notes} onClick={act.bring}>Traer las notas de Voz</button><button type="button" id="send" disabled={!m.section} onClick={act.send}>{m.ui.sure ? 'Sí, reemplazar Voz en ' + m.section.label : 'Poner este canal en Voz'}</button>{m.canUnsend && <button type="button" id="unsend" onClick={act.unsend}>Deshacer en Voz</button>}</div>
+  <div className="row"><button type="button" id="bring" disabled={!m.section || !m.section.notes || !!m.c.golpes} onClick={act.bring}>Traer las notas de Voz</button><button type="button" id="send" disabled={!m.section || !!m.c.golpes} onClick={act.send}>{m.ui.sure ? 'Sí, reemplazar Voz en ' + m.section.label : 'Poner este canal en Voz'}</button>{m.canUnsend && <button type="button" id="unsend" onClick={act.unsend}>Deshacer en Voz</button>}</div>
   <p id="snote">{m.ui.note}</p>
 </section>;
 
@@ -119,14 +122,18 @@ function Track({ k, i, m }) {
 function App() {
   useSyncExternalStore(store.subscribe, store.snapshot);
   const m = read(); useEffect(() => { document.documentElement.style.setProperty('--c', m.c.color); }, [m.c.color]);
+  useEffect(() => { document.documentElement.classList.toggle('abajo', m.ui.abajo); act.redraw(); }, [m.ui.abajo]);
   return <>
     <Header m={m} />
+    <Instruments m={m} />
     <main>
-      <Instruments m={m} /><Stage m={m} /><p id="say" role="status">{m.ui.say}</p><Deck m={m} />
-      {m.inHome && <ToLane m={m} />}<Shape m={m} />{m.inHome && <Voice m={m} />}
-      <section id="mix"><h2>Canales</h2><div id="tracks">{m.S.tracks.map((k, i) => <Track key={k.id} k={k} i={i} m={m} />)}</div><button type="button" id="add" disabled={m.rec} onClick={act.add}>+ Canal</button></section>
+      <div id="work"><Stage m={m} /><p id="say" role="status">{m.ui.say}</p><Deck m={m} />{m.inHome && <ToLane m={m} />}</div>
+      <aside>
+        <Shape m={m} />{m.inHome && <Voice m={m} />}
+        <section id="mix"><h2>Canales de Cántalo</h2><div id="tracks">{m.S.tracks.map((k, i) => <Track key={k.id} k={k} i={i} m={m} />)}</div><button type="button" id="add" disabled={m.rec} onClick={act.add}>+ Canal</button></section>
+        <footer>Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0.</footer>
+      </aside>
     </main>
-    <footer>Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0.</footer>
   </>;
 }
 createRoot(document.getElementById('root')).render(<App />);

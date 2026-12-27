@@ -33,7 +33,7 @@
     const marks = (window.Studio936SuiteProChart && window.Studio936SuiteProChart.getSongSectionBoundaries && window.Studio936SuiteProChart.getSongSectionBoundaries()) || [];
     const m = marks.find((b) => (b.instanceKey || b.section) === o.key); let start = m ? m.startSec : 0;
     if (!m) { const bar = 240 / song().bpm; for (const s of sections()) { if (s.key === o.key) break; start += s.bars * bar; } }
-    return TR().addRenderedTake(o.key, o.lane, o.audio, start, o.name, o.replace);
+    return TR().addRenderedTake(o.key, o.lane, o.audio, start + (o.bar || 0) * 240 / song().bpm, o.name, o.replace, o.bar, o.original);
   }
   // El auxiliar usa la misma conexión y la misma clave de Oído IA. Solo viajan las notas y el pedido escrito.
   async function ai(prompt) {
@@ -48,15 +48,26 @@
     wanted = where || null;
     if (!box) {
       box = document.createElement('div'); box.id = 's936Cantalo';
-      box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex';
+      box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex;border-top:1px solid #333';
       frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
-      frame.src = 'cantalo/index.html?estudio=1&v=3'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      frame.src = 'cantalo/index.html?estudio=1&v=4'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
       box.appendChild(frame); document.body.appendChild(box);
-    } else { box.style.display = 'flex'; tell('abrir'); }
+    } else { box.style.display = 'flex'; dock(abajo); tell('abrir'); }
     try { frame.focus(); } catch (_) {}
   }
   // Se esconde en vez de borrarse, para no perder las grabaciones de la sesión.
-  function close() { if (!box) return; tell('cerrar'); box.style.display = 'none'; }
+  function close() { if (!box) return; tell('cerrar'); box.style.display = 'none'; dock(abajo); }
+  // Abajo, como consola: los canales quedan a la vista y se pueden mover mientras se canta.
+  let abajo = false;
+  function dock(on) {
+    abajo = !!on; if (!box) return; const h = 'max(360px,50vh)';
+    if (abajo) box.dataset.abajo = '1'; else delete box.dataset.abajo;
+    box.style.top = abajo ? 'auto' : '0'; box.style.height = abajo ? h : ''; box.style.zIndex = abajo ? '99990' : '100000';
+    document.body.style.paddingBottom = abajo && box.style.display !== 'none' ? h : '';
+    // Que se vea el canal en el que se está trabajando, no la cabecera.
+    const main = document.querySelector('.main'), row = document.querySelector('.s936tr-lanerow.is-selected') || document.querySelector('.s936tr-lanerow');
+    if (main) { main.style.overflowY = abajo && box.style.display !== 'none' ? 'auto' : ''; if (!main.style.overflowY) main.scrollTop = 0; else if (row) main.scrollTop += row.getBoundingClientRect().top - main.getBoundingClientRect().top - 60; }
+  }
 
-  window.Studio936Cantalo = { open, close, song, voz, setVoz, deliver, ai, lanes: () => TR().listInstruments(), want: () => { const w = wanted; wanted = null; return w; } };
+  window.Studio936Cantalo = { open, close, dock, free: (lane, key) => TR().freeBar(key, lane), where: (key, id) => TR().takeBar(key, id), drop: (key, id) => TR().dropTake(key, id), song, voz, setVoz, deliver, ai, lanes: () => TR().listInstruments(), want: () => { const w = wanted; wanted = null; return w; } };
 })();

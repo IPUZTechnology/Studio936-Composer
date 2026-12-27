@@ -216,6 +216,33 @@
     };
   }
 
+  // Batería con la boca: cada golpe es una subida brusca del sonido y se reconoce por su color.
+  // «Pum» es grave (bombo, 36), «ts» es puro aire agudo (platillo, 42; largo, 46) y «ka» queda en medio (redoblante, 38).
+  function drums(samples, sampleRate, opts) {
+    const x = samples, sr = sampleRate, H = Math.round(sr * .005), n = Math.floor(x.length / H), all = new Float32Array(n), low = new Float32Array(n), high = new Float32Array(n);
+    const kl = 1 - Math.exp(-2 * Math.PI * 260 / sr), kh = 1 - Math.exp(-2 * Math.PI * 3500 / sr); let l1 = 0, l2 = 0, h1 = 0, h2 = 0;
+    for (let i = 0; i < n; i++) {
+      for (let j = i * H; j < (i + 1) * H; j++) { const v = x[j]; l1 += kl * (v - l1); l2 += kl * (l1 - l2); h1 += kh * (v - h1); const a = v - h1; h2 += kh * (a - h2); const b = a - h2; all[i] += v * v; low[i] += l2 * l2; high[i] += b * b; }
+    }
+    const e = Array.from(all, (v) => Math.sqrt(v / H)), loud = e.slice().sort((a, b) => a - b)[Math.floor(n * .97)] || 0;
+    const quiet = e.slice().sort((a, b) => a - b)[Math.floor(n * .1)] || 0, gate = Math.max(opts && opts.gate || .004, loud * .12, Math.min(quiet * 3, loud * .35)), hits = [];
+    for (let i = 1; i < n - 2; i++) {
+      // Se compara con lo más fuerte de los 25 ms anteriores: la onda lenta de un grave no cuenta como otro golpe.
+      const top = Math.max(e[i], e[i + 1], e[i + 2]); let before = 0; for (let k = Math.max(0, i - 5); k < i; k++) before = Math.max(before, e[k]);
+      if (top < gate || top < before * 1.7 || e[i] < top * .25) continue;
+      if (hits.length && i - hits[hits.length - 1].i < 14) continue;
+      hits.push({ i });
+    }
+    hits.forEach((q, k) => {
+      const stop = Math.min(n, k + 1 < hits.length ? hits[k + 1].i : n), end = Math.min(stop, q.i + 16); let a = 0, l = 0, h = 0, peak = 0, last = q.i;
+      for (let i = q.i; i < end; i++) { a += all[i]; l += low[i]; h += high[i]; peak = Math.max(peak, e[i]); }
+      for (let i = q.i; i < stop && e[i] > peak * .16; i++) last = i;
+      q.peak = peak; q.long = (last - q.i) * H / sr; q.tone = [l / a, h / a]; q.pitch = h / a > .24 ? (q.long > .2 ? 46 : 42) : l / a > .34 ? 36 : 38;
+    });
+    const top = Math.max(1e-6, ...hits.map((q) => q.peak));
+    return { duration: x.length / sr, offset: 0, frameTime: H / sr, trace: [], notes: hits.map((q) => ({ tone: q.tone, start: q.i * H / sr, dur: q.pitch === 46 ? .3 : .12, pitch: q.pitch, vel: Math.round(Math.max(.3, Math.pow(q.peak / top, .6)) * 100) / 100 })) };
+  }
+
   // Tonalidad más probable (perfiles de Krumhansl).
   const MAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88];
   const MIN = [6.33, 2.68, 3.52, 5.38, 2.60, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
@@ -264,5 +291,5 @@
     return out;
   }
 
-  return { analyze, live, detectKey, arrange, snapPitch, SR, hzToMidi };
+  return { analyze, drums, live, detectKey, arrange, snapPitch, SR, hzToMidi };
 });

@@ -14,6 +14,7 @@
     { id: 'piano', label: 'Piano' },
     { id: 'bateria', label: 'Batería' },
     { id: 'tecladomidi', label: 'MIDI' },
+    { id: 'sintetizador', label: 'Sintetizador' },
     { id: 'setelectronico', label: 'Electro' },
     { id: 'saxo', label: 'Saxo' },
     { id: 'violin', label: 'Violín' },
@@ -180,9 +181,6 @@
     });
     writeMetaStore(meta);
     writeReservedStore(remap(readReservedStore()));
-    const mix = remap(laneMuteSolo);
-    Object.keys(laneMuteSolo).forEach((key) => { delete laneMuteSolo[key]; });
-    Object.assign(laneMuteSolo, mix);
   }
 
   function getCurrentPlaybackSection(){ return currentPlaybackSection; }
@@ -232,8 +230,8 @@
     const result = [];
     clips.forEach(clip => {
       if (cutSec > clip.startSec + 0.05 && cutSec < clip.endSec - 0.05) {
-        result.push({ id: uid(), startSec: clip.startSec, endSec: cutSec, deleted: clip.deleted });
-        result.push({ id: uid(), startSec: cutSec, endSec: clip.endSec, deleted: clip.deleted });
+        result.push({ ...clip, id: uid(), endSec: cutSec });
+        result.push({ id: uid(), startSec: cutSec, endSec: clip.endSec, deleted: clip.deleted, ...(clip.bar != null ? { bar: clip.bar + (cutSec - clip.startSec) / barSec() } : {}) });
       } else { result.push(clip); }
     });
     return result.sort((a, b) => a.startSec - b.startSec);
@@ -342,169 +340,378 @@
     if (cursor < dur - 0.02) g.fillRect((cursor / dur) * w, 0, Math.max(1, w - (cursor / dur) * w), h);
   }
 
-  // Owner: dibuja el bloque de una toma DENTRO del canal mismo (Vista
-  // Continua), no solo dentro del editor de tijera -- "primero que todo
-  // se debe ver el sonido en el canal". El canvas representa el AUDIO
-  // COMPLETO (no solo lo recortado) para poder "deslizarlo" con
-  // translateX cuando se arrastra un borde (ver attachTrimHandles) --
-  // el contenedor recorta (overflow:hidden) a solo la ventana visible
-  // recortada, igual que GarageBand.
-  function layoutClipVisual(track, canvas, buffer, clips, secondsPerBar, sectionMaxWidthPx) {
-    const pxPerSec = secondsPerBar > 0 ? (320 / secondsPerBar) : 32;
-    const first = clips[0], last = clips[clips.length - 1];
-    const visStart = first.startSec, visEnd = last.endSec;
-    const trimmedDur = Math.max(0.05, visEnd - visStart);
-    let trackPx = Math.max(24, Math.round(trimmedDur * pxPerSec));
-    if (sectionMaxWidthPx > 0) trackPx = Math.min(trackPx, sectionMaxWidthPx);
-    track.style.width = trackPx + 'px';
-    track.style.flexShrink = '0';
-    const fullPx = Math.max(trackPx, Math.round((buffer.duration || trimmedDur) * pxPerSec));
-    canvas.style.width = fullPx + 'px';
-    canvas.style.height = '100%';
-    canvas.style.transform = 'translateX(' + (-(visStart * pxPerSec)) + 'px)';
-    drawWaveform(canvas, buffer, clips);
+  // ── Dónde va cada pedazo ──
+  // Una toma tiene uno o varios pedazos (clips): startSec/endSec dicen qué parte del audio usan y
+  // `bar` en qué compás de su sección empiezan. Se guarda en compases para que, si cambia el tempo,
+  // el pedazo siga en su lugar. Sin `bar` va donde se grabó.
+  const chartApi = () => window.Studio936SuiteProChart || {};
+  function barSec() { return 240 / (Number(chartApi().getCurrentChartBpm?.()) || Number(window.Studio936AppBridge?.getBpm?.()) || 95); }
+  function songMarks() {
+    const marks = (chartApi().getSongSectionBoundaries?.() || []).map(b => ({ key: b.instanceKey || b.section, type: b.section, at: b.startSec, dur: b.endSec - b.startSec }));
+    if (marks.length) return marks;
+    let parts = [];
+    try { parts = JSON.parse(localStorage.getItem('s936_suitepro_structure_v4') || '{}').draft.parts || []; } catch (_) {}
+    const seen = {}; let at = 0;
+    return parts.filter(p => p && p.section).map(p => {
+      const n = seen[p.section] = (seen[p.section] || 0) + 1, dur = Math.max(1, Number(p.bars) || 4) * barSec();
+      const mark = { key: n === 1 ? p.section : p.section + '__occ' + (n - 1), type: p.section, at, dur };
+      at += dur; return mark;
+    });
+  }
+  const markOf = (key) => songMarks().find(m => m.key === key) || null;
+  const visibleClips = (take) => getEffectiveClips(take).filter(c => !c.deleted && c.endSec > c.startSec);
+  function clipPos(take, clip, spb, sectionStart) {
+    if (clip.bar != null) return clip.bar * spb;
+    const base = take.bar != null ? take.bar * spb : Math.max(0, (Number(take.startSec) || 0) - (sectionStart || 0));
+    return base + clip.startSec;
+  }
+  const takeInstrument = (t) => t.instrument || 'otro';
+  const infoOf = (id) => INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[INSTRUMENTS.length - 1];
+
+  const _decoding = {};
+  function getTakeBuffer(take) {
+    if (decodedBuffersById[take.id]) return Promise.resolve(decodedBuffersById[take.id]);
+    if (!_decoding[take.id]) _decoding[take.id] = (async () => {
+      try {
+        const url = await ensureTakePlayable(take);
+        if (!url) return null;
+        const ctx = getMainAudioCtx() || new (window.AudioContext || window.webkitAudioContext)();
+        return (decodedBuffersById[take.id] = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()));
+      } catch (_) { return null; } finally { delete _decoding[take.id]; }
+    })();
+    return _decoding[take.id];
   }
 
-  // Owner: "podría cortarlo o achicarlo de una punta y de la otra" --
-  // dos agarraderas (izquierda/derecha) sobre el propio bloque del
-  // canal, estilo GarageBand: arrastrar la derecha hacia adentro achica
-  // el final (endSec del último clip); arrastrar la izquierda hacia
-  // adentro achica el principio (startSec del primer clip) -- recorte
-  // no destructivo (el audio original no se toca, solo se guarda qué
-  // rango se usa, en take.clips, igual que ya hacía el editor de
-  // tijera).
-  function attachTrimHandles(track, canvas, sectionKey, take, secondsPerBar, sectionMaxWidthPx, buffer) {
-    const pxPerSec = secondsPerBar > 0 ? (320 / secondsPerBar) : 32;
-    function makeHandle(side) {
-      const h = document.createElement('div');
-      h.className = 's936tr-trimhandle ' + side;
-      h.title = side === 'left' ? 'Arrastrá para recortar el inicio' : 'Arrastrá para recortar el final';
-      h.addEventListener('click', (e) => e.stopPropagation());
-      h.addEventListener('pointerdown', (e) => {
-        e.stopPropagation(); e.preventDefault();
-        h.setPointerCapture(e.pointerId);
-        h.classList.add('is-dragging');
-        const startX = e.clientX;
-        const clipsAtStart = getEffectiveClips(take).map(c => ({ ...c }));
-        const first = clipsAtStart[0], last = clipsAtStart[clipsAtStart.length - 1];
-        const startVal = side === 'left' ? first.startSec : last.endSec;
-        const onMove = (ev) => {
-          const deltaSec = (ev.clientX - startX) / pxPerSec;
-          const updated = clipsAtStart.map(c => ({ ...c }));
-          if (side === 'left') {
-            updated[0].startSec = Math.max(0, Math.min(updated[updated.length - 1].endSec - 0.15, startVal + deltaSec));
-          } else {
-            updated[updated.length - 1].endSec = Math.max(updated[0].startSec + 0.15, Math.min(buffer.duration, startVal + deltaSec));
-          }
-          take.clips = updated;
-          layoutClipVisual(track, canvas, buffer, updated, secondsPerBar, sectionMaxWidthPx);
-        };
-        const onUp = () => {
-          try { h.releasePointerCapture(e.pointerId); } catch (_) {}
-          h.classList.remove('is-dragging');
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
-          updateTakeClips(sectionKey, take.id, take.clips);
-        };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
+  // ── El original ──
+  // Lo que la persona cantó o tocó, sin tocarle nada, con su fecha y su huella SHA-256. Es el
+  // respaldo de que la idea salió de ella. Va con la toma y con todo pedazo que salga de ella.
+  async function keepOriginal(original) {
+    const blob = audioBufferToWavBlob(original.audio), print = await crypto.subtle.digest('SHA-256', await blob.arrayBuffer());
+    const sha256 = [...new Uint8Array(print)].map(b => b.toString(16).padStart(2, '0')).join(''), id = 'original_' + sha256.slice(0, 32);
+    if (!await loadLocalAudio(id) && !await saveLocalAudio(id, blob)) return null;
+    return { id, sha256, source: original.source, recordedAt: original.recordedAt, durationSec: original.audio.duration };
+  }
+  const originalAsTake = (take) => ({ ...take.original, instrument: 'original', label: 'Original de ' + (take.label || 'la toma') });
+  async function playOriginal(take) {
+    const url = await ensureTakePlayable(originalAsTake(take));
+    if (!url) { toast('⚠️ No encontré el audio original en este equipo.'); return; }
+    stopSyncedPlayback(); if (_originalPlayer) _originalPlayer.pause();
+    _originalPlayer = new Audio(url); _originalPlayer.play().catch(() => {}); toast('Suena tu original, del ' + new Date(take.original.recordedAt).toLocaleString() + '.');
+  }
+  async function downloadOriginal(take) {
+    const url = await ensureTakePlayable(originalAsTake(take));
+    if (!url) { toast('⚠️ No encontré el audio original en este equipo.'); return; }
+    const a = document.createElement('a'), title = window.Studio936AppBridge?.getTitle?.() || 'cancion';
+    const blob = await fetch(url).then(r => r.blob()).catch(() => null); if (!blob) { toast('⚠️ No pude bajar el original.'); return; }
+    const local = URL.createObjectURL(blob); setTimeout(() => URL.revokeObjectURL(local), 60000);
+    a.href = local; a.download = 'original-' + (title + '-' + take.instrument + '-' + new Date(take.original.recordedAt).toISOString().slice(0, 16)).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_') + '.wav'; a.click();
+  }
+  let _originalPlayer = null;
+
+  // ── Deshacer ──
+  const undoStack = [];
+  const tracksState = () => ({ takes: readMetaStore(), lanes: readReservedStore() });
+  const full = (o) => Object.entries(o).filter(([, l]) => Array.isArray(l) && l.length).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+  const tracksPrint = (s) => JSON.stringify([full(s.takes).map(([k, l]) => [k, l.map(t => [t.id, t.instrument, t.bar, t.clips || 0])]), full(s.lanes)]);
+  function pushUndo(before) { undoStack.push({ before, after: tracksPrint(tracksState()) }); if (undoStack.length > 40) undoStack.shift(); }
+  function undoTracks() {
+    const u = undoStack.pop(), now = tracksState();
+    if (!u) { toast('No hay nada que deshacer en los canales.'); return; }
+    // Si la canción cambió por otro lado (se abrió otra, se movió una sección), no se pisa.
+    if (tracksPrint(now) !== u.after) { undoStack.length = 0; toast('Los canales cambiaron desde entonces; ya no se puede deshacer.'); return; }
+    const live = new Map(Object.values(now.takes).flat().map(t => [t.id, t])), old = new Set(takeIdsIn(u.before.takes));
+    Object.values(u.before.takes).flat().forEach(t => { const l = live.get(t.id); if (l && l.savedToCloud) Object.assign(t, { savedToCloud: true, cloudTrackId: l.cloudTrackId, cloudFileUrl: l.cloudFileUrl }); if (l && l.original) t.original = l.original; });
+    live.forEach(t => { if (!old.has(t.id)) trashTake(t); });
+    writeMetaStore(u.before.takes); writeReservedStore(u.before.lanes);
+    refreshTracks(true); toast('↶ Deshecho.');
+  }
+  function trashTake(take) {
+    const gone = [take, take.original].filter(Boolean);
+    writeTrash(readTrash().filter(t => !gone.some(q => q.id === t.id)).concat(gone.map(q => ({ id: q.id, cloudTrackId: q.cloudTrackId || null }))));
+  }
+
+  // Redibuja solo los carriles, para no cortar lo que está sonando. all = cambió la lista de canales.
+  function refreshTracks(all) {
+    if (all && document.getElementById('s936-chart-view-panel') && !playRun) {
+      try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { edited: true } })); } catch (_) {}
+    } else document.querySelectorAll('.s936tr-lanetrack').forEach(t => { if (t._fill) t._fill(); });
+    if (playRun) schedulePlayback();
+  }
+
+  // ── Operaciones ──
+  function editTake(key, takeId, change) {
+    const before = tracksState(), store = readMetaStore(), take = (store[key] || []).find(t => t.id === takeId);
+    if (!take) return;
+    take.clips = getEffectiveClips(take).map(c => ({ ...c }));
+    change(take); finishTake(store, key, take);
+    writeMetaStore(store); pushUndo(before); refreshTracks();
+  }
+  // Una toma sin pedazos se va, pero su canal se queda.
+  function finishTake(store, key, take) {
+    if (take.clips.some(c => !c.deleted)) return;
+    store[key] = store[key].filter(t => t.id !== take.id); trashTake(take);
+    reserveInstrumentLane(key, takeInstrument(take));
+  }
+  const removeClip = (s) => editTake(s.key, s.take.id, t => { t.clips = t.clips.filter(c => c.id !== s.clip.id); });
+  function splitClip(s, cutSec) {
+    if (cutSec < s.clip.startSec + 0.05 || cutSec > s.clip.endSec - 0.05) { toast('Muy cerca del borde para partir ahí.'); return; }
+    editTake(s.key, s.take.id, t => { t.clips = t.clips.flatMap(c => c.id !== s.clip.id ? [c] : splitClipsAt([c], cutSec)); });
+  }
+  // Pone un pedazo en un canal y una sección. remove: lo quita de donde estaba (mover).
+  async function placeClip(s, to, pos, remove) {
+    const mark = markOf(to.key), spb = barSec(), bar = Math.max(0, mark ? Math.min(pos, mark.dur - 0.1) : pos) / spb;
+    const before = tracksState(); let store = readMetaStore(), take = (store[s.key] || []).find(t => t.id === s.take.id);
+    const sameLane = take && s.key === to.key && takeInstrument(take) === to.instrument;
+    let id = uid(), takeId = s.take.id;
+    if (sameLane) {
+      const clips = getEffectiveClips(take).map(c => ({ ...c }));
+      if (remove) { id = s.clip.id; const c = clips.find(k => k.id === id); if (!c) return; c.bar = bar; }
+      else clips.push({ id, startSec: s.clip.startSec, endSec: s.clip.endSec, deleted: false, bar });
+      take.clips = clips; writeMetaStore(store);
+    } else if (take && remove && getEffectiveClips(take).length === 1) {
+      const from = infoOf(takeInstrument(take)).label, info = infoOf(to.instrument); id = s.clip.id;
+      store[s.key] = store[s.key].filter(t => t.id !== take.id);
+      Object.assign(take, { section: to.key, instrument: to.instrument, instrumentLabel: info.label, label: String(take.label || '').replace(from, info.label), startSec: (mark ? mark.at : 0) + bar * spb, bar, clips: [{ ...s.clip, bar }] });
+      (store[to.key] = store[to.key] || []).push(take); writeMetaStore(store); reserveInstrumentLane(s.key, takeInstrument(s.take));
+    } else {
+      const buffer = s.buffer || await getTakeBuffer(s.take);
+      if (!buffer) { toast('⚠️ El audio de este pedazo ya no está disponible.'); return; }
+      const piece = sliceAudioBuffer(getMainAudioCtx(), buffer, s.clip.startSec, s.clip.endSec);
+      await new Promise((saved, failed) => {
+        saveOneSegmentTake(to.key, audioBufferToWavBlob(piece), (mark ? mark.at : 0) + bar * spb, piece.duration, '', null, 0, 1, { instrument: to.instrument, bar, original: s.take.original, onSaved: (t) => { takeId = t.id; id = 'full'; decodedBuffersById[t.id] = piece; saved(); } }).catch(failed);
       });
-      return h;
-    }
-    track.appendChild(makeHandle('left'));
-    track.appendChild(makeHandle('right'));
-  }
-
-  // Owner: "esa ventana no debe existir... cualquier cosa que yo haga
-  // de edición es sobre el mismo canal, no tiene que abrirme ninguna
-  // ventana" -- el menú de clic derecho YA NO abre ningún panel (se
-  // quitaron "Dividir aquí" -- el clic simple ya corta ahí mismo, ver
-  // buildLaneRow -- y "Ajustes/Editar", que abría el panel viejo).
-  // Todo lo que queda actúa directo sobre el canal: Cortar/Copiar usan
-  // un portapapeles real (_clipClipboard) que Pegar vuelve a traer con
-  // ensureTakePlayable() y re-guarda como una toma independiente (nunca
-  // comparte el mismo object URL entre dos tomas). "Borrar este pedazo"
-  // es NUEVO -- antes solo existía adentro del panel (la listita de
-  // "Pedazo 1/Pedazo 2" con botón Borrar/Recuperar); ahora, si el clic
-  // derecho cae sobre un pedazo ya cortado, el menú deja
-  // borrar/recuperar ESE pedazo puntual, sin abrir nada.
-  function openClipContextMenu(x, y, sectionKey, take, cutSec, onChange) {
-    document.querySelectorAll('.s936tr-clipmenu').forEach(m => m.remove());
-    const menu = document.createElement('div');
-    menu.className = 's936tr-clipmenu';
-    function item(label, onClick, opts) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 's936tr-clipmenubtn' + (opts && opts.danger ? ' danger' : '');
-      b.textContent = label;
-      if (opts && opts.disabled) { b.disabled = true; }
-      else { b.onclick = (e) => { e.stopPropagation(); closeMenu(); onClick(); }; }
-      menu.appendChild(b);
-      return b;
-    }
-    function sep() { menu.appendChild(el('div', 's936tr-clipmenu-sep')); }
-    function closeMenu() { menu.remove(); document.removeEventListener('mousedown', onDocDown, true); }
-    function onDocDown(e) { if (!menu.contains(e.target)) closeMenu(); }
-
-    item('✂️ Cortar', () => {
-      _clipClipboard = { take: JSON.parse(JSON.stringify(take)) };
-      removeTake(sectionKey, take.id);
-      toast('✂️ Pista cortada — "Pegar" la trae de vuelta.');
-    });
-    item('📋 Copiar', () => {
-      _clipClipboard = { take: JSON.parse(JSON.stringify(take)) };
-      toast('📋 Pista copiada.');
-    });
-    item('📄 Pegar', () => { pasteClipboardInto(sectionKey); }, { disabled: !_clipClipboard });
-    sep();
-    item('✎ Renombrar', () => {
-      const next = window.prompt('Nombre de la pista:', take.label || '');
-      if (next != null && next.trim()) {
-        updateTakeMeta(sectionKey, take.id, { label: next.trim() });
-        try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey } })); } catch (_) {}
-        onChange();
+      if (remove && take) {
+        store = readMetaStore(); take = (store[s.key] || []).find(t => t.id === s.take.id);
+        if (take) { take.clips = getEffectiveClips(take).filter(c => c.id !== s.clip.id); finishTake(store, s.key, take); writeMetaStore(store); }
       }
-    });
-    item('▤ Seleccionar todo', () => {
-      const full = [{ id: 'full', startSec: 0, endSec: Number(take.durationSec) || 0, deleted: false }];
-      take.clips = full; updateTakeClips(sectionKey, take.id, full); onChange();
-    });
-    sep();
-    const clipsNow = getEffectiveClips(take);
-    const clickedClip = clipsNow.length > 1 ? clipsNow.find(c => cutSec >= c.startSec && cutSec < c.endSec) : null;
-    if (clickedClip) {
-      item(clickedClip.deleted ? '↺ Recuperar este pedazo' : '🗑 Borrar este pedazo', () => {
-        const updated = clipsNow.map(c => c.id === clickedClip.id ? { ...c, deleted: !c.deleted } : c);
-        take.clips = updated; updateTakeClips(sectionKey, take.id, updated); onChange();
+    }
+    pushUndo(before); picked = { key: to.key, takeId, clipId: id }; refreshTracks(!lanesOfSong().includes(to.instrument));
+  }
+  const clipHolder = async (s) => ({ key: s.key, take: JSON.parse(JSON.stringify(s.take)), clip: { ...s.clip }, buffer: await getTakeBuffer(s.take) });
+  async function copyClip(s, cut) {
+    const held = await clipHolder(s);
+    if (!held.buffer) { toast('⚠️ El audio de este pedazo ya no está disponible.'); return; }
+    _clipClipboard = held; if (cut) removeClip(s);
+    toast(cut ? '✂️ Cortado. Haz clic derecho donde lo quieras y elige «Pegar aquí».' : '📋 Copiado. Haz clic derecho donde lo quieras y elige «Pegar aquí».');
+  }
+  function pasteClip(to, pos) { if (_clipClipboard) return placeClip(_clipClipboard, to, pos, false); }
+  // Un tiempo de la canción → sección y segundo dentro de ella.
+  function spotInSong(sec) {
+    const m = songMarks().find(k => sec >= k.at - 0.02 && sec < k.at + k.dur - 0.05);
+    return m ? { key: m.key, pos: Math.max(0, sec - m.at) } : null;
+  }
+  function duplicateClip(s) {
+    const mark = markOf(s.key), beat = barSec() / 4, end = clipPos(s.take, s.clip, barSec(), mark && mark.at) + s.clip.endSec - s.clip.startSec;
+    const next = Math.ceil(end / beat - 0.12) * beat, spot = mark ? spotInSong(mark.at + next) : { key: s.key, pos: next };
+    if (!spot) { toast('No cabe otra copia: ahí termina la canción.'); return; }
+    return placeClip(s, { key: spot.key, instrument: takeInstrument(s.take) }, spot.pos, false);
+  }
+
+  // ── El canal en pantalla ──
+  let picked = null, playRun = null;
+  const isPicked = (key, take, clip) => !!picked && picked.key === key && picked.takeId === take.id && picked.clipId === clip.id;
+  function pickedClip() {
+    if (!picked) return null;
+    const take = listTakesForSection(picked.key).find(t => t.id === picked.takeId), clip = take && visibleClips(take).find(c => c.id === picked.clipId);
+    return clip ? { key: picked.key, take, clip } : null;
+  }
+  function pickClip(key, take, clip) {
+    picked = clip ? { key, takeId: take.id, clipId: clip.id } : null;
+    document.querySelectorAll('.s936tr-clipbox').forEach(b => b.classList.toggle('is-picked', !!b._clip && isPicked(b._clip.key, b._clip.take, b._clip.clip)));
+  }
+  function selectLane(instrumentId) {
+    currentInstrument = instrumentId;
+    document.querySelectorAll('.s936tr-lanerow').forEach(r => r.classList.toggle('is-selected', r.dataset.instrument === instrumentId));
+  }
+  const trackInfo = (track) => {
+    const [key, instrument] = track.dataset.laneKey.split('::'), own = Number(track.dataset.secondsPerBar) || 0;
+    return { key, instrument, px: own ? 320 / own : 32, spb: own || barSec(), start: Number(track.dataset.sectionStartSec) || 0, max: Number(track.dataset.maxWidthPx) || 0 };
+  };
+  const laneOpacity = (st) => st.muted ? 0.2 : 0.45 + (st.volume != null ? st.volume : 0.8) * 0.55;
+
+  function drawSlice(canvas, buffer, clip, w) {
+    const dpr = Math.min(2, window.devicePixelRatio || 1), h = 54;
+    canvas.width = Math.min(16000, Math.max(1, Math.round(w * dpr))); canvas.height = h * dpr;
+    canvas.style.width = w + 'px'; canvas.style.height = '100%';
+    const g = canvas.getContext('2d'), x = buffer.getChannelData(0), a = clip.startSec * buffer.sampleRate, k = (clip.endSec - clip.startSec) * buffer.sampleRate / w;
+    g.scale(canvas.width / w, dpr); g.fillStyle = 'rgba(255,255,255,.88)';
+    for (let i = 0; i < w; i++) {
+      let lo = 0, hi = 0;
+      for (let j = Math.floor(a + i * k), end = Math.min(x.length, a + (i + 1) * k); j < end; j++) { if (x[j] < lo) lo = x[j]; if (x[j] > hi) hi = x[j]; }
+      g.fillRect(i, (1 - Math.min(1, hi)) * h / 2, 1, Math.max(1, (Math.min(1, hi) - Math.max(-1, lo)) * h / 2));
+    }
+  }
+
+  function fillTrack(track) {
+    const i = trackInfo(track), takes = listTakesForSection(i.key).filter(t => takeInstrument(t) === i.instrument);
+    track.querySelectorAll('.s936tr-clipbox:not(.is-recording-live)').forEach(b => b.remove());
+    const live = track.querySelector('.is-recording-live'), empty = !takes.some(t => visibleClips(t).length) && !live;
+    if (empty) track.textContent = i.instrument === 'voz' ? 'Graba, o haz clic derecho para pegar' : 'Graba, cántalo o haz clic derecho para pegar';
+    else if (track.classList.contains('is-empty')) track.textContent = '';
+    track.classList.toggle('is-empty', empty);
+    let right = 0;
+    takes.forEach(take => visibleClips(take).forEach(clip => { const b = buildClipBox(track, i, take, clip); track.appendChild(b); right = Math.max(right, parseFloat(b.style.left) + parseFloat(b.style.width)); }));
+    if (i.max > 0) { track.style.setProperty('width', i.max + 'px', 'important'); track.style.flexShrink = '0'; }
+    else if (!empty) { track.style.width = right + 'px'; track.style.flexShrink = '0'; }
+    if (track._filled) track._filled(takes);
+  }
+
+  function buildClipBox(track, i, take, clip) {
+    const box = document.createElement('div'), canvas = document.createElement('canvas'), s = { key: i.key, take, clip }, dur = clip.endSec - clip.startSec;
+    let pos = clipPos(take, clip, i.spb, i.start);
+    box.className = 's936tr-clipbox' + (isPicked(i.key, take, clip) ? ' is-picked' : '');
+    box._clip = s; box.style.backgroundColor = LANE_COLORS[i.instrument] || LANE_COLORS.otro;
+    box.style.opacity = laneOpacity(getLaneState(i.key, i.instrument));
+    box.title = 'Arrastra para mover · Doble clic para partir · Clic derecho para cortar, copiar y pegar';
+    const lay = (p, d) => { box.style.left = Math.round(p * i.px) + 'px'; box.style.width = Math.max(8, Math.round(d * i.px)) + 'px'; };
+    lay(pos, dur); canvas.className = 's936tr-clip-wave'; box.appendChild(canvas);
+    let buffer = null;
+    const paint = (c) => { if (buffer) drawSlice(canvas, buffer, c, Math.max(8, Math.round((c.endSec - c.startSec) * i.px))); };
+    getTakeBuffer(take).then(b => { buffer = b; if (b) paint(clip); else { box.classList.add('no-audio'); box.append('Sin audio'); } });
+    const cutAt = (e) => clip.startSec + (e.clientX - box.getBoundingClientRect().left) / i.px;
+    ['left', 'right'].forEach(side => {
+      const h = document.createElement('div');
+      h.className = 's936tr-trimhandle ' + side; h.title = side === 'left' ? 'Arrastra para recortar el inicio' : 'Arrastra para recortar el final';
+      h.addEventListener('pointerdown', (e) => {
+        if (e.button) return; e.stopPropagation(); e.preventDefault(); pickClip(i.key, take, clip);
+        const x0 = e.clientX, all = buffer ? buffer.duration : Number(take.durationSec) || clip.endSec; let next = null;
+        const edge = side === 'left' ? pos : pos + dur;
+        followPointer(e, (ev) => {
+          const d = snap(track, (edge * i.px) + ev.clientX - x0, box) / i.px - edge;
+          next = { ...clip };
+          if (side === 'left') { const m = Math.max(-clip.startSec, -pos, Math.min(dur - 0.1, d)); next.startSec = clip.startSec + m; next.bar = (pos + m) / i.spb; lay(pos + m, dur - m); }
+          else { next.endSec = Math.max(clip.startSec + 0.1, Math.min(all, clip.endSec + d)); lay(pos, next.endSec - clip.startSec); }
+          paint(next);
+        }, () => { if (next) editTake(i.key, take.id, t => { t.clips = t.clips.map(c => c.id === clip.id ? next : c); }); });
       });
-    }
-    item('🗑 Borrar toda la pista', () => { removeTake(sectionKey, take.id); }, { danger: true });
+      box.appendChild(h);
+    });
+    box.addEventListener('pointerdown', (e) => {
+      if (e.button || e.target.closest('.s936tr-trimhandle')) return;
+      e.stopPropagation(); selectLane(i.instrument); pickClip(i.key, take, clip); dragClip(e, box, track, s);
+    });
+    ['mousedown', 'click'].forEach(n => box.addEventListener(n, e => e.stopPropagation()));
+    box.addEventListener('dblclick', (e) => { e.stopPropagation(); if (!e.target.closest('.s936tr-trimhandle')) splitClip(s, cutAt(e)); });
+    box.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); selectLane(i.instrument); pickClip(i.key, take, clip); openTrackMenu(e.clientX, e.clientY, track, { s, cut: cutAt(e), pos: (e.clientX - track.getBoundingClientRect().left) / i.px }); });
+    return box;
+  }
 
+  function followPointer(e, onMove, onEnd) {
+    const move = (ev) => { if (ev.pointerId === e.pointerId) onMove(ev); };
+    const end = (ev) => { if (ev.pointerId !== e.pointerId) return; window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', end); window.removeEventListener('pointercancel', end); onEnd(ev); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+  }
+  // Imán: se pega al tiempo del compás o al borde de otro pedazo si está cerca.
+  function snap(track, x, skip, width) {
+    const marks = [Math.round(x / 80) * 80];
+    track.querySelectorAll('.s936tr-clipbox').forEach(b => { if (b === skip) return; const l = parseFloat(b.style.left), r = l + parseFloat(b.style.width); marks.push(l, r); if (width) marks.push(l - width); });
+    const best = marks.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a);
+    return Math.abs(best - x) <= 14 ? best : x;
+  }
+  function dragClip(e, box, track, s) {
+    const r0 = box.getBoundingClientRect(), grab = e.clientX - r0.left, x0 = e.clientX, y0 = e.clientY; let ghost = null, spot = null;
+    const trackAt = (x, y) => document.elementsFromPoint(x, y).map(n => n.closest && n.closest('.s936tr-lanetrack')).find(Boolean);
+    followPointer(e, (ev) => {
+      if (!ghost) {
+        if (Math.hypot(ev.clientX - x0, ev.clientY - y0) < 5) return;
+        ghost = box.cloneNode(false); ghost.className = 's936tr-clipbox is-ghost'; ghost.style.width = r0.width + 'px'; ghost.style.height = r0.height + 'px';
+        const c = document.createElement('canvas'), w = box.querySelector('canvas'); c.className = 's936tr-clip-wave'; c.width = w.width; c.height = w.height; c.style.cssText = w.style.cssText; try { c.getContext('2d').drawImage(w, 0, 0); } catch (_) {}
+        ghost.appendChild(c); document.body.appendChild(ghost); box.classList.add('is-moving');
+      }
+      const scroller = track.closest('.s936-ch-cont-scroller');
+      if (scroller) { const r = scroller.getBoundingClientRect(); if (ev.clientX > r.right - 40) scroller.scrollLeft += 14; else if (ev.clientX < r.left + 340) scroller.scrollLeft -= 14; }
+      const left = ev.clientX - grab, over = trackAt(left + 2, ev.clientY) || trackAt(ev.clientX, ev.clientY) || (spot && spot.track) || track;
+      const r = over.getBoundingClientRect(), x = Math.max(0, snap(over, left - r.left, box, r0.width));
+      spot = { track: over, x }; ghost.style.left = r.left + x + 'px'; ghost.style.top = r.top + 'px';
+      ghost.classList.toggle('is-copy', ev.altKey || ev.ctrlKey || ev.metaKey);
+    }, (ev) => {
+      if (!ghost) return; ghost.remove(); box.classList.remove('is-moving');
+      if (ev.type === 'pointercancel' || !spot) return;
+      const to = trackInfo(spot.track); placeClip(s, to, spot.x / to.px, !(ev.altKey || ev.ctrlKey || ev.metaKey));
+    });
+  }
+
+  // ── Menú del canal (clic derecho o ⋮) ──
+  function openTrackMenu(x, y, track, at) {
+    document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove());
+    const i = trackInfo(track), s = at && at.s, menu = el('div', 's936tr-clipmenu'), state = getLaneState(i.key, i.instrument), to = { key: i.key, instrument: i.instrument };
+    const close = () => { menu.remove(); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); };
+    const away = (e) => { if (!menu.contains(e.target) && !(menu._from && menu._from.contains(e.target))) close(); }, esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
+    menu._close = close;
+    const item = (label, run, opts) => { const b = el('button', 's936tr-clipmenubtn' + (opts && opts.danger ? ' danger' : ''), label); b.type = 'button'; b.disabled = !!(opts && opts.off); if (opts && opts.keys) b.appendChild(el('span', 's936tr-clipmenu-key', opts.keys)); b.onclick = (e) => { e.stopPropagation(); close(); run(); }; menu.appendChild(b); };
+    const sep = () => menu.appendChild(el('div', 's936tr-clipmenu-sep'));
+    const slide = (label, low, high, value, set) => { const r = el('label', 's936tr-lanemenu-row', label), n = document.createElement('input'); n.type = 'range'; n.min = low; n.max = high; n.step = '0.01'; n.value = value; n.setAttribute('aria-label', label); n.oninput = () => { set(Number(n.value)); refreshLivePlaybackGains(); paintLaneState(i.instrument); }; r.appendChild(n); menu.appendChild(r); };
+    if (s) {
+      item('Partir aquí', () => splitClip(s, at.cut), { keys: 'Doble clic' });
+      item('Cortar', () => copyClip(s, true), { keys: 'Ctrl X' });
+      item('Copiar', () => copyClip(s), { keys: 'Ctrl C' });
+    }
+    if (at) item('Pegar aquí', () => pasteClip(to, snap(track, at.pos * i.px) / i.px), { off: !_clipClipboard, keys: s ? '' : 'Ctrl V' });
+    if (s) {
+      item('Duplicar al lado', () => duplicateClip(s), { keys: 'Ctrl D' });
+      item('Borrar este pedazo', () => removeClip(s), { danger: true, keys: 'Supr' });
+      sep();
+const whole = Number(s.take.durationSec) || s.clip.endSec;
+      if (s.clip.startSec > 0.02 || s.clip.endSec < whole - 0.02) item('Recuperar lo recortado', () => editTake(s.key, s.take.id, t => { t.clips = t.clips.map(c => c.id === s.clip.id ? { ...c, startSec: 0, endSec: whole, bar: Math.max(0, clipPos(t, c, i.spb, i.start) - c.startSec) / i.spb } : c); }));
+      if (s.take.original) { item('Oír mi original', () => playOriginal(s.take)); item('Bajar mi original', () => downloadOriginal(s.take)); }
+      item('Cambiar nombre', () => { const next = window.prompt('Nombre de la toma:', s.take.label || ''); if (next && next.trim()) { updateTakeMeta(s.key, s.take.id, { label: next.trim() }); refreshTracks(); } });
+    }
+    if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
+    item('Deshacer', undoTracks, { off: !undoStack.length, keys: 'Ctrl Z' });
+    sep();
+    slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; });
+    slide('L / R', -1, 1, state.pan || 0, v => { state.pan = v; });
+    sep();
+    item('Borrar todo el canal ' + infoOf(i.instrument).label, () => clearLane(i.instrument, i.max > 0 ? null : i.key), { danger: true });
     document.body.appendChild(menu);
-    const mw = menu.offsetWidth || 170, mh = menu.offsetHeight || 260;
-    menu.style.left = Math.max(6, Math.min(x, window.innerWidth - mw - 8)) + 'px';
-    menu.style.top = Math.max(6, Math.min(y, window.innerHeight - mh - 8)) + 'px';
-    setTimeout(() => document.addEventListener('mousedown', onDocDown, true), 0);
+    menu.style.left = Math.max(6, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.top = Math.max(6, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
+    setTimeout(() => { if (menu.isConnected) { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true); } }, 0);
+    return menu;
+  }
+  function clearLane(instrument, onlyKey) {
+    const before = tracksState(), store = readMetaStore(), lanes = readReservedStore(), mine = (k) => (onlyKey ? k === onlyKey : !k.includes('__quitada_'));
+    Object.keys(store).filter(mine).forEach(k => { store[k] = store[k].filter(t => { if (takeInstrument(t) !== instrument) return true; trashTake(t); return false; }); });
+    Object.keys(lanes).filter(mine).forEach(k => { lanes[k] = lanes[k].filter(id => id !== instrument); });
+    writeMetaStore(store); writeReservedStore(lanes); pushUndo(before); stopSyncedPlayback(); refreshTracks(true);
+    toast('Canal ' + infoOf(instrument).label + ' borrado. Ctrl Z para deshacer.');
+  }
+  // Mute y volumen valen para el canal en toda la canción.
+  function paintLaneState(instrument) {
+    const op = laneOpacity(getLaneState('', instrument));
+    document.querySelectorAll('.s936tr-lanetrack').forEach(t => { if (trackInfo(t).instrument === instrument) t.querySelectorAll('.s936tr-clipbox').forEach(b => { b.style.opacity = op; }); });
+  }
+  const canSing = (instrument) => !!window.Studio936Cantalo && instrument !== 'voz';
+  function lanesOfSong() {
+    const on = new Set();
+    full(readMetaStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(t => on.add(takeInstrument(t))); });
+    full(readReservedStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(id => on.add(id)); });
+    return INSTRUMENTS.map(i => i.id).filter(id => on.has(id));
+  }
+  function freeBar(key, instrument) {
+    const m = markOf(key), spb = barSec(), ends = listTakesForSection(key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => clipPos(t, c, spb, m && m.at) + c.endSec - c.startSec));
+    return ends.length ? Math.ceil(Math.max(...ends) / spb - 0.4) : 0;
+  }
+  function dropTake(key, id) { const before = tracksState(), store = readMetaStore(), take = (store[key] || []).find(t => t.id === id); if (!take) return; store[key] = store[key].filter(t => t.id !== id); trashTake(take); reserveInstrumentLane(key, takeInstrument(take)); writeMetaStore(store); pushUndo(before); refreshTracks(); }
+  function takeBar(key, id) {
+    const m = markOf(key), t = listTakesForSection(key).find(k => k.id === id), c = t && visibleClips(t)[0];
+    return c ? Math.round((clipPos(t, c, barSec(), m && m.at) - c.startSec) / barSec() * 100) / 100 : null;
   }
 
-  async function pasteClipboardInto(targetSectionKey) {
-    if (!_clipClipboard) return;
-    const src = _clipClipboard.take;
-    const url = await ensureTakePlayable(src);
-    if (!url) { toast('⚠️ No se pudo pegar: el audio original ya no está disponible.'); return; }
-    let blob;
-    try { blob = await (await fetch(url)).blob(); }
-    catch (_) { toast('⚠️ No se pudo pegar: falló al leer el audio.'); return; }
-    const prevInstrument = currentInstrument;
-    currentInstrument = src.instrument;
-    const newTake = await saveOneSegmentTake(targetSectionKey, blob, src.startSec, src.durationSec, '(copia)', uid(), 0, 1);
-    currentInstrument = prevInstrument;
-    if (newTake && Array.isArray(src.clips)) {
-      updateTakeMeta(targetSectionKey, newTake.id, { clips: src.clips.map(c => ({ ...c })) });
-      try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey: targetSectionKey } })); } catch (_) {}
-    }
-    toast('📄 Pista pegada.');
-  }
+  document.addEventListener('keydown', (e) => {
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || !document.querySelector('.s936tr-lanetrack')) return;
+    const cantalo = document.getElementById('s936Cantalo'); if (cantalo && cantalo.style.display !== 'none' && !cantalo.dataset.abajo) return;
+    const s = pickedClip(), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+    let run = null;
+    if (mod && k === 'z' && undoStack.length) run = undoTracks;
+    else if (s && !mod && (k === 'delete' || k === 'backspace')) run = () => removeClip(s);
+    else if (s && mod && k === 'c' && !String(window.getSelection())) run = () => copyClip(s);
+    else if (s && mod && k === 'x') run = () => copyClip(s, true);
+    else if (s && mod && k === 'd') run = () => duplicateClip(s);
+    else if (mod && k === 'v' && _clipClipboard) run = () => { const spot = spotInSong(Math.max(0, chartApi().getCurrentPendulumSongSec?.() || 0)); if (spot) pasteClip({ key: spot.key, instrument: currentInstrument }, spot.pos); };
+    if (run) { e.preventDefault(); e.stopPropagation(); run(); }
+  });
+  document.addEventListener('pointerdown', (e) => { if (picked && !e.target.closest('.s936tr-clipbox,.s936tr-clipmenu')) pickClip(); });
 
   function buildScissorsEditor(sectionKey, take, audioUrl) {
     const wrap = el('div', 's936tr-scissors');
@@ -609,9 +816,11 @@
   const TRASH_KEY = 'studio936_pistas_borradas_v1';
   function readTrash() { try { return JSON.parse(localStorage.getItem(TRASH_KEY) || '[]') || []; } catch (_) { return []; } }
   function writeTrash(list) { try { localStorage.setItem(TRASH_KEY, JSON.stringify(list)); } catch (_) {} }
-  const takeIdsIn = (takes) => Object.values(takes || {}).flat().map((t) => t && t.id);
+  const takeIdsIn = (takes) => Object.values(takes || {}).flat().flatMap((t) => !t ? [] : t.original ? [t.id, t.original.id] : [t.id]);
   function emptyTrash(projects) {
     const used = new Set(takeIdsIn(readMetaStore()));
+    undoStack.forEach(u => takeIdsIn(u.before.takes).forEach(id => used.add(id)));   // «Deshacer» todavía puede traerlas
+    if (_clipClipboard) used.add(_clipClipboard.take.id);
     projects.forEach((p) => takeIdsIn(p && p.canales && p.canales.takes).forEach((id) => used.add(id)));
     const user = getCurrentUser();
     writeTrash(readTrash().filter((t) => {
@@ -627,23 +836,30 @@
   async function uploadPendingTakes(compositionId, project) {
     const result = { changed: false, uploaded: 0, local: 0, lost: 0 };
     const takes = (project && project.canales && project.canales.takes) || {};
-    for (const key of Object.keys(takes)) {
-      for (const take of takes[key]) {
-        if (take.savedToCloud && take.cloudFileUrl) continue;
-        let done = _uploading[take.id] ? await _uploading[take.id] : null;
-        if (!done || !done.ok) {
-          const url = await ensureTakePlayable(take);
-          const blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null;
-          if (!blob) { result.lost++; continue; }
-          done = await startUpload(take.id, key, take.instrument, take.label, blob, take.durationSec, compositionId);
-        }
-        if (!done.ok) { result.local++; continue; }
-        const patch = { savedToCloud: true, cloudTrackId: done.cloudTrackId, cloudFileUrl: done.cloudFileUrl };
-        Object.assign(take, patch);
-        const live = readMetaStore();
-        Object.keys(live).forEach((k) => { if (live[k].some((t) => t.id === take.id)) updateTakeMeta(k, take.id, patch); });
-        result.changed = true; result.uploaded++;
+    const sent = {};
+    for (const key of Object.keys(takes)) for (const take of takes[key]) {
+      await upload(key, take, (t, patch) => Object.assign(t, patch), take);
+      if (!take.original) continue;
+      const known = sent[take.original.id];
+      if (known) Object.assign(take.original, known);
+      else await upload(key, take, (t, patch) => { sent[take.original.id] = patch; if (t.original) Object.assign(t.original, patch); }, originalAsTake(take));
+      if (known) result.changed = true;
+    }
+    async function upload(key, take, apply, audio) {
+      if (audio.savedToCloud && audio.cloudFileUrl) return;
+      let done = _uploading[audio.id] ? await _uploading[audio.id] : null;
+      if (!done || !done.ok) {
+        const url = await ensureTakePlayable(audio), blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null;
+        if (!blob) { result.lost++; return; }
+        done = await startUpload(audio.id, key, audio.instrument, audio.label, blob, audio.durationSec, compositionId);
       }
+      if (!done.ok) { result.local++; return; }
+      const patch = { savedToCloud: true, cloudTrackId: done.cloudTrackId, cloudFileUrl: done.cloudFileUrl };
+      apply(take, patch);
+      const live = readMetaStore(); let touched = false;
+      Object.values(live).flat().forEach((t) => { if (t.id === audio.id || (t.original && t.original.id === audio.id)) { t.id === audio.id ? Object.assign(t, patch) : Object.assign(t.original, patch); touched = true; } });
+      if (touched) writeMetaStore(live);
+      result.changed = true; result.uploaded++;
     }
     return result;
   }
@@ -712,6 +928,10 @@
   // que las tomas ya guardadas. Así una segunda grabación en el mismo
   // canal aparece como su propia franja, al lado de la anterior, en
   // vez de taparla o pisarla.
+  function liveTrack() {
+    const all = [...document.querySelectorAll('.s936tr-lanerow.is-selected .s936tr-lanetrack')];
+    return all.find(t => { const i = trackInfo(t); return i.max > 0 && recordStartSongSec >= i.start - 0.05 && recordStartSongSec < i.start + i.max / i.px - 0.05; }) || all[0] || null;
+  }
   function ensureLiveClipBox(track) {
     let box = track.querySelector('.s936tr-clipbox.is-recording-live');
     if (box) return box;
@@ -759,7 +979,7 @@
       }
       function frame() {
         _liveWaveformRAF = requestAnimationFrame(frame);
-        const track = document.querySelector('.s936tr-lanerow.is-selected .s936tr-lanetrack');
+        const track = liveTrack();
         if (!track) return;
         const box = ensureLiveClipBox(track);
         ensureCanvas(box);
@@ -789,7 +1009,7 @@
       const timerEl = panelEl && panelEl.querySelector('.s936tr-timer');
       if (timerEl) timerEl.textContent = fmtTime(recordSeconds);
       try {
-        const track = document.querySelector('.s936tr-lanerow.is-selected .s936tr-lanetrack');
+        const track = liveTrack();
         if (track) {
           const secondsPerBar = Number(track.dataset.secondsPerBar) || 0;
           const box = ensureLiveClipBox(track);
@@ -979,15 +1199,16 @@
   // reutilizando EXACTAMENTE el mismo camino de siempre (disco, nube,
   // metadata, evento) -- así cada pedazo funciona con todo lo que ya
   // existe (reproducción, tijera/editor, descarga) sin cambiar nada más.
-  async function saveOneSegmentTake(sectionKey, blob, startSec, durationSec, extraLabel, groupId, groupIndex, groupTotal) {
-    const instrumentInfo = INSTRUMENTS.find(i => i.id === currentInstrument) || INSTRUMENTS[0];
+  async function saveOneSegmentTake(sectionKey, blob, startSec, durationSec, extraLabel, groupId, groupIndex, groupTotal, opts) {
+    const instrument = (opts && opts.instrument) || currentInstrument, instrumentInfo = INSTRUMENTS.find(i => i.id === instrument) || INSTRUMENTS[0];
+    const mark = markOf(sectionKey), bar = opts && opts.bar != null ? opts.bar : mark && startSec != null ? Math.max(0, (startSec - mark.at) / barSec()) : undefined;
     const id = uid();
     const ext = (blob.type || '').includes('webm') ? 'webm' : ((blob.type || '').includes('wav') ? 'wav' : 'audio');
-    const fileName = `pista-${sectionKey}-${currentInstrument}-${id}.${ext}`;
+    const fileName = `pista-${sectionKey}-${instrument}-${id}.${ext}`;
     const savedToDisk = await tryWriteBlobToConfiguredFolder(fileName, blob);
     const take = {
-      id, section: sectionKey, startSec,
-      instrument: currentInstrument,
+      id, section: sectionKey, startSec, bar,
+      instrument,
       instrumentLabel: instrumentInfo.label,
       label: instrumentInfo.label + ' · ' + fmtTime(durationSec) + (extraLabel ? ' · ' + extraLabel : ''),
       fileName: savedToDisk ? fileName : null,
@@ -1004,11 +1225,13 @@
       groupIndex: groupIndex || 0,
       groupTotal: groupTotal || 1
     };
+    if (opts && opts.original) take.original = opts.original;
     saveTakeMeta(sectionKey, take);
     objectUrlsById[id] = URL.createObjectURL(blob);
     const savedLocal = await saveLocalAudio(id, blob);
     if (savedLocal) updateTakeMeta(sectionKey, id, { savedLocal: true });
-    try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument: currentInstrument } })); } catch (_) {}
+    if (opts && opts.onSaved) opts.onSaved(take);
+    else try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument } })); } catch (_) {}
     const cloudResult = await startUpload(id, sectionKey, take.instrument, take.label, blob, durationSec);
     if (cloudResult.ok) {
       updateTakeMeta(sectionKey, id, { savedToCloud: true, cloudTrackId: cloudResult.cloudTrackId, cloudFileUrl: cloudResult.cloudFileUrl });
@@ -1018,15 +1241,26 @@
 
   // Cántalo entrega aquí un audio ya tocado por el instrumento. Entra por el mismo camino que una
   // grabación (disco, nube, onda, tijera). replaceId: la toma anterior de Cántalo que se actualiza.
-  async function addRenderedTake(sectionKey, instrumentId, buffer, startSec, name, replaceId) {
+  // bar: en qué compás empieza; al actualizar sin bar conserva el lugar y los cortes que ya tenía.
+  async function addRenderedTake(sectionKey, instrumentId, buffer, startSec, name, replaceId, bar, original) {
     const info = INSTRUMENTS.find(i => i.id === instrumentId);
     if (!info || !sectionKey || isRecordingActiveNow()) throw new Error('Canal no disponible');
-    currentInstrument = instrumentId;
-    recordAnchorCtxTime = null;
-    const take = await saveOneSegmentTake(sectionKey, audioBufferToWavBlob(buffer), startSec || 0, buffer.duration, 'Cántalo: ' + name);
-    if (replaceId && listTakesForSection(sectionKey).some(t => t.id === replaceId)) removeTake(sectionKey, replaceId);
+    currentInstrument = instrumentId; recordAnchorCtxTime = null;
+    const before = tracksState(), old = replaceId && listTakesForSection(sectionKey).find(t => t.id === replaceId);
+    if (old && bar == null) bar = old.bar;
+    let kept = null; try { kept = original && await keepOriginal(original); } catch (e) { console.warn('[Pistas] no se guardó el original', e); }
+    if (kept && old && old.original && old.original.id === kept.id) kept = old.original;
+    const take = await saveOneSegmentTake(sectionKey, audioBufferToWavBlob(buffer), startSec || 0, buffer.duration, 'Cántalo: ' + name, null, 0, 1, { instrument: instrumentId, bar, original: kept || (old && old.original) || undefined, onSaved: (t) => {
+      const store = readMetaStore(), list = store[sectionKey], mine = list.find(k => k.id === t.id);
+      if (old) {
+        if (old.clips && bar === old.bar) { const cuts = old.clips.length > 1; mine.clips = old.clips.map(c => ({ ...c, endSec: cuts ? Math.min(c.endSec, buffer.duration) : buffer.duration })).filter(c => c.endSec > c.startSec + 0.05); }
+        store[sectionKey] = list.filter(k => k.id !== old.id); trashTake(old);
+      }
+      writeMetaStore(store); pushUndo(before);
+      try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument: instrumentId } })); } catch (_) {}
+    } });
     const saved = listTakesForSection(sectionKey).find(t => t.id === take.id) || take;
-    return { id: take.id, label: info.label, kept: !!(saved.savedLocal || saved.savedToDisk || saved.savedToCloud) };
+    return { id: take.id, label: info.label, kept: !!(saved.savedLocal || saved.savedToDisk || saved.savedToCloud), original: !!saved.original };
   }
 
   // Owner: "la grabación puede cruzar de una sección a la siguiente sin
@@ -1140,7 +1374,7 @@
     deleteTakeMeta(sectionKey, takeId);
     try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, removed: true } })); } catch (_) {}
     if (objectUrlsById[takeId]) { try { URL.revokeObjectURL(objectUrlsById[takeId]); } catch (_) {} delete objectUrlsById[takeId]; }
-    if (take) writeTrash(readTrash().concat({ id: take.id, cloudTrackId: take.cloudTrackId || null }));
+    if (take) trashTake(take);
     renderPanelBody();
   }
 
@@ -1200,7 +1434,7 @@
          — reemplazado por esconder/mostrar todo el bloque de una vez
          (ver heading.onclick en renderSectionLanes). */
       .s936tr-laneheading{font-size:.62rem;color:#7fa8a0;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:1px;}
-      .s936tr-lanerow{display:flex;align-items:center;gap:3px;}
+      .s936tr-lanerow{display:flex;align-items:center;gap:3px;min-height:76px;}
       .s936tr-lanerow.is-selected{background:rgba(0,255,204,.08);border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,255,204,.35);}
       .s936tr-lanerow-continuation{gap:0}
       .s936tr-lanerow-continuation .s936tr-lanelabel{display:none}
@@ -1227,26 +1461,23 @@
       .s936tr-lane-line{display:flex;align-items:center;gap:6px;min-width:0;}
       .s936tr-lanename{flex:1;min-width:0;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .s936tr-lanebtn-lg:disabled{opacity:.35;cursor:default;}
-      .s936tr-lanebtn-lg.is-cantalo{width:auto;padding:0 9px;gap:5px;font-size:.68rem;font-weight:700;color:#7dffe0;border-color:rgba(0,255,204,.4);background:rgba(0,255,204,.1);}
-      .s936tr-lanebtn-lg.is-cantalo:hover{background:rgba(0,255,204,.2);}
+      .s936tr-lanebtn-lg.is-cantalo{color:#7dffe0;border-color:rgba(0,255,204,.45);background:rgba(0,255,204,.12);}
+      .s936tr-lanebtn-lg.is-cantalo:hover{background:rgba(0,255,204,.26);}
       .s936tr-laneicon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;cursor:default;font-size:1.6rem;flex-shrink:0;border-radius:10px;}
       .s936tr-lanebtn-lg{width:29px;height:29px;padding:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:rgba(255,255,255,.75);font-size:15px;line-height:1;}
       .s936tr-lanebtn-lg:hover{background:rgba(255,255,255,.1);}
       .s936tr-lanebtn-lg.is-active{background:rgba(255,120,120,.22);border-color:rgba(255,120,120,.4);color:#ff9d9d;}
       .s936tr-lanebtn-lg.is-active.is-solo{background:rgba(0,255,204,.2);border-color:rgba(0,255,204,.45);color:#7dffe0;}
-      .s936tr-lanevol{display:flex;align-items:center;width:104px;flex-shrink:0;}
-      .s936tr-lanevol input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;cursor:pointer;margin:0;}
-      .s936tr-lanevol input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.15);}
-      .s936tr-lanevol input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:#5be8c9;margin-top:-4px;box-shadow:0 0 4px rgba(91,232,201,.5);}
-      .s936tr-lanemenu{display:none;position:fixed;margin-top:2px;background:#0d1a1a;border:1px solid rgba(91,232,201,.3);border-radius:8px;padding:8px;z-index:99999;box-shadow:0 8px 24px rgba(0,0,0,.5);min-width:150px;}
-      .s936tr-lanemenu.is-open{display:flex;flex-direction:column;gap:6px;}
-      .s936tr-lanemenu-row{display:flex;align-items:center;gap:6px;font-size:.68rem;color:#c9d8d5;}
-      .s936tr-lanemenu-row input[type=range]{flex:1;accent-color:#5be8c9;}
-      .s936tr-lanemenubtn{padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c9d8d5;font-size:.68rem;cursor:pointer;text-align:left;}
-      .s936tr-lanemenubtn.danger{color:#ff9d9d;border-color:rgba(255,120,120,.3);}
+      .s936tr-lanemenu-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 10px;font-size:.76rem;color:#e8f4f2;}
+      .s936tr-lanemenu-row input[type=range]{width:120px;accent-color:#5be8c9;margin:0;}
       .s936tr-lanemore-wrap{position:relative;flex-shrink:0;}
       .s936tr-lanetrack{height:54px;border-radius:4px;cursor:default;flex:1;min-width:0;position:relative;overflow:hidden;}
-      .s936tr-clipbox{position:absolute;top:0;height:100%;border-radius:4px;overflow:hidden;box-sizing:border-box;}
+      .s936tr-clipbox{position:absolute;top:0;height:100%;border-radius:5px;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;font-size:.68rem;color:#fff;}
+      .s936tr-clipbox.is-picked{opacity:1 !important;box-shadow:inset 0 0 0 2px #fff;}
+      .s936tr-clipbox.is-moving{opacity:.25 !important;}
+      .s936tr-clipbox.is-ghost{position:fixed;z-index:99998;pointer-events:none;box-shadow:0 0 0 2px #fff,0 10px 26px rgba(0,0,0,.6);}
+      .s936tr-clipbox.is-ghost.is-copy{box-shadow:0 0 0 2px #00ffcc,0 10px 26px rgba(0,0,0,.6);}
+      .s936tr-clipbox.no-audio{background-image:repeating-linear-gradient(135deg,transparent 0 7px,rgba(0,0,0,.28) 7px 14px);}
       .s936tr-clip-wave{position:absolute;top:0;left:0;height:100%;pointer-events:none;}
       .s936tr-trimhandle{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;background:rgba(255,255,255,.16);z-index:5;touch-action:none;}
       .s936tr-trimhandle:hover,.s936tr-trimhandle.is-dragging{background:rgba(255,255,255,.4);}
@@ -1254,12 +1485,13 @@
       .s936tr-trimhandle.right{right:0;border-radius:0 4px 4px 0;}
       .s936tr-trimhandle::after{content:'';position:absolute;top:50%;left:50%;width:2px;height:18px;background:rgba(0,0,0,.55);transform:translate(-50%,-50%);border-radius:1px;}
       .s936tr-clipmenu{position:fixed;background:#0d1a1a;border:1px solid rgba(91,232,201,.3);border-radius:9px;padding:6px;z-index:99999;box-shadow:0 10px 28px rgba(0,0,0,.55);min-width:172px;display:flex;flex-direction:column;gap:1px;}
-      .s936tr-clipmenubtn{padding:7px 10px;border-radius:6px;border:none;background:none;color:#e8f4f2;font-size:.76rem;cursor:pointer;text-align:left;}
+      .s936tr-clipmenubtn{display:flex;justify-content:space-between;gap:18px;padding:7px 10px;border-radius:6px;border:none;background:none;color:#e8f4f2;font-size:.76rem;cursor:pointer;text-align:left;}
+      .s936tr-clipmenu-key{color:#8b9a97;font-size:.68rem;}
       .s936tr-clipmenubtn:hover{background:rgba(91,232,201,.14);}
       .s936tr-clipmenubtn.danger{color:#ff9d9d;}
       .s936tr-clipmenubtn:disabled{color:#556360;cursor:not-allowed;}
       .s936tr-clipmenu-sep{height:1px;background:rgba(255,255,255,.08);margin:4px 3px;}
-      .s936tr-lanetrack.is-empty{width:120px !important;flex-shrink:0;background:transparent !important;border:1px dashed rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:.6rem;color:#5e6c6a;opacity:1 !important;}
+      .s936tr-lanetrack.is-empty{width:120px;flex-shrink:0;background:transparent !important;border:1px dashed rgba(255,255,255,.18);display:flex;align-items:center;justify-content:center;font-size:.68rem;color:#8b9a97;opacity:1 !important;}
       .s936tr-clipbox.is-recording-live{transition:width .15s linear;}
       .s936tr-live-wave{position:absolute;top:0;left:0;height:100%;pointer-events:none;}
       .s936tr-live-timerlabel{position:absolute;right:6px;bottom:4px;font-size:.62rem;font-weight:700;color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.6);z-index:6;pointer-events:none;white-space:nowrap;}
@@ -1430,59 +1662,74 @@
   let playingSources = [];
   let currentPlaybackSection = null;
 
+  function stopSources() { playingSources.splice(0).forEach(src => { try { src.stop(); } catch (_) {} }); }
   function stopSyncedPlayback() {
-    while (playingSources.length) {
-      const src = playingSources.pop();
-      try { src.stop(); } catch (_) {}
-    }
-    currentPlaybackSection = null;
+    const ended = playRun && playRun.onEnd;
+    playRun = null; currentPlaybackSection = null; stopSources();
+    if (ended) ended();
   }
-
-  async function startSyncedPlaybackForSection(sectionKey) {
+  // Las tomas suenan donde se ven: en su sección y en su compás, en toda la canción.
+  function startSyncedPlayback(detail) {
     stopSyncedPlayback();
-    const takes = listTakesForSection(sectionKey);
-    if (!takes.length) return;
-    currentPlaybackSection = sectionKey;
     const ctx = getPlaybackAudioCtx();
-    if (ctx.state === 'suspended') { try { await ctx.resume(); } catch (_) {} }
-    const prepared = await Promise.all(takes.map(async (take) => {
-      try {
-        let buffer = decodedBuffersById[take.id];
-        if (!buffer) {
-          const url = await ensureTakePlayable(take);
-          if (!url) return null;
-          const arrayBuffer = await (await fetch(url)).arrayBuffer();
-          buffer = await ctx.decodeAudioData(arrayBuffer);
-          decodedBuffersById[take.id] = buffer;
-        }
-        return { take, buffer };
-      } catch (_) { return null; }
-    }));
-    if (currentPlaybackSection !== sectionKey) return;
-    const startAt = ctx.currentTime + 0.12;
-    prepared.forEach(item => {
-      if (!item) return;
-      const { take, buffer } = item;
-      const instrumentId = take.instrument || 'otro';
-      const nodes = getOrCreateInstrumentNodes(ctx, sectionKey, instrumentId);
-      const clips = getEffectiveClips(take).filter(c => !c.deleted && c.endSec > c.startSec);
-      clips.forEach(clip => {
-        const source = ctx.createBufferSource();
-        source.buffer = buffer;
-        source.connect(nodes.panner);
-        source.start(startAt + clip.startSec, clip.startSec, clip.endSec - clip.startSec);
-        nodes.sources.add(source);
-        source.onended = () => { nodes.sources.delete(source); };
-        playingSources.push(source);
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const marks = songMarks(), key = detail.section || getCurrentSectionKey(), i = marks.findIndex(m => m.key === key || m.type === key);
+    let spans;
+    if (detail.scope === 'song' && marks.length) spans = marks;
+    else if (i < 0) spans = [{ key, at: 0, dur: Infinity }];
+    else { const base = marks[i].at + (Number(detail.bar) || 0) * barSec(); spans = (detail.scope === 'auto' ? marks.slice(i) : [marks[i]]).map(m => ({ ...m, at: m.at - base })); }
+    currentPlaybackSection = spans[0].key;
+    playRun = { t0: ctx.currentTime + 0.03, spans, detail };
+    schedulePlayback();
+  }
+  // Programa lo que falta por sonar. Se puede llamar otra vez en plena canción, después de editar.
+  function schedulePlayback() {
+    const run = playRun, ctx = getPlaybackAudioCtx(), spb = barSec();
+    if (!run || !ctx) return;
+    const turn = run.turn = {}; stopSources();
+    run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
+      const instrument = takeInstrument(take), mark = markOf(span.key);
+      if (run.only && instrument !== run.only) return;
+      getTakeBuffer(take).then(buffer => {
+        if (!buffer || playRun !== run || run.turn !== turn) return;
+        const out = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, span.key, instrument).panner;
+        visibleClips(take).forEach(clip => {
+          const pos = clipPos(take, clip, spb, mark ? mark.at : span.at);
+          let when = run.t0 + span.at + pos, from = clip.startSec, dur = Math.min(clip.endSec - clip.startSec, span.dur - pos, buffer.duration - from);
+          const late = ctx.currentTime + 0.005 - when;
+          if (late > 0) { when += late; from += late; dur -= late; }
+          if (!(dur > 0.01)) return;
+          const source = ctx.createBufferSource(), edge = ctx.createGain(), f = Math.min(0.005, dur / 3);
+          source.buffer = buffer; source.connect(edge); edge.connect(out);
+          edge.gain.setValueAtTime(0, when); edge.gain.linearRampToValueAtTime(1, when + f);
+          edge.gain.setValueAtTime(1, when + dur - f); edge.gain.linearRampToValueAtTime(0, when + dur);
+          source.start(when, from, dur); playingSources.push(source);
+          source.onended = () => { edge.disconnect(); playingSources = playingSources.filter(q => q !== source); };
+        });
       });
-    });
+    }));
+  }
+  // ▶ de un canal: lo toca solo, desde donde empieza, aunque esté en mute.
+  function toggleLanePreview(instrument, btn) {
+    const same = playRun && playRun.only === instrument;
+    stopSyncedPlayback(); if (same) return;
+    const ctx = getPlaybackAudioCtx(), spb = barSec(), marks = songMarks(), keys = marks.length ? marks : [{ key: getCurrentSectionKey(), at: 0, dur: Infinity }];
+    if (!ctx) return; if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    const times = keys.flatMap(m => listTakesForSection(m.key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => { const a = m.at + clipPos(t, c, spb, m.at); return [a, a + c.endSec - c.startSec]; })));
+    if (!times.length) return;
+    const first = Math.min(...times.map(t => t[0])), last = Math.max(...times.map(t => t[1]));
+    btn.textContent = '■'; btn.classList.add('is-active', 'is-solo');
+    const run = playRun = { t0: ctx.currentTime + 0.05, only: instrument, spans: keys.map(m => ({ ...m, at: m.at - first })), onEnd: () => { btn.textContent = '▶'; btn.classList.remove('is-active', 'is-solo'); } };
+    schedulePlayback(); setTimeout(() => { if (playRun === run) stopSyncedPlayback(); }, (last - first + 0.4) * 1000);
   }
 
   window.addEventListener('studio936:chart-practice-start', (ev) => {
-    const sectionKey = ev?.detail?.section || getCurrentSectionKey();
-    startSyncedPlaybackForSection(sectionKey);
-    startPlayhead(sectionKey);
+    const detail = ev?.detail || {};
+    startSyncedPlayback(detail);
+    startPlayhead(detail.section || getCurrentSectionKey());
   });
+  window.addEventListener('studio936:chart-practice-loop', () => { if (playRun && playRun.detail) startSyncedPlayback(playRun.detail); });
   window.addEventListener('studio936:chart-practice-stop', () => { stopSyncedPlayback(); stopPlayhead(); });
 
   // Cambio 514: al elegir una sección distinta arriba (sin darle Play),
@@ -1613,30 +1860,30 @@
   installStyles();
 
   const LANE_INSTRUMENTS = INSTRUMENTS;
-  const LANE_ICONS = { voz: '🎤', guitarra: '🎸', piano: '🎹', bateria: '🥁', tecladomidi: '🎛️', setelectronico: '💻', saxo: '🎷', violin: '🎻', bajo: '𝄢', otro: '🎵' };
-  const LANE_COLORS = { voz: '#378ADD', guitarra: '#639922', piano: '#7F77DD', bateria: '#D4537E', tecladomidi: '#EF9F27', setelectronico: '#5DCAA5', saxo: '#D9B52F', violin: '#E0637A', bajo: '#B765D6', otro: '#888780' };
+  const LANE_ICONS = { voz: '🎤', guitarra: '🎸', piano: '🎹', bateria: '🥁', tecladomidi: '🎛️', sintetizador: '🎚️', setelectronico: '💻', saxo: '🎷', violin: '🎻', bajo: '𝄢', otro: '🎵' };
+  const LANE_COLORS = { voz: '#378ADD', guitarra: '#639922', piano: '#7F77DD', bateria: '#D4537E', tecladomidi: '#EF9F27', sintetizador: '#C45BCB', setelectronico: '#5DCAA5', saxo: '#D9B52F', violin: '#E0637A', bajo: '#B765D6', otro: '#888780' };
   const laneMuteSolo = {};
   function getMix() { return JSON.parse(JSON.stringify(laneMuteSolo)); }
+  // La mezcla es del canal en toda la canción (antes, solo de la primera sección).
   function setMix(mix) {
+    const lanes = mix && mix['*'] ? mix['*'] : Object.assign({}, ...Object.values(mix || {}).reverse());
     Object.keys(laneMuteSolo).forEach((key) => { delete laneMuteSolo[key]; });
-    Object.assign(laneMuteSolo, JSON.parse(JSON.stringify(mix || {})));
+    laneMuteSolo['*'] = JSON.parse(JSON.stringify(lanes));
   }
   try { setMix(JSON.parse(localStorage.getItem('s936_lane_mix_v1') || '{}')); } catch (_) {}
   function getLaneState(sectionKey, instrumentId) {
-    if (!laneMuteSolo[sectionKey]) laneMuteSolo[sectionKey] = {};
-    if (!laneMuteSolo[sectionKey][instrumentId]) laneMuteSolo[sectionKey][instrumentId] = { muted: false, solo: false, pan: 0, volume: 0.8 };
-    return laneMuteSolo[sectionKey][instrumentId];
+    const lanes = laneMuteSolo['*'] = laneMuteSolo['*'] || {};
+    return lanes[instrumentId] || (lanes[instrumentId] = { muted: false, solo: false, pan: 0, volume: 0.8 });
   }
   function computeRealGain(sectionKey, instrumentId) {
     const state = getLaneState(sectionKey, instrumentId);
     const locallyAudible = !state.muted ? (state.volume != null ? state.volume : 0.8) : 0;
-    const sectionStates = laneMuteSolo[sectionKey] || {};
+    const sectionStates = laneMuteSolo['*'] || {};
     const anySolo = Object.values(sectionStates).some(s => s.solo);
     if (anySolo) return state.solo ? locallyAudible : 0;
     return locallyAudible;
   }
   function refreshLivePlaybackGains(sectionKey) {
-    if (sectionKey !== currentPlaybackSection) return;
     Object.keys(instrumentAudioNodes).forEach(instrumentId => {
       const nodes = instrumentAudioNodes[instrumentId];
       if (!nodes) return;
@@ -1673,15 +1920,6 @@
   }
   function tickBackgroundStyle() { return 'repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), rgba(255,255,255,.22) calc(25% - 1px), rgba(255,255,255,.22) 25%)'; }
 
-  async function playInstrumentGroup(takes) {
-    for (const take of takes) {
-      const url = await ensureTakePlayable(take);
-      if (!url) continue;
-      const a = new Audio(url);
-      a.play().catch(() => {});
-    }
-  }
-
   function buildLaneRow(sectionKey, instrumentId, takes, secondsPerBar, sectionMaxWidthPx, sectionStartSec) {
     const info = INSTRUMENTS.find(i => i.id === instrumentId) || INSTRUMENTS[INSTRUMENTS.length - 1];
     const color = LANE_COLORS[instrumentId] || LANE_COLORS.otro;
@@ -1689,13 +1927,13 @@
     const state = getLaneState(sectionKey, instrumentId);
     const row = document.createElement('div');
     row.className = 's936tr-lanerow';
+    row.dataset.instrument = instrumentId;
     row.classList.toggle('is-selected', currentInstrument === instrumentId);
     row.style.cursor = 'pointer';
     row.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
       currentInstrument = instrumentId;
-      document.querySelectorAll('.s936tr-lanerow').forEach(r => r.classList.remove('is-selected'));
-      row.classList.add('is-selected');
+      selectLane(instrumentId);
       toast('🎙️ Canal "' + info.label + '" seleccionado.');
     });
     const label = document.createElement('div');
@@ -1729,94 +1967,9 @@
     // de onda, sus propias agarraderas de recorte y su propio menú de
     // clic derecho. "track" ya no es una toma, es el CARRIL donde viven
     // todas las de este canal.
-    // Cántalo: cantar (o tocar) y dejar el resultado en ESTE canal. No aplica a la voz ni a la batería.
-    const canCantalo = !!window.Studio936Cantalo && instrumentId !== 'voz' && instrumentId !== 'bateria';
-    const openCantalo = () => { currentInstrument = instrumentId; window.Studio936Cantalo.open({ lane: instrumentId, key: sectionKey }); };
-    const clipBoxes = [];
-    function applyOpacityToClips() {
-      const op = state.muted ? '0.12' : String(0.15 + (state.volume != null ? state.volume : 0.8) * 0.4);
-      clipBoxes.forEach(cb => { cb.style.opacity = op; });
-    }
-    // Owner: antes el ancho del carril solo se fijaba cuando YA había
-    // tomas -- un canal recién reservado (sin nada grabado todavía)
-    // quedaba con el ancho por defecto (100% de la columna), no el
-    // ancho real de la sección -- la primera grabación en vivo no
-    // tenía dónde crecer de forma predecible. Se fija siempre que se
-    // conozca el ancho real de la sección.
-    if (secondsPerBar > 0 && sectionMaxWidthPx > 0) {
-      track.style.width = sectionMaxWidthPx + 'px';
-      track.style.flexShrink = '0';
-    }
-    if (!takes || !takes.length) {
-      track.classList.add('is-empty');
-      track.textContent = 'Vacío — grabá con REC';
-    } else {
-      const pxPerSec = secondsPerBar > 0 ? (320 / secondsPerBar) : 32;
-      let neededWidthPx = 0;
-      takes.forEach((take) => {
-        // Owner: "no tiene edición el track grabado... esa ventana no
-        // debe existir -- cualquier cosa que yo haga de edición es
-        // sobre el mismo canal" -- clic sobre la forma de onda corta
-        // ahí mismo (mismo gesto del viejo editor de tijera -- "Tocá
-        // sobre la forma de onda para cortar ahí" -- ahora directo
-        // sobre el canal); clic derecho abre un menú puntual (Cortar/
-        // Copiar/Pegar/Renombrar/Borrar este pedazo o toda la pista),
-        // nunca un panel.
-        const clipBox = document.createElement('div');
-        clipBox.className = 's936tr-clipbox';
-        clipBox.style.backgroundColor = color;
-        clipBox.style.backgroundImage = tickBackgroundStyle();
-        clipBox.style.cursor = 'crosshair';
-        clipBox.title = info.label + ' — clic para cortar ahí, clic derecho para más opciones';
-        const relStartSec = secondsPerBar > 0 ? Math.max(0, (Number(take.startSec) || 0) - (sectionStartSec || 0)) : 0;
-        const leftPx = Math.round(relStartSec * pxPerSec);
-        clipBox.style.left = leftPx + 'px';
-        const fallbackWidthPx = Math.max(24, Math.round((Number(take.durationSec) || 0) * pxPerSec));
-        clipBox.style.width = fallbackWidthPx + 'px';
-        neededWidthPx = Math.max(neededWidthPx, leftPx + fallbackWidthPx);
-        const canvas = document.createElement('canvas');
-        canvas.className = 's936tr-clip-wave';
-        clipBox.appendChild(canvas);
-        track.appendChild(clipBox);
-        clipBoxes.push(clipBox);
-        // Owner: "primero que todo, se debe ver el sonido en el canal
-        // como lo tienes en la ventana" -- se dibuja la MISMA forma de
-        // onda (drawWaveform, reusada tal cual) directo en ESTA
-        // entidad, más sus propias agarraderas de recorte y menú.
-        ensureTakePlayable(take).then((url) => {
-          if (!url) return;
-          const ctx = getMainAudioCtx() || new (window.AudioContext || window.webkitAudioContext)();
-          return fetch(url).then(r => r.arrayBuffer()).then(buf => ctx.decodeAudioData(buf)).then((buffer) => {
-            clipBox.style.backgroundImage = 'none';
-            layoutClipVisual(clipBox, canvas, buffer, getEffectiveClips(take), secondsPerBar, 0);
-            attachTrimHandles(clipBox, canvas, sectionKey, take, secondsPerBar, 0, buffer);
-            function cutSecFromEvent(e) {
-              const rect = clipBox.getBoundingClientRect();
-              const clipsNow = getEffectiveClips(take);
-              return clipsNow[0].startSec + (e.clientX - rect.left) / pxPerSec;
-            }
-            function redraw() { layoutClipVisual(clipBox, canvas, buffer, getEffectiveClips(take), secondsPerBar, 0); }
-            clipBox.addEventListener('click', (e) => {
-              if (e.target.closest('.s936tr-trimhandle')) return;
-              e.stopPropagation();
-              currentInstrument = instrumentId;
-              const clips2 = splitClipsAt(getEffectiveClips(take), cutSecFromEvent(e));
-              take.clips = clips2; updateTakeClips(sectionKey, take.id, clips2);
-              redraw();
-            });
-            clipBox.addEventListener('contextmenu', (e) => {
-              e.preventDefault(); e.stopPropagation();
-              openClipContextMenu(e.clientX, e.clientY, sectionKey, take, cutSecFromEvent(e), redraw);
-            });
-          });
-        }).catch(() => {});
-      });
-      if (secondsPerBar > 0 && sectionMaxWidthPx <= 0) {
-        track.style.width = neededWidthPx + 'px';
-        track.style.flexShrink = '0';
-      }
-    }
-    applyOpacityToClips();
+    const openCantalo = () => { selectLane(instrumentId); window.Studio936Cantalo.open({ lane: instrumentId, key: sectionKey }); };
+    track._fill = () => fillTrack(track);
+    track.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); selectLane(instrumentId); openTrackMenu(e.clientX, e.clientY, track, { pos: (e.clientX - track.getBoundingClientRect().left) / trackInfo(track).px }); });
     const soloBtn = document.createElement('button');
     soloBtn.type = 'button';
     soloBtn.className = 's936tr-lanebtn-lg';
@@ -1825,82 +1978,50 @@
     soloBtn.classList.toggle('is-active', state.solo);
     soloBtn.classList.add('is-solo');
     soloBtn.onclick = (e) => { e.stopPropagation(); state.solo = !state.solo; soloBtn.classList.toggle('is-active', state.solo); refreshLivePlaybackGains(sectionKey); };
-    const volWrap = document.createElement('div');
-    volWrap.className = 's936tr-lanevol';
-    const volSlider = document.createElement('input');
-    volSlider.type = 'range';
-    volSlider.min = '0'; volSlider.max = '1'; volSlider.step = '0.01';
-    volSlider.value = String(state.volume != null ? state.volume : 0.8);
-    volSlider.oninput = () => { state.volume = Number(volSlider.value); applyOpacityToClips(); refreshLivePlaybackGains(sectionKey); };
-    volWrap.appendChild(volSlider);
     const muteBtn = document.createElement('button');
     muteBtn.type = 'button';
     muteBtn.className = 's936tr-lanebtn-lg';
     muteBtn.textContent = state.muted ? '🔇' : '🔊';
     muteBtn.classList.toggle('is-active', state.muted);
-    muteBtn.onclick = (e) => { e.stopPropagation(); state.muted = !state.muted; muteBtn.textContent = state.muted ? '🔇' : '🔊'; muteBtn.classList.toggle('is-active', state.muted); applyOpacityToClips(); refreshLivePlaybackGains(sectionKey); };
+    muteBtn.onclick = (e) => { e.stopPropagation(); state.muted = !state.muted; muteBtn.textContent = state.muted ? '🔇' : '🔊'; muteBtn.classList.toggle('is-active', state.muted); paintLaneState(instrumentId); refreshLivePlaybackGains(sectionKey); };
     const moreWrap = document.createElement('div');
     moreWrap.className = 's936tr-lanemore-wrap';
     const moreBtn = document.createElement('button');
     moreBtn.type = 'button';
     moreBtn.className = 's936tr-lanebtn-lg';
     moreBtn.textContent = '⋮';
-    const menu = document.createElement('div');
-    menu.className = 's936tr-lanemenu';
+    moreBtn.title = 'Volumen, izquierda/derecha y más';
     const playRow = document.createElement('button');
     playRow.type = 'button';
     playRow.className = 's936tr-lanebtn-lg';
     playRow.textContent = '▶';
     playRow.title = 'Escuchar este canal';
-    playRow.disabled = !takes || !takes.length;
-    playRow.onclick = (e) => { e.stopPropagation(); playInstrumentGroup(takes); };
-    const panRow = document.createElement('div');
-    panRow.className = 's936tr-lanemenu-row';
-    const panLabel = document.createElement('span');
-    panLabel.textContent = 'L/R';
-    const panSlider = document.createElement('input');
-    panSlider.type = 'range';
-    panSlider.min = '-1'; panSlider.max = '1'; panSlider.step = '0.1';
-    panSlider.value = String(state.pan || 0);
-    panSlider.oninput = () => { state.pan = Number(panSlider.value); refreshLivePlaybackGains(sectionKey); };
-    panRow.append(panLabel, panSlider);
-    const delRow = document.createElement('button');
-    delRow.type = 'button';
-    delRow.className = 's936tr-lanemenubtn danger';
-    delRow.textContent = '🗑 Borrar pista';
-    delRow.onclick = (e) => { e.stopPropagation(); takes.forEach(t => removeTake(sectionKey, t.id)); row.remove(); if (menu.parentNode) menu.parentNode.removeChild(menu); };
-    menu.append(panRow, delRow);
+    track._filled = (mine) => { playRow.disabled = !hasTakes(instrumentId, sectionKey, mine); };
+    playRow.onclick = (e) => { e.stopPropagation(); toggleLanePreview(instrumentId, playRow); };
     // Cántalo tiene un solo lugar: la cabecera del canal, esté vacío o ya grabado.
     let singBtn = null;
-    if (canCantalo) {
+    if (canSing(instrumentId)) {
       singBtn = document.createElement('button');
       singBtn.type = 'button';
       singBtn.className = 's936tr-lanebtn-lg is-cantalo';
-      singBtn.textContent = '🎤 Cántalo';
-      singBtn.title = 'Cántalo con la boca y queda en este canal con sonido de ' + info.label;
+      singBtn.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4.500" width="6.500" height="11" rx="3.250"/><path d="M3 12.500a6.250 6.250 0 0 0 12.500 0M9.250 18.750V22"/><path d="M18.500 1.500l1.100 3.100 3.100 1.100-3.100 1.100-1.100 3.100-1.100-3.100-3.100-1.100 3.100-1.100z" fill="currentColor" stroke="none"/></svg>';
+      singBtn.setAttribute('aria-label', 'Cántalo');
+      singBtn.title = 'Cántalo: hazlo con la boca y queda aquí con sonido de ' + info.label;
       singBtn.onclick = (e) => { e.stopPropagation(); openCantalo(); };
     }
-    moreWrap.append(moreBtn, menu);
-    function closeLaneMenu() { menu.classList.remove('is-open'); if (menu.parentNode !== moreWrap) moreWrap.appendChild(menu); }
-    menu._closeSelf = closeLaneMenu;
-    function openLaneMenu() {
-      document.querySelectorAll('.s936tr-lanemenu.is-open').forEach(m => { if (m !== menu && typeof m._closeSelf === 'function') m._closeSelf(); });
-      const r = moreBtn.getBoundingClientRect();
-      document.body.appendChild(menu);
-      menu.style.top = (r.bottom + 4) + 'px';
-      menu.style.left = Math.max(6, r.right - 150) + 'px';
-      menu.classList.add('is-open');
-    }
-    moreBtn.onclick = (e) => { e.stopPropagation(); if (menu.classList.contains('is-open')) closeLaneMenu(); else openLaneMenu(); };
-    delRow.addEventListener('click', closeLaneMenu);
+    moreWrap.append(moreBtn);
+    moreBtn.onclick = (e) => { e.stopPropagation(); const r = moreBtn.getBoundingClientRect(), was = document.querySelector('.s936tr-clipmenu'); if (was && was._from === moreBtn) { was._close(); return; } openTrackMenu(r.left, r.bottom + 4, track)._from = moreBtn; };
     const line = (...items) => { const d = document.createElement('div'); d.className = 's936tr-lane-line'; d.append(...items.filter(Boolean)); return d; };
     const col = document.createElement('div');
     col.className = 's936tr-lane-col';
-    col.append(line(nameSpan, volWrap), line(playRow, soloBtn, muteBtn, singBtn, moreWrap));
+    col.append(line(nameSpan), line(playRow, soloBtn, muteBtn, singBtn, moreWrap));
     label.append(iconSpan, col);
     row.append(label, track);
+    fillTrack(track);
     return row;
   }
+
+  const hasTakes = (instrument, key, mine) => mine.length > 0 || Object.entries(readMetaStore()).some(([k, l]) => !k.includes('__quitada_') && l.some(t => takeInstrument(t) === instrument));
 
   function buildAddInstrumentControl(sectionKey, laneListEl) {
     const wrap = document.createElement('div');
@@ -1984,8 +2105,9 @@
       // segundos absolutos de la canción.
       const sectionStartSec = Number(opts && opts.sectionStartSec) || 0;
       if (lanesCollapsed && !hideHeader) rowsBox.style.display = 'none';
-      Object.keys(groups).forEach(instrumentId => {
-        const row = buildLaneRow(sectionKey, instrumentId, groups[instrumentId], secondsPerBar, sectionMaxWidthPx, sectionStartSec);
+      // En la Vista Continua los canales son los mismos, y en el mismo orden, en todas las secciones.
+      (hideHeader ? lanesOfSong() : Object.keys(groups)).forEach(instrumentId => {
+        const row = buildLaneRow(sectionKey, instrumentId, groups[instrumentId] || [], secondsPerBar, sectionMaxWidthPx, sectionStartSec);
         if (hideLabelColumn) row.classList.add("s936tr-lanerow-continuation");
         rowsBox.appendChild(row);
       });
@@ -2008,7 +2130,7 @@
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, uploadPendingTakes, emptyTrash,
+    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
   };

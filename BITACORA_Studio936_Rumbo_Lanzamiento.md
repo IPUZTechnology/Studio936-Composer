@@ -474,3 +474,13 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Borrar una toma no borra su audio hasta guardar, y solo si ninguna otra canción de la Librería la usa.
 - La sesión se reconoce al cargar la página (antes, solo al abrir la Librería, y lo guardado antes no subía a la nube).
 - Límites: 25 MB por toma en la nube; el JSON bajado lleva la lista de tomas, no el audio.
+
+### Cántalo como entrada principal y edición de canales (27 dic 2026)
+
+- Canales: sin barra de volumen en la cabecera (está en el clic derecho y en ⋮), Cántalo es un micrófono con destello, y hay canal Sintetizador. Mute, solo y volumen valen para toda la canción.
+- Pedazos: cada uno guarda el compás donde empieza (`bar`). Mover, partir, recortar, cortar, copiar, pegar, duplicar y deshacer, con imán y entre secciones y canales. Al dar Play suena cada pedazo donde se ve, en todas las secciones (antes solo la primera).
+- Batería con la boca: `Detector.drums` separa bombo, redoblante y platillo. Los golpes se fabrican en `motor.js`; no son grabaciones.
+- Pantalla de lado a lado, 8 compases a la vista y botón para dejar Cántalo abajo con los canales arriba. Las notas se arrastran en el pentagrama y en la cinta; doble clic agrega.
+- Lo grabado desde un canal queda puesto en él y la siguiente grabación va a continuación.
+- Original: lo cantado o tocado se guarda sin cambios con su fecha y su huella SHA-256 (`take.original`), va a la nube con la canción y se baja desde el menú del pedazo. Es un respaldo, no un registro legal. Con teclado MIDI no hay audio original. La fecha es la del equipo.
+- Sin probar: voz real, Flow 8, teclado MIDI físico, iPad físico.
