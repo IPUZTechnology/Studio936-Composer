@@ -131,7 +131,7 @@ function App() {
       <aside>
         <Shape m={m} />{m.inHome && <Voice m={m} />}
         <section id="mix"><h2>Canales de Cántalo</h2><div id="tracks">{m.S.tracks.map((k, i) => <Track key={k.id} k={k} i={i} m={m} />)}</div><button type="button" id="add" disabled={m.rec} onClick={act.add}>+ Canal</button></section>
-        <footer>Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0.</footer>
+        <footer>Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0. Guitarras: Meta Open Sound y Karoryfer, dominio público.</footer>
       </aside>
     </main>
   </>;

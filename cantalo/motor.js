@@ -6,8 +6,9 @@
   const INST = {
     saxo: { nombre: 'Saxo', art: 'un saxo', color: '#ffd84d', centro: 62, sopla: true, lectura: 0, clave: 'sol', notas: 'Cs3 E3 G3 As3 Cs4 E4 G4 As4 Cs5 E5 Gs5' },
     violin: { nombre: 'Violín', art: 'un violín', color: '#ff7a90', centro: 73, sopla: true, lectura: 0, clave: 'sol', notas: 'G3 C4 E4 A4 C5 E5 A5 C6 E6' },
-    electrica: { nombre: 'Guitarra eléctrica', art: 'una guitarra eléctrica', color: '#00ffcc', centro: 62, lectura: 12, clave: 'sol', notas: 'E2 A2 C3 Fs3 A3 C4 Ds4 Fs4 A4 C5 Ds5 A5' },
-    acustica: { nombre: 'Guitarra acústica', art: 'una guitarra acústica', color: '#ffae73', centro: 58, lectura: 12, clave: 'sol', notas: 'E2 G2 B2 D3 Fs3 A3 Cs4 E4 G4 As4 D5' },
+    electrica: { nombre: 'Guitarra eléctrica', art: 'una guitarra eléctrica', color: '#00ffcc', centro: 62, lectura: 12, clave: 'sol', real: 'electrica' },
+    acustica: { nombre: 'Guitarra acústica', art: 'una guitarra acústica', color: '#ffae73', centro: 58, lectura: 12, clave: 'sol', real: 'acero' },
+    espanola: { nombre: 'Guitarra española', art: 'una guitarra española', color: '#ff9f9f', centro: 58, lectura: 12, clave: 'sol', real: 'espanola' },
     bajo: { nombre: 'Bajo', art: 'un bajo', color: '#e27dff', centro: 38, lectura: 12, clave: 'fa', notas: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3' },
     piano: { nombre: 'Piano', art: 'un piano', color: '#f4f1e8', centro: 62, lectura: 0, clave: 'sol', notas: 'A1 Ds2 A2 Ds3 A3 Ds4 A4 Ds5 A5 Ds6' },
     bateria: { nombre: 'Batería', art: 'una batería', color: '#ff8a5c', centro: 38, golpes: { 36: 'Bombo', 38: 'Redoblante', 42: 'Platillo', 46: 'Platillo abierto', 45: 'Tom', 39: 'Palmas', 49: 'Crash' }, lectura: 0, clave: 'percusion' },
@@ -41,6 +42,7 @@
     if (banks[id]) return banks[id];
     context();
     if (INST[id].sinte || INST[id].golpes) return (banks[id] = Promise.resolve([]));
+    if (INST[id].real) return (banks[id] = root.Studio936Guitarras.load(ctx, INST[id].real, true).then(() => []).catch((e) => { delete banks[id]; throw e; }));
     banks[id] = Promise.all(INST[id].notas.split(' ').map(async (nm) => {
       const r = await fetch('sonidos/' + id + '-' + nm + '.mp3');
       if (!r.ok) throw new Error('No cargó el sonido ' + nm);
@@ -120,6 +122,7 @@
   // Una nota con la fuerza y los deslices de quien la cantó. live: 1 = toda la expresión, 0 = plana.
   function note(bank, inst, chan, q, when, dur, live, tied, tone) {
     if (INST[inst].golpes) return drum(chan, q, when);
+    if (INST[inst].real) { const h = root.Studio936Guitarras.play(ctx, chan, INST[inst].real, { midi: q.midi, cents: q.cents, vel: q.vel, when, dur: Math.max(.12, dur) }); if (h) { alive.push(h); h.src.onended = () => { alive = alive.filter((k) => k !== h); }; } return h; }
     if (INST[inst].sinte) return synth(inst, chan, q, when, dur, live, tone);
     const s = bank.reduce((a, b) => (Math.abs(b.midi - q.midi) < Math.abs(a.midi - q.midi) ? b : a));
     const I = INST[inst], src = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), dyn = ctx.createGain(), env = ctx.createGain();

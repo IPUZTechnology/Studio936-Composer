@@ -1,0 +1,56 @@
+// Guitarras grabadas de verdad (js/guitarras/, dominio público). Las usan los acordes de la app y Cántalo.
+// Cada nota tiene tres fuerzas; al repetir una nota se alterna la grabación para que no suene a máquina.
+(function () {
+  const BASE = new URL('guitarras/', document.currentScript.src).href, V = '?v=1';
+  const banks = {}, loads = {}, last = {}, rooms = new WeakMap();
+  const map = () => window.Studio936GuitarrasMapa || {};
+  const has = (id) => !!map()[id];
+
+  function decode(ctx, data) { return new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); if (p && p.then) p.then(ok, no); }); }
+  async function layer(ctx, id, i) {
+    const r = await fetch(BASE + id + '-' + (i + 1) + '.mp3' + V); if (!r.ok) throw new Error('No cargó la guitarra ' + id);
+    const buf = await decode(ctx, await r.arrayBuffer()), x = buf.getChannelData(0), sr = buf.sampleRate;
+    // Cada navegador corre el MP3 unos milisegundos: se busca dónde empieza de verdad cada nota.
+    return { buf, notes: map()[id][i].map(([midi, at, dur, cents, gain]) => {
+      let k = Math.max(0, Math.round((at - .06) * sr)); const end = Math.round((at + .12) * sr); while (k < end && Math.abs(x[k]) < .012) k++;
+      const on = Math.max(0, k / sr - .002); return { midi, on, dur: at + dur - on, cents, gain };
+    }) };
+  }
+  // Primero la fuerza media, para sonar pronto; las otras dos llegan enseguida.
+  function load(ctx, id, all) {
+    if (!loads[id]) {
+      const b = banks[id] = [], mid = layer(ctx, id, 1).then((l) => { b[1] = l; });
+      const rest = mid.then(() => Promise.all([0, 2].map((i) => layer(ctx, id, i).then((l) => { b[i] = l; }))));
+      loads[id] = { mid, rest }; mid.catch(() => { delete loads[id]; delete banks[id]; }); rest.catch(() => {});
+    }
+    return all ? loads[id].rest : loads[id].mid;
+  }
+  const ready = (id) => !!(banks[id] && banks[id][1]);
+
+  function pick(id, midi, vel) {
+    const b = banks[id], want = vel < .42 ? 0 : vel < .78 ? 1 : 2, l = b[want] || b[1], d = (n) => Math.abs(n.midi - midi), min = Math.min(...l.notes.map(d));
+    const near = l.notes.filter((n) => d(n) <= Math.max(min, Math.min(2, min + 2))).sort((p, q) => d(p) - d(q)), key = id + Math.round(midi);
+    const n = near.find((q) => q !== last[key]) || near[0]; last[key] = n; return { l, n };
+  }
+  function room(ctx, out) {
+    let r = rooms.get(ctx); if (r) return r;
+    const len = Math.floor(ctx.sampleRate * .9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += .45 * ((Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.5) - lp); d[i] = lp * .5; } }
+    r = ctx.createConvolver(); r.buffer = ir; r.connect(out); rooms.set(ctx, r); return r;
+  }
+  // Toca una nota. o: { midi, cents, vel (0 a 1), dur, when, volume, roomOut }. Devuelve cómo apagarla, o null si no ha cargado.
+  function play(ctx, dest, id, o) {
+    if (!ready(id)) return null;
+    const vel = Math.max(.05, Math.min(1, o.vel * (.96 + Math.random() * .08))), { l, n } = pick(id, o.midi, vel), when = Math.max(o.when, ctx.currentTime), rate = Math.pow(2, (o.midi - n.midi + ((o.cents || 0) - n.cents + (Math.random() * 4 - 2)) / 100) / 12);
+    const src = ctx.createBufferSource(), env = ctx.createGain(), g = n.gain * (o.volume == null ? 1.45 * (.22 + .78 * vel) : o.volume), end = when + Math.min(o.dur, n.dur / rate - .06), damp = .07;
+    src.buffer = l.buf; src.playbackRate.value = rate; env.gain.setValueAtTime(g, when); env.gain.setValueAtTime(g, Math.max(when, end)); env.gain.setTargetAtTime(0, Math.max(when, end), damp);
+    src.connect(env); env.connect(dest); if (o.roomOut) { const s = ctx.createGain(); s.gain.value = .22; env.connect(s); s.connect(room(ctx, o.roomOut)); }
+    src.start(when, n.on, n.dur); src.stop(Math.max(when, end) + damp * 6);
+    // La misma cuerda no puede sonar dos veces: la nota nueva apaga la anterior igual.
+    const key = id + Math.round(o.midi), prev = play.on[key]; if (prev && prev.ctx === ctx && prev.end > when && prev.when < when) { try { prev.env.gain.cancelScheduledValues(when); prev.env.gain.setTargetAtTime(0, when, .012); } catch (_) {} }
+    play.on[key] = { ctx, env, when, end: end + damp * 4 };
+    return { src, env, stop(t) { try { env.gain.cancelScheduledValues(t); env.gain.setTargetAtTime(0, t, .03); src.stop(t + .2); } catch (_) {} } };
+  }
+  play.on = {};
+  window.Studio936Guitarras = { has, load, ready, play };
+})();

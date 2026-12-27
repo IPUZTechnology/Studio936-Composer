@@ -7,7 +7,7 @@ const ICON = {
   saxo: 'M8 8c1-3 5-4 8-2 2 1 2 3 2 5l-1 14c0 6 3 10 8 10s8-4 8-9v-6 M29 20c1-2 2-3 2-5h6c0 2-1 4-4 5zM17.500 14h4M17.200 19h4M17 24h4M24 29l3 3',
   violin: 'M20 3v13M17 4h6M20 16c-5 0-6 3-5 6 0 2-3 3-3 7 0 5 4 7 8 7s8-2 8-7c0-4-3-5-3-7 1-3 0-6-5-6zM16 26v4M24 26v4M20 22v9',
   electrica: 'M33 4 22 16M30 3l6 5M22 16c-3-4-8-3-7 1 0 3-8 2-10 8-1 6 4 11 10 10 6-2 5-9 8-10 4 1 6-4 2-7zM13 24l5 5',
-  acustica: 'M34 3 23 15M31 3l5 4M25 14c-4-3-9-1-9 2 0 3-9 2-11 8-1 7 4 12 11 11 6-2 5-10 8-11 4 0 5-6 1-10zM15 23a3 3 0 1 0 1 5M9 27l4 4',
+  acustica: 'M34 3 23 15M31 3l5 4M25 14c-4-3-9-1-9 2 0 3-9 2-11 8-1 7 4 12 11 11 6-2 5-10 8-11 4 0 5-6 1-10zM15 23a3 3 0 1 0 1 5M9 27l4 4',  espanola: 'M34 3 23 15M31 3l5 4M25 14c-4-3-9-1-9 2 0 3-9 2-11 8-1 7 4 12 11 11 6-2 5-10 8-11 4 0 5-6 1-10zM15 23a3 3 0 1 0 1 5M9 27l4 4',
   bajo: 'M35 3 20 18M31 2l6 5M29 7h4M20 18c-3-5-9-4-7 1 0 3-7 2-8 8-1 5 4 9 9 8 5-1 5-6 8-8 4 1 6-4 3-7M12 23l6 6',
   rhodes: 'M4 12h32v16H4zM12 12v16M20 12v16M28 12v16M9 12v8M15 12v8M25 12v8M31 12v8',
   bateria: 'M6 17c0-3 6-5 14-5s14 2 14 5-6 5-14 5-14-2-14-5zM6 17v11c0 3 6 5 14 5s14-2 14-5V17M4 5l12 9M36 5 24 14',
@@ -232,7 +232,7 @@ function hint() {
 }
 // Canal del estudio → instrumento de Cántalo.
 const LANE = { guitarra: 'acustica', piano: 'piano', bateria: 'bateria', tecladomidi: 'rhodes', sintetizador: 'sinte', setelectronico: 'sinte', saxo: 'saxo', violin: 'violin', bajo: 'bajo', otro: 'saxo' };
-const laneOf = (t) => t.lane && t.lane.id || Object.keys(LANE).find((k) => LANE[k] === t.inst) || (t.inst === 'electrica' ? 'guitarra' : 'otro');
+const laneOf = (t) => t.lane && t.lane.id || Object.keys(LANE).find((k) => LANE[k] === t.inst) || (t.inst === 'electrica' || t.inst === 'espanola' ? 'guitarra' : 'otro');
 const lanes = HOME ? HOME.lanes().filter((l) => LANE[l.id]) : [];
 // Dónde cae lo próximo que se grabe: después de lo que ya hay en el canal, en esta sección o en la que siga.
 function nextSpot() {

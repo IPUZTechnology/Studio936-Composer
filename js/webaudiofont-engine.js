@@ -177,7 +177,14 @@
   // pedirse por red. Cambio 446 (corrección): la carga real pasa por
   // enqueueLoad() para no competir con otros instrumentos/la batería
   // por el mismo loader compartido.
+  // Las tres guitarras usan grabaciones reales (js/guitarras-reales.js). Si no cargan, sigue el sonido de antes.
+  const REAL_GUITARS = { guitar: 'espanola', guitarSteel: 'acero', guitarElectric: 'electrica' };
+  const realGuitarFailed = {};
+  const realGuitar = (id) => { const g = REAL_GUITARS[id], G = global.Studio936Guitarras; return g && G && G.has(g) && !realGuitarFailed[id] ? g : null; };
+
   function ensureInstrumentLoaded(ctx, instrumentId) {
+    const real = realGuitar(instrumentId);
+    if (real) return global.Studio936Guitarras.load(ctx, real).catch(() => { realGuitarFailed[instrumentId] = true; return ensureInstrumentLoaded(ctx, instrumentId); });
     const entry = INSTRUMENT_FILES[instrumentId];
     if (!entry) return Promise.resolve(null); // instrumento sin mapeo (no debería pasar, pero no romper si pasa)
     if (loadedInstruments[instrumentId] && loadedInstruments[instrumentId] !== 'loading') {
@@ -237,6 +244,8 @@
   // listo para sonar — app.js consulta esto antes de decidir si usa el
   // sample real o el sintetizador de respaldo.
   function hasSample(instrumentId) {
+    const real = realGuitar(instrumentId);
+    if (real) return global.Studio936Guitarras.ready(real);
     const v = loadedInstruments[instrumentId];
     return !!v && v !== 'loading' && v !== 'failed';
   }
@@ -251,6 +260,8 @@
   // en este golpe puntual, sin esperar).
   function playSampledNote(ctx, destination, instrumentId, midi, duration, volume, time) {
     warmUp(ctx, instrumentId);
+    const real = realGuitar(instrumentId);
+    if (real) return !!global.Studio936Guitarras.play(ctx, destination, real, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume: volume * 0.95, roomOut: global.__studio936MasterBus || ctx.destination });
     if (!hasSample(instrumentId) || !player) return false;
     try {
       player.queueWaveTable(ctx, destination, loadedInstruments[instrumentId], time, midi, duration, volume);

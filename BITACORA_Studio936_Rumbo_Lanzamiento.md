@@ -484,3 +484,10 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Lo grabado desde un canal queda puesto en él y la siguiente grabación va a continuación.
 - Original: lo cantado o tocado se guarda sin cambios con su fecha y su huella SHA-256 (`take.original`), va a la nube con la canción y se baja desde el menú del pedazo. Es un respaldo, no un registro legal. Con teclado MIDI no hay audio original. La fecha es la del equipo.
 - Sin probar: voz real, Flow 8, teclado MIDI físico, iPad físico.
+
+### Guitarras reales (27 dic 2026)
+
+- Tres guitarras grabadas, de dominio público: acústica de metal, española y eléctrica (`js/guitarras/`, créditos ahí). Una grabación cada dos semitonos o menos (cada tres en la eléctrica), con tres fuerzas; las notas repetidas alternan la toma y la afinación va corregida.
+- `js/guitarras-reales.js` las toca en los acordes de la app (guitarra, cuerdas y eléctrica) y en Cántalo, que suma «Guitarra española». Se descargan solo al usarlas (3 a 4,5 MB cada una). Si no cargan, los acordes siguen con el sonido anterior.
+- `herramientas/guitarras.py` rehace los archivos desde las grabaciones originales.
+- Las tomas ya puestas en los canales no cambian: hay que actualizarlas desde Cántalo.
