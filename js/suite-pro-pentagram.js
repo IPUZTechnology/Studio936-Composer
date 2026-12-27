@@ -296,6 +296,8 @@
       .s936pg-big-scoretitle{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px;white-space:nowrap;}
       .s936pg-big-scoretitle small{font-weight:400;text-transform:none;opacity:.6;letter-spacing:0;}
       .s936pg-big-playbtn{background:rgba(16,185,129,.18);color:#34d399;border:1px solid rgba(16,185,129,.4);border-radius:6px;padding:5px 12px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;}
+      .s936pg-big-inst{background:#0b0f10;color:#e8f4f2;border:1px solid rgba(16,185,129,.4);border-radius:6px;padding:5px 8px;font-size:11px;max-width:190px;}
+      body.s936tk-open .s936pg-big-scorepanel{padding-bottom:var(--s936tk-h,0);}
       .s936pg-big-playbtn.is-playing{background:#dc2626;color:#fff;border-color:#ef4444;}
       .s936pg-big-iconbtn{width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#c5c6c7;font-size:11px;cursor:pointer;flex-shrink:0;}
       .s936pg-big-iconbtn:hover{background:rgba(255,255,255,.16);}
@@ -467,6 +469,19 @@
   // dependencia del todo: el ancho/alto ya se conocen de antemano (los
   // puso el mismo código que crea el canvas un momento antes), así que se
   // pasan directo en vez de leerlos de vuelta del DOM.
+  // Mientras se toca con el teclado, el pentagrama se redibuja solo, sin rearmar toda la pantalla.
+  function onGuide(canvas, sectionKey, redraw) {
+    let last = false;
+    const run = (e) => {
+      if (!canvas.isConnected) { window.removeEventListener('studio936:guide-changed', run); window.removeEventListener('studio936:guide-cursor', run); return; }
+      const T = window.Studio936Teclado, here = !!(T && T.cursor(sectionKey)), mine = e.detail && e.detail.key === sectionKey && T && T.isOpen();
+      if (here || last || mine) redraw();
+      if (here && !last) canvas.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
+      last = here;
+    };
+    window.addEventListener('studio936:guide-changed', run); window.addEventListener('studio936:guide-cursor', run);
+  }
+
   function drawPentagram(canvas, notes, totalBars, geo, opts) {
     geo = geo || DEFAULT_GEO;
     opts = opts || {};
@@ -488,6 +503,13 @@
     const staffTop = geo.topPad;
     const bottomLineY = staffTop + 4 * geo.lineGap;
     const c4Y = bottomLineY + geo.lineGap;
+
+    // Dónde va a caer la próxima nota cuando se toca con el teclado (js/teclado-guia.js).
+    const cur = opts.sectionKey && window.Studio936Teclado?.cursor(opts.sectionKey), curBar = cur ? Math.floor(cur.at / 4) - barOffset : -1;
+    if (cur && curBar >= 0 && curBar < totalBars) {
+      const lead = curBar === 0 && drawClef ? (opts.drawTimeSig ? 34 : 16) * geo.scale : 0, unit = (geo.pxPerBar - lead) / 4, x = curBar * geo.pxPerBar + lead + (cur.at % 4) * unit;
+      g.fillStyle = 'rgba(0,255,204,.16)'; g.fillRect(x, staffTop - 14, Math.max(8, cur.dur * unit - 2), 4 * geo.lineGap + 28); g.fillStyle = '#00ffcc'; g.fillRect(x, staffTop - 14, 2, 4 * geo.lineGap + 28);
+    }
 
     g.strokeStyle = 'rgba(255,255,255,.28)'; g.lineWidth = 1;
     g.beginPath();
@@ -955,6 +977,7 @@ Return strictly valid JSON and nothing else.`;
       if (file) transcribeAudioWithAI(file);
     };
     _guide = window.Studio936TrackRecorder.buildGuideControls({
+      play: () => window.Studio936Teclado.open(),
       sing: () => { const parts = readStructureParts(); if (parts.length) window.Studio936Cantalo.open({ lane: 'guia', key: computeInstanceKeyForPart(parts, 0) }); else openBigEditor(null, 0, null); },
       editor: () => openBigEditor(null, 0, null),
       ai: [['Subir una canción y sacar letra y secciones (usa IA)', () => upload.click()], ['Llave de la IA (Gemini)', openApiKeyPrompt]]
@@ -1176,7 +1199,13 @@ Return strictly valid JSON and nothing else.`;
     const recBtn = document.createElement('button');
     recBtn.type = 'button';
     recBtn.className = 's936pg-actbtn rec';
-    recBtn.textContent = '🎤 Cantar o tocar la melodía';
+    recBtn.textContent = '🎤 Cantar la melodía';
+    const keysBtn = document.createElement('button');
+    keysBtn.type = 'button';
+    keysBtn.className = 's936pg-actbtn rec';
+    keysBtn.textContent = '🎹 Tocarla en mi teclado';
+    keysBtn.title = 'Con tu teclado conectado por USB o por el Flow 8';
+    keysBtn.onclick = () => window.Studio936Teclado.open({ key: sectionKey });
     const uploadBtn = document.createElement('label');
     uploadBtn.className = 's936pg-actbtn upload';
     uploadBtn.textContent = '✨ Subir una canción (IA)';
@@ -1203,7 +1232,8 @@ Return strictly valid JSON and nothing else.`;
     vibeBtn.className = 's936pg-actbtn vibe';
     vibeBtn.textContent = '🧑‍🚀 Analizar Vibe';
     vibeBtn.onclick = () => showOidoModal('🧑‍🚀', 'Analizar Vibe', analyzeVibeAllText(), true);
-    actions.append(recBtn, uploadBtn, chordsBtn, vibeBtn);
+    vibeBtn.style.gridColumn = '1 / -1';
+    actions.append(recBtn, keysBtn, uploadBtn, chordsBtn, vibeBtn);
 
     // Owner: "los 4 botones estaban muy grandes, ponerlos a la izquierda...
     // al lado subes todas las notas del pentagrama bien distribuidos" (Val,
@@ -1244,7 +1274,7 @@ Return strictly valid JSON and nothing else.`;
     scoreHead.className = 's936pg-big-scorehead';
     const scoreTitle = document.createElement('span');
     scoreTitle.className = 's936pg-big-scoretitle';
-    scoreTitle.innerHTML = PENTAGRAM_ICON_SVG + ' MELODÍA GUÍA <small>(Haz clic para dibujar)</small>';
+    scoreTitle.innerHTML = PENTAGRAM_ICON_SVG + ' LETRA Y MELODÍA <small>(Haz clic para dibujar)</small>';
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
     playBtn.className = 's936pg-big-playbtn';
@@ -1270,7 +1300,16 @@ Return strictly valid JSON and nothing else.`;
     exportBtn.textContent = '📤';
     exportBtn.title = 'Exportar proyecto (próximo cambio)';
     exportBtn.onclick = () => alert('Exportar proyecto DAW: próximo cambio.');
-    scoreHead.append(scoreTitle, playBtn, figures, keyBtn, printBtn, exportBtn);
+    // El mismo instrumento de la fila: cambiarlo aquí lo cambia allá. El de arriba es el de los acordes.
+    const instSel = document.createElement('select');
+    instSel.className = 's936pg-big-inst';
+    instSel.setAttribute('aria-label', 'Con qué suena la melodía');
+    instSel.title = 'Con esto suena la melodía. El instrumento de arriba es el de los acordes';
+    const TRk = window.Studio936TrackRecorder;
+    (TRk?.guideInstruments?.() || []).forEach(([id, , name]) => instSel.append(new Option('Suena con ' + name, id)));
+    instSel.value = TRk?.guideInstrument?.();
+    instSel.onchange = () => TRk.setGuideInstrument(instSel.value);
+    scoreHead.append(scoreTitle, playBtn, instSel, figures, keyBtn, printBtn, exportBtn);
 
     const scoreBody = document.createElement('div');
     scoreBody.className = 's936pg-big-scorebody';
@@ -1449,12 +1488,12 @@ Return strictly valid JSON and nothing else.`;
           canvas.style.height = rowHeight + 'px';
           canvas.style.display = 'block';
           canvas.style.marginBottom = '10px';
-          canvas.title = 'Melodía guía: clic para poner o quitar una nota';
+          canvas.title = 'Letra y melodía: clic para poner o quitar una nota';
           sys.appendChild(canvas);
           function redraw() {
             drawPentagram(canvas, getNotes(key), rowBars, geo, {
               width: geo.pxPerBar * rowBars, height: rowHeight,
-              drawClef: true, drawTimeSig: rowStart === 0, showBarNumbers: true, barOffset: rowStart
+              sectionKey: key, drawClef: true, drawTimeSig: rowStart === 0, showBarNumbers: true, barOffset: rowStart
             });
             // Owner: "las notas están en el pentagrama pero no está
             // activada la casilla del texto en el lado izquierdo" (Val) --
@@ -1466,6 +1505,7 @@ Return strictly valid JSON and nothing else.`;
             if (ref) buildLyricGrid(ref.el, key, ref.bars, () => mountAllSections());
           }
           attachClickHandler(canvas, key, rowBars, redraw, geo, rowStart);
+          onGuide(canvas, key, redraw);
           redraw();
         }
         scoreBody.appendChild(sys);
@@ -1793,13 +1833,13 @@ Return strictly valid JSON and nothing else.`;
         iconBtn.type = 'button';
         iconBtn.className = 's936pg-lane-icon';
         iconBtn.innerHTML = PENTAGRAM_ICON_SVG;
-        iconBtn.title = 'Melodía guía: abrir el editor grande (letra y pentagrama)';
+        iconBtn.title = 'Letra y melodía: abrir el editor grande (letra y pentagrama)';
         iconBtn.onclick = () => openBigEditor(sectionKey, totalBars, sectionLabel);
         const col = document.createElement('div');
         col.className = 's936pg-lane-col';
         const name = document.createElement('span');
         name.className = 's936pg-lane-name';
-        name.textContent = 'Melodía guía';
+        name.textContent = 'Letra y melodía';
         // La misma barra se muda a la fila nueva en cada redibujo (así no se corta una grabación).
         ensureVozPanel();
         col.append(name, _vozPanelEl);
@@ -1823,7 +1863,7 @@ Return strictly valid JSON and nothing else.`;
       // no hacen nada (quedan fuera de cualquier compás real).
       const canvasWidth = PX_PER_BAR * totalBars + BLOCK_TRAILING_GAP_PX;
       canvas.style.width = canvasWidth + 'px';
-      canvas.title = 'Melodía guía: clic para poner o quitar una nota';
+      canvas.title = 'Letra y melodía: clic para poner o quitar una nota';
       // Owner: "el botón Auto-Acorde... no debe estar encima del
       // pentagrama, un solo botón en el área de panel" (Val) -- estaba
       // flotando arriba del canvas en las 11 secciones, tapando el
@@ -1836,9 +1876,10 @@ Return strictly valid JSON and nothing else.`;
       block.appendChild(row);
       const drawClef = !(opts && opts.hideLabelColumn);
       let fillWidth = canvasWidth;
-      function redraw() { drawPentagram(canvas, getNotes(sectionKey), totalBars, DEFAULT_GEO, { drawClef, width: fillWidth, height: VOZ_ROW_HEIGHT }); }
+      function redraw() { drawPentagram(canvas, getNotes(sectionKey), totalBars, DEFAULT_GEO, { sectionKey, drawClef, width: fillWidth, height: VOZ_ROW_HEIGHT }); }
       attachClickHandler(canvas, sectionKey, totalBars, redraw);
       attachSyllableEditor(canvas, sectionKey, totalBars, redraw);
+      onGuide(canvas, sectionKey, redraw);
       redraw();
       // Owner: el +10px de arriba a veces no alcanzaba -- .s936pg-lanerow
       // (sin ancho propio) en realidad se estira para llenar TODO el ancho
@@ -1872,6 +1913,7 @@ Return strictly valid JSON and nothing else.`;
     setNotes,
     calculateChordForNotes,
     playNote,
+    parts: () => { const parts = readStructureParts(); return parts.map((p, i) => ({ key: computeInstanceKeyForPart(parts, i), label: p.label || labelForType(p.section), bars: Math.max(1, Number(p.bars) || 4) })); },
     transcribeAudioWithAI,
     openBigEditor,
     snapshotStructure,

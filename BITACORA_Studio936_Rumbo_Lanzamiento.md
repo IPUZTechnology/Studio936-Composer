@@ -501,6 +501,14 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - La columna de canales pasa de 320 a 248 px (sin hueco antes de la canción) y Voz usa los mismos botones que los demás. Las dos voces se llaman «Voz · partitura» y «Voz · grabada».
 - Sin probar: cómo suena al oído (solo se midió), iPad físico.
 
+### La orquesta, sonidos electrónicos y tocar la melodía (27 dic 2026)
+
+- `js/orquesta.js`: una banda para cada uno de los 21 ritmos (bajo, acompañante, adornos, fondo y percusión), en el Chart y en la pantalla principal. Tu instrumento toca tus mapas; el bajo camina hacia el acorde que viene; el coro suena más lleno que el verso. Botón 🎻 en la fila Chart: cambiar, bajar, apagar u oír solo a cada músico, o volver a «Solo mi instrumento». Se guarda con la canción.
+- `js/sintes.js`: 14 instrumentos fabricados en el equipo (bajos electrónicos, sintetizador ancho, notas con eco, colchón, cuerdas, metales, acordeón, Rhodes…) y batería electrónica para los ritmos electrónicos. Cuerdas, metales y acordeón son sintetizados, no grabados.
+- La fila «Melodía guía» ahora se llama **Letra y melodía**. `js/teclado-guia.js`: se toca en un teclado real y queda escrita en la partitura. Entra por USB (MIDI) o por sonido (Flow 8), paso a paso o a tiempo con metrónomo. Por sonido, una nota a la vez.
+- La melodía suena con el instrumento de su fila; el de arriba es el de los acordes. El editor grande ya muestra y cambia el de la melodía.
+- Prueba: `node pruebas/orquesta.prueba.js`. Falta probar con un teclado y un Flow 8 de verdad.
+
 ### Piano y bajo grabados (27 dic 2026)
 
 - El piano (tres fuerzas) y el bajo eléctrico tocado con los dedos son grabaciones reales de Meta Open Sound (dominio público), en el Chart, la Melodía guía y Cántalo. Se rehacen con `herramientas/guitarras.py --base`.

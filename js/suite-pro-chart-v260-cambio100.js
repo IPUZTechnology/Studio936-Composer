@@ -29,11 +29,13 @@ window.Studio936SuiteProChart = (() => {
     guitarsteel: "guitar",
     guitarelectric: "guitar",
     ukulele: "ukulele",
-    bass: "bass"
+    bass: "bass",
+    bajoSub: "bass", bajoAcido: "bass", bajoReese: "bass", bajoWobble: "bass"
   };
 
   function normalizeChartInstrumentId(value) {
     const raw = String(value || "").trim().toLowerCase();
+    if (MAIN_TO_CHART_INSTRUMENT[String(value || "").trim()]) return MAIN_TO_CHART_INSTRUMENT[String(value).trim()];
     return MAIN_TO_CHART_INSTRUMENT[raw] || (INSTRUMENTS.some(i => i.id === raw) ? raw : "piano");
   }
 
@@ -529,6 +531,17 @@ window.Studio936SuiteProChart = (() => {
     return [list[0], list[list.length - 1]];
   }
 
+  // Cuánto falta (en semicorcheas) para que cambie el acorde, cuál sigue y desde hace cuánto suena.
+  function chordSpanFrom(step) {
+    const list = _chartRhythmSteps, n = list.length, at = list.indexOf(step), name = step?.chord || "";
+    if (at < 0) return { left: 16 - (Number(step?.beat) || 0) * 4, since: 0, next: "", first: false };
+    const isRest = (s) => normalizeRhythmMode(s?.rhythm || "hit") === "rest";
+    let k = 1; while (k < 16 && (at + k < n || _chartRhythmLoop)) { const s = list[(at + k) % n]; if (isRest(s) || (s.chord || "") !== name || s.beat === 0) break; k++; }
+    const after = at + k < n || _chartRhythmLoop ? list[(at + k) % n] : null;
+    let b = 0; while (b < 3 && at - b > 0 && list[at - b].beat > 0 && (list[at - b - 1].chord || "") === name && !isRest(list[at - b - 1])) b++;
+    return { left: k * 4, since: b * 4, next: after && !isRest(after) ? after.chord || "" : "", first: at === 0 };
+  }
+
   function scheduleChartPracticeGroove(step, mode, bridgeState) {
     // Cambio 412: si el canal Chart está muteado (o hay Solo activo en
     // Lyric, silenciando a todos los demás), no se programa ningún
@@ -558,6 +571,19 @@ window.Studio936SuiteProChart = (() => {
       schedulePopupRhythmHit(chordMidis, bpm, false, normalizedMode);
       if (_chartRhythmPulse) schedulePopupPercussion(_chartRhythmIndex - 1, 0);
       return false;
+    }
+
+    // La orquesta (js/orquesta.js): cada músico con su instrumento, siguiendo los mapas del Chart.
+    const orq = window.Studio936Orquesta;
+    if (orq?.on()) {
+      const span = chordSpanFrom(step);
+      for (let sub = 0; sub < 4; sub += 1) {
+        const step16 = beatIndex * 4 + sub, offset = sub * sixteenth;
+        const late = orq.step({ style: styleName, bpm, step: step16, bar: Number(step?.bar) || 0, section: step?.section, chord: chordName, next: span.next, left: span.left - sub, since: span.since + sub, notes: chordMidis, when: mainEngineWhen(offset), first: span.first });
+        if (!orq.silent("drums")) playEngineDrumStep(step?.section, step16, offset + late);
+        if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
+      }
+      return true;
     }
 
     for (let sub = 0; sub < 4; sub += 1) {
@@ -907,6 +933,7 @@ window.Studio936SuiteProChart = (() => {
   }
 
   function stopChartRhythmConsole({ stopAudio = true, stopBridge = true, preserveResume = false } = {}) {
+    try { window.Studio936Orquesta?.stop(); } catch(_) {}
     if (_chartRhythmTimer) {
       clearInterval(_chartRhythmTimer);
       _chartRhythmTimer = null;
@@ -8840,6 +8867,8 @@ body.s936-chart-stage main{
         openZoomSectionPicker(estructuraBtn, sectionKey);
       }, isFocused ? "is-active" : "");
 
+      const orquestaBtn = mk("🎻", "Orquesta — los músicos que acompañan", () => window.Studio936Orquesta?.open());
+
       // Cambio 441: Mute vuelve (Val lo confirmó otra vez, en todos
       // lados) — CONFIRMADO real: corta sonido de verdad en
       // scheduleChartPracticeGroove() vía isChartChannelAudible().
@@ -8896,7 +8925,7 @@ body.s936-chart-stage main{
       volRow.append("Volumen", volSlider);
       volRow.onclick = (e) => e.stopPropagation();
       moreWrap.querySelector(".s936-ch-mini-more-menu").append(volRow);
-      bar.append(buildLaneColumn([nameSpan, guideSlot], [soloBtn, estructuraBtn, moreWrap]));
+      bar.append(buildLaneColumn([nameSpan, guideSlot], [soloBtn, estructuraBtn, orquestaBtn, moreWrap]));
       return bar;
     }
 

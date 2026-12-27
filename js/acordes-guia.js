@@ -190,7 +190,7 @@
     if (!panel) return; const r = read(), list = panel.querySelector('.s936ag-list'), head = panel.querySelector('.s936ag-head'), keep = list.scrollTop; list.replaceChildren(); head.replaceChildren();
     const line = el('div', 's936ag-line'), close = button('Cerrar', shut); line.append(el('h2', '', 'Melodía y acordes'), close); head.append(line);
     const withNotes = r ? r.items.filter((i) => i.state !== 'sin') : [], bad = r ? r.items.filter((i) => i.state === 'choca').length : 0, empty = r ? r.items.filter((i) => i.state === 'vacio').length : 0;
-    if (!withNotes.length) { head.append(el('p', '', 'La Melodía guía todavía no tiene notas. Ponlas en la partitura, o cántalas con el micrófono de esa fila, y aquí verás qué acordes les quedan.')); paint(r); return; }
+    if (!withNotes.length) { head.append(el('p', '', 'La melodía todavía no tiene notas. Ponlas en la partitura, o cántalas con el micrófono de esa fila, y aquí verás qué acordes les quedan.')); paint(r); return; }
     head.append(el('p', '', (r.key ? 'Tu canción suena en ' + r.key.name + '. ' : '') + (bad || empty ? [bad && (bad === 1 ? 'Un compás choca con la melodía' : bad + ' compases chocan con la melodía'), empty && (empty === 1 ? 'uno no tiene acorde' : empty + ' no tienen acorde')].filter(Boolean).join(' y ') + '.' : 'Todos los acordes quedan bien con la melodía.') + ' Nada cambia hasta que tú lo elijas.'));
     const tools = el('div', 's936ag-line'); tools.append(button(all ? 'Ver solo los que faltan' : 'Ver todos los compases', () => { all = !all; draw(); })); if (empty) tools.append(button('Llenar los vacíos', () => fillEmpty(r)));
     const back = button('Deshacer', () => { const s = undo.pop(); if (s) { s.reverse().forEach((x) => chart().restore(x)); refresh(); draw(); } }); back.disabled = !undo.length; tools.append(back); head.append(tools);
@@ -216,7 +216,7 @@
   // En el Chart: el acorde propuesto se ve punteado en su compás, y un aviso en la fila con cuántos faltan.
   function paint(r) {
     styles(); if (r === undefined) r = read(); const n = pending(r);
-    document.querySelectorAll('[data-s936-acordes]').forEach((slot) => { slot.replaceChildren(); if (!n) return; const b = el('button', 's936ag-chip', n === 1 ? '1 sugerido' : n + ' sugeridos'); b.type = 'button'; b.title = 'Acordes que propone tu Melodía guía. Nada cambia hasta que lo elijas.'; b.onclick = (e) => { e.stopPropagation(); show(); }; slot.append(b); });
+    document.querySelectorAll('[data-s936-acordes]').forEach((slot) => { slot.replaceChildren(); if (!n) return; const b = el('button', 's936ag-chip', n === 1 ? '1 sugerido' : n + ' sugeridos'); b.type = 'button'; b.title = 'Acordes que propone tu melodía. Nada cambia hasta que lo elijas.'; b.onclick = (e) => { e.stopPropagation(); show(); }; slot.append(b); });
     document.querySelectorAll('.s936ag-ghost').forEach((g) => { g.parentNode.classList.remove('has-ghost'); g.remove(); }); if (!r) return;
     r.items.filter((it) => (it.state === 'vacio' || it.state === 'choca') && it.options[0]).forEach((it) => {
       document.querySelectorAll('[data-guide="' + CSS.escape(it.section + '/' + it.bar) + '"]').forEach((cell) => {

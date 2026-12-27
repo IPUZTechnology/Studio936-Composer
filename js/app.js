@@ -871,6 +871,8 @@ function defaultDrumPattern(sectionKey=currentSectionKey()){
             sectionKey:key,
             style:'auto',
             songStyle:project.style || 'funk',
+            // Si no se eligió otra, los ritmos electrónicos traen batería electrónica.
+            kit:['trance','eurotrance','electro','house','techno','dnb','dubstep','deephouse','dembow'].includes(project.style) ? 'electronic' : 'studio',
             bpm:project.bpm || 95,
             bars:Math.max(1,Math.min(4,(project.sections?.[key] || []).reduce((sum,item)=>sum+(Number(item?.bars)||1),0) || 1))
         });
@@ -1585,7 +1587,10 @@ function scheduleStep(time){
     const stepBar = stepInChord % 16;
     const barNum = Math.floor(stepInChord/16) + 1;
     const st = styles[project.style] || styles.funk;
-    const when = time + stepOffset(stepBar,project.style);
+    // La orquesta (js/orquesta.js): cada músico con su instrumento. Apagada, todo sigue como antes.
+    const orq = window.Studio936Orquesta, band = !!(orq && orq.on()), total = chordDurationSteps(item), seqNow = currentSeq();
+    const nextItem = seqNow[chordIdx+1] || (playAllMode ? (project.sections[arrangementParts()[songSectionIdx+1]?.section] || [])[0] : seqNow[0]);
+    const when = time + (band ? orq.step({style:project.style, bpm:project.bpm, step:stepBar, bar:barNum-1+chordIdx, section, chord:item.name, next:nextItem?.name || '', left:Math.min(total-stepInChord, 16-stepBar), since:stepBar, notes:chordPlaybackMidis(item), when:time, first:globalStep===0}) : stepOffset(stepBar,project.style));
     const bass = noteToMidi(item.bass) ?? 36;
     const notes = parseNotes(item.notes);
     const chordNotes = chordPlaybackMidis(item);
@@ -1613,12 +1618,12 @@ function scheduleStep(time){
         } catch(_) {}
     });
     if(metroEnabled && stepBar%4===0){ playMetronomeClick(stepBar===0,time); setVisual(time,()=>pulseMetro()); }
-    scheduleSongDrums(section,stepInChord,when);
+    if(!band || !orq.silent('drums')) scheduleSongDrums(section,stepInChord,when);
 
     if(st.bass.includes(stepBar) && !channelMix.bass.mute){
         const bassChoice = bassPatternNote(bass,chordNotes,stepBar,project.style);
-        playNote(bassChoice,.29,.46*channelMix.bass.vol,'sine',when);
-        if(stepBar===0 || project.style==='rock' || project.style==='ballad') playNote(Math.max(24,bassChoice-12),.16,.62*channelMix.bass.vol,'sine',when);
+        if(!band) playNote(bassChoice,.29,.46*channelMix.bass.vol,'sine',when);
+        if(!band) if(stepBar===0 || project.style==='rock' || project.style==='ballad') playNote(Math.max(24,bassChoice-12),.16,.62*channelMix.bass.vol,'sine',when);
         setVisual(when,()=>{
             const stringBass = mainStringVisualBassMidis(item,project.instrument);
             if(stringBass.length) flashMainStringMidis(stringBass,'s936-live-hit',210);
@@ -1629,14 +1634,15 @@ function scheduleStep(time){
         const arpSteps = project.style==='ballad' ? [0,2,4,6,8,10,12,14] : [0,3,6,8,11,14];
         if(arpSteps.includes(stepBar)){
             const m = chordNotes[(Math.floor(stepBar/2)+barNum)%chordNotes.length];
-            playNote(m,.12,.54*channelMix.chord.vol,'triangle',when);
+            if(!band) playNote(m,.12,.54*channelMix.chord.vol,'triangle',when);
             setVisual(when,()=>{
                 if(!flashMainStringMidis([m],'s936-strum-hit',190)) flashKeys([m],'active-chord',190);
             });
         }
     }
-    if(st.chord.includes(stepBar) && !channelMix.chord.mute) strumChord(chordNotes,.13,.35*channelMix.chord.vol,when,'active-chord');
-    if(st.ghost.includes(stepBar) && !channelMix.chord.mute) strumChord(thinChord(chordNotes),.055,.18*channelMix.chord.vol,when,'active-chord');
+    if(band && st.chord.includes(stepBar) && !channelMix.chord.mute) setVisual(when,()=>flashKeys(chordNotes,'active-chord',210));
+    if(!band && st.chord.includes(stepBar) && !channelMix.chord.mute) strumChord(chordNotes,.13,.35*channelMix.chord.vol,when,'active-chord');
+    if(!band && st.ghost.includes(stepBar) && !channelMix.chord.mute) strumChord(thinChord(chordNotes),.055,.18*channelMix.chord.vol,when,'active-chord');
 
     // Cambio 466: colchón de synth sostenido, para los ritmos
     // electrónicos que lo tengan marcado (st.pad — Trance, Eurotrance,
@@ -1646,7 +1652,7 @@ function scheduleStep(time){
     // (no el instrumento activo de práctica), porque es parte del
     // arreglo del estilo en sí, igual que el bombo o el bajo de la
     // batería no cambian según qué estés practicando.
-    if(st.pad && stepBar===0 && !channelMix.chord.mute){
+    if(!band && st.pad && stepBar===0 && !channelMix.chord.mute){
         strumChordAsInstrument(chordNotes,2.6,.16*channelMix.chord.vol,when,'pad');
     }
 
@@ -1943,6 +1949,7 @@ function startFullSong(){
 function stopPlayback(){
     console.log('[S936_AUDIO_DEBUG] STOP_MAIN_TRANSPORT', {t:audioCtx.currentTime});
     const wasFullSong = playAllMode;
+    window.Studio936Orquesta?.stop();
     isPlaying=false; playAllMode=false;
     if(els.sectionSelect) els.sectionSelect.classList.remove('live-section-active');
     if(wasFullSong){
@@ -3485,6 +3492,8 @@ function installStudio936AppBridge(){
         setChannelPan,
         playLiveNote,
         playNoteTo,
+        connectOut,
+        getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),
         stopLiveNote,
         scheduleDrumStep,

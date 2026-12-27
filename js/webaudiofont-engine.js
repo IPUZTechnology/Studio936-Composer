@@ -182,7 +182,12 @@
   const realGuitarFailed = {};
   const realGuitar = (id) => { const g = REAL_GUITARS[id], G = global.Studio936Guitarras; return g && G && G.has(g) && !realGuitarFailed[id] ? g : null; };
 
+  // Instrumentos fabricados aquí mismo (js/sintes.js): no se descargan. «Synth» y «Pad» ahora son los nuevos.
+  const MADE = { synth: 'sinteAncho', pad: 'colchon' };
+  const made = (id) => { const S = global.Studio936Sintes, k = MADE[id] || id; return S && S.has(k) ? k : null; };
+
   function ensureInstrumentLoaded(ctx, instrumentId) {
+    if (made(instrumentId)) return Promise.resolve(true);
     const real = realGuitar(instrumentId);
     if (real) return global.Studio936Guitarras.load(ctx, real).catch(() => { realGuitarFailed[instrumentId] = true; return ensureInstrumentLoaded(ctx, instrumentId); });
     const entry = INSTRUMENT_FILES[instrumentId];
@@ -244,6 +249,7 @@
   // listo para sonar — app.js consulta esto antes de decidir si usa el
   // sample real o el sintetizador de respaldo.
   function hasSample(instrumentId) {
+    if (made(instrumentId)) return true;
     const real = realGuitar(instrumentId);
     if (real) return global.Studio936Guitarras.ready(real);
     const v = loadedInstruments[instrumentId];
@@ -259,6 +265,8 @@
   // con return false para que app.js use el sintetizador de respaldo
   // en este golpe puntual, sin esperar).
   function playSampledNote(ctx, destination, instrumentId, midi, duration, volume, time) {
+    const synth = made(instrumentId);
+    if (synth) return !!global.Studio936Sintes.play(ctx, destination, synth, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume, roomOut: global.__studio936MasterBus || ctx.destination });
     warmUp(ctx, instrumentId);
     const real = realGuitar(instrumentId);
     if (real) return !!global.Studio936Guitarras.play(ctx, destination, real, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume: volume * 0.95, roomOut: global.__studio936MasterBus || ctx.destination });
@@ -272,8 +280,9 @@
     }
   }
 
-  // Baterías grabadas (js/bateria-real.js). false = todavía no cargó, o es la electrónica: suena el sintetizador.
+  // Baterías grabadas (js/bateria-real.js). false = todavía no cargó, y suena el sintetizador. La electrónica se fabrica en js/sintes.js.
   function playSampledDrum(ctx, destination, kind, opts) {
+    if (opts && opts.kit === 'electronic' && global.Studio936Sintes) return !!global.Studio936Sintes.drum(ctx, destination, kind, { vel: opts.vel, volume: opts.volume, when: opts.when });
     const d = global.Studio936Bateria;
     return !!(d && d.hit(ctx, destination, kind, opts));
   }

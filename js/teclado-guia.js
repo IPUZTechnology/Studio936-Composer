@@ -1,0 +1,154 @@
+// Tocar la melodía con un teclado de verdad y que quede escrita en Letra y melodía. Entra por USB (MIDI) o por sonido
+// (Flow 8, cable o micrófono, con el mismo oído de Cántalo). También sirven las teclas del computador y las de la pantalla.
+// «Paso a paso»: cada tecla escribe una nota con la figura elegida. «A tiempo»: se toca con el metrónomo y se ajusta sola al compás.
+(function (root) {
+  'use strict';
+  const el = (t, c, x) => { const n = document.createElement(t); if (c) n.className = c; if (x != null) n.textContent = x; return n; };
+  const FIG = [[4, 'Redonda'], [2, 'Blanca'], [1, 'Negra'], [.5, 'Corchea'], [.25, 'Semi']], LEN = [.25, .5, 1, 1.5, 2, 3, 4], NAMES = ['Do', 'Do♯', 'Re', 'Re♯', 'Mi', 'Fa', 'Fa♯', 'Sol', 'Sol♯', 'La', 'La♯', 'Si'];
+  const PC = { KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5, KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12, KeyO: 13, KeyL: 14 };
+  const CSS = `.s936tk{position:fixed;left:0;right:0;bottom:0;z-index:100010;display:flex;flex-direction:column;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:#0b0f10;border-top:1px solid rgba(0,255,204,.35);box-shadow:0 -18px 50px rgba(0,0,0,.6);color:#e8f4f2;font-size:13px}
+.s936tk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.s936tk-bar b{font-size:15px}.s936tk-say{flex:1;min-width:180px;color:#a9bcb8;line-height:1.35}
+.s936tk button,.s936tk select{font:inherit;color:#e8f4f2;background:#151b1d;border:1px solid rgba(255,255,255,.14);border-radius:9px;min-height:38px;padding:0 12px;cursor:pointer}.s936tk button:focus-visible,.s936tk select:focus-visible{outline:2px solid #00ffcc;outline-offset:2px}.s936tk button:disabled{opacity:.4;cursor:default}
+.s936tk .is-on{background:#00ffcc;border-color:#00ffcc;color:#04110e;font-weight:700}.s936tk .is-rec{background:#e24b4a;border-color:#e24b4a;color:#fff;font-weight:700}.s936tk-group{display:flex;gap:4px}
+.s936tk-keys{display:flex;height:clamp(96px,17vh,150px);touch-action:none;user-select:none;-webkit-user-select:none}.s936tk-w{display:flex;align-items:flex-end;justify-content:center;flex:1;background:linear-gradient(#dfe5e4,#fff);border:1px solid #6d7675;border-top:0;border-radius:0 0 6px 6px;color:#46524f;font-size:11px;padding-bottom:6px;min-width:0}
+.s936tk-b{flex:0 0 2.6%;margin:0 -1.3%;height:62%;background:linear-gradient(#2a2f30,#050606);border:1px solid #000;border-radius:0 0 5px 5px;z-index:1}.s936tk-w.is-down{background:#7fffe6}.s936tk-b.is-down{background:#00d9ae}`;
+  let box = null, S = null, midi = null, ports = [], held = new Map(), undo = [], rec = null, ui = {};
+  const P = () => root.Studio936Pentagram, TR = () => root.Studio936TrackRecorder, now = () => root.__studio936AudioCtx ? root.__studio936AudioCtx.currentTime : 0, bpm = () => Number(root.Studio936AppBridge?.getBpm?.()) || 95, part = () => S.parts.find((p) => p.key === S.key) || S.parts[0];
+  const say = (t) => { if (ui.say) ui.say.textContent = t; }, name = (m) => NAMES[m % 12] + ' ' + (Math.floor(m / 12) - 1), total = () => part().bars * 4;
+  const changed = () => { root.dispatchEvent(new CustomEvent('studio936:guide-cursor')); };
+
+  // Escribe una nota quitando lo que hubiera en su lugar; la sílaba que ya estaba ahí se queda.
+  function place(list, at, dur, m) {
+    const bar = Math.floor(at / 4 + 1e-6), beat = +(at - bar * 4).toFixed(4), d = Math.min(dur, 4 - beat), over = list.filter((n) => { const s = n.bar * 4 + n.beat; return s < at + d - 1e-6 && s + n.duration > at + 1e-6; }), word = over.find((n) => Math.abs(n.bar * 4 + n.beat - at) < 1e-6);
+    const kept = list.filter((n) => !over.includes(n)).concat(over.filter((n) => n.bar * 4 + n.beat < at - 1e-6).map((n) => ({ ...n, duration: at - n.bar * 4 - n.beat })));
+    return { list: kept.concat({ bar, beat, duration: d, midi: m, syllable: word?.syllable || '' }).sort((a, b) => a.bar - b.bar || a.beat - b.beat), dur: d };
+  }
+  function keep() { undo.push({ key: S.key, notes: JSON.parse(JSON.stringify(P().getNotes(S.key))), at: S.at }); if (undo.length > 60) undo.shift(); }
+  // Lo tocado a tiempo, ajustado a la rejilla. Cada nota llega como mucho hasta la que sigue.
+  function quantize(played, grid, max) {
+    const q = played.map((n) => ({ at: Math.max(0, Math.round(n.at / grid) * grid), dur: n.dur, midi: n.midi })).filter((n) => n.at < max).sort((a, b) => a.at - b.at || b.midi - a.midi), out = [];
+    q.forEach((n) => { if (!out.length || out[out.length - 1].at !== n.at) out.push(n); });
+    return out.map((n, i) => { const room = Math.min((out[i + 1] ? out[i + 1].at : max) - n.at, 4 - n.at % 4), near = LEN.filter((l) => l <= room + 1e-6 && l >= Math.min(grid, room)); return { ...n, dur: near.reduce((a, b) => (Math.abs(b - n.dur) < Math.abs(a - n.dur) ? b : a), near[0] || room) }; });
+  }
+
+  // mudo: la nota llegó por sonido, así que ya se está oyendo en el teclado de verdad.
+  function down(m, vel, mudo) {
+    if (!box || m < 36 || m > 96) return; if (held.has(m)) up(m);
+    const h = mudo ? null : P().playNote(m, 8, 0, { volume: .35 + (vel == null ? .7 : vel) * .5 }), o = { h, at: now() }; held.set(m, o); light(m, true);
+    if (rec) { o.rec = !mudo; return; }
+    if (S.mode !== 'paso') { say(name(m) + '. Pulsa Grabar para que quede escrita.'); return; }
+    if (S.at >= total()) { say('Esa parte ya está llena. Elige otra o vuelve atrás con ◀.'); return; }
+    keep(); const r = place(P().getNotes(S.key), S.at, S.fig, m); P().setNotes(S.key, r.list); S.at += r.dur; say(name(m) + ' escrita. Sigue ' + where() + '.'); paint();
+  }
+  function up(m) {
+    const o = held.get(m); if (!o) return; held.delete(m); light(m, false); try { o.h && o.h.stop(now() + .02); } catch (_) {}
+    if (rec && o.rec) { const spb = 60 / rec.bpm, at = (o.at - rec.t0) / spb; if (at > -.4) rec.notes.push({ at: Math.max(0, at), dur: (now() - o.at) / spb, midi: m }); }
+  }
+  const where = () => (S.at >= total() ? 'el final de la parte' : 'compás ' + (Math.floor(S.at / 4) + 1) + ', tiempo ' + (Math.floor(S.at % 4) + 1) + (S.at % 1 ? ' y ' + ({ .25: '¼', .5: '½', .75: '¾' }[+(S.at % 1).toFixed(2)] || '') : ''));
+  const light = (m, on) => { const k = box && box.querySelector('[data-m="' + m + '"]'); if (k) k.classList.toggle('is-down', on); };
+  function move(d) { S.at = Math.max(0, Math.min(total(), S.at + d)); say('Sigue ' + where() + '.'); paint(); }
+  function back() { const u = undo.pop(); if (!u) return; S.key = u.key; S.at = u.at; P().setNotes(u.key, u.notes); say('Deshecho. Sigue ' + where() + '.'); paint(); }
+
+  function record() {
+    if (rec) { finish(); return; }
+    const E = root.Studio936AudioEngine, start = Math.floor(S.at / 4) * 4 >= total() ? 0 : Math.floor(S.at / 4) * 4; P().playNote(60, .05, 0, { volume: .0001 });
+    rec = { bpm: bpm(), notes: [], chunks: [], first: null, start, len: total() - start, next: -4 }; const spb = 60 / rec.bpm; rec.t0 = now() + .15 + 4 * spb; S.at = start; paint();
+    rec.timer = setInterval(() => {
+      const beat = (now() - rec.t0) / spb; while (rec.next < rec.len && rec.next < beat + .5) { E?.playMetronomeClick?.(((rec.next % 4) + 4) % 4 === 0, Math.max(now(), rec.t0 + rec.next * spb)); rec.next++; }
+      if (beat < 0) say('Entra en ' + Math.ceil(-beat) + '…'); else { const at = rec.start + Math.floor(beat); if (at !== S.at && at < total()) { S.at = at; say('Grabando: ' + where() + '.'); changed(); } if (beat >= rec.len + .15) finish(); }
+    }, 40);
+  }
+  function finish() {
+    if (!rec) return; clearInterval(rec.timer); [...held.keys()].forEach(up); const r = rec; rec = null; if (ear) r.notes.push(...listen(r)); const q = quantize(r.notes, S.grid, r.len);
+    if (!q.length) { S.at = r.start; say('No tocaste ninguna nota; no cambié nada.'); paint(); return; }
+    // Solo se reemplaza lo que cubre lo tocado, compás por compás.
+    keep(); const from = r.start / 4, to = Math.floor((r.start + q[q.length - 1].at) / 4), before = P().getNotes(S.key); let list = before.filter((n) => n.bar < from || n.bar > to); q.forEach((n) => { list = place(list, r.start + n.at, n.dur, n.midi).list; });
+    list.forEach((n) => { if (!n.syllable) { const w = before.find((b) => b.bar === n.bar && Math.abs(b.beat - n.beat) < 1e-6 && b.syllable); if (w) n.syllable = w.syllable; } });
+    P().setNotes(S.key, list); S.at = Math.min(total(), (to + 1) * 4); say(q.length + (q.length === 1 ? ' nota escrita' : ' notas escritas') + '. Si no te gustó, Deshacer y otra vez.'); paint();
+  }
+
+  // ── Por sonido: Flow 8, cable o micrófono. Una nota a la vez ──
+  let ear = null;
+  const status = () => { if (!box) return; const t = ear ? '● Oyendo ' + ear.name : ui.midiName ? '● ' + ui.midiName : ui.no || 'Conecta tu teclado por USB y préndelo'; ui.midi.textContent = t; ui.midi.style.color = ear || ui.midiName ? '#00ffcc' : ''; };
+  const detector = () => root.CantaloDetector ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cantalo/detector.js?v=8'; s.onload = ok; s.onerror = no; document.head.append(s); });
+  function deaf() { if (!ear) return; const e = ear; ear = null; try { e.src.disconnect(); e.node.disconnect(); } catch (_) {} e.stream.getTracks().forEach((t) => t.stop()); if (e.now) up(e.now); }
+  async function inputs() {
+    let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'); } catch (_) {} if (!box) return;
+    ui.from.replaceChildren(new Option('Entra por USB (MIDI)', 'midi')); if (!l.length || !l[0].label) ui.from.append(new Option('Entra por sonido (Flow 8 o micrófono)', 'audio:')); else l.forEach((d) => ui.from.append(new Option('Entra por ' + d.label, 'audio:' + d.deviceId))); ui.from.value = ear ? 'audio:' + ear.id : 'midi'; if (ui.from.selectedIndex < 0) ui.from.selectedIndex = 1;
+  }
+  async function hear(id) {
+    deaf(); status(); try {
+      P().playNote(60, .05, 0, { volume: .0001 }); await detector(); const c = root.__studio936AudioCtx, stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); if (!box) { stream.getTracks().forEach((t) => t.stop()); return; }
+      const src = c.createMediaStreamSource(stream), mute = c.createGain(), track = stream.getAudioTracks()[0], set = track.getSettings ? track.getSettings() : {}; mute.gain.value = 0; mute.connect(c.destination); let node;
+      try { await c.audioWorklet.addModule('cantalo/worklet.js'); node = new AudioWorkletNode(c, 'grabador'); node.port.onmessage = (e) => sound(e.data.x, e.data.end); } catch (_) { node = c.createScriptProcessor(1024, 1, 1); node.onaudioprocess = (e) => sound(new Float32Array(e.inputBuffer.getChannelData(0)), c.currentTime); }
+      src.connect(node); node.connect(mute); ear = { id: set.deviceId || id, name: track.label || 'el sonido', stream, src, node, sr: c.sampleRate, delay: (set.latency || .01) + (c.outputLatency || c.baseLatency || 0), buf: new Float32Array(8192), now: 0, same: 0, last: 0, low: 0, quiet: 0 };
+      await inputs(); say('Toca una nota a la vez: la oigo y la escribo.');
+    } catch (_) { deaf(); say('No pude abrir esa entrada. Revisa el permiso del micrófono y que el Flow 8 esté conectado.'); inputs(); } status();
+  }
+  // Una nota nueva es una altura que se sostiene un momento, o la misma tecla cuando el sonido vuelve a saltar.
+  function sound(x, end) {
+    const e = ear; if (!e) return; e.buf.copyWithin(0, x.length); e.buf.set(x, e.buf.length - x.length); if (rec) { if (rec.first == null) rec.first = end - e.delay - x.length / e.sr; rec.chunks.push(x); }
+    e.wait = (e.wait || 0) + x.length; if (e.wait < e.sr * .02) return; e.wait = 0;
+    const l = root.CantaloDetector.live(e.buf.subarray(e.buf.length - Math.round(e.sr * .1)), e.sr); let pk = 0; for (let i = e.buf.length - Math.round(e.sr * .025); i < e.buf.length; i++) pk = Math.max(pk, Math.abs(e.buf[i]));
+    if (pk < .008) { if (++e.quiet > 3 && e.now) { up(e.now); e.now = 0; } e.last = 0; e.same = 0; e.low = pk; return; } e.quiet = 0;
+    if (now() - (e.at || 0) < .16) { e.low = pk; e.hit = false; } else { if (!e.hit && pk > e.low * 1.7 + .01) { e.hit = true; e.hitAt = now(); } e.low = Math.min(pk, e.low * 1.02 + .0005); } const m = l.midi ? Math.round(l.midi) : 0; if (!m) { e.same = 0; e.last = 0; return; } e.same = m === e.last ? e.same + 1 : 1; e.last = m;
+    // Tras un golpe se espera a que lo que se analiza (0,1 s) ya no traiga la tecla anterior.
+    if (e.hit && now() - e.hitAt < .1) { e.same = 0; return; }
+    if (e.same >= 4 && (m !== e.now || e.hit)) { if (e.now) up(e.now); e.now = m; e.at = now(); e.hit = false; e.low = pk; down(m, Math.min(1, pk * 2), true); }
+  }
+  // Al terminar de grabar se vuelve a oír todo con calma: sale más exacto que en vivo.
+  function listen(r) {
+    if (r.first == null) return []; let n = 0; r.chunks.forEach((c) => { n += c.length; }); const x = new Float32Array(n); n = 0; r.chunks.forEach((c) => { x.set(c, n); n += c.length; }); if (x.length < ear.sr * .3) return []; const spb = 60 / r.bpm;
+    return root.CantaloDetector.analyze(x, ear.sr, { split: .5 }).notes.map((q) => ({ at: (r.first + q.start - r.t0) / spb, dur: q.dur / spb, midi: Math.round(q.pitch) })).filter((q) => q.at > -.4).map((q) => ({ ...q, at: Math.max(0, q.at) }));
+  }
+
+  async function connect() {
+    if (!navigator.requestMIDIAccess) { ui.no = 'Este navegador no recibe teclados por USB. Usa Chrome o Edge'; status(); return; }
+    try { midi = midi || await navigator.requestMIDIAccess(); } catch (_) { ui.no = 'Falta el permiso para el teclado USB'; status(); return; } if (!box) return;
+    const hook = () => { if (!box) return; ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = [...midi.inputs.values()]; ports.forEach((i) => { i.addEventListener('midimessage', onMidi); if (i.open) i.open(); }); ui.midiName = ports.map((i) => i.name).join(' · '); status(); }; midi.onstatechange = hook; hook();
+  }
+  // El canal 10 es la batería de los ritmos del teclado: eso no es melodía.
+  function onMidi(e) { const [st, n, v] = e.data, c = st & 240; if ((st & 15) === 9) return; if (c === 144 && v) down(n, v / 127); else if (c === 128 || c === 144) up(n); }
+  const typing = (t) => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
+  function key(e) {
+    if (!box || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return; const m = PC[e.code], dn = e.type === 'keydown'; let used = true;
+    if (m != null) { if (!e.repeat) dn ? down(60 + m) : up(60 + m); } else if (!dn) return; else if (e.code === 'ArrowLeft') move(-S.fig); else if (e.code === 'ArrowRight') move(S.fig); else if (e.code === 'Backspace') back(); else if (e.key === 'Escape') close(); else used = false;
+    if (used) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }
+
+  function paint() {
+    if (!box) return; const step = S.mode === 'paso', p = part(); ui.modes.forEach(([m, b]) => { b.classList.toggle('is-on', S.mode === m); b.setAttribute('aria-pressed', String(S.mode === m)); b.disabled = !!rec; });
+    ui.figs.style.display = ui.rest.style.display = step ? '' : 'none'; ui.grid.style.display = ui.rec.style.display = step ? 'none' : ''; ui.figB.forEach(([d, b]) => b.classList.toggle('is-on', d === S.fig)); ui.part.value = p.key; ui.part.disabled = !!rec; ui.inst.value = TR().guideInstrument(); ui.undo.disabled = !undo.length || !!rec;
+    ui.rec.textContent = rec ? '■ Terminar' : '● Grabar'; ui.rec.classList.toggle('is-rec', !!rec); changed();
+  }
+  function open(where) {
+    const parts = P().parts(); if (!parts.length) { P().openBigEditor(null, 0, null); return; }
+    close(); S = Object.assign({ mode: 'paso', fig: 1, grid: .5 }, S || {}, { parts, at: 0 }); S.key = (where && where.key && parts.some((p) => p.key === where.key) && where.key) || (parts.some((p) => p.key === S.key) ? S.key : parts[0].key); undo = [];
+    // Empieza donde se acaba lo que ya está escrito, para seguir y no borrar.
+    const n = P().getNotes(S.key), end = n.reduce((a, q) => Math.max(a, q.bar * 4 + q.beat + q.duration), 0); S.at = end < total() ? end : 0;
+    if (!document.getElementById('s936tk-css')) { const s = el('style'); s.id = 's936tk-css'; s.textContent = CSS; document.head.append(s); }
+    box = el('section', 's936tk'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Tocar la melodía'); const btn = (t, run, l) => { const b = el('button', '', t); b.type = 'button'; if (l) { b.title = l; b.setAttribute('aria-label', l); } b.onclick = () => { run(); b.blur(); }; return b; }, group = (...k) => { const g = el('div', 's936tk-group'); g.append(...k); return g; };
+    const top = el('div', 's936tk-bar'), low = el('div', 's936tk-bar'); ui = {}; ui.part = el('select'); ui.part.setAttribute('aria-label', 'Parte de la canción'); parts.forEach((p) => ui.part.append(new Option(p.label, p.key))); ui.part.onchange = () => { S.key = ui.part.value; S.at = 0; ui.part.blur(); say('Sigue ' + where_() + '.'); paint(); };
+    ui.inst = el('select'); ui.inst.setAttribute('aria-label', 'Con qué suena la melodía'); TR().guideInstruments().forEach(([id, , t]) => ui.inst.append(new Option('Suena con ' + t, id))); ui.inst.onchange = () => { TR().setGuideInstrument(ui.inst.value); ui.inst.blur(); };
+    ui.modes = [['paso', btn('Paso a paso', () => { S.mode = 'paso'; say('Elige la figura y toca: cada tecla escribe una nota.'); paint(); })], ['tiempo', btn('A tiempo', () => { S.mode = 'tiempo'; say('Pulsa Grabar, espera los cuatro golpes y toca.'); paint(); })]];
+    ui.from = el('select'); ui.from.setAttribute('aria-label', 'Por dónde entra tu teclado'); ui.from.append(new Option('Entra por USB (MIDI)', 'midi')); ui.from.onchange = () => { const v = ui.from.value; ui.from.blur(); if (v === 'midi') { deaf(); status(); say('Toca en tu teclado: cada nota queda escrita.'); } else hear(v.slice(6)); };
+    ui.midi = el('span', '', 'Buscando teclado…'); top.append(el('b', '', 'Tocar la melodía'), ui.from, ui.part, group(...ui.modes.map((m) => m[1])), ui.inst, ui.say = el('span', 's936tk-say'), ui.midi, btn('✕', close, 'Cerrar')); ui.say.setAttribute('role', 'status');
+    ui.figB = FIG.map(([d, t]) => [d, btn(t, () => { S.fig = d; paint(); })]); ui.figs = group(...ui.figB.map((f) => f[1])); ui.rest = btn('Silencio', () => { if (S.at < total()) move(Math.min(S.fig, 4 - S.at % 4)); }, 'Dejar un silencio y seguir'); ui.rec = btn('● Grabar', record);
+    ui.grid = el('select'); ui.grid.setAttribute('aria-label', 'Ajustar a'); [[.5, 'Ajustar a corcheas'], [.25, 'Ajustar a semicorcheas'], [1, 'Ajustar a negras']].forEach(([v, t]) => ui.grid.append(new Option(t, v))); ui.grid.value = S.grid; ui.grid.onchange = () => { S.grid = Number(ui.grid.value); ui.grid.blur(); };
+    ui.undo = btn('Deshacer', back); low.append(ui.figs, ui.rest, ui.rec, ui.grid, group(btn('◀', () => move(-(S.mode === 'paso' ? S.fig : 4)), 'Atrás'), btn('▶', () => move(S.mode === 'paso' ? S.fig : 4), 'Adelante')), ui.undo);
+    const keys = el('div', 's936tk-keys'), small = root.innerWidth < 700, lo = small ? 60 : 48, hi = small ? 77 : 84; for (let m = lo; m <= hi; m++) { const b = [1, 3, 6, 8, 10].includes(m % 12), k = el('div', b ? 's936tk-b' : 's936tk-w', m % 12 ? '' : name(m)); k.dataset.m = m; if (b && small) { k.style.flexBasis = '6%'; k.style.margin = '0 -3%'; } keys.append(k); }
+    const touch = new Map(), at = (e) => { const k = document.elementFromPoint(e.clientX, e.clientY); return k && k.dataset && keys.contains(k) ? Number(k.dataset.m) : null; };
+    keys.addEventListener('pointerdown', (e) => { const m = at(e); if (m == null) return; e.preventDefault(); touch.set(e.pointerId, m); down(m); }); const off = (e) => { const m = touch.get(e.pointerId); if (m != null) { touch.delete(e.pointerId); up(m); } }; box._off = off; root.addEventListener('pointerup', off); root.addEventListener('pointercancel', off);
+    // Deslizar el dedo por las teclas solo suena de corrido al grabar a tiempo; paso a paso escribiría notas sin querer.
+    keys.addEventListener('pointermove', (e) => { const old = touch.get(e.pointerId); if (old == null || S.mode === 'paso') return; const m = at(e); if (m != null && m !== old) { up(old); touch.set(e.pointerId, m); down(m); } });
+    box.append(top, low, keys); document.body.append(box); document.addEventListener('keydown', key, true); document.addEventListener('keyup', key, true); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); document.body.classList.add('s936tk-open');
+    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera los cuatro golpes y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument()); paint(); inputs(); connect();
+  }
+  const where_ = where;
+  function close() {
+    if (!box) return; if (rec) finish(); deaf(); [...held.keys()].forEach(up); ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = []; root.removeEventListener('pointerup', box._off); root.removeEventListener('pointercancel', box._off); document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', key, true); box.remove(); box = null; document.body.classList.remove('s936tk-open'); changed();
+    // Los acordes sugeridos se vuelven a mirar con la melodía nueva.
+    root.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } }));
+  }
+  root.Studio936Teclado = { open, close, place, quantize, cursor: (k) => (box && S.key === k ? { at: S.at, dur: S.mode === 'paso' ? Math.min(S.fig, 4 - S.at % 4) : 1 } : null), isOpen: () => !!box };
+})(window);

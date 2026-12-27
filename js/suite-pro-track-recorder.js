@@ -1891,9 +1891,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   // ── Melodía guía: la partitura de la canción, tocada con el instrumento que se elija ──
   // Es un canal más de la mezcla (volumen, solo, L/R) y se guarda con la canción. Empieza en silencio.
-  const GUIA = 'guia', GUIA_INST = [['piano', '🎹', 'Piano'], ['epiano', '🎹', 'Piano eléctrico'], ['guitar', '🎸', 'Guitarra'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['sax', '🎷', 'Saxo'], ['violin', '🎻', 'Violín'], ['cello', '🎻', 'Chelo'], ['trumpet', '🎺', 'Trompeta'], ['organ', '🎛️', 'Órgano'], ['synth', '🎚️', 'Synth']];
+  const GUIA = 'guia', GUIA_INST = [['piano', '🎹', 'Piano'], ['epiano', '🎹', 'Piano eléctrico'], ['guitar', '🎸', 'Guitarra'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['sax', '🎷', 'Saxo'], ['violin', '🎻', 'Violín'], ['cello', '🎻', 'Chelo'], ['trumpet', '🎺', 'Trompeta'], ['organ', '🎛️', 'Órgano'], ['synth', '🎚️', 'Sintetizador'], ['pluck', '✨', 'Notas con eco'], ['ukulele', '🎸', 'Ukelele'], ['acordeon', '🪗', 'Acordeón']];
   const guideState = () => getLaneState('', GUIA);
   function setGuide(patch) { laneMuteSolo['*'][GUIA] = Object.assign({}, guideState(), patch); refreshLivePlaybackGains(''); if (patch.inst) { window.Studio936AppBridge?.warmInstrument?.(patch.inst); if (playRun) startGuide(playRun); } }
+  // Un solo instrumento para la melodía: lo cambian la fila, el editor grande y el teclado.
+  function setGuideInstrument(id) { setGuide({ inst: id, muted: false }); window.dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: {} })); document.querySelectorAll('.s936pg-big-inst').forEach(s => { s.value = id; }); }
   const CANTALO_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4.500" width="6.500" height="11" rx="3.250"/><path d="M3 12.500a6.250 6.250 0 0 0 12.500 0M9.250 18.750V22"/><path d="M18.500 1.500l1.100 3.100 3.100 1.100-3.100 1.100-1.100 3.100-1.100-3.100-3.100-1.100 3.100-1.100z" fill="currentColor" stroke="none"/></svg>';
   let guideTimer = 0, guidePlaying = [];
   function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
@@ -1921,8 +1923,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function buildGuideControls(actions) {
     const mk = (cls, label, run) => { const b = el('button', 's936tr-lanebtn-lg' + (cls ? ' ' + cls : '')); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.onclick = (e) => { e.stopPropagation(); run(b); }; return b; };
     const menu = (from, fill) => { const was = document.querySelector('.s936tr-clipmenu'); document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove()); if (was && was._from === from) return; const m = el('div', 's936tr-clipmenu'); fill(fillMenu(m, GUIA)); m._from = from; const r = from.getBoundingClientRect(); m._open(r.left, r.bottom + 4); };
-    const play = mk('', 'Escuchar la melodía', b => toggleLanePreview(GUIA, b)), inst = mk('', 'Con qué instrumento suena', b => menu(b, ({ item }) => GUIA_INST.forEach(([id, icon, name]) => item(icon + ' ' + name, () => { setGuide({ inst: id, muted: false }); paint(); toast('La Melodía guía suena con ' + name + '.'); }, { keys: guideState().inst === id ? '✓' : '' }))));
-    const mute = mk('', '', () => { setGuide({ muted: !guideState().muted }); paint(); }), sing = mk('is-cantalo', 'Cántalo: hazla con la boca o tócala, y queda escrita aquí', actions.sing);
+    const play = mk('', 'Escuchar la melodía', b => toggleLanePreview(GUIA, b)), inst = mk('', 'Con qué instrumento suena', b => menu(b, ({ item }) => GUIA_INST.forEach(([id, icon, name]) => item(icon + ' ' + name, () => { setGuideInstrument(id); toast('La melodía suena con ' + name + '.'); }, { keys: guideState().inst === id ? '✓' : '' }))));
+    const mute = mk('', '', () => { setGuide({ muted: !guideState().muted }); paint(); }), sing = mk('is-cantalo', 'Cantarla o tocarla, y queda escrita aquí', b => menu(b, ({ item }) => { item('🎹 Tocarla en mi teclado (USB o Flow 8)', actions.play); item('🎤 Cantarla (Cántalo)', actions.sing); }));
     sing.innerHTML = CANTALO_SVG; play.textContent = '▶';
     const more = mk('', 'Volumen, acordes sugeridos y más', b => menu(b, ({ item, sep, slide }) => {
       const s = guideState(); item('Abrir el editor grande', actions.editor); item('Acordes sugeridos', () => window.Studio936Acordes?.open()); sep();
@@ -2188,7 +2190,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.Studio936TrackRecorder = {
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
-    buildGuideControls, guideInstrument: () => guideState().inst || 'piano',
+    buildGuideControls, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
     startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
