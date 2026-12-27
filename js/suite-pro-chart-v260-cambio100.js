@@ -7258,6 +7258,9 @@ body.s936-chart-stage main{
         while (inlineFrets.length < stringCount) inlineFrets.push(null);
         inlineNotes = null;
         usedSavedVoicing = true;
+        // Que se vea la digitación aunque esté en trastes altos.
+        const played = inlineFrets.filter(f => Number(f) > 0).map(Number), high = Math.max(0, ...played);
+        fretStart = high > visibleFrets ? Math.max(0, Math.min((cfg?.frets || 12) - visibleFrets, Math.min(...played) - 1)) : 0;
       }
     }
     renderInlineMap(!usedSavedVoicing);
@@ -8091,6 +8094,7 @@ body.s936-chart-stage main{
       return;
     }
     container.innerHTML = "";
+    setTimeout(() => window.dispatchEvent(new CustomEvent("studio936:chart-drawn")), 0);
     // Cambio 32: sin tracker temporal visible en el Chart.
     _activeBarEl = null;
     _activeBeatEl = null;
@@ -8785,6 +8789,9 @@ body.s936-chart-stage main{
       const nameSpan = document.createElement("span");
       nameSpan.className = "s936-ch-mini-sesion-name";
       nameSpan.textContent = "Chart";
+      const guideSlot = document.createElement("span"); // aviso de la Melodía guía (js/acordes-guia.js)
+      guideSlot.dataset.s936Acordes = "1";
+      guideSlot.style.display = "flex";
 
       const focus = readFocusSection();
       const isFocused = !!(focus && focus.sections?.includes(sectionKey));
@@ -8881,7 +8888,7 @@ body.s936-chart-stage main{
       volRow.append("Volumen", volSlider);
       volRow.onclick = (e) => e.stopPropagation();
       moreWrap.querySelector(".s936-ch-mini-more-menu").append(volRow);
-      bar.append(buildLaneColumn([nameSpan], [soloBtn, estructuraBtn, moreWrap]));
+      bar.append(buildLaneColumn([nameSpan, guideSlot], [soloBtn, estructuraBtn, moreWrap]));
       return bar;
     }
 
@@ -9199,6 +9206,7 @@ body.s936-chart-stage main{
           const chordCell = document.createElement("div");
           chordCell.className = "s936-ch-cont-cell chord" + (isRepeatBar ? " is-repeat" : "");
           chordCell.title = "Clic para editar este acorde";
+          chordCell.dataset.guide = item.section + "/" + idx;
 
           // Cambio 388: mapa tiempo→elemento real (1 de los 4 tiempos del
           // compás → el segBox de acorde que lo cubre). Se llena en la
@@ -9224,6 +9232,7 @@ body.s936-chart-stage main{
             realSegments.forEach((seg, segIdx) => {
               const segBox = document.createElement("div");
               segBox.className = "s936-ch-cont-seg";
+              segBox.dataset.beat = String(seg.beat);
               // Cambio 387: el segmento ocupa tantas columnas (de las 4
               // reales del compás) como tiempos dura de verdad — desde su
               // propio tiempo de inicio hasta el del siguiente segmento
@@ -10430,6 +10439,69 @@ body.s936-chart-stage main{
   }
   window.s936DebugLyrics = debugLyrics;
 
+  // ── Puente con la Melodía guía (js/acordes-guia.js) ──
+  // Lee los compases como se ven, ofrece los mapas de siempre y guarda por el mismo camino del Chord Maker.
+  const GUIDE_STORES = ["s936_chart_beats_v1", "s936_chart_rhythm_v1", "s936_chart_voicings_v1"];
+  const readJson = (key) => { try { return JSON.parse(localStorage.getItem(key) || "{}") || {}; } catch(_) { return {}; } };
+  const guideInst = () => normalizeChartInstrumentId(_chartInstrument || "piano");
+  const guideApi = {
+    bars() {
+      const draft = readStructureDraftSnapshot(), bridge = window.Studio936AppBridge, own = readJson("s936_suitepro_structure_v4")?.draft?.clones || {};
+      const arrangement = decorateArrangementWithStructureMeta(draft?.arrangement || bridge?.getArrangement?.() || []), sections = draft?.edState?.sections || bridge?.getEditorState?.()?.sections || {};
+      const total = getSectionBars(), rows = [], seen = {};
+      arrangement.forEach((item, i) => {
+        const key = computeSectionInstanceKey(arrangement, i), first = seen[item.section];
+        if (first) { first.keys.push(key); return; }
+        const chords = sections[item.section] || [], count = total[item.section] || Number(item.bars) || chords.reduce((n, c) => n + (Number(c.bars) || 1), 0) || 4;
+        const mine = !draft || !!own[item.section]?.items?.length, beats = getBeatsData(item.section), base = {}, keys = seen[item.section] = { keys: [key] };
+        let at = 0; chords.forEach((c) => { for (let k = 0; k < Math.max(1, Number(c.bars) || 1); k++) base[at++] = c.name || ""; });
+        for (let bar = 0; bar < count; bar++) {
+          const list = []; let name = null;
+          for (let t = 0; t < 4; t++) { const v = t ? beats[bar + "_" + t] : beats[bar + "_0"] || base[bar] || ""; if (v !== undefined && v !== name) { name = v; if (v) list.push({ beat: t, name: v }); } }
+          const typed = [0, 1, 2, 3].some((t) => beats[bar + "_" + t] && (t || beats[bar + "_0"] !== base[bar]));
+          rows.push({ section: item.section, label: item.label || item.section, bar, chords: list, filler: !mine && !typed, get keys() { return keys.keys; } });
+        }
+      });
+      return rows;
+    },
+    // Devuelve cómo estaba, para poder deshacer.
+    set(section, bar, beat, name, voicing) {
+      const before = { section, bar, beat, was: GUIDE_STORES.map((k) => readJson(k)[section]) }, inst = guideInst();
+      const next = this.bars().find((b) => b.section === section && b.bar === bar + 1), rhythm = getRhythmData(section), beats = getBeatsData(section);
+      // Un acorde de varios compases: el siguiente conserva el suyo.
+      if (next?.chords[0] && next.chords[0].beat === 0 && !next.filler && ![0, 1, 2, 3].some((t) => beats[(bar + 1) + "_" + t] || rhythm[(bar + 1) + "_" + t])) saveBeat(section, bar + 1, 0, next.chords[0].name);
+      saveBeat(section, bar, beat, name); saveBeatRhythm(section, bar, beat, "hit"); repairBarRhythmAfterChordSave(section, bar, beat, name, "hit");
+      saveBeatVoicing(section, bar, beat, inst, voicing || null);
+      return before;
+    },
+    restore(before) { GUIDE_STORES.forEach((key, i) => { const all = readJson(key); if (before.was[i]) all[before.section] = before.was[i]; else delete all[before.section]; try { localStorage.setItem(key, JSON.stringify(all)); } catch(_) {} }); },
+    saved: (section, bar, beat) => getBeatVoicing(section, bar, beat, guideInst()),
+    sound: () => { const id = getMainInstrumentSelect()?.value; return id && id !== "drums" ? id : guideInst(); },
+    midis(name, voicing) { const inst = guideInst(); return (voicing && chordVoicingToMidis(voicing, inst)) || realChartChordMidis(name, undefined, undefined, undefined, inst) || chordNameToPreviewMidis(name); },
+    draw(name, voicing) { return guideInst() === "piano" ? miniPiano(voicing, name) : miniFret(voicing || calcFretVoicing(name, guideInst())); },
+    // Los mapas verificados del Chart, a distintas alturas. Primero los que llevan la nota cantada arriba.
+    maps(name, topPc) {
+      const inst = guideInst(), { root, qualRaw } = raizYCalidadCruda(name), out = [], seen = new Set();
+      const add = (voicing, label) => { const m = chordVoicingToMidis(voicing, inst), id = JSON.stringify(voicing.frets || voicing.midis); if (!m || !m.length || seen.has(id)) return; seen.add(id); const top = Math.max(...m), dedos = (voicing.frets || []).filter((f) => Number(f) > 0 && f !== "X").map(Number); out.push({ voicing, label, top, at: voicing.frets ? (dedos.length ? Math.min(...dedos) : 0) : top, hit: topPc != null && top % 12 === topPc }); };
+      if (inst === "piano") {
+        ENTRADAS_LIBRERIA.forEach((en) => DROPS_LIBRERIA.forEach((dr) => { const g = notasEntradaDrop(root, qualRaw, en.valor, dr.valor); if (!g) return; let m = g.offsets.map((o) => 60 + PC[root] + o); while (Math.max(...m) > 76) m = m.map((n) => n - 12); add({ midis: [...m].sort((a, b) => a - b) }, en.label + " · " + dr.label); }));
+      } else {
+        const base = calcFretVoicing(name, inst); if (base) add({ frets: [...base.frets] }, "Posición base");
+        if (inst === "guitar") ENTRADAS_LIBRERIA.forEach((en) => DROPS_LIBRERIA.forEach((dr) => ORDENES_LIBRERIA.forEach((or) => obtenerVariantesEntradaDrop(root, qualRaw, en.valor, dr.valor, or.valor).forEach((v) => add({ frets: [...v.resultado.frets] }, en.label + " · " + dr.label)))));
+      }
+      const first = inst === "piano" ? [] : out.splice(0, 1), hits = out.filter((m) => m.hit).sort((a, b) => a.at - b.at), rest = out.filter((m) => !m.hit).sort((a, b) => a.at - b.at);
+      const spread = (list, n) => list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.round(i * (list.length - 1) / (n - 1))]);
+      const near = spread(hits, 5); return [...near, ...first, ...spread(rest, 9 - near.length - first.length)];
+    },
+    // Abre el Chord Maker de siempre, ya con el acorde sugerido.
+    maker(section, bar, beat, name, voicing, done) {
+      const inst = guideInst(), cell = document.querySelector('[data-guide="' + CSS.escape(section + "/" + bar) + '"]') || document.getElementById("s936-chart-view-panel") || document.body, self = this;
+      showBeatPop(cell, "Acorde · Compás " + (bar + 1) + (beat ? " · Tiempo " + (beat + 1) : ""), name || "", inst, "hit", (val, chosen, mode) => {
+        const before = self.set(section, bar, beat, val, val ? chosen : null); if (mode && mode !== "hit") saveBeatRhythm(section, bar, beat, mode); done(before);
+      }, (preview) => setTimeout(() => openVoicingEditor(cell, section, bar, beat, preview || name, inst, () => done(null)), 0), voicing || null);
+    }
+  };
+
   return { 
     version: VERSION, 
     render, 
@@ -10463,6 +10535,7 @@ body.s936-chart-stage main{
     // desde donde está el péndulo (arrastrado a mano o avanzando solo
     // durante el play), en vez de siempre saltar al inicio de la
     // sección del selector de arriba.
-    getCurrentPendulumSongSec: () => _currentPendulumSongSec
+    getCurrentPendulumSongSec: () => _currentPendulumSongSec,
+    guide: guideApi
   };
 })();

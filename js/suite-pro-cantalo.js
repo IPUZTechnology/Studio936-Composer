@@ -1,6 +1,6 @@
 // Studio 936 — Cántalo dentro del estudio.
 // Abre cantalo/ encima del estudio y le presta la canción actual (nombre, tempo, secciones y las
-// notas de Voz). Voz no cambia: solo se escribe en ella cuando la persona lo pide desde Cántalo.
+// notas de la Melodía guía). La guía solo se escribe cuando la persona lo pide desde Cántalo.
 (function () {
   'use strict';
   const STRUCTURE_KEY = 's936_suitepro_structure_v4';
@@ -50,7 +50,7 @@
       box = document.createElement('div'); box.id = 's936Cantalo';
       box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex;border-top:1px solid #333';
       frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
-      frame.src = 'cantalo/index.html?estudio=1&v=6'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      frame.src = 'cantalo/index.html?estudio=1&v=8'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
       box.appendChild(frame); document.body.appendChild(box);
     } else { box.style.display = 'flex'; dock(abajo); tell('abrir'); }
     try { frame.focus(); } catch (_) {}
@@ -69,5 +69,5 @@
     if (main) { main.style.overflowY = abajo && box.style.display !== 'none' ? 'auto' : ''; if (!main.style.overflowY) main.scrollTop = 0; else if (row) main.scrollTop += row.getBoundingClientRect().top - main.getBoundingClientRect().top - 60; }
   }
 
-  window.Studio936Cantalo = { open, close, dock, free: (lane, key) => TR().freeBar(key, lane), where: (key, id) => TR().takeBar(key, id), drop: (key, id) => TR().dropTake(key, id), song, voz, setVoz, deliver, ai, lanes: () => TR().listInstruments(), want: () => { const w = wanted; wanted = null; return w; } };
+  window.Studio936Cantalo = { open, close, dock, free: (lane, key) => TR().freeBar(key, lane), where: (key, id) => TR().takeBar(key, id), drop: (key, id) => TR().dropTake(key, id), song, voz, setVoz, deliver, ai, lanes: () => [{ id: 'guia', label: 'Melodía guía' }, ...TR().listInstruments()], guide: () => TR().guideInstrument(), want: () => { const w = wanted; wanted = null; return w; } };
 })();

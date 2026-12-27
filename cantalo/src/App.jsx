@@ -74,7 +74,7 @@ function ToLane({ m }) {
     <label className="fld">Sección <select id="ssec" value={ui.sec} onChange={(e) => act.section(e.target.value)}>{song.sections.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.bars} compases)</option>)}</select></label>
     <label className="fld">Canal <select id="slane" value={ui.lane} onChange={(e) => act.lane(e.target.value)}>{m.lanes.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label>
     {m.section && <label className="fld">Desde el compás <select id="sat" value={Math.floor(ui.at)} onChange={(e) => act.at(+e.target.value)}>{Array.from({ length: m.section.bars }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</select></label>}
-    <button type="button" id="deliver" disabled={!m.section || !t.notes.length || !!t.demo || m.rec || ui.delivering} onClick={act.deliver}>{ui.delivering ? 'Preparando…' : (m.inLane ? 'Actualizar el canal ' : 'Poner en el canal ') + (l ? l.label : '')}</button>
+    <button type="button" id="deliver" disabled={!m.section || !t.notes.length || !!t.demo || m.rec || ui.delivering} onClick={act.deliver}>{ui.delivering ? 'Preparando…' : l && l.id === 'guia' ? (ui.sure ? 'Sí, reemplazar la melodía' : 'Escribir en la Melodía guía') : (m.inLane ? 'Actualizar el canal ' : 'Poner en el canal ') + (l ? l.label : '')}</button>
     {m.inLane && <button type="button" id="undeliver" disabled={m.rec || ui.delivering} onClick={act.undeliver}>Quitar del canal</button>}
   </section>;
 }
@@ -102,8 +102,8 @@ function Shape({ m }) {
 }
 
 const Voice = ({ m }) => <section id="studio">
-  <h2>Con tu pentagrama de Voz</h2>
-  <div className="row"><button type="button" id="bring" disabled={!m.section || !m.section.notes || !!m.c.golpes} onClick={act.bring}>Traer las notas de Voz</button><button type="button" id="send" disabled={!m.section || !!m.c.golpes} onClick={act.send}>{m.ui.sure ? 'Sí, reemplazar Voz en ' + m.section.label : 'Poner este canal en Voz'}</button>{m.canUnsend && <button type="button" id="unsend" onClick={act.unsend}>Deshacer en Voz</button>}</div>
+  <h2>Con tu Melodía guía</h2>
+  <div className="row"><button type="button" id="bring" disabled={!m.section || !m.section.notes || !!m.c.golpes} onClick={act.bring}>Traer la Melodía guía</button><button type="button" id="send" disabled={!m.section || !!m.c.golpes} onClick={act.send}>{m.ui.sure ? 'Sí, reemplazarla en ' + m.section.label : 'Escribir esta idea en la guía'}</button>{m.canUnsend && <button type="button" id="unsend" onClick={act.unsend}>Deshacer en la guía</button>}</div>
   <p id="snote">{m.ui.note}</p>
 </section>;
 

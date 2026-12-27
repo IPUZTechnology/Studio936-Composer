@@ -366,7 +366,10 @@
     return base + clip.startSec;
   }
   const takeInstrument = (t) => t.instrument || 'otro';
-  const infoOf = (id) => INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[INSTRUMENTS.length - 1];
+  // Voces: Voz, Voz 2, Voz 3… tantas como hagan falta. A cada una se le puede poner nombre («Coros»).
+  const isVoice = (id) => /^voz\d*$/.test(id || ''), kindOf = (id) => isVoice(id) ? 'voz' : id;
+  const infoOf = (id) => isVoice(id) ? { id, label: (laneMuteSolo['*'] && laneMuteSolo['*'][id] && laneMuteSolo['*'][id].name) || (id === 'voz' ? 'Voz' : 'Voz ' + id.slice(3)) } : INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[INSTRUMENTS.length - 1];
+  const nextVoice = () => { const on = lanesOfSong().filter(isVoice); if (!on.includes('voz')) return 'voz'; let n = 2; while (on.includes('voz' + n)) n++; return 'voz' + n; };
 
   const _decoding = {};
   function getTakeBuffer(take) {
@@ -546,7 +549,7 @@
     const i = trackInfo(track), takes = listTakesForSection(i.key).filter(t => takeInstrument(t) === i.instrument);
     track.querySelectorAll('.s936tr-clipbox:not(.is-recording-live)').forEach(b => b.remove());
     const live = track.querySelector('.is-recording-live'), empty = !takes.some(t => visibleClips(t).length) && !live;
-    if (empty) track.textContent = i.instrument === 'voz' ? 'Graba, o haz clic derecho para pegar' : 'Graba, cántalo o haz clic derecho para pegar';
+    if (empty) track.textContent = isVoice(i.instrument) ? 'Graba, o haz clic derecho para pegar' : 'Graba, cántalo o haz clic derecho para pegar';
     else if (track.classList.contains('is-empty')) track.textContent = '';
     track.classList.toggle('is-empty', empty);
     let right = 0;
@@ -560,7 +563,7 @@
     const box = document.createElement('div'), canvas = document.createElement('canvas'), s = { key: i.key, take, clip }, dur = clip.endSec - clip.startSec;
     let pos = clipPos(take, clip, i.spb, i.start);
     box.className = 's936tr-clipbox' + (isPicked(i.key, take, clip) ? ' is-picked' : '');
-    box._clip = s; box.style.backgroundColor = LANE_COLORS[i.instrument] || LANE_COLORS.otro;
+    box._clip = s; box.style.backgroundColor = LANE_COLORS[kindOf(i.instrument)] || LANE_COLORS.otro;
     box.style.opacity = laneOpacity(getLaneState(i.key, i.instrument));
     box.title = 'Arrastra para mover · Doble clic para partir · Clic derecho para cortar, copiar y pegar';
     const lay = (p, d) => { box.style.left = Math.round(p * i.px) + 'px'; box.style.width = Math.max(8, Math.round(d * i.px)) + 'px'; };
@@ -631,16 +634,28 @@
     });
   }
 
-  // ── Menú del canal (clic derecho o ⋮) ──
-  function openTrackMenu(x, y, track, at) {
-    document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove());
-    const i = trackInfo(track), s = at && at.s, menu = el('div', 's936tr-clipmenu'), state = getLaneState(i.key, i.instrument), to = { key: i.key, instrument: i.instrument };
+  // Un menú con botones y perillas; lo usan los canales y la Melodía guía.
+  function fillMenu(menu, instrument) {
     const close = () => { menu.remove(); document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); };
     const away = (e) => { if (!menu.contains(e.target) && !(menu._from && menu._from.contains(e.target))) close(); }, esc = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     menu._close = close;
     const item = (label, run, opts) => { const b = el('button', 's936tr-clipmenubtn' + (opts && opts.danger ? ' danger' : ''), label); b.type = 'button'; b.disabled = !!(opts && opts.off); if (opts && opts.keys) b.appendChild(el('span', 's936tr-clipmenu-key', opts.keys)); b.onclick = (e) => { e.stopPropagation(); close(); run(); }; menu.appendChild(b); };
     const sep = () => menu.appendChild(el('div', 's936tr-clipmenu-sep'));
-    const slide = (label, low, high, value, set) => { const r = el('label', 's936tr-lanemenu-row', label), n = document.createElement('input'); n.type = 'range'; n.min = low; n.max = high; n.step = '0.01'; n.value = value; n.setAttribute('aria-label', label); n.oninput = () => { set(Number(n.value)); refreshLivePlaybackGains(); paintLaneState(i.instrument); }; r.appendChild(n); menu.appendChild(r); };
+    const slide = (label, low, high, value, set) => { const r = el('label', 's936tr-lanemenu-row', label), n = document.createElement('input'); n.type = 'range'; n.min = low; n.max = high; n.step = '0.01'; n.value = value; n.setAttribute('aria-label', label); n.oninput = () => { set(Number(n.value)); refreshLivePlaybackGains(); paintLaneState(instrument); }; r.appendChild(n); menu.appendChild(r); };
+    menu._open = (x, y) => {
+      document.body.appendChild(menu);
+      menu.style.left = Math.max(6, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+      menu.style.top = Math.max(6, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
+      setTimeout(() => { if (menu.isConnected) { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true); } }, 0);
+      return menu;
+    };
+    return { item, sep, slide };
+  }
+  // ── Menú del canal (clic derecho o ⋮) ──
+  function openTrackMenu(x, y, track, at) {
+    document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove());
+    const i = trackInfo(track), s = at && at.s, menu = el('div', 's936tr-clipmenu'), state = getLaneState(i.key, i.instrument), to = { key: i.key, instrument: i.instrument };
+    const { item, sep, slide } = fillMenu(menu, i.instrument);
     if (s) {
       item('Partir aquí', () => splitClip(s, at.cut), { keys: 'Doble clic' });
       item('Cortar', () => copyClip(s, true), { keys: 'Ctrl X' });
@@ -662,12 +677,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; });
     slide('L / R', -1, 1, state.pan || 0, v => { state.pan = v; });
     sep();
+    if (isVoice(i.instrument)) item('Cambiar nombre del canal', () => { const next = window.prompt('Nombre de esta voz (por ejemplo, Coros):', infoOf(i.instrument).label); if (next == null) return; if (next.trim()) state.name = next.trim().slice(0, 24); else delete state.name; refreshTracks(true); });
     item('Borrar todo el canal ' + infoOf(i.instrument).label, () => clearLane(i.instrument, i.max > 0 ? null : i.key), { danger: true });
-    document.body.appendChild(menu);
-    menu.style.left = Math.max(6, Math.min(x, window.innerWidth - menu.offsetWidth - 8)) + 'px';
-    menu.style.top = Math.max(6, Math.min(y, window.innerHeight - menu.offsetHeight - 8)) + 'px';
-    setTimeout(() => { if (menu.isConnected) { document.addEventListener('pointerdown', away, true); document.addEventListener('keydown', esc, true); } }, 0);
-    return menu;
+    return menu._open(x, y);
   }
   function clearLane(instrument, onlyKey) {
     const before = tracksState(), store = readMetaStore(), lanes = readReservedStore(), mine = (k) => (onlyKey ? k === onlyKey : !k.includes('__quitada_'));
@@ -681,12 +693,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const op = laneOpacity(getLaneState('', instrument));
     document.querySelectorAll('.s936tr-lanetrack').forEach(t => { if (trackInfo(t).instrument === instrument) t.querySelectorAll('.s936tr-clipbox').forEach(b => { b.style.opacity = op; }); });
   }
-  const canSing = (instrument) => !!window.Studio936Cantalo && instrument !== 'voz';
+  const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument);
   function lanesOfSong() {
     const on = new Set();
     full(readMetaStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(t => on.add(takeInstrument(t))); });
     full(readReservedStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(id => on.add(id)); });
-    return INSTRUMENTS.map(i => i.id).filter(id => on.has(id));
+    const voices = [...on].filter(isVoice).sort((a, b) => (Number(a.slice(3)) || 1) - (Number(b.slice(3)) || 1));
+    return voices.concat(INSTRUMENTS.map(i => i.id).filter(id => !isVoice(id) && on.has(id)));
   }
   function freeBar(key, instrument) {
     const m = markOf(key), spb = barSec(), ends = listTakesForSection(key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => clipPos(t, c, spb, m && m.at) + c.endSec - c.startSec));
@@ -875,7 +888,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (!user) return { ok: false, reason: 'no-session' };
     if (!compositionId) return { ok: false, reason: 'no-composition' };
     try {
-      const params = new URLSearchParams({ compositionId, section: sectionKey, instrument: instrumentId, label: label || '', durationSec: String(durationSec || 0) });
+      const params = new URLSearchParams({ compositionId, section: sectionKey, instrument: kindOf(instrumentId), label: label || '', durationSec: String(durationSec || 0) });
       const resp = await fetch(S936_API_BASE + '/api/tracks?' + params.toString(), {
         method: 'POST', credentials: 'include',
         headers: { 'Content-Type': blob.type || 'audio/webm' }, body: blob
@@ -939,7 +952,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     box = document.createElement('div');
     box.className = 's936tr-clipbox is-recording-live';
     const instrumentId = (track.dataset.laneKey || '').split('::')[1] || 'otro';
-    box.style.backgroundColor = LANE_COLORS[instrumentId] || LANE_COLORS.otro;
+    box.style.backgroundColor = LANE_COLORS[kindOf(instrumentId)] || LANE_COLORS.otro;
     const secondsPerBar = Number(track.dataset.secondsPerBar) || 0;
     const sectionStartSec = Number(track.dataset.sectionStartSec) || 0;
     const pxPerSec = secondsPerBar > 0 ? (320 / secondsPerBar) : 32;
@@ -1200,7 +1213,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // metadata, evento) -- así cada pedazo funciona con todo lo que ya
   // existe (reproducción, tijera/editor, descarga) sin cambiar nada más.
   async function saveOneSegmentTake(sectionKey, blob, startSec, durationSec, extraLabel, groupId, groupIndex, groupTotal, opts) {
-    const instrument = (opts && opts.instrument) || currentInstrument, instrumentInfo = INSTRUMENTS.find(i => i.id === instrument) || INSTRUMENTS[0];
+    const instrument = (opts && opts.instrument) || currentInstrument, instrumentInfo = infoOf(instrument);
     const mark = markOf(sectionKey), bar = opts && opts.bar != null ? opts.bar : mark && startSec != null ? Math.max(0, (startSec - mark.at) / barSec()) : undefined;
     const id = uid();
     const ext = (blob.type || '').includes('webm') ? 'webm' : ((blob.type || '').includes('wav') ? 'wav' : 'audio');
@@ -1243,7 +1256,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // grabación (disco, nube, onda, tijera). replaceId: la toma anterior de Cántalo que se actualiza.
   // bar: en qué compás empieza; al actualizar sin bar conserva el lugar y los cortes que ya tenía.
   async function addRenderedTake(sectionKey, instrumentId, buffer, startSec, name, replaceId, bar, original) {
-    const info = INSTRUMENTS.find(i => i.id === instrumentId);
+    const info = (isVoice(instrumentId) || INSTRUMENTS.some(i => i.id === instrumentId)) && infoOf(instrumentId);
     if (!info || !sectionKey || isRecordingActiveNow()) throw new Error('Canal no disponible');
     currentInstrument = instrumentId; recordAnchorCtxTime = null;
     const before = tracksState(), old = replaceId && listTakesForSection(sectionKey).find(t => t.id === replaceId);
@@ -1346,9 +1359,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       await saveOneSegmentTake(p.sectionKey, p.blob, p.startSec, p.durationSec || savedRecordSeconds, extraLabel, groupId, i, pieces.length);
     }
     if (pieces.length > 1) {
-      toast('✅ Grabación guardada en ' + pieces.length + ' pedazos (cruzó de sección) — instrumento "' + (INSTRUMENTS.find(i => i.id === currentInstrument)?.label || currentInstrument) + '".');
+      toast('✅ Grabación guardada en ' + pieces.length + ' pedazos (cruzó de sección) — instrumento "' + (infoOf(currentInstrument).label) + '".');
     } else {
-      toast('✅ Toma guardada — sección "' + lastSection + '", instrumento "' + (INSTRUMENTS.find(i => i.id === currentInstrument)?.label || currentInstrument) + '".');
+      toast('✅ Toma guardada — sección "' + lastSection + '", instrumento "' + (infoOf(currentInstrument).label) + '".');
     }
     renderPanelBody();
   }
@@ -1523,7 +1536,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
     body.appendChild(folderRow);
     const select = el('select', 's936tr-select');
-    INSTRUMENTS.forEach(i => {
+    lanesOfSong().filter(id => isVoice(id) && id !== 'voz').map(infoOf).concat(INSTRUMENTS).forEach(i => {
       const opt = document.createElement('option');
       opt.value = i.id; opt.textContent = i.label;
       if (i.id === currentInstrument) opt.selected = true;
@@ -1662,7 +1675,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   let playingSources = [];
   let currentPlaybackSection = null;
 
-  function stopSources() { playingSources.splice(0).forEach(src => { try { src.stop(); } catch (_) {} }); }
+  function stopSources() { playingSources.splice(0).forEach(src => { try { src.stop(); } catch (_) {} }); stopGuide(); }
   function stopSyncedPlayback() {
     const ended = playRun && playRun.onEnd;
     playRun = null; currentPlaybackSection = null; stopSources();
@@ -1687,7 +1700,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function schedulePlayback() {
     const run = playRun, ctx = getPlaybackAudioCtx(), spb = barSec();
     if (!run || !ctx) return;
-    const turn = run.turn = {}; stopSources();
+    const turn = run.turn = {}; stopSources(); startGuide(run);
     run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
       const instrument = takeInstrument(take), mark = markOf(span.key);
       if (run.only && instrument !== run.only) return;
@@ -1716,7 +1729,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     stopSyncedPlayback(); if (same) return;
     const ctx = getPlaybackAudioCtx(), spb = barSec(), marks = songMarks(), keys = marks.length ? marks : [{ key: getCurrentSectionKey(), at: 0, dur: Infinity }];
     if (!ctx) return; if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-    const times = keys.flatMap(m => listTakesForSection(m.key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => { const a = m.at + clipPos(t, c, spb, m.at); return [a, a + c.endSec - c.startSec]; })));
+    const times = instrument === GUIA ? guideNotes(keys).map(n => [n.at, Math.min(n.end, n.at + n.dur)]) : keys.flatMap(m => listTakesForSection(m.key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => { const a = m.at + clipPos(t, c, spb, m.at); return [a, a + c.endSec - c.startSec]; })));
     if (!times.length) return;
     const first = Math.min(...times.map(t => t[0])), last = Math.max(...times.map(t => t[1]));
     btn.textContent = '■'; btn.classList.add('is-active', 'is-solo');
@@ -1873,7 +1886,52 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   try { setMix(JSON.parse(localStorage.getItem('s936_lane_mix_v1') || '{}')); } catch (_) {}
   function getLaneState(sectionKey, instrumentId) {
     const lanes = laneMuteSolo['*'] = laneMuteSolo['*'] || {};
+    if (instrumentId === GUIA && !lanes[GUIA]) return { muted: true, solo: false, pan: 0, volume: 0.8, inst: 'piano' };
     return lanes[instrumentId] || (lanes[instrumentId] = { muted: false, solo: false, pan: 0, volume: 0.8 });
+  }
+  // ── Melodía guía: la partitura de la canción, tocada con el instrumento que se elija ──
+  // Es un canal más de la mezcla (volumen, solo, L/R) y se guarda con la canción. Empieza en silencio.
+  const GUIA = 'guia', GUIA_INST = [['piano', '🎹', 'Piano'], ['epiano', '🎹', 'Piano eléctrico'], ['guitar', '🎸', 'Guitarra'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['sax', '🎷', 'Saxo'], ['violin', '🎻', 'Violín'], ['cello', '🎻', 'Chelo'], ['trumpet', '🎺', 'Trompeta'], ['organ', '🎛️', 'Órgano'], ['synth', '🎚️', 'Synth']];
+  const guideState = () => getLaneState('', GUIA);
+  function setGuide(patch) { laneMuteSolo['*'][GUIA] = Object.assign({}, guideState(), patch); refreshLivePlaybackGains(''); if (patch.inst) { window.Studio936AppBridge?.warmInstrument?.(patch.inst); if (playRun) startGuide(playRun); } }
+  const CANTALO_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4.500" width="6.500" height="11" rx="3.250"/><path d="M3 12.500a6.250 6.250 0 0 0 12.500 0M9.250 18.750V22"/><path d="M18.500 1.500l1.100 3.100 3.100 1.100-3.100 1.100-1.100 3.100-1.100-3.100-3.100-1.100 3.100-1.100z" fill="currentColor" stroke="none"/></svg>';
+  let guideTimer = 0, guidePlaying = [];
+  function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
+  function guideNotes(spans) {
+    const beat = barSec() / 4, P = window.Studio936Pentagram;
+    return !P ? [] : spans.flatMap(s => P.getNotes(s.key).map(n => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
+  }
+  // Cada nota se pide al reloj de audio un poco antes: sirve cambiar de instrumento o de volumen mientras suena.
+  function startGuide(run) {
+    stopGuide(); if (run.only && run.only !== GUIA) return; const ctx = getPlaybackAudioCtx(), B = window.Studio936AppBridge, list = guideNotes(run.spans); if (!ctx || !B?.playNoteTo || !list.length) return;
+    let i = 0; while (i < list.length && run.t0 + list[i].at < ctx.currentTime - 0.04) i++;
+    const step = () => {
+      if (playRun !== run) { stopGuide(); return; }
+      for (; i < list.length && run.t0 + list[i].at < ctx.currentTime + 0.35; i++) {
+        const n = list[i]; if (!run.only && !computeRealGain('', GUIA)) continue;
+        const out = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, '', GUIA).panner;
+        guidePlaying.push(B.playNoteTo(out, guideState().inst || 'piano', n.midi, n.dur, run.t0 + n.at, 0.75)); if (guidePlaying.length > 24) guidePlaying.shift();
+      }
+      if (i >= list.length) { clearInterval(guideTimer); guideTimer = 0; }
+    };
+    guideTimer = setInterval(step, 90); step();
+  }
+  window.addEventListener('studio936:guide-changed', () => { if (playRun) startGuide(playRun); });
+  // Los botones de la fila, iguales a los de cualquier canal. Se arman una vez y viajan con la fila.
+  function buildGuideControls(actions) {
+    const mk = (cls, label, run) => { const b = el('button', 's936tr-lanebtn-lg' + (cls ? ' ' + cls : '')); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.onclick = (e) => { e.stopPropagation(); run(b); }; return b; };
+    const menu = (from, fill) => { const was = document.querySelector('.s936tr-clipmenu'); document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove()); if (was && was._from === from) return; const m = el('div', 's936tr-clipmenu'); fill(fillMenu(m, GUIA)); m._from = from; const r = from.getBoundingClientRect(); m._open(r.left, r.bottom + 4); };
+    const play = mk('', 'Escuchar la melodía', b => toggleLanePreview(GUIA, b)), inst = mk('', 'Con qué instrumento suena', b => menu(b, ({ item }) => GUIA_INST.forEach(([id, icon, name]) => item(icon + ' ' + name, () => { setGuide({ inst: id, muted: false }); paint(); toast('La Melodía guía suena con ' + name + '.'); }, { keys: guideState().inst === id ? '✓' : '' }))));
+    const mute = mk('', '', () => { setGuide({ muted: !guideState().muted }); paint(); }), sing = mk('is-cantalo', 'Cántalo: hazla con la boca o tócala, y queda escrita aquí', actions.sing);
+    sing.innerHTML = CANTALO_SVG; play.textContent = '▶';
+    const more = mk('', 'Volumen, acordes sugeridos y más', b => menu(b, ({ item, sep, slide }) => {
+      const s = guideState(); item('Abrir el editor grande', actions.editor); item('Acordes sugeridos', () => window.Studio936Acordes?.open()); sep();
+      slide('Volumen', 0, 1, s.volume != null ? s.volume : 0.8, v => setGuide({ volume: v })); slide('L / R', -1, 1, s.pan || 0, v => setGuide({ pan: v })); item('Solo', () => setGuide(s.solo ? { solo: false } : { solo: true, muted: false }) || paint(), { keys: s.solo ? '✓' : '' });
+      sep(); actions.ai.forEach(([label, run]) => item(label, run));
+    })); more.textContent = '⋮';
+    function paint() { const s = guideState(), now = GUIA_INST.find(q => q[0] === s.inst) || GUIA_INST[0]; inst.textContent = now[1]; inst.title = 'Suena con ' + now[2] + '. Clic para cambiar.'; mute.textContent = s.muted ? '🔇' : '🔊'; mute.title = s.muted ? 'En la canción está en silencio. Clic para que suene.' : 'Suena con la canción. Clic para silenciarla.'; mute.setAttribute('aria-label', mute.title); mute.classList.toggle('is-active', s.muted); more.classList.toggle('is-active', !!s.solo); more.classList.toggle('is-solo', !!s.solo); play.disabled = !songMarks().some(m => window.Studio936Pentagram.getNotes(m.key).length); }
+    window.addEventListener('studio936:guide-changed', paint);
+    return { items: [play, inst, mute, sing, more], paint };
   }
   function computeRealGain(sectionKey, instrumentId) {
     const state = getLaneState(sectionKey, instrumentId);
@@ -1921,9 +1979,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function tickBackgroundStyle() { return 'repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), rgba(255,255,255,.22) calc(25% - 1px), rgba(255,255,255,.22) 25%)'; }
 
   function buildLaneRow(sectionKey, instrumentId, takes, secondsPerBar, sectionMaxWidthPx, sectionStartSec) {
-    const info = INSTRUMENTS.find(i => i.id === instrumentId) || INSTRUMENTS[INSTRUMENTS.length - 1];
-    const color = LANE_COLORS[instrumentId] || LANE_COLORS.otro;
-    const icon = LANE_ICONS[instrumentId] || LANE_ICONS.otro;
+    const info = infoOf(instrumentId);
+    const color = LANE_COLORS[kindOf(instrumentId)] || LANE_COLORS.otro;
+    const icon = LANE_ICONS[kindOf(instrumentId)] || LANE_ICONS.otro;
     const state = getLaneState(sectionKey, instrumentId);
     const row = document.createElement('div');
     row.className = 's936tr-lanerow';
@@ -1946,7 +2004,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     iconSpan.style.border = '1px solid ' + color + '4d';
     const nameSpan = document.createElement('span');
     nameSpan.className = 's936tr-lanename';
-    nameSpan.textContent = instrumentId === 'voz' ? 'Voz · grabada' : info.label;
+    nameSpan.textContent = info.label;
     nameSpan.style.color = color;
     const track = document.createElement('div');
     track.className = 's936tr-lanetrack';
@@ -2004,7 +2062,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       singBtn = document.createElement('button');
       singBtn.type = 'button';
       singBtn.className = 's936tr-lanebtn-lg is-cantalo';
-      singBtn.innerHTML = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4.500" width="6.500" height="11" rx="3.250"/><path d="M3 12.500a6.250 6.250 0 0 0 12.500 0M9.250 18.750V22"/><path d="M18.500 1.500l1.100 3.100 3.100 1.100-3.100 1.100-1.100 3.100-1.100-3.100-3.100-1.100 3.100-1.100z" fill="currentColor" stroke="none"/></svg>';
+      singBtn.innerHTML = CANTALO_SVG;
       singBtn.setAttribute('aria-label', 'Cántalo');
       singBtn.title = 'Cántalo: hazlo con la boca y queda aquí con sonido de ' + info.label;
       singBtn.onclick = (e) => { e.stopPropagation(); openCantalo(); };
@@ -2037,15 +2095,17 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     LANE_INSTRUMENTS.forEach(inst => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.title = inst.label;
+      b.title = inst.id === 'voz' ? 'Voz (puedes agregar varias)' : inst.label;
+      b.setAttribute('aria-label', inst.label);
       b.textContent = LANE_ICONS[inst.id] || '🎵';
       b.onclick = (e) => {
         e.stopPropagation();
         picker.style.display = 'none';
-        currentInstrument = inst.id;
-        reserveInstrumentLane(sectionKey, inst.id);
-        try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument: inst.id, reserved: true } })); } catch (_) {}
-        toast('🎙️ Canal "' + inst.label + '" agregado.');
+        const id = inst.id === 'voz' ? nextVoice() : inst.id;
+        currentInstrument = id;
+        reserveInstrumentLane(sectionKey, id);
+        try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument: id, reserved: true } })); } catch (_) {}
+        toast('🎙️ Canal "' + infoOf(id).label + '" agregado.');
       };
       picker.appendChild(b);
     });
@@ -2128,6 +2188,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.Studio936TrackRecorder = {
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
+    buildGuideControls, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
     startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,

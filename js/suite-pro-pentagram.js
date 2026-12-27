@@ -55,6 +55,7 @@
     const store = readStore();
     store[sectionKey] = Object.assign({}, store[sectionKey], { notes, updatedAt: Date.now() });
     writeStore(store);
+    try { window.dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: { key: sectionKey } })); } catch (_) {}
   }
 
   let selectedDuration = 1; // negra, igual que el prototipo (empieza en ♩)
@@ -123,31 +124,6 @@
     return chords;
   }
 
-  // Owner: el pentagrama está guardado por instanceKey (cada repetición,
-  // "Coro"/"Coro BIS", tiene sus propias notas), pero los acordes reales de
-  // la canción se guardan por TIPO de sección compartido entre repeticiones
-  // -- así ya funcionan Chart/Structure hoy (BIS secciones), así que
-  // Auto-Acordes sigue esa misma regla en vez de inventar una nueva.
-  function baseSectionType(instanceKey) {
-    return String(instanceKey || '').split('__occ')[0];
-  }
-
-  function writeChordsIntoStructureDraft(sectionKey, chords) {
-    try {
-      const raw = JSON.parse(localStorage.getItem(STRUCTURE_DRAFT_KEY) || '{}');
-      if (!raw.draft || typeof raw.draft !== 'object') return false;
-      if (!raw.draft.clones || typeof raw.draft.clones !== 'object') raw.draft.clones = {};
-      const prevSource = (raw.draft.clones[sectionKey] && raw.draft.clones[sectionKey].source) || '';
-      raw.draft.clones[sectionKey] = {
-        source: prevSource,
-        items: chords.map(c => ({ name: c.name, bars: c.bars, bass: c.bass || '', notes: c.notes || '' })),
-        createdAt: new Date().toISOString()
-      };
-      localStorage.setItem(STRUCTURE_DRAFT_KEY, JSON.stringify(raw));
-      return true;
-    } catch (_) { return false; }
-  }
-
   // Owner: "acá se define la estructura de la canción... pero no debe
   // cambiar la lógica para verlo lineal" (Val) -- estas funciones leen y
   // escriben EXACTAMENTE el mismo `draft.parts` que ya usa Vista Continua
@@ -209,6 +185,13 @@
       osc1.stop(now + Math.max(durationSec, 0.3)); osc2.stop(now + Math.max(durationSec, 0.3));
       return { stop() { try { gain.disconnect(); osc1.stop(); osc2.stop(); } catch (_) {} } };
     } catch (_) { return null; }
+  }
+
+  // Suena con el instrumento de la Melodía guía (o el que se pida); si no se puede, con el tono simple.
+  function playNote(midi, durationSec, when, opts) {
+    const o = opts || {}, B = window.Studio936AppBridge, inst = o.inst || window.Studio936TrackRecorder?.guideInstrument?.();
+    try { getAudioCtx(); if (B?.playNoteTo && inst) return B.playNoteTo(null, inst, midi, durationSec, when || 0, o.volume || 0.7); } catch (_) {}
+    return playPreviewNote(midi, durationSec, when);
   }
 
   function installStyles() {
@@ -328,14 +311,6 @@
       .s936pg-undobar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border:1px solid rgba(94,234,212,.35);border-radius:8px;color:#e2e8f0;font-size:11px;}
       .s936pg-undobar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
       .s936pg-undo{border:0;border-radius:6px;padding:5px 9px;background:#0f766e;color:#fff;font-weight:700;font-size:11px;cursor:pointer;}
-      .s936pg-oido-btn{box-sizing:border-box;height:29px;min-width:29px;justify-content:center;border-radius:6px;border:1px solid transparent;width:29px;flex-shrink:0;font-size:15px;line-height:1;padding:0;cursor:pointer;display:inline-flex;align-items:center;white-space:nowrap;}
-      .s936pg-oido-key{background:rgba(255,255,255,.06);color:#c5c6c7;border-color:rgba(255,255,255,.12);}
-      .s936pg-oido-key:hover{background:rgba(255,255,255,.12);}
-      .s936pg-oido-rec{background:rgba(16,185,129,.15);color:#34d399;border-color:rgba(16,185,129,.4);}
-      .s936pg-oido-rec:hover{background:rgba(16,185,129,.25);}
-      .s936pg-oido-rec.is-recording{background:#dc2626;color:#fff;border-color:#ef4444;animation:s936pg-pulse 1.1s infinite;}
-      .s936pg-oido-upload{background:rgba(168,85,247,.12);color:#c084fc;border-color:rgba(168,85,247,.35);}
-      .s936pg-oido-upload:hover{background:rgba(168,85,247,.22);}
       @keyframes s936pg-pulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.55)}50%{box-shadow:0 0 0 6px rgba(239,68,68,0)}}
       .s936pg-modal-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35);}
       .s936pg-modal-card{background:#14151f;border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:22px;text-align:center;box-shadow:0 10px 40px rgba(0,0,0,.8);max-width:360px;}
@@ -962,104 +937,32 @@ Return strictly valid JSON and nothing else.`;
     }
   }
 
-  let _oidoPanelEl = null;
-  let _oidoRecorder = null;
-  let _oidoChunks = [];
-  async function toggleOidoRecording(btn) {
-    const small = btn.classList.contains('s936pg-oido-btn');
-    if (!getGeminiKey()) { openApiKeyPrompt(); return; }
-    if (_oidoRecorder && _oidoRecorder.state === 'recording') {
-      _oidoRecorder.stop();
-      return;
-    }
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      _oidoChunks = [];
-      const mr = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-      mr.ondataavailable = (e) => { if (e.data && e.data.size) _oidoChunks.push(e.data); };
-      mr.onstop = async () => {
-        btn.textContent = small ? '🎙️' : '🎙️ Grabar';
-        btn.classList.remove('is-recording');
-        stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(_oidoChunks, { type: 'audio/webm' });
-        await transcribeAudioWithAI(blob);
-      };
-      _oidoRecorder = mr;
-      mr.start();
-      btn.textContent = small ? '⏹' : '⏹ Detener';
-      btn.classList.add('is-recording');
-    } catch (e) {
-      showOidoModal('warn', 'Micrófono no disponible', e?.message || 'No se pudo acceder al micrófono.', true);
-    }
-  }
-
-  function ensureOidoIAPanel() {
-    if (_oidoPanelEl) return;
+  // Botones de la fila Melodía guía. Cantar o tocar es Cántalo, que oye las notas en el equipo y no usa IA.
+  // La IA (Gemini) queda solo para subir una canción entera y sacarle también letra, secciones y acordes.
+  let _vozPanelEl = null, _guide = null;
+  function ensureVozPanel() {
+    if (_vozPanelEl) return;
     installStyles();
     const panel = document.createElement('div');
     panel.className = 's936pg-oido';
-    const keyBtn = document.createElement('button');
-    keyBtn.type = 'button';
-    keyBtn.className = 's936pg-oido-btn s936pg-oido-key';
-    keyBtn.title = 'Configurar API Key de Gemini';
-    keyBtn.textContent = '🔑';
-    keyBtn.onclick = openApiKeyPrompt;
-    const recBtn = document.createElement('button');
-    recBtn.type = 'button';
-    recBtn.className = 's936pg-oido-btn s936pg-oido-rec';
-    recBtn.title = 'Cantar y que la IA escriba la partitura (usa tu llave de Gemini)';
-    recBtn.textContent = '🎙️';
-    recBtn.onclick = () => toggleOidoRecording(recBtn);
-    const uploadLabel = document.createElement('label');
-    uploadLabel.className = 's936pg-oido-btn s936pg-oido-upload';
-    uploadLabel.title = 'Subir un audio y que la IA escriba la partitura (usa tu llave de Gemini)';
-    uploadLabel.textContent = '📁';
-    const uploadInput = document.createElement('input');
-    uploadInput.type = 'file';
-    uploadInput.accept = 'audio/*';
-    uploadInput.hidden = true;
-    uploadInput.onchange = (e) => {
+    const upload = document.createElement('input');
+    upload.type = 'file';
+    upload.accept = 'audio/*';
+    upload.hidden = true;
+    upload.onchange = (e) => {
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
       if (file) transcribeAudioWithAI(file);
     };
-    uploadLabel.appendChild(uploadInput);
-    panel.append(recBtn, uploadLabel, keyBtn);
-    _oidoPanelEl = panel;
+    _guide = window.Studio936TrackRecorder.buildGuideControls({
+      sing: () => { const parts = readStructureParts(); if (parts.length) window.Studio936Cantalo.open({ lane: 'guia', key: computeInstanceKeyForPart(parts, 0) }); else openBigEditor(null, 0, null); },
+      editor: () => openBigEditor(null, 0, null),
+      ai: [['Subir una canción y sacar letra y secciones (usa IA)', () => upload.click()], ['Llave de la IA (Gemini)', openApiKeyPrompt]]
+    });
+    panel.append(..._guide.items, upload);
+    _vozPanelEl = panel;
   }
 
-  // Owner: "en cada sección tiene un botón... ese es un único botón en
-  // panel de control de Voz, y cuando lo accione me busca en toda la
-  // canción" (Val) -- un solo panel flotante (mismo patrón que Oído IA),
-  // con un solo botón que abre el editor grande -- ahí es donde se ve/edita
-  // TODA la canción de una, no una sección aislada.
-  let _vozPanelEl = null;
-  function ensureVozPanel() {
-    if (_vozPanelEl) return;
-    installStyles();
-    const openBtn = document.createElement('button');
-    openBtn.type = 'button';
-    openBtn.className = 's936pg-oido-btn s936pg-oido-key';
-    openBtn.textContent = '⛶';
-    openBtn.title = 'Abrir el editor grande — letra y partitura de toda la canción';
-    openBtn.onclick = () => openBigEditor(null, 0, null);
-    const chordsBtn = document.createElement('button');
-    chordsBtn.type = 'button';
-    chordsBtn.className = 's936pg-oido-btn s936pg-oido-key';
-    chordsBtn.textContent = '🎸';
-    chordsBtn.title = 'Auto-Acordes: calcula los acordes desde las notas de toda la canción y los pone en el Chart';
-    chordsBtn.onclick = () => runAutoChordsAllSections(chordsBtn);
-    // Todos los controles de Voz viven en su propio canal (antes flotaban arriba).
-    ensureOidoIAPanel();
-    _oidoPanelEl.prepend(openBtn, chordsBtn);
-    _vozPanelEl = _oidoPanelEl;
-  }
-
-  // Owner: "un solo botón en el área de panel" (Val) -- Auto-Acordes ya no
-  // vive flotando arriba de cada pentagrama (11 botones repetidos, tapando
-  // el dibujo); es un único botón (panel de Voz y editor grande) que corre
-  // sobre TODA la canción de una, igual que el resto de los botones
-  // globales (Grabar/Subir/Play/Vibe).
   // ── Mover, duplicar o quitar secciones sin mezclar su contenido ──
   // La melodía y los canales de una sección repetida se guardan por su lugar
   // ("chorus", "chorus__occ1"…). Al cambiar el arreglo esos lugares se corren:
@@ -1105,27 +1008,6 @@ Return strictly valid JSON and nothing else.`;
     const kept = new Set(parts), removed = new Map();
     before.forEach((x) => { if (!kept.has(x.ref)) removed.set(x.ref, { key: targets.has(x.key) ? archived(x.key) : x.key, bars: x.bars }); });
     return removed;
-  }
-
-  function runAutoChordsAllSections(btn) {
-    if (btn.classList.contains('is-busy')) return;
-    const parts = readStructureParts();
-    const label = btn.textContent;
-    let applied = 0;
-    parts.forEach((part, idx) => {
-      const key = computeInstanceKeyForPart(parts, idx);
-      const bars = Math.max(1, Number(part.bars) || 4);
-      const chords = computeChordsForSection(key, bars);
-      if (!chords) return;
-      const target = baseSectionType(key);
-      writeChordsIntoStructureDraft(target, chords);
-      window.Studio936AppBridge?.applyPentagramChords?.(target, chords);
-      applied++;
-    });
-    try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } })); } catch (_) {}
-    btn.textContent = btn.classList.contains('s936pg-oido-btn') ? (applied ? '✓' : '∅') : applied ? '✓ Aplicado a toda la canción' : 'Sin notas todavía';
-    btn.classList.add('is-busy');
-    setTimeout(() => { btn.textContent = label; btn.classList.remove('is-busy'); }, 1600);
   }
 
   // Owner: "LETRA Y COMPASES" -- calcado del prototipo original: una fila
@@ -1294,10 +1176,10 @@ Return strictly valid JSON and nothing else.`;
     const recBtn = document.createElement('button');
     recBtn.type = 'button';
     recBtn.className = 's936pg-actbtn rec';
-    recBtn.textContent = '● Grabar con Oído IA';
+    recBtn.textContent = '🎤 Cantar o tocar la melodía';
     const uploadBtn = document.createElement('label');
     uploadBtn.className = 's936pg-actbtn upload';
-    uploadBtn.textContent = '✨ Subir Audio IA';
+    uploadBtn.textContent = '✨ Subir una canción (IA)';
     const uploadInput = document.createElement('input');
     uploadInput.type = 'file';
     uploadInput.accept = 'audio/*';
@@ -1311,11 +1193,11 @@ Return strictly valid JSON and nothing else.`;
     const chordsBtn = document.createElement('button');
     chordsBtn.type = 'button';
     chordsBtn.className = 's936pg-actbtn chords';
-    chordsBtn.textContent = '🎸 Auto-Acordes';
-    chordsBtn.title = 'Calcular acordes desde las notas de TODAS las secciones y aplicarlos al Chart real';
+    chordsBtn.textContent = '🎸 Acordes sugeridos';
+    chordsBtn.title = 'Ver qué acordes le quedan a la melodía. Tú eliges cuáles usar';
     // Owner: en el prototipo, "Auto-Acordes" corre sobre AppState.sections
     // ENTERO (todas las secciones de una), no una sola -- acá igual.
-    chordsBtn.onclick = () => runAutoChordsAllSections(chordsBtn);
+    chordsBtn.onclick = () => window.Studio936Acordes?.open();
     const vibeBtn = document.createElement('button');
     vibeBtn.type = 'button';
     vibeBtn.className = 's936pg-actbtn vibe';
@@ -1362,7 +1244,7 @@ Return strictly valid JSON and nothing else.`;
     scoreHead.className = 's936pg-big-scorehead';
     const scoreTitle = document.createElement('span');
     scoreTitle.className = 's936pg-big-scoretitle';
-    scoreTitle.innerHTML = PENTAGRAM_ICON_SVG + ' VOZ — PARTITURA <small>(Haz clic para dibujar)</small>';
+    scoreTitle.innerHTML = PENTAGRAM_ICON_SVG + ' MELODÍA GUÍA <small>(Haz clic para dibujar)</small>';
     const playBtn = document.createElement('button');
     playBtn.type = 'button';
     playBtn.className = 's936pg-big-playbtn';
@@ -1567,7 +1449,7 @@ Return strictly valid JSON and nothing else.`;
           canvas.style.height = rowHeight + 'px';
           canvas.style.display = 'block';
           canvas.style.marginBottom = '10px';
-          canvas.title = 'Voz — clic para poner/quitar una nota';
+          canvas.title = 'Melodía guía: clic para poner o quitar una nota';
           sys.appendChild(canvas);
           function redraw() {
             drawPentagram(canvas, getNotes(key), rowBars, geo, {
@@ -1636,7 +1518,7 @@ Return strictly valid JSON and nothing else.`;
           const n = allNotes[i], at = t0 + (n.globalBeat - firstBeat) * secPerBeat;
           if (at > ctx.currentTime + LOOKAHEAD) break;
           const dur = n.duration * secPerBeat;
-          _allPlayNotes.push(playPreviewNote(n.midi, dur, at));
+          _allPlayNotes.push(playNote(n.midi, dur, at));
           if (_allPlayNotes.length > 24) _allPlayNotes.shift();
           endAt = Math.max(endAt, at + dur); i++;
         }
@@ -1665,12 +1547,7 @@ Return strictly valid JSON and nothing else.`;
       return 'Vibe detectado en toda la canción: ' + mood + ', ' + energy + ' (' + bpm + ' BPM).';
     }
 
-    recBtn.onclick = async () => {
-      await toggleOidoRecording(recBtn);
-      reloadParts();
-      renderSectionsList();
-      mountAllSections();
-    };
+    recBtn.onclick = () => { closeEditor(); window.Studio936Cantalo.open({ lane: 'guia', key: sectionKey || computeInstanceKeyForPart(parts, 0) }); };
 
     let _undoRemove = null;
     function persistParts(opts) {
@@ -1916,16 +1793,17 @@ Return strictly valid JSON and nothing else.`;
         iconBtn.type = 'button';
         iconBtn.className = 's936pg-lane-icon';
         iconBtn.innerHTML = PENTAGRAM_ICON_SVG;
-        iconBtn.title = 'Voz: abrir editor grande (letra + pentagrama)';
+        iconBtn.title = 'Melodía guía: abrir el editor grande (letra y pentagrama)';
         iconBtn.onclick = () => openBigEditor(sectionKey, totalBars, sectionLabel);
         const col = document.createElement('div');
         col.className = 's936pg-lane-col';
         const name = document.createElement('span');
         name.className = 's936pg-lane-name';
-        name.textContent = 'Voz · partitura';
+        name.textContent = 'Melodía guía';
         // La misma barra se muda a la fila nueva en cada redibujo (así no se corta una grabación).
         ensureVozPanel();
         col.append(name, _vozPanelEl);
+        _guide.paint();
         spacer.append(iconBtn, col);
         row.appendChild(spacer);
       }
@@ -1945,7 +1823,7 @@ Return strictly valid JSON and nothing else.`;
       // no hacen nada (quedan fuera de cualquier compás real).
       const canvasWidth = PX_PER_BAR * totalBars + BLOCK_TRAILING_GAP_PX;
       canvas.style.width = canvasWidth + 'px';
-      canvas.title = 'Voz — clic para poner/quitar una nota';
+      canvas.title = 'Melodía guía: clic para poner o quitar una nota';
       // Owner: "el botón Auto-Acorde... no debe estar encima del
       // pentagrama, un solo botón en el área de panel" (Val) -- estaba
       // flotando arriba del canvas en las 11 secciones, tapando el
@@ -1973,7 +1851,7 @@ Return strictly valid JSON and nothing else.`;
       // blanco, solo el corte volvería a su tamaño original de 10px).
       requestAnimationFrame(() => {
         try {
-          const spacerWidth = (opts && opts.hideLabelColumn) ? 0 : 323;
+          const spacerWidth = (opts && opts.hideLabelColumn) ? 0 : 251;
           const available = row.getBoundingClientRect().width - spacerWidth;
           if (available > fillWidth + 1) {
             fillWidth = available;
@@ -1993,6 +1871,7 @@ Return strictly valid JSON and nothing else.`;
     getNotes,
     setNotes,
     calculateChordForNotes,
+    playNote,
     transcribeAudioWithAI,
     openBigEditor,
     snapshotStructure,

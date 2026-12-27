@@ -2696,7 +2696,7 @@
         const current = store.compositions.find(x => x.id === openId);
         if(!window.Studio936SongVoz.hasUnsaved(current && current.project)) return;
         const title = window.Studio936AppBridge?.getTitle?.() || (current && current.title) || 'esta canción';
-        const save = await s936ModalBase('"' + title + '" tiene melodía o grabaciones sin guardar. ¿La guardas antes de cambiar de canción?', [
+        const save = await s936ModalBase('"' + title + '" tiene melodía, acordes o grabaciones sin guardar. ¿La guardas antes de cambiar de canción?', [
             { label:'No guardar', value:false, primary:false },
             { label:'Guardar', value:true, primary:true }
         ]);

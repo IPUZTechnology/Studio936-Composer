@@ -99,7 +99,18 @@ function strumChordAsInstrument(notes,dur,vol,time,instrumentId){
 }
 function masterA(){ return clamp(Number(project.tuningHz)||440,390,470); }
 function midiFreq(m){ return masterA() * Math.pow(2,(m-69)/12); }
+// La Melodía guía suena con cualquier instrumento, pero por su propia salida (volumen, solo y L/R de su fila).
+let outOverride = null;
+function playNoteTo(dest, instrumentId, midi, dur, when, volume){
+    resumeAudio();
+    const g = audioCtx.createGain(); g.connect(dest || window.__studio936MasterBus || audioCtx.destination);
+    const at = Math.max(Number(when) || 0, audioCtx.currentTime); outOverride = g;
+    try { playNoteAsInstrument(midi, volume, dur, 'triangle', at, instrumentId); } finally { outOverride = null; }
+    setTimeout(() => { try { g.disconnect(); } catch(_) {} }, (at - audioCtx.currentTime + dur + 4) * 1000);
+    return { stop(){ try { const t = audioCtx.currentTime; g.gain.setTargetAtTime(0, t, .015); setTimeout(() => { try { g.disconnect(); } catch(_) {} }, 120); } catch(_) {} } };
+}
 function connectOut(node,role='music'){
+    if(outOverride){ node.connect(outOverride); return; }
     // Cambio 133: panorama (izquierda/derecha) real por canal, desde el
     // Mixer de Canales. El modo "split" (click a la izquierda) sigue
     // funcionando como base; el panorama del canal, si está puesto, gana.
@@ -3471,6 +3482,8 @@ function installStudio936AppBridge(){
         setChannelVolume,
         setChannelPan,
         playLiveNote,
+        playNoteTo,
+        warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),
         stopLiveNote,
         scheduleDrumStep,
         saveBassLine,

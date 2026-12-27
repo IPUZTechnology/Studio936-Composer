@@ -13,6 +13,10 @@
   const MIX_KEY = 's936_lane_mix_v1';
   const PROJECT_KEY = 'studio936ComposerV25SongStructure';
 
+  // Acordes, ritmo y digitaciones ajustados en el Chart (Chord Maker).
+  const CHART_KEYS = { beats: 's936_chart_beats_v1', rhythm: 's936_chart_rhythm_v1', voicings: 's936_chart_voicings_v1' };
+  const CHART_SAFE = 's936_chart_guardado_v1', CHART_BACKUP = 's936_chart_respaldo_v1';
+
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; } };
   const isObject = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
 
@@ -38,12 +42,26 @@
   const takesPrint = (store) => JSON.stringify(Object.entries(cleanLists(store)).map(([key, list]) =>
     [key, list.map((t) => [t.id, t.label, t.clips || null, Math.round((Number(t.startSec) || 0) * 100)])]));
 
+  const readChart = () => Object.fromEntries(Object.entries(CHART_KEYS).map(([k, key]) => [k, read(key)]));
+  // Solo cuentan las secciones que alguien ajustó: el Chart copia solo los nombres al dibujarse.
+  const chartPrint = (chart) => JSON.stringify(Object.keys((chart && chart.beats) || {}).sort().filter((s) => isObject(chart.rhythm && chart.rhythm[s]) || isObject(chart.voicings && chart.voicings[s])).map((s) => [s, ...Object.keys(CHART_KEYS).map((k) => Object.entries((chart[k] && chart[k][s]) || {}).sort(([a], [b]) => (a < b ? -1 : 1)))]));
+  const putChart = (chart) => { Object.entries(CHART_KEYS).forEach(([k, key]) => localStorage.setItem(key, JSON.stringify(isObject(chart[k]) ? chart[k] : {}))); localStorage.setItem(CHART_SAFE, chartPrint(chart)); };
+  // Una canción guardada antes de este cambio no trae sus acordes: los que hay en pantalla solo se
+  // quitan si ya quedaron guardados en su propia canción (y aun así se deja un respaldo).
+  function openChart(chart) {
+    if (isObject(chart)) { putChart(chart); return; }
+    const now = readChart(); if (chartPrint(now) !== localStorage.getItem(CHART_SAFE)) return;
+    localStorage.setItem(CHART_BACKUP, JSON.stringify(now)); putChart({});
+  }
+
   // Devuelve una copia de la canción con su Voz y sus canales adentro.
   function attach(project) {
     const draft = read(STRUCTURE_KEY).draft;
     const next = Object.assign({}, project, { voz: { version: 1, notes: cleanNotes(read(NOTES_KEY)) } });
     if (isObject(draft) && Array.isArray(draft.parts)) next.estructura = draft;
     const mix = window.Studio936TrackRecorder?.getMix?.() || read(MIX_KEY);
+    next.chart = Object.assign({ version: 1 }, readChart());
+    try { localStorage.setItem(CHART_SAFE, chartPrint(next.chart)); } catch (_) {}
     next.canales = { version: 1, takes: cleanLists(read(TAKES_KEY)), lanes: cleanLists(read(LANES_KEY)), mix };
     return next;
   }
@@ -51,7 +69,8 @@
   // Pone la Voz y los canales de la canción que se abre (o los deja limpios si no trae) y
   // devuelve la canción sin esa parte: la copia viva está en Voz.
   function open(project) {
-    const { voz, estructura, canales, ...rest } = project || {};
+    const { voz, estructura, canales, chart, ...rest } = project || {};
+    openChart(chart);
     localStorage.setItem(NOTES_KEY, JSON.stringify(cleanNotes(voz && voz.notes)));
     const state = read(STRUCTURE_KEY);
     state.draft = isObject(estructura) && Array.isArray(estructura.parts) ? estructura : null;
@@ -68,6 +87,8 @@
   function hasUnsaved(savedProject) {
     const takes = cleanLists(read(TAKES_KEY));
     if (Object.keys(takes).length && takesPrint(takes) !== takesPrint(savedProject && savedProject.canales && savedProject.canales.takes)) return true;
+    const chart = chartPrint(readChart());
+    if (chart !== '[]' && chart !== chartPrint(savedProject && savedProject.chart)) return true;
     const now = cleanNotes(read(NOTES_KEY));
     if (!Object.keys(now).length) return false;
     return JSON.stringify(now) !== JSON.stringify(cleanNotes(savedProject && savedProject.voz && savedProject.voz.notes));
@@ -76,7 +97,7 @@
   // Una canción que quedó lista para abrirse al recargar la página.
   try {
     const pending = read(PROJECT_KEY);
-    if (pending.voz || pending.estructura || pending.canales) localStorage.setItem(PROJECT_KEY, JSON.stringify(open(pending)));
+    if (pending.voz || pending.estructura || pending.canales || pending.chart) localStorage.setItem(PROJECT_KEY, JSON.stringify(open(pending)));
   } catch (_) {}
 
   window.Studio936SongVoz = { attach, open, hasUnsaved };

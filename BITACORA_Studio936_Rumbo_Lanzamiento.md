@@ -500,3 +500,14 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Pesa 0,6 a 1,4 MB por archivo. La acústica y la percusión bajan al primer toque; la rock, solo al usarla. Se rehace con `herramientas/baterias.py`.
 - La columna de canales pasa de 320 a 248 px (sin hueco antes de la canción) y Voz usa los mismos botones que los demás. Las dos voces se llaman «Voz · partitura» y «Voz · grabada».
 - Sin probar: cómo suena al oído (solo se midió), iPad físico.
+
+### Melodía guía, acordes sugeridos y varias voces (27 dic 2026)
+
+- La fila «Voz · partitura» se llama **Melodía guía**. Suena con el instrumento que se elija (piano, guitarra, saxo…), con volumen, solo y L/R propios que se guardan con la canción. Empieza en silencio en el Play de la canción; ▶ la toca sola.
+- Su micrófono abre Cántalo, que saca las notas en el equipo, sin IA ni llave. Se quitó la grabadora con Gemini; la IA queda solo para subir una canción entera y sacar letra y secciones.
+- Acordes sugeridos (`js/acordes-guia.js`): el Chart muestra en punteado el acorde que propone la melodía en los compases vacíos y en los que chocan. Nada cambia sin un clic. Las tensiones del jazz (9, 13, ♭9, m7♭5…) cuentan como correctas. Cada sugerencia trae colores, los mapas verificados del motor Entrada + Drop a distintas alturas y paso directo al Chord Maker. Reemplaza a «Auto-Acordes», que pisaba todos los acordes.
+- Los acordes de relleno del Chart (cuando la sección no tiene propios) no cuentan como escritos: si no encajan, también se sugiere.
+- Falla corregida: lo ajustado en el Chord Maker (acordes, ritmo y digitación) no se guardaba con la canción y podía verse en otra. Ahora va en `chart` (`js/song-voz.js`). Las canciones guardadas antes lo suman la próxima vez que se guarden.
+- El Chord Maker muestra la digitación guardada aunque esté en trastes altos.
+- Voces: Voz, Voz 2, Voz 3…, cada una con su mezcla y su nombre.
+- Prueba: `node pruebas/acordes.prueba.js`. Sin probar: al oído, voz real, iPad físico, cuenta real en la nube.

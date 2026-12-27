@@ -185,7 +185,7 @@ async function ask(text) {
     if (!n.length) throw { code: 'vacio' }; if (!S.tracks.includes(t)) return;
     mark(); t.notes = n.sort((a, c) => a[0] - c[0]).map(([beat, dur, m, vel]) => ({ beat, dur: Math.min(16, Math.max(.06, dur)), midi: I[t.inst].golpes ? M.piece(Math.round(m)) : Math.round(m), cents: 0, vel: Math.max(.15, Math.min(1, Number.isFinite(vel) ? vel : .8)) }));
     t.idea = 'auxiliar'; t.sound = 'inst'; t.fix = ''; sel = -1; save(); if (playing) stop(); paint(); say(String(out.dice || 'Listo, así quedó tu idea.').slice(0, 220)); if (!rec) play();
-  } catch (e) { say(e && e.code === 'sin_clave' ? 'Al auxiliar le falta la clave de Oído IA. Ponla con el botón de la llave, en el panel de Voz.' : e && e.code === 'rate_limited' ? 'El auxiliar está ocupado. Espera un momento y vuelve a pedirlo.' : 'El auxiliar no pudo hacerlo esta vez. Tu melodía sigue igual.'); }
+  } catch (e) { say(e && e.code === 'sin_clave' ? 'Al auxiliar le falta la clave de Oído IA. Ponla en el ⋮ de la Melodía guía.' : e && e.code === 'rate_limited' ? 'El auxiliar está ocupado. Espera un momento y vuelve a pedirlo.' : 'El auxiliar no pudo hacerlo esta vez. Tu melodía sigue igual.'); }
   ui.thinking = false; emit();
 }
 
@@ -229,10 +229,12 @@ const part = () => song.sections.find((p) => p.key === ui.sec);
 function studio() { if (!HOME) return; if (!song.sections.some((p) => p.key === ui.sec)) ui.sec = song.sections.length ? song.sections[0].key : ''; hint(); }
 function hint() {
   const p = part(); ui.sure = false;
-  ui.note = p ? (p.notes ? 'Voz tiene ' + p.notes + ' notas en ' + p.label + '. No se tocan hasta que tú lo pidas.' : 'Voz está vacío en ' + p.label + '.') : 'Tu canción todavía no tiene secciones. Créalas en el Editor de Voz y vuelve.'; emit();
+  ui.note = p ? (p.notes ? 'La Melodía guía tiene ' + p.notes + ' notas en ' + p.label + '. No se tocan hasta que tú lo pidas.' : 'La Melodía guía está vacía en ' + p.label + '.') : 'Tu canción todavía no tiene secciones. Créalas en el editor grande de la Melodía guía y vuelve.'; emit();
 }
 // Canal del estudio → instrumento de Cántalo.
-const LANE = { guitarra: 'acustica', piano: 'piano', bateria: 'bateria', tecladomidi: 'rhodes', sintetizador: 'sinte', setelectronico: 'sinte', saxo: 'saxo', violin: 'violin', bajo: 'bajo', otro: 'saxo' };
+const LANE = { guia: 'saxo', guitarra: 'acustica', piano: 'piano', bateria: 'bateria', tecladomidi: 'rhodes', sintetizador: 'sinte', setelectronico: 'sinte', saxo: 'saxo', violin: 'violin', bajo: 'bajo', otro: 'saxo' };
+// La guía se abre con el instrumento que tenga en el estudio.
+const GUIA = { piano: 'piano', epiano: 'rhodes', guitar: 'acustica', guitarElectric: 'electrica', sax: 'saxo', violin: 'violin', synth: 'sinte' };
 const laneOf = (t) => t.lane && t.lane.id || Object.keys(LANE).find((k) => LANE[k] === t.inst) || (t.inst === 'electrica' || t.inst === 'espanola' ? 'guitarra' : t.inst === 'bateriaRock' ? 'bateria' : 'otro');
 const lanes = HOME ? HOME.lanes().filter((l) => LANE[l.id]) : [];
 // Dónde cae lo próximo que se grabe: después de lo que ya hay en el canal, en esta sección o en la que siga.
@@ -246,12 +248,14 @@ const inLane = () => { const l = T().lane; return !!(l && l.take && l.id === ui.
 function goLane(w) {
   if (!w || !LANE[w.lane]) return; let i = S.tracks.findIndex((t) => t.lane && t.lane.id === w.lane && t.lane.key === w.key);
   if (i >= 0 && w.bar != null) i = -1;
-  if (i < 0) { const t = blank(LANE[w.lane]); t.lane = { id: w.lane, key: w.key }; S.tracks = S.tracks.filter((q) => !q.demo); S.tracks.push(t); i = S.tracks.length - 1; }
+  if (i < 0) { const t = blank(w.lane === 'guia' && GUIA[HOME.guide()] || LANE[w.lane]); t.lane = { id: w.lane, key: w.key }; S.tracks = S.tracks.filter((q) => !q.demo); S.tracks.push(t); i = S.tracks.length - 1; }
   S.cur = i; sel = -1; src = w.lane === 'tecladomidi' ? 'midi' : src === 'midi' ? 'boca' : src; if (src === 'midi') midiOn(); if (song.sections.some((p) => p.key === w.key)) ui.sec = w.key; ui.lane = w.lane; ui.want = w.bar != null ? w.bar : null; ui.at = w.bar != null ? w.bar : T().lane.take ? HOME.where(w.key, T().lane.take) || 0 : HOME.free(w.lane, w.key); if (part() && ui.at >= part().bars) ui.at = 0; hint(); save(); paint();
+  if (w.lane === 'guia' && !T().notes.length && src !== 'midi') { say('Pulsa Grabar y canta la melodía. Las notas quedan escritas en la partitura, sin usar IA.'); return; }
   say(T().notes.length ? 'Este es tu canal. Graba más, mueve las notas o cámbiale la idea.' : src === 'midi' ? 'Pulsa Grabar y toca tu teclado. Queda en el canal.' : C().golpes ? 'Pulsa Grabar y hazla con la boca: «pum» es el bombo, «ka» el redoblante y «ts» el platillo.' : 'Pulsa Grabar y cántalo. Sonará con ' + C().art + ' y queda en el canal.');
 }
 async function deliver() {
   const t = T(), p = part(), id = ui.lane; if (!p || !t.notes.length || rec || busy) return; if (playing) stop();
+  if (id === 'guia') { act.send(); return; }
   busy = ui.delivering = true; emit();
   try {
     const spb = 60 / S.bpm, room = Math.max(1, p.bars - ui.at) * 4 * spb, ns = t.notes.filter((q) => q.beat * spb < room - .02), end = Math.min(room, Math.max(...ns.map((q) => (q.beat + q.dur) * spb)) + 1.2), lv = 1 - t.amount / 100 * .55, tk = takes.get(t.take), real = t.sound === 'real' && tk && t.raw.bpm === S.bpm;
@@ -278,7 +282,7 @@ const mapAt = (y) => maps.find((m) => y >= m.top && y < m.bottom) || maps[y < ma
 const reload = () => { if (playing) stop(); paint(); };
 export const act = {
   record, play, edit, ask, deliver, undeliver,
-  at(v) { ui.at = v; emit(); },
+  at(v) { ui.at = v; ui.sure = false; emit(); },
   dock() { ui.abajo = !ui.abajo; HOME.dock(ui.abajo); emit(); },
   inst(id) {
     if (rec) return; const was = playing, cross = !!I[id].golpes !== !!C().golpes;
@@ -312,17 +316,20 @@ export const act = {
       if (rec) return; const p = part(), n = HOME.voz(p.key); if (!n.length) return; if (playing) stop(); mark(); const t = T().notes.length && !T().demo ? blank(T().inst) : T(); if (t !== T()) { S.tracks.push(t); S.cur = S.tracks.length - 1; }
       delete t.demo; t.take = null; t.sound = 'inst'; t.idea = 'normal'; t.amount = 100; const spb = 60 / S.bpm;
       t.raw = { bpm: S.bpm, poly: true, trace: [], frameTime: .01, src: 'voz', notes: n.map((q) => ({ start: (q.bar * 4 + q.beat) * spb, dur: Math.max(.1, q.duration * spb * .96), pitch: q.midi, vel: .8 })).sort((a, b) => a.start - b.start) };
-      const m = n.map((q) => q.midi).sort((a, b) => a - b)[n.length >> 1]; t.oct = 12 * Math.round((I[t.inst].centro - m) / 12); findKey(); build(t); sel = -1; save(); paint(); say('Aquí están las notas de Voz de ' + p.label + ', tocadas con ' + I[t.inst].art + '. Voz sigue igual.'); play();
+      const m = n.map((q) => q.midi).sort((a, b) => a - b)[n.length >> 1]; t.oct = 12 * Math.round((I[t.inst].centro - m) / 12); findKey(); build(t); sel = -1; save(); paint(); say('Aquí está la Melodía guía de ' + p.label + ', tocada con ' + I[t.inst].art + '. La original sigue igual.'); play();
   },
+  // Escribe la idea como notas en la Melodía guía, desde el compás elegido. Lo que no cubre se respeta.
   send() {
-      const p = part(), t = T(); if (rec) return; if (!t.notes.length) { say('Este canal está vacío. Graba algo primero.'); return; }
-      if (HOME.voz(p.key).length && !ui.sure) { ui.sure = true; ui.note = 'Voz ya tiene notas en ' + p.label + '. Pulsa otra vez para reemplazarlas; después puedes deshacer.'; emit(); return; }
-      const max = p.bars * 4, q4 = (v) => Math.round(v * 4) / 4, seen = new Set(), out = []; let cut = 0;
-      t.notes.forEach((q) => { const at = q4(q.beat), id = at + ':' + q.midi; if (at >= max) { cut++; return; } if (seen.has(id)) return; seen.add(id); out.push({ bar: Math.floor(at / 4), beat: at % 4, duration: Math.min(max - at, Math.max(.25, q4(q.dur))), midi: q.midi, syllable: '' }); });
-      vozBefore = { key: p.key, label: p.label, notes: clone(HOME.voz(p.key)) }; HOME.setVoz(p.key, out); refresh();
-      say('Puse ' + out.length + ' notas en Voz, en ' + p.label + '.' + (cut ? ' Quedaron ' + cut + ' por fuera porque la sección tiene ' + p.bars + ' compases.' : ''));
+      const p = part(), t = T(); if (rec || !p) return; if (!t.notes.length) { say('Este canal está vacío. Graba algo primero.'); return; }
+      if (C().golpes) { say('La batería no tiene notas para la partitura. Elige otro instrumento.'); return; }
+      const q4 = (v) => Math.round(v * 4) / 4, from = ui.lane === 'guia' ? Math.floor(ui.at) * 4 : 0, max = p.bars * 4, seen = new Set(), out = []; let cut = 0;
+      t.notes.forEach((q) => { const at = from + q4(q.beat), id = at + ':' + q.midi; if (at >= max) { cut++; return; } if (seen.has(id)) return; seen.add(id); out.push({ bar: Math.floor(at / 4), beat: at % 4, duration: Math.min(max - at, Math.max(.25, q4(q.dur))), midi: q.midi, syllable: '' }); });
+      if (!out.length) return; const now = HOME.voz(p.key), end = Math.max(...out.map((q) => q.bar)), over = from ? now.filter((q) => q.bar * 4 >= from && q.bar <= end) : now;
+      if (over.length && !ui.sure) { ui.sure = true; ui.note = 'La Melodía guía ya tiene notas en ' + p.label + '. Pulsa otra vez para reemplazarlas; después puedes deshacer.'; say(ui.note); return; }
+      vozBefore = { key: p.key, label: p.label, notes: clone(now) }; HOME.setVoz(p.key, now.filter((q) => !over.includes(q)).concat(out).sort((a, b) => a.bar - b.bar || a.beat - b.beat)); refresh();
+      say('Listo: ' + out.length + ' notas en la Melodía guía, en ' + p.label + '. En el Chart verás los acordes que te sugiere.' + (cut ? ' Quedaron ' + cut + ' por fuera porque la sección tiene ' + p.bars + ' compases.' : ''));
   },
-  unsend() { if (!vozBefore) return; HOME.setVoz(vozBefore.key, vozBefore.notes); say('Voz volvió a como estaba en ' + vozBefore.label + '.'); vozBefore = null; refresh(); },
+  unsend() { if (!vozBefore) return; HOME.setVoz(vozBefore.key, vozBefore.notes); say('La Melodía guía volvió a como estaba en ' + vozBefore.label + '.'); vozBefore = null; refresh(); },
   canvas(el) { canvas = el; if (el) paint(); },
   redraw: () => draw(),
   // Las notas se agarran: arriba o abajo cambia la nota, a los lados el tiempo, y del final se alarga.
