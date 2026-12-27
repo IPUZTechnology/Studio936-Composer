@@ -85,6 +85,18 @@
     catch (error) { return Object.assign({}, DEFAULT_STATE); }
   }
 
+  // Melodía y canales siguen a su sección cuando cambia el arreglo (ver commitStructure en Voz).
+  function snapVoz(parts) { return window.Studio936Pentagram?.snapshotStructure?.(parts); }
+  function commitVoz(snapBefore, parts, opts) { if (snapBefore) window.Studio936Pentagram.commitStructure(snapBefore, parts, opts); }
+  // Voz edita el mismo arreglo: se vuelve a leer para no pisarlo con una copia vieja.
+  window.addEventListener("studio936:section-chords-updated", (ev) => {
+    if (!ev?.detail?.full) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
+      if (Array.isArray(saved.draft?.parts)) state.draft = saved.draft;
+    } catch (error) {}
+  });
+
   function saveState() {
     try { localStorage.setItem(STATE_KEY, JSON.stringify(state)); } catch (error) {}
   }
@@ -3873,12 +3885,14 @@ html, body{
         if (!Array.isArray(orderedSections) || !bridgeCtx) return;
         try {
           let parts = ensureDraft(bridgeCtx);
+          const snapBefore = snapVoz(parts);
           orderedSections.forEach((section, targetIndex) => {
             const currentIndex = parts.findIndex(p => p.section === section);
             if (currentIndex < 0 || currentIndex === targetIndex) return;
             const [item] = parts.splice(currentIndex, 1);
             parts.splice(targetIndex, 0, item);
           });
+          commitVoz(snapBefore, parts);
           state.draft.parts = parts;
           saveState();
           renderAgain(bridgeCtx);
@@ -5860,6 +5874,7 @@ html, body{
       items: cloneItems(sourceItems.length ? sourceItems : defaultChordsFor(sourcePart.type || sourcePart.section, projectKey(s), sourcePart.bars)),
       createdAt: new Date().toISOString()
     };
+    const snapBefore = snapVoz(parts);
     parts.splice(index + 1, 0, {
       section: newSection,
       label: visible,
@@ -5867,6 +5882,7 @@ html, body{
       independent: true,
       type: sourcePart.type || baseType(sourcePart.section)
     });
+    commitVoz(snapBefore, parts, { copies: new Map([[parts[index + 1], sourcePart]]) });
     state.draft.parts = parts;
     state.editingIndex = index + 1;
     saveState();
@@ -6548,7 +6564,9 @@ ${measures}  </part>
     const part = parts[index];
     if (!part) return;
     if (!window.confirm(`¿Quitar “${part.label || labelFor(part.section)}” del arreglo?\n\nSolo quita esta aparición de la forma. No borra los acordes ni la letra de la sección.`)) return;
+    const snapBefore = snapVoz(parts);
     parts.splice(index, 1);
+    commitVoz(snapBefore, parts);
     state.draft.parts = parts;
     saveState();
     renderAgain(ctx);
@@ -6769,8 +6787,10 @@ ${measures}  </part>
   function move(parts, index, delta, ctx) {
     const next = index + delta;
     if (next < 0 || next >= parts.length) return;
+    const snapBefore = snapVoz(parts);
     const [item] = parts.splice(index, 1);
     parts.splice(next, 0, item);
+    commitVoz(snapBefore, parts);
     state.draft.parts = parts;
     saveState();
     renderAgain(ctx);

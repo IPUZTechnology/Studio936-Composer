@@ -454,4 +454,8 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - La primera nota ya no queda encima de la clave ni del 4/4; el clic usa el mismo corrimiento y el compás 2 sigue cuadrado con el Chart.
 - Una sola barra de Voz (Editor, Auto-Acordes, llave, Grabar, Subir), al lado de Figura. Ya no tapa el tempo ni la llave. Se oculta con el editor grande abierto, que trae los mismos botones, salvo si se está grabando.
 - PLAY del editor grande agenda las notas en el reloj de audio: no se corre del ritmo, respeta la duración real y para al cerrar el editor.
-- **Pendiente de decidir:** el pentagrama dibuja cada nota una octava más arriba de lo que suena (el Do 4 debería ir en la rayita de abajo). Ya era así; no se cambió.
+- El pentagrama dibuja cada nota en su altura real (el Do 4 en la rayita de abajo; antes salía una octava más arriba), con ♯, ♮ y sus rayitas. Voces muy graves: clave con 8 debajo. Las notas guardadas no cambian, solo dónde se dibujan.
+- Barra de secciones: al mover, duplicar o quitar una sección repetida, cada una se lleva su melodía, letra, canales y mezcla (antes pasaban a otra aparición). Vale en Voz y en Arreglo de la Canción (`snapshotStructure` / `commitStructure`). Quitar en Voz tiene «Deshacer»; lo quitado queda apartado (`…__quitada_…`), no se borra.
+- Arreglo de la Canción vuelve a leer lo que cambió Voz, para no pisarlo.
+- La lista de compases muestra el número real (antes 6 decía «2»). La letra se escribe de corrido con Tab y «de-un» reparte una sílaba por nota.
+- **Pendiente de decidir:** la melodía de Voz no viaja con la canción: no va en lo que guarda la Librería, y crear una canción nueva la borra.

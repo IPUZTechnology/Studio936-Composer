@@ -38,7 +38,8 @@
   const BLOCK_TRAILING_GAP_PX = 10;
   const LINE_GAP = 8;
   const TOP_PAD = 30;
-  const WHITE_KEYS = [48,50,52,53,55,57,59,60,62,64,65,67,69,71,72,74,76,77,79,81,83,84,86,88,89,91,93,95,96];
+  // Lo que cabe en el pentagrama, contado en pasos desde el Do 4 (60): del Do 3 al Do 6 al dibujar con clic.
+  const LOW_STEP = -7, HIGH_STEP = 14, VOZ_ROW_HEIGHT = 120;
 
   function readStore() {
     try { return JSON.parse(localStorage.getItem(PENTAGRAM_KEY) || '{}'); } catch (_) { return {}; }
@@ -58,10 +59,15 @@
 
   let selectedDuration = 1; // negra, igual que el prototipo (empieza en ♩)
 
+  // Pasos desde el Do 4, que va en la rayita debajo del pentagrama en clave de sol.
+  // Las teclas negras van en la línea de su tecla blanca de abajo, con su ♯.
+  const STEP_OF_PC = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6], PC_OF_STEP = [0, 2, 4, 5, 7, 9, 11];
+  function isSharp(midi) { return [1, 3, 6, 8, 10].includes(((midi % 12) + 12) % 12); }
   function getMidiYOffset(midi) {
-    let closest = WHITE_KEYS.reduce((prev, curr) => Math.abs(curr - midi) < Math.abs(prev - midi) ? curr : prev);
-    return WHITE_KEYS.indexOf(closest);
+    const m = Math.round(midi);
+    return 7 * (Math.floor(m / 12) - 5) + STEP_OF_PC[((m % 12) + 12) % 12];
   }
+  function midiFromStep(step) { return 60 + 12 * Math.floor(step / 7) + PC_OF_STEP[((step % 7) + 7) % 7]; }
 
   // Owner: mismo motor matemático de Auto-Acordes del prototipo (analiza qué notas
   // hay en un compás, pesa cada clase de tono por su duración, y arma el símbolo del
@@ -214,7 +220,7 @@
       .s936pg-labelspacer{width:320px;max-width:320px;flex-shrink:0;box-sizing:border-box;background:#0a0b10;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:7px;padding:0 10px;font-size:10px;font-weight:700;color:#c5c6c7;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
       .s936pg-labelspacer:hover{background:rgba(94,234,212,.08);color:#5eead4;}
       .s936pg-wrap{position:relative;background:#0a0b10;border-top:1px solid rgba(255,255,255,.06);}
-      .s936pg-canvas{display:block;height:96px;cursor:crosshair;}
+      .s936pg-canvas{display:block;height:120px;cursor:crosshair;}
       .s936pg-toolbar{position:fixed;z-index:9998;display:flex;align-items:center;gap:4px;background:rgba(10,11,16,.95);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
       .s936pg-toolbar-label{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;color:#c5c6c7;margin-right:2px;}
       .s936pg-figbtn{background:none;border:none;color:#c5c6c7;font-size:18px;padding:3px 6px;border-radius:5px;cursor:pointer;line-height:1;}
@@ -317,6 +323,9 @@
       .s936pg-oido{position:fixed;z-index:9998;display:flex;align-items:center;gap:4px;background:rgba(10,11,16,.95);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
       /* El editor grande ya trae estos mismos botones; si se está grabando, la barra se queda para poder parar. */
       body:has(.s936pg-big-backdrop) .s936pg-oido:not(:has(.is-recording)){display:none;}
+      .s936pg-undobar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border:1px solid rgba(94,234,212,.35);border-radius:8px;color:#e2e8f0;font-size:11px;}
+      .s936pg-undobar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+      .s936pg-undo{border:0;border-radius:6px;padding:5px 9px;background:#0f766e;color:#fff;font-weight:700;font-size:11px;cursor:pointer;}
       .s936pg-oido-btn{border-radius:6px;border:1px solid transparent;font-size:11px;font-weight:700;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
       .s936pg-oido-key{background:rgba(255,255,255,.06);color:#c5c6c7;border-color:rgba(255,255,255,.12);}
       .s936pg-oido-key:hover{background:rgba(255,255,255,.12);}
@@ -363,25 +372,45 @@
   }
   const DEFAULT_GEO = makeGeo(1);
 
-  function drawLedgerLines(g, midi, nx, c4Y, staffTop, geo) {
+  // Dónde va la cabeza de la nota (nunca fuera del dibujo).
+  function noteStep(note, geo) { return Math.max(LOW_STEP, Math.min(HIGH_STEP + 2, getMidiYOffset(note.midi + (geo.octave || 0)))); }
+
+  // Rayitas adicionales: solo las que la nota necesita, debajo (Do 4 y más abajo) o encima (La 5 y más arriba).
+  function drawLedgerLines(g, step, nx, c4Y, geo) {
     const halfW = 8 * geo.scale;
-    if (midi <= 60) {
-      g.beginPath(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1;
-      g.moveTo(nx - halfW, c4Y); g.lineTo(nx + halfW, c4Y); g.stroke();
-    } else if (midi >= 81) {
-      const topLedger = staffTop - geo.lineGap;
-      g.beginPath(); g.strokeStyle = 'rgba(255,255,255,.3)'; g.lineWidth = 1;
-      g.moveTo(nx - halfW, topLedger); g.lineTo(nx + halfW, topLedger); g.stroke();
-    }
+    g.strokeStyle = 'rgba(255,255,255,.5)'; g.lineWidth = 1;
+    const line = (st) => { const y = c4Y - st * (geo.lineGap / 2); g.beginPath(); g.moveTo(nx - halfW, y); g.lineTo(nx + halfW, y); g.stroke(); };
+    for (let st = 0; st >= step; st -= 2) line(st);
+    for (let st = 12; st <= step; st += 2) line(st);
+  }
+
+  // ♯ en cada nota sostenida; ♮ cuando la misma nota vuelve a ser natural dentro del compás.
+  function drawAccidental(g, note, nx, ny, geo) {
+    const sign = geo.accidentals && geo.accidentals.get(note);
+    if (!sign) return;
+    g.fillStyle = '#e2e8f0'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = Math.round(13 * geo.scale) + 'px "Noto Music", "Segoe UI Symbol", serif';
+    g.fillText(sign, nx - 10.5 * geo.scale, ny);
+    g.textBaseline = 'alphabetic';
+  }
+  function accidentalsForBar(barNotes) {
+    const state = {}, out = new Map();
+    barNotes.slice().sort((a, b) => a.beat - b.beat).forEach((n) => {
+      const st = getMidiYOffset(n.midi), sharp = isSharp(n.midi);
+      if (sharp) out.set(n, '♯'); else if (state[st]) out.set(n, '♮');
+      state[st] = sharp;
+    });
+    return out;
   }
 
   function drawIndividualNotes(g, group, barStartX, c4Y, bottomLineY, staffTop, geo) {
     const s = geo.scale;
     group.forEach((note) => {
-      const stepOffset = getMidiYOffset(note.midi);
+      const stepOffset = noteStep(note, geo);
       const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / 4) + 18 * s;
       const ny = c4Y - stepOffset * (geo.lineGap / 2);
-      drawLedgerLines(g, note.midi, nx, c4Y, staffTop, geo);
+      drawLedgerLines(g, stepOffset, nx, c4Y, geo);
+      drawAccidental(g, note, nx, ny, geo);
       g.beginPath();
       if (note.duration >= 2) {
         g.ellipse(nx, ny, 5 * s, 3.5 * s, -0.2, 0, Math.PI * 2);
@@ -394,7 +423,7 @@
         g.beginPath(); g.arc(nx + 10 * s, ny, 2.5 * s, 0, Math.PI * 2); g.fillStyle = '#e2e8f0'; g.fill();
       }
       if (note.duration < 4) {
-        const stemsUp = note.midi < 71;
+        const stemsUp = stepOffset < 6;
         const stemX = stemsUp ? nx + 4.5 * s : nx - 4.5 * s;
         const stemYEnd = stemsUp ? ny - 25 * s : ny + 25 * s;
         g.beginPath(); g.strokeStyle = '#e2e8f0'; g.lineWidth = 1.5;
@@ -402,7 +431,7 @@
       }
       if (note.syllable) {
         g.textAlign = 'center'; g.fillStyle = '#93c5fd'; g.font = 'bold ' + Math.round(11 * s) + 'px Inter, sans-serif';
-        g.fillText(note.syllable, nx, bottomLineY + 26 * s);
+        g.fillText(note.syllable, nx, Math.max(bottomLineY + 26 * s, ny + 16 * s));
       }
     });
   }
@@ -410,19 +439,20 @@
   function drawBeamedGroup(g, group, barStartX, c4Y, bottomLineY, staffTop, geo) {
     const s = geo.scale;
     const avgMidi = group.reduce((sum, n) => sum + n.midi, 0) / group.length;
-    const stemsUp = avgMidi < 71;
+    const stemsUp = avgMidi + (geo.octave || 0) < 71;
     const stemDir = stemsUp ? -1 : 1;
     const stemXOff = stemsUp ? 4.5 * s : -4.5 * s;
     const beamHeight = 22 * s;
     const beamPoints = [];
     let firstNx = 0, lastNx = 0;
     group.forEach((note, idx) => {
-      const stepOffset = getMidiYOffset(note.midi);
+      const stepOffset = noteStep(note, geo);
       const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / 4) + 18 * s;
       if (idx === 0) firstNx = nx;
       if (idx === group.length - 1) lastNx = nx;
       const ny = c4Y - stepOffset * (geo.lineGap / 2);
-      drawLedgerLines(g, note.midi, nx, c4Y, staffTop, geo);
+      drawLedgerLines(g, stepOffset, nx, c4Y, geo);
+      drawAccidental(g, note, nx, ny, geo);
       g.beginPath();
       g.ellipse(nx, ny, 5 * s, 3.5 * s, -0.2, 0, Math.PI * 2);
       g.fillStyle = '#e2e8f0'; g.fill();
@@ -438,7 +468,8 @@
     const first = group[0];
     if (first.syllable) {
       g.textAlign = 'center'; g.fillStyle = '#93c5fd'; g.font = 'bold ' + Math.round(11 * s) + 'px Inter, sans-serif';
-      g.fillText(first.syllable, (firstNx + lastNx) / 2, bottomLineY + 26 * s);
+      const lowest = Math.max(...group.map((n) => c4Y - noteStep(n, geo) * (geo.lineGap / 2)));
+      g.fillText(first.syllable, (firstNx + lastNx) / 2, Math.max(bottomLineY + 26 * s, lowest + 16 * s));
     }
   }
 
@@ -462,11 +493,15 @@
   function drawPentagram(canvas, notes, totalBars, geo, opts) {
     geo = geo || DEFAULT_GEO;
     opts = opts || {};
-    const drawClef = opts.drawClef !== false;
+    // Voz muy grave (por debajo del Do 3): clave de sol con un 8 debajo, como en
+    // las partituras de tenor; se escribe una octava más arriba y se lee cómoda.
+    const octave = notes.some((n) => n.midi < 48) ? 12 : 0;
+    canvas._octave = octave;
+    const drawClef = opts.drawClef !== false || !!octave;
     const barOffset = opts.barOffset || 0;
     const dpr = window.devicePixelRatio || 1;
     const w = opts.width || (geo.pxPerBar * totalBars);
-    const h = opts.height || 96;
+    const h = opts.height || VOZ_ROW_HEIGHT;
     if (!w || !h) return;
     canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
     const g = canvas.getContext('2d');
@@ -493,6 +528,7 @@
     if (drawClef) {
       g.fillStyle = 'rgba(255,255,255,.85)'; g.font = Math.round(26 * geo.scale) + 'px serif'; g.textAlign = 'left';
       g.fillText('𝄞', 2, bottomLineY + 4);
+      if (octave) { g.font = 'bold ' + Math.round(10 * geo.scale) + 'px serif'; g.fillText('8', 7 * geo.scale, bottomLineY + 14 * geo.scale); }
       leftMargin = 26 * geo.scale;
     }
     // Owner: "tal como está ahí abajo" (Val) -- el prototipo pone el
@@ -524,16 +560,16 @@
     // compás de la fila empieza un poco después y reparte sus 4 tiempos en lo
     // que queda, así el compás 2 sigue cuadrado con el Chart. El clic lee el
     // mismo corrimiento (canvas._leadPx) para poner la nota donde se ve.
-    const leadPx = drawClef ? (opts.drawTimeSig ? 30 : 12) * geo.scale : 0;
+    const leadPx = drawClef ? (opts.drawTimeSig ? 34 : 16) * geo.scale : 0;
     canvas._leadPx = leadPx;
-    const firstBarGeo = Object.assign({}, geo, { beatPx: (geo.pxPerBar - leadPx) / 4 });
+    const firstBarBeatPx = (geo.pxPerBar - leadPx) / 4;
 
     for (let bar = 0; bar < totalBars; bar++) {
       const barNotes = notes.filter(n => n.bar === barOffset + bar);
       const beats = { 0: [], 1: [], 2: [], 3: [] };
       barNotes.forEach(n => { const bi = Math.floor(n.beat); if (bi >= 0 && bi <= 3) beats[bi].push(n); });
       const barStartX = bar * geo.pxPerBar + (bar === 0 ? leadPx : 0);
-      const barGeo = bar === 0 ? firstBarGeo : geo;
+      const barGeo = Object.assign({}, geo, { octave, accidentals: accidentalsForBar(barNotes) }, bar === 0 ? { beatPx: firstBarBeatPx } : null);
       for (let b = 0; b < 4; b++) {
         const group = beats[b].sort((a, c) => a.beat - c.beat);
         if (!group.length) continue;
@@ -559,9 +595,8 @@
     const exactBeat = Math.max(0, xInBar - lead) / ((geo.pxPerBar - lead) / 4);
     const staffTop = geo.topPad, bottomLineY = staffTop + 4 * geo.lineGap, c4Y = bottomLineY + geo.lineGap;
     const spaceOffset = (c4Y - y) / (geo.lineGap / 2);
-    let midiIdx = Math.round(spaceOffset);
-    midiIdx = Math.max(0, Math.min(midiIdx, WHITE_KEYS.length - 1));
-    return { bar, exactBeat, midi: WHITE_KEYS[midiIdx] };
+    const step = Math.max(LOW_STEP, Math.min(HIGH_STEP, Math.round(spaceOffset)));
+    return { bar, exactBeat, midi: midiFromStep(step) - (canvas._octave || 0) };
   }
 
   function attachClickHandler(canvas, sectionKey, totalBars, redraw, geo, barOffset) {
@@ -1065,6 +1100,53 @@ Return strictly valid JSON and nothing else.`;
   // el dibujo); es un único botón (panel de Voz y editor grande) que corre
   // sobre TODA la canción de una, igual que el resto de los botones
   // globales (Grabar/Subir/Play/Vibe).
+  // ── Mover, duplicar o quitar secciones sin mezclar su contenido ──
+  // La melodía y los canales de una sección repetida se guardan por su lugar
+  // ("chorus", "chorus__occ1"…). Al cambiar el arreglo esos lugares se corren:
+  // aquí cada sección se lleva lo suyo. Se toma una foto antes
+  // (snapshotStructure) y se aplica después (commitStructure). Lo de una
+  // sección quitada nunca se borra: queda apartado para poder deshacer.
+  function snapshotStructure(parts) {
+    let bars = 0;
+    return parts.map((ref, i) => {
+      const item = { ref, key: computeInstanceKeyForPart(parts, i), bars };
+      bars += Math.max(1, Number(ref.bars) || 4);
+      return item;
+    });
+  }
+  function commitStructure(before, parts, opts) {
+    const { copies = new Map(), restore = new Map() } = opts || {};
+    const after = snapshotStructure(parts), old = new Map(before.map((x) => [x.ref, x]));
+    const secPerBar = 240 / (Number(window.Studio936AppBridge?.getBpm?.()) || 95);
+    const moves = [], shifts = {}, stamp = Date.now().toString(36);
+    const targets = new Set(after.filter((x) => !(old.get(x.ref) && old.get(x.ref).key === x.key)).map((x) => x.key));
+    after.forEach((x) => {
+      const prev = old.get(x.ref) || restore.get(x.ref);
+      if (!prev) return;
+      if (prev.key !== x.key) moves.push({ from: prev.key, to: x.key });
+      if (prev.bars !== x.bars) shifts[x.key] = (x.bars - prev.bars) * secPerBar;
+    });
+    const archived = (key) => key + '__quitada_' + stamp;
+    const remap = (store) => {
+      const next = Object.assign({}, store);
+      moves.forEach((m) => { delete next[m.from]; });
+      targets.forEach((key) => { if (next[key] !== undefined) { next[archived(key)] = next[key]; delete next[key]; } });
+      moves.forEach((m) => { if (store[m.from] !== undefined) next[m.to] = store[m.from]; });
+      return next;
+    };
+    const notes = readStore(), nextNotes = remap(notes);
+    after.forEach((x) => {
+      const source = copies.has(x.ref) && old.get(copies.get(x.ref));
+      if (source && notes[source.key]) nextNotes[x.key] = JSON.parse(JSON.stringify(notes[source.key]));
+    });
+    writeStore(nextNotes);
+    window.Studio936TrackRecorder?.remapSections?.(remap, shifts);
+    // Dónde quedó lo de cada sección quitada, para "Deshacer".
+    const kept = new Set(parts), removed = new Map();
+    before.forEach((x) => { if (!kept.has(x.ref)) removed.set(x.ref, { key: targets.has(x.key) ? archived(x.key) : x.key, bars: x.bars }); });
+    return removed;
+  }
+
   function runAutoChordsAllSections(btn) {
     if (btn.classList.contains('is-busy')) return;
     const parts = readStructureParts();
@@ -1093,6 +1175,8 @@ Return strictly valid JSON and nothing else.`;
   // igual que el prototipo) -- exactamente la misma lógica, no una versión
   // simplificada.
   function buildLyricGrid(listEl, sectionKey, totalBars, redrawCanvas) {
+    // Al redibujar, el cursor sigue en la misma casilla (para escribir la letra de corrido con Tab).
+    const focusedIdx = Array.from(listEl.querySelectorAll('.s936pg-lyric-input')).indexOf(document.activeElement);
     listEl.innerHTML = '';
     const notes = getNotes(sectionKey);
     for (let bar = 0; bar < totalBars; bar++) {
@@ -1104,7 +1188,7 @@ Return strictly valid JSON and nothing else.`;
       const grid = document.createElement('div');
       grid.className = 's936pg-lyricrow-grid';
       for (let b = 0; b < 4; b++) {
-        const beatNotes = notes.filter(n => n.bar === bar && Math.floor(n.beat) === b);
+        const beatNotes = notes.filter(n => n.bar === bar && Math.floor(n.beat) === b).sort((x, y) => x.beat - y.beat);
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 's936pg-lyric-input';
@@ -1117,9 +1201,14 @@ Return strictly valid JSON and nothing else.`;
         input.addEventListener('change', (e) => {
           const val = e.target.value.trim();
           const current = getNotes(sectionKey).slice();
-          const targetIdx = current.findIndex(n => n.bar === bar && Math.floor(n.beat) === b);
-          if (targetIdx !== -1) {
-            current[targetIdx] = Object.assign({}, current[targetIdx], { syllable: val });
+          // Varias notas en el mismo tiempo: "de-un" reparte una sílaba por nota, en orden.
+          const inBeat = current.map((n, i) => i).filter((i) => current[i].bar === bar && Math.floor(current[i].beat) === b).sort((x, y) => current[x].beat - current[y].beat);
+          if (inBeat.length) {
+            const pieces = val.split('-');
+            inBeat.forEach((noteIdx, k) => {
+              const syllable = (k === inBeat.length - 1 ? pieces.slice(k).join('-') : pieces[k] || '').trim();
+              current[noteIdx] = Object.assign({}, current[noteIdx], { syllable });
+            });
           } else if (val) {
             current.push({ bar, beat: b, duration: 1, midi: 60, syllable: val });
             playPreviewNote(60, 0.5);
@@ -1127,14 +1216,16 @@ Return strictly valid JSON and nothing else.`;
             return;
           }
           setNotes(sectionKey, current);
-          buildLyricGrid(listEl, sectionKey, totalBars, redrawCanvas);
-          redrawCanvas();
+          // Se redibuja después de que el cursor pase a la siguiente casilla.
+          setTimeout(() => { buildLyricGrid(listEl, sectionKey, totalBars, redrawCanvas); redrawCanvas(); }, 0);
         });
         grid.appendChild(input);
       }
       row.append(label, grid);
       listEl.appendChild(row);
     }
+    const again = focusedIdx >= 0 && listEl.querySelectorAll('.s936pg-lyric-input')[focusedIdx];
+    if (again) { again.focus({ preventScroll: true }); again.select(); }
   }
 
 
@@ -1164,6 +1255,8 @@ Return strictly valid JSON and nothing else.`;
     // y cualquier alta/baja/reordenar que se haga acá escribe ahí mismo --
     // el Chart ya lo muestra apenas se guarda (misma fuente de siempre).
     let parts = readStructureParts();
+    let _structureSnap = snapshotStructure(parts);
+    function reloadParts() { parts = readStructureParts(); _structureSnap = snapshotStructure(parts); _undoRemove = null; }
     const initialIdx = Math.max(0, parts.findIndex((p, i) => computeInstanceKeyForPart(parts, i) === sectionKey));
     // Owner, por voz: "las notas están en el pentagrama pero no está
     // activada la casilla del texto en el lado izquierdo" (Val) -- clic
@@ -1247,7 +1340,7 @@ Return strictly valid JSON and nothing else.`;
     uploadInput.onchange = async (e) => {
       const file = e.target.files && e.target.files[0];
       e.target.value = '';
-      if (file) { await transcribeAudioWithAI(file); parts = readStructureParts(); renderSectionsList(); }
+      if (file) { await transcribeAudioWithAI(file); reloadParts(); renderSectionsList(); mountAllSections(); }
     };
     uploadBtn.appendChild(uploadInput);
     const chordsBtn = document.createElement('button');
@@ -1502,7 +1595,7 @@ Return strictly valid JSON and nothing else.`;
         sys.appendChild(label);
         for (let rowStart = 0; rowStart < bars; rowStart += MEASURES_PER_ROW) {
           const rowBars = Math.min(MEASURES_PER_ROW, bars - rowStart);
-          const rowHeight = Math.round(160 * geo.scale / 1.6);
+          const rowHeight = Math.round(VOZ_ROW_HEIGHT * geo.scale);
           const canvas = document.createElement('canvas');
           canvas.className = 's936pg-canvas';
           canvas.style.width = (geo.pxPerBar * rowBars) + 'px';
@@ -1514,7 +1607,7 @@ Return strictly valid JSON and nothing else.`;
           function redraw() {
             drawPentagram(canvas, getNotes(key), rowBars, geo, {
               width: geo.pxPerBar * rowBars, height: rowHeight,
-              drawClef: true, drawTimeSig: true, showBarNumbers: true, barOffset: rowStart
+              drawClef: true, drawTimeSig: rowStart === 0, showBarNumbers: true, barOffset: rowStart
             });
             // Owner: "las notas están en el pentagrama pero no está
             // activada la casilla del texto en el lado izquierdo" (Val) --
@@ -1609,14 +1702,19 @@ Return strictly valid JSON and nothing else.`;
 
     recBtn.onclick = async () => {
       await toggleOidoRecording(recBtn);
-      parts = readStructureParts();
+      reloadParts();
       renderSectionsList();
       mountAllSections();
     };
 
-    function persistParts() {
+    let _undoRemove = null;
+    function persistParts(opts) {
+      const removed = commitStructure(_structureSnap, parts, opts);
+      _structureSnap = snapshotStructure(parts);
+      _undoRemove = null;
       writeStructureParts(parts);
       try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } })); } catch (_) {}
+      return removed;
     }
 
     // Owner: el 🎼 de cada tarjeta ya no "cambia de sección" (ahora se ven
@@ -1672,18 +1770,21 @@ Return strictly valid JSON and nothing else.`;
       dupBtn.type = 'button';
       dupBtn.className = 's936pg-sec-dup';
       dupBtn.textContent = '↻ x2';
-      dupBtn.title = 'Duplicar esta sección (queda como "BIS", comparte los mismos acordes)';
+      dupBtn.title = 'Duplicar esta sección (queda como "BIS", copia la melodía y la letra, y comparte los mismos acordes)';
       dupBtn.onclick = () => {
-        parts.splice(idx + 1, 0, Object.assign({}, part));
-        persistParts(); renderSectionsList(); mountAllSections();
+        const copy = Object.assign({}, part);
+        parts.splice(idx + 1, 0, copy);
+        persistParts({ copies: new Map([[copy, part]]) }); renderSectionsList(); mountAllSections();
       };
 
       const barsSelect = document.createElement('select');
       barsSelect.className = 's936pg-sec-bars';
-      [2, 4, 8, 12, 16].forEach((n) => {
+      const barOptions = [2, 4, 8, 12, 16], currentBars = Math.max(1, Number(part.bars) || 4);
+      if (!barOptions.includes(currentBars)) barOptions.push(currentBars);
+      barOptions.sort((a, b) => a - b).forEach((n) => {
         const opt = document.createElement('option');
         opt.value = String(n); opt.textContent = n + ' Cmp';
-        if (Number(part.bars) === n) opt.selected = true;
+        if (currentBars === n) opt.selected = true;
         barsSelect.appendChild(opt);
       });
       barsSelect.addEventListener('change', () => {
@@ -1707,7 +1808,9 @@ Return strictly valid JSON and nothing else.`;
         if (parts.length <= 1) { alert('La canción necesita al menos una sección.'); return; }
         if (!window.confirm('¿Borrar la sección "' + (part.label || labelForType(part.section)) + '"? Esto la quita del arreglo.')) return;
         parts.splice(idx, 1);
-        persistParts(); renderSectionsList(); mountAllSections();
+        const removed = persistParts();
+        _undoRemove = { part, idx, removed };
+        renderSectionsList(); mountAllSections();
       };
 
       header.append(moves, nameWrap, viewBtn, dupBtn, barsSelect, delBtn);
@@ -1730,6 +1833,23 @@ Return strictly valid JSON and nothing else.`;
 
     function renderSectionsList() {
       lyricsList.innerHTML = '';
+      if (_undoRemove) {
+        const { part, idx, removed } = _undoRemove;
+        const bar = document.createElement('div');
+        bar.className = 's936pg-undobar';
+        const text = document.createElement('span');
+        text.textContent = 'Quitaste "' + (part.label || labelForType(part.section)) + '"';
+        const undoBtn = document.createElement('button');
+        undoBtn.type = 'button';
+        undoBtn.className = 's936pg-undo';
+        undoBtn.textContent = '↩ Deshacer';
+        undoBtn.onclick = () => {
+          parts.splice(Math.min(idx, parts.length), 0, part);
+          persistParts({ restore: removed }); renderSectionsList(); mountAllSections();
+        };
+        bar.append(text, undoBtn);
+        lyricsList.appendChild(bar);
+      }
       if (!parts.length) {
         const empty = document.createElement('div');
         empty.className = 's936pg-sec-empty';
@@ -1861,7 +1981,7 @@ Return strictly valid JSON and nothing else.`;
       block.appendChild(row);
       const drawClef = !(opts && opts.hideLabelColumn);
       let fillWidth = canvasWidth;
-      function redraw() { drawPentagram(canvas, getNotes(sectionKey), totalBars, DEFAULT_GEO, { drawClef, width: fillWidth, height: 96 }); }
+      function redraw() { drawPentagram(canvas, getNotes(sectionKey), totalBars, DEFAULT_GEO, { drawClef, width: fillWidth, height: VOZ_ROW_HEIGHT }); }
       attachClickHandler(canvas, sectionKey, totalBars, redraw);
       attachSyllableEditor(canvas, sectionKey, totalBars, redraw);
       redraw();
@@ -1900,6 +2020,8 @@ Return strictly valid JSON and nothing else.`;
     calculateChordForNotes,
     transcribeAudioWithAI,
     openBigEditor,
+    snapshotStructure,
+    commitStructure,
     dockFiguresToolbar
   };
 })();

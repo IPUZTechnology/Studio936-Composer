@@ -166,6 +166,25 @@
     writeMetaStore(store);
   }
 
+  // Al mover, duplicar o quitar secciones: cada una se lleva sus tomas, sus
+  // canales y su mezcla. shifts = segundos que se corrió el inicio de cada una.
+  function remapSections(remap, shifts) {
+    const meta = remap(readMetaStore());
+    Object.keys(meta).forEach((key) => {
+      if (!Array.isArray(meta[key])) return;
+      const delta = (shifts && shifts[key]) || 0;
+      meta[key].forEach((t) => {
+        if (t.section !== undefined) t.section = key;
+        if (delta && t.startSec != null) t.startSec = Math.max(0, (Number(t.startSec) || 0) + delta);
+      });
+    });
+    writeMetaStore(meta);
+    writeReservedStore(remap(readReservedStore()));
+    const mix = remap(laneMuteSolo);
+    Object.keys(laneMuteSolo).forEach((key) => { delete laneMuteSolo[key]; });
+    Object.assign(laneMuteSolo, mix);
+  }
+
   function getCurrentPlaybackSection(){ return currentPlaybackSection; }
   function listRecordedInstruments(sectionKey){
     try { return Object.keys(groupTakesByInstrument(sectionKey || currentPlaybackSection || '')); }
@@ -1898,7 +1917,7 @@
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, addRenderedTake,
+    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
   };
