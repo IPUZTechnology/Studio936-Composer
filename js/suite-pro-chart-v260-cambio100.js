@@ -1646,8 +1646,8 @@ window.Studio936SuiteProChart = (() => {
    track-recorder.js (8px), el volumen de Chart/Lyric queda con el
    MISMO ancho real que el de los instrumentos, no solo el mismo CSS. */
 .s936-ch-mini-sesion-bar{
-  display:flex;align-items:center;gap:5px;margin:0;
-  width:100%;box-sizing:border-box;padding:0 8px;
+  display:flex;align-items:center;gap:10px;margin:0;
+  width:100%;box-sizing:border-box;padding:0 10px 0 8px;
 }
 /* Cambio 379 (ajuste): el control "+" reusado de track-recorder.js trae
    su propio margin-top pensado para la lista vertical de pistas — acá,
@@ -1680,8 +1680,8 @@ window.Studio936SuiteProChart = (() => {
    channelIcon.style.color puesto a mano en JS, ahora es CSS, más fácil
    de ajustar. Cambio 442: agrandado, mismo criterio que arriba. */
 .s936-ch-mini-sesion-channel-icon{
-  font-size:.95rem;line-height:1;display:inline-flex;align-items:center;
-  justify-content:center;width:29px;height:29px;border-radius:6px;flex-shrink:0;
+  font-size:1.6rem;line-height:1;display:inline-flex;align-items:center;
+  justify-content:center;width:50px;height:50px;border-radius:10px;flex-shrink:0;
 }
 .s936-ch-mini-sesion-channel-icon.is-chart{background:rgba(0,255,204,.14);border:1px solid rgba(0,255,204,.3)}
 .s936-ch-mini-sesion-channel-icon.is-lyric{background:rgba(55,138,221,.14);border:1px solid rgba(55,138,221,.35)}
@@ -1693,15 +1693,19 @@ window.Studio936SuiteProChart = (() => {
    allá, esa diferencia desalineaba los íconos entre Chart/Lyric y las
    filas de instrumento. Si se cambia acá, cambiar allá también. */
 .s936-ch-mini-sesion-name{
-  font-size:.62rem;font-weight:700;color:#c9d8d5;margin-right:4px;
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:50px;flex-shrink:0;
+  font-size:.78rem;font-weight:700;color:#e2ecea;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0;
 }
 /* Cambio 441: mismo slider fino/elegante que .s936tr-lanevol en
    track-recorder.js — antes usaba accent-color, que en muchos
    navegadores sigue dibujando una pista y perilla gruesas (Val: "muy
    grande y muy tosco"). Con -webkit-appearance:none + pseudo-elementos
    se controla el tamaño real. */
-.s936-ch-mini-vol{display:flex;align-items:center;flex:1;min-width:16px;}
+.s936-ch-mini-vol{display:flex;align-items:center;width:104px;flex-shrink:0;}
+/* Cabecera de canal en dos renglones, igual en Chart, Lyric, Voz e
+   instrumentos: ícono grande; arriba nombre y volumen; abajo los botones. */
+.s936-lane-col{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;}
+.s936-lane-line{display:flex;align-items:center;gap:6px;min-width:0;}
 .s936-ch-mini-vol input[type=range]{
   -webkit-appearance:none;appearance:none;width:100%;height:16px;
   background:transparent;cursor:pointer;margin:0;
@@ -8743,6 +8747,18 @@ body.s936-chart-stage main{
       return wrap;
     }
 
+    function buildLaneColumn(top, bottom) {
+      const col = document.createElement("div");
+      col.className = "s936-lane-col";
+      [top, bottom].forEach((items) => {
+        const line = document.createElement("div");
+        line.className = "s936-lane-line";
+        line.append(...items);
+        col.appendChild(line);
+      });
+      return col;
+    }
+
     function buildSectionMiniBar(sectionKey, sectionLabel) {
       const bar = document.createElement("div");
       bar.className = "s936-ch-mini-sesion-bar";
@@ -8765,7 +8781,6 @@ body.s936-chart-stage main{
       const nameSpan = document.createElement("span");
       nameSpan.className = "s936-ch-mini-sesion-name";
       nameSpan.textContent = "Chart";
-      bar.appendChild(nameSpan);
 
       const focus = readFocusSection();
       const isFocused = !!(focus && focus.sections?.includes(sectionKey));
@@ -8859,7 +8874,7 @@ body.s936-chart-stage main{
       // visibles por barra (Solo, Volumen, y el tercero propio de cada
       // canal), todo lo demás al "⋮". En Chart, Mute pasa a esconderse
       // (antes estaba visible desde el Cambio 441).
-      bar.append(soloBtn, volWrap, estructuraBtn, moreWrap);
+      bar.append(buildLaneColumn([nameSpan, volWrap], [soloBtn, estructuraBtn, moreWrap]));
       return bar;
     }
 
@@ -8886,7 +8901,6 @@ body.s936-chart-stage main{
       const nameSpan = document.createElement("span");
       nameSpan.className = "s936-ch-mini-sesion-name";
       nameSpan.textContent = "Lyric";
-      bar.appendChild(nameSpan);
 
       // Cambio 441: mismo helper "mk" que ya usa buildSectionMiniBar
       // (Chart), versión local acá — antes esta función no lo tenía
@@ -8951,7 +8965,7 @@ body.s936-chart-stage main{
         } }
       ]);
 
-      bar.append(lyricSoloBtn, lyricVolWrap, openEditorBtn, moreWrap);
+      bar.append(buildLaneColumn([nameSpan, lyricVolWrap], [lyricSoloBtn, openEditorBtn, moreWrap]));
       return bar;
     }
 
@@ -9490,7 +9504,7 @@ body.s936-chart-stage main{
       function syncStickyHeaderColumn() {
         const x = Math.round(scroller.scrollLeft);
         const t = "translateX(" + x + "px)";
-        scroller.querySelectorAll(".s936-ch-cont-headerspacer, .s936tr-lanelabel").forEach((el) => {
+        scroller.querySelectorAll(".s936-ch-cont-headerspacer, .s936tr-lanelabel, .s936pg-labelspacer").forEach((el) => {
           el.style.transform = t;
         });
       }

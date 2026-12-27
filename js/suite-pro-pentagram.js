@@ -217,8 +217,12 @@
     style.id = 's936pg-styles';
     style.textContent = `
       .s936pg-lanerow{display:flex;gap:3px;}
-      .s936pg-labelspacer{width:320px;max-width:320px;flex-shrink:0;box-sizing:border-box;background:#0a0b10;border-top:1px solid rgba(255,255,255,.06);display:flex;align-items:center;gap:7px;padding:0 10px;font-size:10px;font-weight:700;color:#c5c6c7;letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;}
-      .s936pg-labelspacer:hover{background:rgba(94,234,212,.08);color:#5eead4;}
+      .s936pg-labelspacer{width:320px;flex-shrink:0;box-sizing:border-box;background:#121212;border-radius:5px;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;position:relative;z-index:7;}
+      .s936pg-lane-icon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;flex-shrink:0;border-radius:10px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.35);cursor:pointer;padding:0;}
+      .s936pg-lane-icon:hover{background:rgba(94,234,212,.22);}
+      .s936pg-lane-icon svg{width:30px;height:30px;}
+      .s936pg-lane-col{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;}
+      .s936pg-lane-name{font-size:.78rem;font-weight:700;color:#5eead4;}
       .s936pg-wrap{position:relative;background:#0a0b10;border-top:1px solid rgba(255,255,255,.06);}
       .s936pg-canvas{display:block;height:120px;cursor:crosshair;}
       .s936pg-toolbar{position:fixed;z-index:9998;display:flex;align-items:center;gap:4px;background:rgba(10,11,16,.95);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
@@ -320,13 +324,11 @@
          prototipo -- no una sección aislada a la vez. */
       .s936pg-score-system{margin-bottom:22px;}
       .s936pg-score-seclabel{color:#c084fc;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;}
-      .s936pg-oido{position:fixed;z-index:9998;display:flex;align-items:center;gap:4px;background:rgba(10,11,16,.95);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
-      /* El editor grande ya trae estos mismos botones; si se está grabando, la barra se queda para poder parar. */
-      body:has(.s936pg-big-backdrop) .s936pg-oido:not(:has(.is-recording)){display:none;}
+      .s936pg-oido{display:flex;align-items:center;gap:6px;min-width:0;}
       .s936pg-undobar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;margin-bottom:8px;border:1px solid rgba(94,234,212,.35);border-radius:8px;color:#e2e8f0;font-size:11px;}
       .s936pg-undobar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
       .s936pg-undo{border:0;border-radius:6px;padding:5px 9px;background:#0f766e;color:#fff;font-weight:700;font-size:11px;cursor:pointer;}
-      .s936pg-oido-btn{border-radius:6px;border:1px solid transparent;font-size:11px;font-weight:700;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
+      .s936pg-oido-btn{box-sizing:border-box;height:29px;min-width:29px;justify-content:center;border-radius:6px;border:1px solid transparent;font-size:11px;font-weight:700;padding:0 7px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
       .s936pg-oido-key{background:rgba(255,255,255,.06);color:#c5c6c7;border-color:rgba(255,255,255,.12);}
       .s936pg-oido-key:hover{background:rgba(255,255,255,.12);}
       .s936pg-oido-rec{background:rgba(16,185,129,.15);color:#34d399;border-color:rgba(16,185,129,.4);}
@@ -737,7 +739,6 @@
       _toolbarEl.style.left = 'auto';
       _toolbarEl.style.right = Math.max(8, Math.round(window.innerWidth - r.left + 10)) + 'px';
       _toolbarEl.style.top = Math.round(r.top) + 'px';
-      placeVozPanel();
     } catch (_) {}
     if (!_toolbarResizeBound) {
       _toolbarResizeBound = true;
@@ -996,14 +997,6 @@ Return strictly valid JSON and nothing else.`;
     installStyles();
     const panel = document.createElement('div');
     panel.className = 's936pg-oido';
-    panel.style.top = '8px';
-    panel.style.right = '24px';
-    const drag = document.createElement('span');
-    drag.className = 's936pg-drag';
-    drag.textContent = '⠿';
-    const label = document.createElement('span');
-    label.className = 's936pg-toolbar-label';
-    label.textContent = 'Oído IA:';
     const keyBtn = document.createElement('button');
     keyBtn.type = 'button';
     keyBtn.className = 's936pg-oido-btn s936pg-oido-key';
@@ -1019,7 +1012,7 @@ Return strictly valid JSON and nothing else.`;
     const uploadLabel = document.createElement('label');
     uploadLabel.className = 's936pg-oido-btn s936pg-oido-upload';
     uploadLabel.title = 'Subir un audio para transcribir';
-    uploadLabel.textContent = '📁 Subir';
+    uploadLabel.textContent = '📁';
     const uploadInput = document.createElement('input');
     uploadInput.type = 'file';
     uploadInput.accept = 'audio/*';
@@ -1030,25 +1023,8 @@ Return strictly valid JSON and nothing else.`;
       if (file) transcribeAudioWithAI(file);
     };
     uploadLabel.appendChild(uploadInput);
-    panel.append(drag, label, keyBtn, recBtn, uploadLabel);
-    document.body.appendChild(panel);
+    panel.append(recBtn, uploadLabel, keyBtn);
     _oidoPanelEl = panel;
-
-    let dragging = false, startX = 0, startY = 0, panelStartLeft = 0, panelStartTop = 0;
-    drag.addEventListener('pointerdown', (e) => {
-      dragging = true; drag.setPointerCapture(e.pointerId);
-      startX = e.clientX; startY = e.clientY;
-      const r = panel.getBoundingClientRect();
-      panelStartLeft = r.left; panelStartTop = r.top;
-    });
-    drag.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      _vozPanelMoved = true;
-      panel.style.right = 'auto';
-      panel.style.left = Math.max(0, panelStartLeft + (e.clientX - startX)) + 'px';
-      panel.style.top = Math.max(0, panelStartTop + (e.clientY - startY)) + 'px';
-    });
-    drag.addEventListener('pointerup', () => { dragging = false; });
   }
 
   // Owner: "en cada sección tiene un botón... ese es un único botón en
@@ -1069,30 +1045,13 @@ Return strictly valid JSON and nothing else.`;
     const chordsBtn = document.createElement('button');
     chordsBtn.type = 'button';
     chordsBtn.className = 's936pg-oido-btn s936pg-oido-key';
-    chordsBtn.textContent = '🎸 Auto-Acordes';
-    chordsBtn.title = 'Calcular acordes desde las notas de toda la canción y aplicarlos al Chart real';
+    chordsBtn.textContent = '🎸';
+    chordsBtn.title = 'Auto-Acordes: calcula los acordes desde las notas de toda la canción y los pone en el Chart';
     chordsBtn.onclick = () => runAutoChordsAllSections(chordsBtn);
-    // Voz y Oído IA van en UNA sola barra: antes eran dos, la de Voz tapaba la
-    // llave de Oído IA y las dos tapaban el tempo.
+    // Todos los controles de Voz viven en su propio canal (antes flotaban arriba).
     ensureOidoIAPanel();
-    const label = _oidoPanelEl.querySelector('.s936pg-toolbar-label');
-    label.textContent = 'Voz:';
-    label.after(openBtn, chordsBtn);
+    _oidoPanelEl.prepend(openBtn, chordsBtn);
     _vozPanelEl = _oidoPanelEl;
-    placeVozPanel();
-  }
-
-  // La barra de Voz se acomoda a la izquierda de la de Figura, en la misma
-  // línea. Si la persona la arrastró, se queda donde la dejó.
-  let _vozPanelMoved = false;
-  function placeVozPanel() {
-    if (!_vozPanelEl || !_toolbarEl || _vozPanelMoved) return;
-    const r = _toolbarEl.getBoundingClientRect(), p = _vozPanelEl.getBoundingClientRect();
-    if (!p.width || !r.width) return;
-    const beside = r.left - 8 - p.width >= 8;
-    _vozPanelEl.style.left = 'auto';
-    _vozPanelEl.style.right = Math.max(8, Math.round(window.innerWidth - (beside ? r.left - 8 : r.right))) + 'px';
-    _vozPanelEl.style.top = Math.max(8, Math.round(beside ? r.top + (r.height - p.height) / 2 : r.top - p.height - 6)) + 'px';
   }
 
   // Owner: "un solo botón en el área de panel" (Val) -- Auto-Acordes ya no
@@ -1175,8 +1134,21 @@ Return strictly valid JSON and nothing else.`;
   // igual que el prototipo) -- exactamente la misma lógica, no una versión
   // simplificada.
   function buildLyricGrid(listEl, sectionKey, totalBars, redrawCanvas) {
-    // Al redibujar, el cursor sigue en la misma casilla (para escribir la letra de corrido con Tab).
-    const focusedIdx = Array.from(listEl.querySelectorAll('.s936pg-lyric-input')).indexOf(document.activeElement);
+    const beatNotesOf = (notes, bar, b) => notes.filter(n => n.bar === bar && Math.floor(n.beat) === b).sort((x, y) => x.beat - y.beat);
+    function paint(input, beatNotes, b) {
+      input.value = beatNotes.map(n => n.syllable).filter(Boolean).join('-');
+      input.classList.toggle('has-syllable', beatNotes.length > 0);
+      input.placeholder = beatNotes.length ? '' : 'T' + (b + 1);
+    }
+    // Si la cuadrícula ya está armada solo se actualiza, sin tocar la casilla
+    // donde se está escribiendo: así la letra se escribe de corrido.
+    const existing = listEl.querySelectorAll('.s936pg-lyric-input');
+    if (listEl.dataset.key === sectionKey && existing.length === totalBars * 4) {
+      const current = getNotes(sectionKey);
+      existing.forEach((input, i) => { if (input !== document.activeElement) paint(input, beatNotesOf(current, Math.floor(i / 4), i % 4), i % 4); });
+      return;
+    }
+    listEl.dataset.key = sectionKey;
     listEl.innerHTML = '';
     const notes = getNotes(sectionKey);
     for (let bar = 0; bar < totalBars; bar++) {
@@ -1188,16 +1160,10 @@ Return strictly valid JSON and nothing else.`;
       const grid = document.createElement('div');
       grid.className = 's936pg-lyricrow-grid';
       for (let b = 0; b < 4; b++) {
-        const beatNotes = notes.filter(n => n.bar === bar && Math.floor(n.beat) === b).sort((x, y) => x.beat - y.beat);
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 's936pg-lyric-input';
-        if (beatNotes.length) {
-          input.value = beatNotes.map(n => n.syllable).filter(Boolean).join('-');
-          input.classList.add('has-syllable');
-        } else {
-          input.placeholder = 'T' + (b + 1);
-        }
+        paint(input, beatNotesOf(notes, bar, b), b);
         input.addEventListener('change', (e) => {
           const val = e.target.value.trim();
           const current = getNotes(sectionKey).slice();
@@ -1224,8 +1190,6 @@ Return strictly valid JSON and nothing else.`;
       row.append(label, grid);
       listEl.appendChild(row);
     }
-    const again = focusedIdx >= 0 && listEl.querySelectorAll('.s936pg-lyric-input')[focusedIdx];
-    if (again) { again.focus({ preventScroll: true }); again.select(); }
   }
 
 
@@ -1947,9 +1911,21 @@ Return strictly valid JSON and nothing else.`;
         // no un instrumento genérico aparte; se llama igual que la voz
         // real de siempre para que quede claro que es la misma cosa,
         // solo vista como partitura en vez de forma de onda.
-        spacer.innerHTML = PENTAGRAM_ICON_SVG + '<span>Voz</span>';
-        spacer.title = 'Abrir editor grande (letra + pentagrama)';
-        spacer.addEventListener('click', () => openBigEditor(sectionKey, totalBars, sectionLabel));
+        const iconBtn = document.createElement('button');
+        iconBtn.type = 'button';
+        iconBtn.className = 's936pg-lane-icon';
+        iconBtn.innerHTML = PENTAGRAM_ICON_SVG;
+        iconBtn.title = 'Voz: abrir editor grande (letra + pentagrama)';
+        iconBtn.onclick = () => openBigEditor(sectionKey, totalBars, sectionLabel);
+        const col = document.createElement('div');
+        col.className = 's936pg-lane-col';
+        const name = document.createElement('span');
+        name.className = 's936pg-lane-name';
+        name.textContent = 'Voz';
+        // La misma barra se muda a la fila nueva en cada redibujo (así no se corta una grabación).
+        ensureVozPanel();
+        col.append(name, _vozPanelEl);
+        spacer.append(iconBtn, col);
         row.appendChild(spacer);
       }
 
@@ -2006,8 +1982,6 @@ Return strictly valid JSON and nothing else.`;
         } catch (_) {}
       });
       ensureFiguresToolbar();
-      ensureOidoIAPanel();
-      ensureVozPanel();
     } catch (e) {
       console.error('[Pentagrama] renderSectionPentagram falló:', e);
     }

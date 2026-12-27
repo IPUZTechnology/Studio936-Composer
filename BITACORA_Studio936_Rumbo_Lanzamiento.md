@@ -459,3 +459,10 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Arreglo de la Canción vuelve a leer lo que cambió Voz, para no pisarlo.
 - La lista de compases muestra el número real (antes 6 decía «2»). La letra se escribe de corrido con Tab y «de-un» reparte una sílaba por nota.
 - La melodía, la letra y las secciones de Voz van dentro de la canción (`js/song-voz.js`): Librería, nube, JSON y snapshots. Al abrir otra canción se pone la suya, y si no trae, Voz queda limpia. Antes de abrir o crear otra, si hay melodía sin guardar, pregunta.
+
+### Cabecera de los canales (propuesta, 27 dic 2026)
+
+- Misma cabecera en Chart, Voz e instrumentos: ícono grande, nombre y volumen corto arriba, botones abajo.
+- Los controles de Voz (Editor, Auto-Acordes, Grabar, Subir, llave) viven en el canal Voz; ya no hay barra flotante.
+- Cántalo y Escuchar salen del menú ⋮ y quedan como botones del canal, siempre en el mismo lugar. En ⋮ quedan L/R y Borrar pista.
+- La letra se puede escribir muy rápido sin perder sílabas.

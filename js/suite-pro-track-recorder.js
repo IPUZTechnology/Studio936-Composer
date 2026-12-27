@@ -1117,14 +1117,14 @@
       .s936tr-btn.small{padding:5px 8px;font-size:.72rem;flex:none;}
       .s936tr-hint{font-size:.72rem;color:#7fa8a0;margin-top:10px;line-height:1.4;}
       .s936tr-empty{font-size:.78rem;color:#7fa8a0;font-style:italic;}
-      .s936tr-lanewrap{padding:2px 4px 2px;display:flex;flex-direction:column;gap:5px;}
+      .s936tr-lanewrap{padding:2px 0;display:flex;flex-direction:column;gap:5px;}
       /* Cambio 513: CSS viejo de colapso por franja fina, ya no se usa
          — reemplazado por esconder/mostrar todo el bloque de una vez
          (ver heading.onclick en renderSectionLanes). */
       .s936tr-laneheading{font-size:.62rem;color:#7fa8a0;text-transform:uppercase;letter-spacing:.5px;font-weight:700;margin-bottom:1px;}
-      .s936tr-lanerow{display:grid;grid-template-columns:320px 1fr;align-items:center;gap:3px;}
+      .s936tr-lanerow{display:flex;align-items:center;gap:3px;}
       .s936tr-lanerow.is-selected{background:rgba(0,255,204,.08);border-radius:8px;box-shadow:inset 0 0 0 1px rgba(0,255,204,.35);}
-      .s936tr-lanerow-continuation{grid-template-columns:0 1fr;gap:0}
+      .s936tr-lanerow-continuation{gap:0}
       .s936tr-lanerow-continuation .s936tr-lanelabel{display:none}
       /* Owner: "la barra de controles de canales se debe quedar inmóvil
          cuando el play camina y la canción pasa por debajo" -- esta
@@ -1144,13 +1144,19 @@
          desplazamiento real lo pone JS por transform
          (syncStickyHeaderColumn, en suite-pro-chart-...js), que no tiene
          ese límite y funciona en TODO el rango de scroll. */
-      .s936tr-lanelabel{display:flex;align-items:center;gap:5px;overflow:hidden;background:#121212;border-radius:5px;box-sizing:border-box;min-height:68px;padding:0 8px;position:relative;z-index:7;}
-      .s936tr-laneicon{display:flex;align-items:center;justify-content:center;width:29px;height:29px;cursor:default;font-size:.95rem;flex-shrink:0;border-radius:6px;}
+      .s936tr-lanelabel{display:flex;align-items:center;gap:10px;width:320px;flex-shrink:0;overflow:hidden;background:#121212;border-radius:5px;box-sizing:border-box;min-height:76px;padding:0 10px 0 8px;position:relative;z-index:7;}
+      .s936tr-lane-col{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;}
+      .s936tr-lane-line{display:flex;align-items:center;gap:6px;min-width:0;}
+      .s936tr-lanename{flex:1;min-width:0;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+      .s936tr-lanebtn-lg:disabled{opacity:.35;cursor:default;}
+      .s936tr-lanebtn-lg.is-cantalo{width:auto;padding:0 9px;gap:5px;font-size:.68rem;font-weight:700;color:#7dffe0;border-color:rgba(0,255,204,.4);background:rgba(0,255,204,.1);}
+      .s936tr-lanebtn-lg.is-cantalo:hover{background:rgba(0,255,204,.2);}
+      .s936tr-laneicon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;cursor:default;font-size:1.6rem;flex-shrink:0;border-radius:10px;}
       .s936tr-lanebtn-lg{width:29px;height:29px;padding:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:rgba(255,255,255,.75);font-size:15px;line-height:1;}
       .s936tr-lanebtn-lg:hover{background:rgba(255,255,255,.1);}
       .s936tr-lanebtn-lg.is-active{background:rgba(255,120,120,.22);border-color:rgba(255,120,120,.4);color:#ff9d9d;}
       .s936tr-lanebtn-lg.is-active.is-solo{background:rgba(0,255,204,.2);border-color:rgba(0,255,204,.45);color:#7dffe0;}
-      .s936tr-lanevol{display:flex;align-items:center;flex:1;min-width:20px;}
+      .s936tr-lanevol{display:flex;align-items:center;width:104px;flex-shrink:0;}
       .s936tr-lanevol input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:16px;background:transparent;cursor:pointer;margin:0;}
       .s936tr-lanevol input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(255,255,255,.15);}
       .s936tr-lanevol input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:12px;height:12px;border-radius:50%;background:#5be8c9;margin-top:-4px;box-shadow:0 0 4px rgba(91,232,201,.5);}
@@ -1158,11 +1164,10 @@
       .s936tr-lanemenu.is-open{display:flex;flex-direction:column;gap:6px;}
       .s936tr-lanemenu-row{display:flex;align-items:center;gap:6px;font-size:.68rem;color:#c9d8d5;}
       .s936tr-lanemenu-row input[type=range]{flex:1;accent-color:#5be8c9;}
-      .s936tr-cantalo{border:0;background:none;padding:2px 6px;color:#00ffcc;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer;}
       .s936tr-lanemenubtn{padding:5px 8px;border-radius:6px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#c9d8d5;font-size:.68rem;cursor:pointer;text-align:left;}
       .s936tr-lanemenubtn.danger{color:#ff9d9d;border-color:rgba(255,120,120,.3);}
       .s936tr-lanemore-wrap{position:relative;flex-shrink:0;}
-      .s936tr-lanetrack{height:54px;border-radius:4px;cursor:default;width:100%;position:relative;overflow:hidden;}
+      .s936tr-lanetrack{height:54px;border-radius:4px;cursor:default;flex:1;min-width:0;position:relative;overflow:hidden;}
       .s936tr-clipbox{position:absolute;top:0;height:100%;border-radius:4px;overflow:hidden;box-sizing:border-box;}
       .s936tr-clip-wave{position:absolute;top:0;left:0;height:100%;pointer-events:none;}
       .s936tr-trimhandle{position:absolute;top:0;bottom:0;width:9px;cursor:ew-resize;background:rgba(255,255,255,.16);z-index:5;touch-action:none;}
@@ -1620,7 +1625,7 @@
     const nameSpan = document.createElement('span');
     nameSpan.className = 's936tr-lanename';
     nameSpan.textContent = info.label;
-    nameSpan.style.cssText = 'font-size:.62rem;font-weight:700;color:' + color + ';margin-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:50px;flex-shrink:0;';
+    nameSpan.style.color = color;
     const track = document.createElement('div');
     track.className = 's936tr-lanetrack';
     track.title = info.label;
@@ -1661,13 +1666,6 @@
     if (!takes || !takes.length) {
       track.classList.add('is-empty');
       track.textContent = 'Vacío — grabá con REC';
-      if (canCantalo) {
-        const sing = document.createElement('button');
-        sing.type = 'button'; sing.className = 's936tr-cantalo'; sing.textContent = 'o Cántalo';
-        sing.title = 'Cántalo con la boca y queda en este canal con sonido de ' + info.label;
-        sing.onclick = (e) => { e.stopPropagation(); openCantalo(); };
-        track.style.flexDirection = 'column'; track.appendChild(sing);
-      }
     } else {
       const pxPerSec = secondsPerBar > 0 ? (320 / secondsPerBar) : 32;
       let neededWidthPx = 0;
@@ -1767,8 +1765,10 @@
     menu.className = 's936tr-lanemenu';
     const playRow = document.createElement('button');
     playRow.type = 'button';
-    playRow.className = 's936tr-lanemenubtn';
-    playRow.textContent = '▶ Escuchar';
+    playRow.className = 's936tr-lanebtn-lg';
+    playRow.textContent = '▶';
+    playRow.title = 'Escuchar este canal';
+    playRow.disabled = !takes || !takes.length;
     playRow.onclick = (e) => { e.stopPropagation(); playInstrumentGroup(takes); };
     const panRow = document.createElement('div');
     panRow.className = 's936tr-lanemenu-row';
@@ -1785,12 +1785,16 @@
     delRow.className = 's936tr-lanemenubtn danger';
     delRow.textContent = '🗑 Borrar pista';
     delRow.onclick = (e) => { e.stopPropagation(); takes.forEach(t => removeTake(sectionKey, t.id)); row.remove(); if (menu.parentNode) menu.parentNode.removeChild(menu); };
-    menu.append(playRow, panRow, delRow);
+    menu.append(panRow, delRow);
+    // Cántalo tiene un solo lugar: la cabecera del canal, esté vacío o ya grabado.
+    let singBtn = null;
     if (canCantalo) {
-      const singRow = document.createElement('button');
-      singRow.type = 'button'; singRow.className = 's936tr-lanemenubtn'; singRow.textContent = 'Cántalo';
-      singRow.onclick = (e) => { e.stopPropagation(); closeLaneMenu(); openCantalo(); };
-      menu.insertBefore(singRow, panRow);
+      singBtn = document.createElement('button');
+      singBtn.type = 'button';
+      singBtn.className = 's936tr-lanebtn-lg is-cantalo';
+      singBtn.textContent = '🎤 Cántalo';
+      singBtn.title = 'Cántalo con la boca y queda en este canal con sonido de ' + info.label;
+      singBtn.onclick = (e) => { e.stopPropagation(); openCantalo(); };
     }
     moreWrap.append(moreBtn, menu);
     function closeLaneMenu() { menu.classList.remove('is-open'); if (menu.parentNode !== moreWrap) moreWrap.appendChild(menu); }
@@ -1804,9 +1808,12 @@
       menu.classList.add('is-open');
     }
     moreBtn.onclick = (e) => { e.stopPropagation(); if (menu.classList.contains('is-open')) closeLaneMenu(); else openLaneMenu(); };
-    playRow.addEventListener('click', closeLaneMenu);
     delRow.addEventListener('click', closeLaneMenu);
-    label.append(iconSpan, nameSpan, soloBtn, volWrap, muteBtn, moreWrap);
+    const line = (...items) => { const d = document.createElement('div'); d.className = 's936tr-lane-line'; d.append(...items.filter(Boolean)); return d; };
+    const col = document.createElement('div');
+    col.className = 's936tr-lane-col';
+    col.append(line(nameSpan, volWrap), line(playRow, soloBtn, muteBtn, singBtn, moreWrap));
+    label.append(iconSpan, col);
     row.append(label, track);
     return row;
   }
