@@ -1,7 +1,9 @@
-// Guitarras grabadas de verdad (js/guitarras/, dominio público). Las usan los acordes de la app y Cántalo.
+// Guitarras, ukelele, piano y bajo grabados de verdad (js/guitarras/, dominio público). Las usan los acordes de la app y Cántalo.
 // Cada nota tiene tres fuerzas; al repetir una nota se alterna la grabación para que no suene a máquina.
 (function () {
   const BASE = new URL('guitarras/', document.currentScript.src).href, V = '?v=1';
+  // Piano y bajo: siempre la grabación más cercana (alternar cambiaría el timbre) y sin desafinar al azar.
+  const STEADY = { piano: 1, bajo: 1 }, DAMP = { piano: .11, bajo: .05 };
   const banks = {}, loads = {}, last = {}, rooms = new WeakMap();
   const map = () => window.Studio936GuitarrasMapa || {};
   const has = (id) => !!map()[id];
@@ -30,7 +32,7 @@
   function pick(id, midi, vel) {
     const b = banks[id], want = vel < .42 ? 0 : vel < .78 ? 1 : 2, l = b[want] || b[1], one = map()[id].length === 1, d = (n) => Math.abs(n.midi - midi), min = Math.min(...l.notes.map(d));
     const near = l.notes.filter((n) => d(n) <= Math.max(min, Math.min(2, min + 2))).sort((p, q) => d(p) - d(q)), key = id + Math.round(midi);
-    const n = near.find((q) => q !== last[key]) || near[0]; last[key] = n; return { l, n, one };
+    const n = (!STEADY[id] && near.find((q) => q !== last[key])) || near[0]; last[key] = n; return { l, n, one };
   }
   function room(ctx, out) {
     let r = rooms.get(ctx); if (r) return r;
@@ -41,11 +43,11 @@
   // Toca una nota. o: { midi, cents, vel (0 a 1), dur, when, volume, roomOut }. Devuelve cómo apagarla, o null si no ha cargado.
   function play(ctx, dest, id, o) {
     if (!ready(id)) return null;
-    const vel = Math.max(.05, Math.min(1, o.vel * (.96 + Math.random() * .08))), { l, n, one } = pick(id, o.midi, vel), when = Math.max(o.when, ctx.currentTime), rate = Math.pow(2, (o.midi - n.midi + ((o.cents || 0) - n.cents + (Math.random() * 4 - 2)) / 100) / 12);
-    const src = ctx.createBufferSource(), env = ctx.createGain(), g = n.gain * (o.volume == null ? 1.45 * (.22 + .78 * vel) : o.volume), end = when + Math.min(o.dur, n.dur / rate - .06), damp = .07;
+    const vel = Math.max(.05, Math.min(1, o.vel * (.96 + Math.random() * .08))), { l, n, one } = pick(id, o.midi, vel), when = Math.max(o.when, ctx.currentTime), rate = Math.pow(2, (o.midi - n.midi + ((o.cents || 0) - n.cents + (STEADY[id] ? 0 : Math.random() * 4 - 2)) / 100) / 12);
+    const src = ctx.createBufferSource(), env = ctx.createGain(), g = n.gain * (o.volume == null ? 1.45 * (.22 + .78 * vel) : o.volume), end = when + Math.min(o.dur, n.dur / rate - .06), damp = DAMP[id] || .07;
     src.buffer = l.buf; src.playbackRate.value = rate; env.gain.setValueAtTime(g, when); env.gain.setValueAtTime(g, Math.max(when, end)); env.gain.setTargetAtTime(0, Math.max(when, end), damp);
     // Con una sola fuerza grabada, tocar suave quita brillo.
-    if (one) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.value = 1500 * Math.pow(9, vel); src.connect(lp); lp.connect(env); } else src.connect(env); env.connect(dest); if (o.roomOut) { const s = ctx.createGain(); s.gain.value = .22; env.connect(s); s.connect(room(ctx, o.roomOut)); }
+    if (one) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.value = 1500 * Math.pow(9, vel); src.connect(lp); lp.connect(env); } else src.connect(env); env.connect(dest); if (o.roomOut && id !== 'bajo') { const s = ctx.createGain(); s.gain.value = .22; env.connect(s); s.connect(room(ctx, o.roomOut)); }
     src.start(when, n.on, n.dur); src.stop(Math.max(when, end) + damp * 6);
     // La misma cuerda no puede sonar dos veces: la nota nueva apaga la anterior igual.
     const key = id + Math.round(o.midi), prev = play.on[key]; if (prev && prev.ctx === ctx && prev.end > when && prev.when < when) { try { prev.env.gain.cancelScheduledValues(when); prev.env.gain.setTargetAtTime(0, when, .012); } catch (_) {} }

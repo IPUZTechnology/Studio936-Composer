@@ -501,6 +501,12 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - La columna de canales pasa de 320 a 248 px (sin hueco antes de la canción) y Voz usa los mismos botones que los demás. Las dos voces se llaman «Voz · partitura» y «Voz · grabada».
 - Sin probar: cómo suena al oído (solo se midió), iPad físico.
 
+### Piano y bajo grabados (27 dic 2026)
+
+- El piano (tres fuerzas) y el bajo eléctrico tocado con los dedos son grabaciones reales de Meta Open Sound (dominio público), en el Chart, la Melodía guía y Cántalo. Se rehacen con `herramientas/guitarras.py --base`.
+- Los acordes del ukelele sonaban una octava más arriba de lo real: corregido.
+- Revisión de la orquesta (sin construir): el acompañamiento toca bajo, arpegio y acordes con **un solo instrumento**, el elegido arriba, más la batería.
+
 ### Mapas completos y ukelele grabado (27 dic 2026)
 
 - Faltaban mapas de guitarra para m9, maj9, add9, dim, aug, sus2, m6, 7♭9 y otros, y casi todos los de ukelele. `js/mapas-acordes.js` busca posiciones que quepan en una mano y solo acepta las que tienen las notas del acorde. El catálogo de siempre manda; esto llena lo que no estaba y da más alturas para elegir.

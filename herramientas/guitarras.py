@@ -1,12 +1,14 @@
 # Prepara las guitarras reales de js/guitarras/ a partir de grabaciones de dominio público (CC0).
 # Uso: python3 herramientas/guitarras.py <meta-open-sound> <karoryfer.emilyguitar>
 #      python3 herramientas/guitarras.py --ukelele <freepats/ukulele1>   (solo el ukelele; las guitarras no se tocan)
+#      python3 herramientas/guitarras.py --base <meta-open-sound>          (solo el piano y el bajo)
 # Cada guitarra queda en 3 archivos (suave, medio, fuerte) con todas las notas en fila, y mapa.js dice dónde está cada una.
 import json, os, re, subprocess, sys
 import numpy as np
 
 UKE = sys.argv[2] if sys.argv[1] == '--ukelele' else None
-META, EMILY = (None, None) if UKE else sys.argv[1:3]
+BASE = sys.argv[2] if sys.argv[1] == '--base' else None
+META, EMILY = (BASE, None) if UKE or BASE else sys.argv[1:3]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'guitarras')
 SR = 44100
 GAP = 0.12           # silencio antes de cada nota: absorbe el corrimiento que mete el MP3
@@ -110,7 +112,7 @@ def slot(midi):
     return float(np.interp(midi, [38, 60, 86], [4.6, 3.6, 2.2]))
 
 
-def build(name, layers, process=None, short=1.0):
+def build(name, layers, process=None, short=1.0, even=1.0, length=None, tuned=True):
     info = []
     for li, notes in enumerate(layers):
         out, rows, t = [], [], 0.0
@@ -126,16 +128,18 @@ def build(name, layers, process=None, short=1.0):
             REF *= [2.2, 1.35, .9][li]
             for q in loaded:
                 q[1] = process(q[1]); q[2] = level(q[1])
+        mid = float(np.median([q[2] for q in loaded]))
         for midi, x, rms in loaded:
-            c = cents(x, midi)
-            n = int(slot(midi) * short * SR)
+            c = cents(x, midi) if tuned else 0
+            n = int((length or slot)(midi) * short * SR)
             y = np.zeros(n); y[:min(n, len(x))] = x[:n]
             end = min(n, len(x)); f = int(.5 * SR); y[end - f:end] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2
-            y *= 0.11 / rms                       # todas las notas al mismo nivel; la fuerza la pone quien toca
+            goal = 0.11 * (rms / mid) ** (1 - even)
+            y *= goal / rms                       # todas las notas al mismo nivel; la fuerza la pone quien toca
             pk = np.abs(y).max()
             if pk > .94: y *= .94 / pk
             out += [np.zeros(int(GAP * SR)), y]
-            rows.append([midi, round(t + GAP, 3), round(n / SR, 3), round(float(c), 1), round(0.11 / max(1e-9, level(y)), 3)])
+            rows.append([midi, round(t + GAP, 3), round(n / SR, 3), round(float(c), 1), round(goal / max(1e-9, level(y)), 3)])
             t += (int(GAP * SR) + n) / SR
         data = np.concatenate(out).astype(np.float32)
         path = os.path.join(OUT, f'{name}-{li + 1}.mp3')
@@ -153,6 +157,16 @@ if UKE:
     keys = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
     notes = [(keys[m[1]] + len(m[2]) + 12 * (int(m[3]) + 1), os.path.join(UKE, 'samples', f)) for f in os.listdir(os.path.join(UKE, 'samples')) for m in [re.match(r'([A-G])(#?)(\d)\.flac$', f)] if m]
     MAP['ukelele'] = build('ukelele', [sorted(notes)], None, .8)
+elif BASE:
+    NAMES = dict(C=0, Cs=1, D=2, Ds=3, E=4, F=5, Fs=6, G=7, Gs=8, A=9, As=10, B=11)
+    key = lambda f: (lambda m: NAMES[m[1]] + 12 * (int(m[2]) + 1))(re.search(r'_([A-G]s?)(\d)_01\.ogg$', f))
+    # Piano: una nota cada tono y medio, tres fuerzas. Se respeta parte del balance natural entre graves y agudos, y su afinación.
+    P = os.path.join(META, 'systems/instruments/meta-piano/ogg')
+    MAP['piano'] = build('piano', [sorted((key(f), os.path.join(P, f)) for f in os.listdir(P) if v in f and 24 <= key(f) <= 99 and key(f) % 3 == 0) for v in ('Vel02', 'Vel03', 'Vel04')], None, 1, .6, lambda m: float(np.interp(m, [24, 48, 72, 99], [6.5, 5.6, 3.8, 1.6])), False)
+    # Bajo tocado con los dedos: cada nota en la cuerda que usaría un bajista.
+    B = os.path.join(META, 'systems/instruments/meta-electric-bass')
+    block = open(os.path.join(B, 'meta-electric-bass.sfz')).read().split('<master>')[1]
+    MAP['bajo'] = build('bajo', [sorted((int(k), os.path.join(B, 'ogg', f)) for k, f in re.findall(r'key=(\d+) sample=(\S+)', block) if '_Finger_' in f)], None, 1, .8, lambda m: 3.6 if m < 43 else 3.0)
 else:
     for name, folder, layers in (('acero', 'meta-steel-guitar', ('Vel01', 'Vel02', 'Vel03')), ('espanola', 'meta-nylon-guitar', ('Vel01Finger', 'Vel02Pick', 'Vel03Pick'))):
         t = meta(folder, layers)

@@ -1294,10 +1294,12 @@ function rootMidiFromKey(key,oct=4){
 }
 
 function adjustedMidiForInstrument(midi, prof, role){
-    let m = midi + (prof.transpose || 0);
     const instrumentId = activeInstrumentId();
+    // Los acordes del ukelele ya vienen a su altura real (Do4 para arriba): solo se suben los que estén por debajo.
+    const realUke = instrumentId === 'ukulele' && role !== 'solo';
+    let m = midi + (realUke ? 0 : (prof.transpose || 0));
     if(instrumentId === 'ukulele'){
-        while(m < 55) m += 12;
+        while(m < (realUke ? 60 : 55)) m += 12;
         while(m > 88) m -= 12;
     }
     if(instrumentId === 'guitar'){

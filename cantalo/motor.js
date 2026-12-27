@@ -9,8 +9,8 @@
     electrica: { nombre: 'Guitarra eléctrica', art: 'una guitarra eléctrica', color: '#00ffcc', centro: 62, lectura: 12, clave: 'sol', real: 'electrica' },
     acustica: { nombre: 'Guitarra acústica', art: 'una guitarra acústica', color: '#ffae73', centro: 58, lectura: 12, clave: 'sol', real: 'acero' },
     espanola: { nombre: 'Guitarra española', art: 'una guitarra española', color: '#ff9f9f', centro: 58, lectura: 12, clave: 'sol', real: 'espanola' },
-    bajo: { nombre: 'Bajo', art: 'un bajo', color: '#e27dff', centro: 38, lectura: 12, clave: 'fa', notas: 'E1 G1 As1 Cs2 E2 G2 As2 Cs3 E3 G3' },
-    piano: { nombre: 'Piano', art: 'un piano', color: '#f4f1e8', centro: 62, lectura: 0, clave: 'sol', notas: 'A1 Ds2 A2 Ds3 A3 Ds4 A4 Ds5 A5 Ds6' },
+    bajo: { nombre: 'Bajo', art: 'un bajo', color: '#e27dff', centro: 38, lectura: 12, clave: 'fa', real: 'bajo' },
+    piano: { nombre: 'Piano', art: 'un piano', color: '#f4f1e8', centro: 62, lectura: 0, clave: 'sol', real: 'piano' },
     bateria: { nombre: 'Batería', art: 'una batería', color: '#ff8a5c', kit: 'studio', centro: 38, golpes: { 36: 'Bombo', 38: 'Redoblante', 42: 'Platillo', 46: 'Platillo abierto', 45: 'Tom', 39: 'Palmas', 49: 'Crash' }, lectura: 0, clave: 'percusion' },
     bateriaRock: { nombre: 'Batería rock', art: 'una batería de rock', color: '#ff6b6b', kit: 'rock', centro: 38, golpes: { 36: 'Bombo', 38: 'Redoblante', 42: 'Platillo', 46: 'Platillo abierto', 45: 'Tom', 39: 'Palmas', 49: 'Crash' }, lectura: 0, clave: 'percusion' },
     // Sin grabaciones: estos los fabrica la app. Son el sintetizador del teclado MIDI.
