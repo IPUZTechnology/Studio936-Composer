@@ -10,10 +10,10 @@
 
   // Nombre de acorde → notas que lo forman y colores (tensiones) que le quedan bien.
   function parse(name) {
-    const m = String(name || '').trim().replace(/♯/g, '#').replace(/♭/g, 'b').match(/^([A-G])([#b]?)([^/]*)/); if (!m) return null;
+    const m = String(name || '').trim().replace(/♯/g, '#').replace(/♭/g, 'b').replace('6/9', '69').match(/^([A-G])([#b]?)([^/]*)/); if (!m) return null;
     const r = mod(PC[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0)), q = m[3].replace(/[()\s]/g, '').replace(/Δ|M7|Maj7|MAJ7/g, 'maj7').replace(/^(min|-)/, 'm').replace(/ø7?/, 'm7b5').replace(/°/, 'dim'), maj = /maj/.test(q);
     const dim = /dim/.test(q), half = /m7b5/.test(q), minor = !dim && !half && /^m(?!aj)/.test(q), sus = /sus/.test(q), aug = /aug|\+|#5/.test(q);
-    const alt = q.replace(/maj7/, ''), nat = alt.replace(/[#b](5|9|11|13)/g, ''), ext = /9|11|13/.test(nat) && !/add/.test(nat);
+    const alt = q.replace(/maj7/, ''), nat = alt.replace(/[#b](5|9|11|13)/g, ''), ext = /9|11|13/.test(nat) && !/add|69/.test(nat);
     const t = [0, sus ? (/sus2/.test(q) ? 2 : 5) : dim || half || minor ? 3 : 4, dim || half || /b5/.test(alt) ? 6 : aug ? 8 : 7];
     const seven = maj ? 11 : /dim7/.test(q) ? 9 : /7/.test(nat) || ext || half ? 10 : null; if (seven != null) t.push(seven);
     if (/6/.test(nat)) t.push(9); if (/9/.test(nat)) t.push(2); if (/11/.test(nat)) t.push(5); if (/13/.test(nat)) t.push(9);

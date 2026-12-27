@@ -177,8 +177,8 @@
   // pedirse por red. Cambio 446 (corrección): la carga real pasa por
   // enqueueLoad() para no competir con otros instrumentos/la batería
   // por el mismo loader compartido.
-  // Las tres guitarras usan grabaciones reales (js/guitarras-reales.js). Si no cargan, sigue el sonido de antes.
-  const REAL_GUITARS = { guitar: 'espanola', guitarSteel: 'acero', guitarElectric: 'electrica' };
+  // Las tres guitarras y el ukelele usan grabaciones reales (js/guitarras-reales.js). Si no cargan, sigue el sonido de antes.
+  const REAL_GUITARS = { guitar: 'espanola', guitarSteel: 'acero', guitarElectric: 'electrica', ukulele: 'ukelele' };
   const realGuitarFailed = {};
   const realGuitar = (id) => { const g = REAL_GUITARS[id], G = global.Studio936Guitarras; return g && G && G.has(g) && !realGuitarFailed[id] ? g : null; };
 

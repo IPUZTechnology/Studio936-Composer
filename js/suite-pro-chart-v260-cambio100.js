@@ -4714,7 +4714,7 @@ body.s936-chart-stage main{
     "Gsus2": [3,0,0,2,3,3], "Asus2": [null,0,2,2,0,0],
     "Csus4": [null,3,3,0,1,1], "Dsus4": [null,null,0,2,3,3], "Esus4": [0,2,2,2,0,0],
     "Gsus4": [3,3,0,0,1,3], "Asus4": [null,0,2,2,3,0],
-    "C6": [null,3,2,0,0,0], "D6": [null,null,0,2,0,2], "E6": [0,2,2,1,2,0],
+    "D6": [null,null,0,2,0,2], "E6": [0,2,2,1,2,0],
     "G6": [3,2,0,0,0,0], "A6": [null,0,2,2,2,2],
     "C9": [null,3,2,3,3,0], "D9": [null,null,0,2,1,2], "E9": [0,2,0,1,0,2],
     "G9": [3,2,0,0,0,1], "A9": [null,0,2,0,2,0],
@@ -6012,7 +6012,10 @@ body.s936-chart-stage main{
       // como otro acorde. Esto NO afecta digitaciones que ya guardaste a
       // mano (esas se guardan directamente en el orden correcto desde el
       // editor grande) — solo corrige el cálculo automático de respaldo.
-      return shape ? { frets: [...shape].reverse() } : null;
+      if (shape) return { frets: [...shape].reverse() };
+      // Lo que no está en el catálogo se calcula y se verifica nota por nota (js/mapas-acordes.js).
+      const found = window.Studio936Mapas?.find(String(chordName).replace(/\s+/g, ""), inst)[0];
+      return found ? { frets: found.frets } : null;
     }
 
     if (inst === "ukulele") {
@@ -6036,7 +6039,10 @@ body.s936-chart-stage main{
         };
         shape = defaultShapes[root];
       }
-      return shape ? { frets: shape } : null;
+      // UKU_SHAPES está de Sol a La; el Chart los espera de La a Sol (igual que la guitarra, Cambio 271).
+      if (shape) return { frets: [...shape].reverse() };
+      const found = window.Studio936Mapas?.find(String(chordName).replace(/\s+/g, ""), inst)[0];
+      return found ? { frets: found.frets } : null;
     }
     
     if (inst === "bass") {
@@ -10490,6 +10496,7 @@ body.s936-chart-stage main{
       } else {
         const base = calcFretVoicing(name, inst); if (base) add({ frets: [...base.frets] }, "Posición base");
         if (inst === "guitar") ENTRADAS_LIBRERIA.forEach((en) => DROPS_LIBRERIA.forEach((dr) => ORDENES_LIBRERIA.forEach((or) => obtenerVariantesEntradaDrop(root, qualRaw, en.valor, dr.valor, or.valor).forEach((v) => add({ frets: [...v.resultado.frets] }, en.label + " · " + dr.label)))));
+        (window.Studio936Mapas?.find(name, inst) || []).forEach((v) => add({ frets: v.frets }, v.label));
       }
       const first = inst === "piano" ? [] : out.splice(0, 1), hits = out.filter((m) => m.hit).sort((a, b) => a.at - b.at), rest = out.filter((m) => !m.hit).sort((a, b) => a.at - b.at);
       const spread = (list, n) => list.length <= n ? list : Array.from({ length: n }, (_, i) => list[Math.round(i * (list.length - 1) / (n - 1))]);

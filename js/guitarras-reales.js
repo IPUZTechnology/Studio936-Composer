@@ -19,8 +19,8 @@
   // Primero la fuerza media, para sonar pronto; las otras dos llegan enseguida.
   function load(ctx, id, all) {
     if (!loads[id]) {
-      const b = banks[id] = [], mid = layer(ctx, id, 1).then((l) => { b[1] = l; });
-      const rest = mid.then(() => Promise.all([0, 2].map((i) => layer(ctx, id, i).then((l) => { b[i] = l; }))));
+      const b = banks[id] = [], one = map()[id].length === 1, mid = layer(ctx, id, one ? 0 : 1).then((l) => { b[1] = l; });
+      const rest = mid.then(() => Promise.all((one ? [] : [0, 2]).map((i) => layer(ctx, id, i).then((l) => { b[i] = l; }))));
       loads[id] = { mid, rest }; mid.catch(() => { delete loads[id]; delete banks[id]; }); rest.catch(() => {});
     }
     return all ? loads[id].rest : loads[id].mid;
@@ -28,9 +28,9 @@
   const ready = (id) => !!(banks[id] && banks[id][1]);
 
   function pick(id, midi, vel) {
-    const b = banks[id], want = vel < .42 ? 0 : vel < .78 ? 1 : 2, l = b[want] || b[1], d = (n) => Math.abs(n.midi - midi), min = Math.min(...l.notes.map(d));
+    const b = banks[id], want = vel < .42 ? 0 : vel < .78 ? 1 : 2, l = b[want] || b[1], one = map()[id].length === 1, d = (n) => Math.abs(n.midi - midi), min = Math.min(...l.notes.map(d));
     const near = l.notes.filter((n) => d(n) <= Math.max(min, Math.min(2, min + 2))).sort((p, q) => d(p) - d(q)), key = id + Math.round(midi);
-    const n = near.find((q) => q !== last[key]) || near[0]; last[key] = n; return { l, n };
+    const n = near.find((q) => q !== last[key]) || near[0]; last[key] = n; return { l, n, one };
   }
   function room(ctx, out) {
     let r = rooms.get(ctx); if (r) return r;
@@ -41,10 +41,11 @@
   // Toca una nota. o: { midi, cents, vel (0 a 1), dur, when, volume, roomOut }. Devuelve cómo apagarla, o null si no ha cargado.
   function play(ctx, dest, id, o) {
     if (!ready(id)) return null;
-    const vel = Math.max(.05, Math.min(1, o.vel * (.96 + Math.random() * .08))), { l, n } = pick(id, o.midi, vel), when = Math.max(o.when, ctx.currentTime), rate = Math.pow(2, (o.midi - n.midi + ((o.cents || 0) - n.cents + (Math.random() * 4 - 2)) / 100) / 12);
+    const vel = Math.max(.05, Math.min(1, o.vel * (.96 + Math.random() * .08))), { l, n, one } = pick(id, o.midi, vel), when = Math.max(o.when, ctx.currentTime), rate = Math.pow(2, (o.midi - n.midi + ((o.cents || 0) - n.cents + (Math.random() * 4 - 2)) / 100) / 12);
     const src = ctx.createBufferSource(), env = ctx.createGain(), g = n.gain * (o.volume == null ? 1.45 * (.22 + .78 * vel) : o.volume), end = when + Math.min(o.dur, n.dur / rate - .06), damp = .07;
     src.buffer = l.buf; src.playbackRate.value = rate; env.gain.setValueAtTime(g, when); env.gain.setValueAtTime(g, Math.max(when, end)); env.gain.setTargetAtTime(0, Math.max(when, end), damp);
-    src.connect(env); env.connect(dest); if (o.roomOut) { const s = ctx.createGain(); s.gain.value = .22; env.connect(s); s.connect(room(ctx, o.roomOut)); }
+    // Con una sola fuerza grabada, tocar suave quita brillo.
+    if (one) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = .4; lp.frequency.value = 1500 * Math.pow(9, vel); src.connect(lp); lp.connect(env); } else src.connect(env); env.connect(dest); if (o.roomOut) { const s = ctx.createGain(); s.gain.value = .22; env.connect(s); s.connect(room(ctx, o.roomOut)); }
     src.start(when, n.on, n.dur); src.stop(Math.max(when, end) + damp * 6);
     // La misma cuerda no puede sonar dos veces: la nota nueva apaga la anterior igual.
     const key = id + Math.round(o.midi), prev = play.on[key]; if (prev && prev.ctx === ctx && prev.end > when && prev.when < when) { try { prev.env.gain.cancelScheduledValues(when); prev.env.gain.setTargetAtTime(0, when, .012); } catch (_) {} }

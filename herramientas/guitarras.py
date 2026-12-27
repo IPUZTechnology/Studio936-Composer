@@ -1,10 +1,12 @@
 # Prepara las guitarras reales de js/guitarras/ a partir de grabaciones de dominio público (CC0).
 # Uso: python3 herramientas/guitarras.py <meta-open-sound> <karoryfer.emilyguitar>
+#      python3 herramientas/guitarras.py --ukelele <freepats/ukulele1>   (solo el ukelele; las guitarras no se tocan)
 # Cada guitarra queda en 3 archivos (suave, medio, fuerte) con todas las notas en fila, y mapa.js dice dónde está cada una.
 import json, os, re, subprocess, sys
 import numpy as np
 
-META, EMILY = sys.argv[1:3]
+UKE = sys.argv[2] if sys.argv[1] == '--ukelele' else None
+META, EMILY = (None, None) if UKE else sys.argv[1:3]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'guitarras')
 SR = 44100
 GAP = 0.12           # silencio antes de cada nota: absorbe el corrimiento que mete el MP3
@@ -144,18 +146,25 @@ def build(name, layers, process=None, short=1.0):
 
 
 os.makedirs(OUT, exist_ok=True)
-MAP = {}
-for name, folder, layers in (('acero', 'meta-steel-guitar', ('Vel01', 'Vel02', 'Vel03')), ('espanola', 'meta-nylon-guitar', ('Vel01Finger', 'Vel02Pick', 'Vel03Pick'))):
-    t = meta(folder, layers)
-    MAP[name] = build(name, [choose(folder, l, {k: v for (k, i), v in t.items() if i == n}) for n, l in enumerate(layers)])
-em = []
-for dyn in ('p', 'mf', 'f'):
-    rows = []
-    for f in sorted(os.listdir(EMILY + '/notes')):
-        m = re.match(r'([a-g]b?)(\d)_(\w+)_rr([12])\.wav$', f)
-        if m and m[3] == dyn:
-            rows.append((PC[m[1]] + 12 * (int(m[2]) + 1), os.path.join(EMILY, 'notes', f)))
-    em.append(sorted(rows))
-MAP['electrica'] = build('electrica', em, amp, .85)
+MAPFILE = os.path.join(OUT, 'mapa.js')
+MAP = json.loads(re.search(r'= (\{.*\});', open(MAPFILE).read())[1]) if os.path.exists(MAPFILE) else {}
+if UKE:
+    # Una sola fuerza grabada: al tocar suave, el reproductor le quita brillo.
+    keys = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
+    notes = [(keys[m[1]] + len(m[2]) + 12 * (int(m[3]) + 1), os.path.join(UKE, 'samples', f)) for f in os.listdir(os.path.join(UKE, 'samples')) for m in [re.match(r'([A-G])(#?)(\d)\.flac$', f)] if m]
+    MAP['ukelele'] = build('ukelele', [sorted(notes)], None, .8)
+else:
+    for name, folder, layers in (('acero', 'meta-steel-guitar', ('Vel01', 'Vel02', 'Vel03')), ('espanola', 'meta-nylon-guitar', ('Vel01Finger', 'Vel02Pick', 'Vel03Pick'))):
+        t = meta(folder, layers)
+        MAP[name] = build(name, [choose(folder, l, {k: v for (k, i), v in t.items() if i == n}) for n, l in enumerate(layers)])
+    em = []
+    for dyn in ('p', 'mf', 'f'):
+        rows = []
+        for f in sorted(os.listdir(EMILY + '/notes')):
+            m = re.match(r'([a-g]b?)(\d)_(\w+)_rr([12])\.wav$', f)
+            if m and m[3] == dyn:
+                rows.append((PC[m[1]] + 12 * (int(m[2]) + 1), os.path.join(EMILY, 'notes', f)))
+        em.append(sorted(rows))
+    MAP['electrica'] = build('electrica', em, amp, .85)
 with open(os.path.join(OUT, 'mapa.js'), 'w') as f:
     f.write('// Hecho por herramientas/guitarras.py. Por guitarra y fuerza: [nota MIDI, segundo donde empieza, duración, desafinación en centésimas, ajuste de nivel].\nwindow.Studio936GuitarrasMapa = ' + json.dumps(MAP, separators=(',', ':')) + ';\n')

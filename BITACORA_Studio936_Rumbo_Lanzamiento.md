@@ -501,6 +501,13 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - La columna de canales pasa de 320 a 248 px (sin hueco antes de la canción) y Voz usa los mismos botones que los demás. Las dos voces se llaman «Voz · partitura» y «Voz · grabada».
 - Sin probar: cómo suena al oído (solo se midió), iPad físico.
 
+### Mapas completos y ukelele grabado (27 dic 2026)
+
+- Faltaban mapas de guitarra para m9, maj9, add9, dim, aug, sus2, m6, 7♭9 y otros, y casi todos los de ukelele. `js/mapas-acordes.js` busca posiciones que quepan en una mano y solo acepta las que tienen las notas del acorde. El catálogo de siempre manda; esto llena lo que no estaba y da más alturas para elegir.
+- El ukelele del catálogo se dibujaba con las cuerdas al revés: corregido. C6 de guitarra tenía notas de Cmaj7: corregido.
+- El ukelele sonaba con un **banjo** (la librería vieja no traía ukelele). Ahora es un ukelele grabado, de FreePats (dominio público).
+- Prueba: `node pruebas/mapas.prueba.js`.
+
 ### Melodía guía, acordes sugeridos y varias voces (27 dic 2026)
 
 - La fila «Voz · partitura» se llama **Melodía guía**. Suena con el instrumento que se elija (piano, guitarra, saxo…), con volumen, solo y L/R propios que se guardan con la canción. Empieza en silencio en el Play de la canción; ▶ la toca sola.
