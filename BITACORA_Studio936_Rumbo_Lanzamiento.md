@@ -466,3 +466,11 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Los controles de Voz (Editor, Auto-Acordes, Grabar, Subir, llave) viven en el canal Voz; ya no hay barra flotante.
 - Cántalo y Escuchar salen del menú ⋮ y quedan como botones del canal, siempre en el mismo lugar. En ⋮ quedan L/R y Borrar pista.
 - La letra se puede escribir muy rápido sin perder sílabas.
+
+### Grabaciones de los canales con la canción (27 dic 2026)
+
+- El audio de cada toma queda guardado en el navegador (IndexedDB `studio936_pistas_audio`); antes se perdía al cerrar la página.
+- La canción guarda la lista de tomas, canales y mezcla (`canales`, en `js/song-voz.js`). Al guardar con sesión, las tomas que faltan suben a la nube y la canción anota dónde quedaron: se abre en otro equipo.
+- Borrar una toma no borra su audio hasta guardar, y solo si ninguna otra canción de la Librería la usa.
+- La sesión se reconoce al cargar la página (antes, solo al abrir la Librería, y lo guardado antes no subía a la nube).
+- Límites: 25 MB por toma en la nube; el JSON bajado lleva la lista de tomas, no el audio.

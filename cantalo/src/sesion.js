@@ -235,7 +235,7 @@ async function deliver() {
     const buf = await M.render(t.inst, end, (bank, bus) => { if (real) { M.take(tk.buf, bus, 0, tk.pre); return; } ns.forEach((q, i) => { const o = ns[i - 1]; M.note(bank, t.inst, bus, q, q.beat * spb, Math.min(q.dur * spb, room - q.beat * spb), lv, !!o && q.beat - o.beat - o.dur < .06 && o.midi !== q.midi && q.beat > o.beat, tone(t)); }); });
     const old = t.lane && t.lane.take && t.lane.id === id && t.lane.key === p.key ? t.lane.take : null, r = await HOME.deliver({ lane: id, key: p.key, audio: buf, name: real ? 'Tu grabación' : I[t.inst].nombre, replace: old });
     t.lane = { id, key: p.key, take: r.id }; save(); const cut = t.notes.length - ns.length;
-    say('Listo: está en el canal ' + r.label + ', en ' + p.label + '.' + (cut ? ' Quedaron ' + cut + ' notas por fuera, porque la sección tiene ' + p.bars + ' compases.' : '') + (r.kept ? '' : ' Ojo: el audio del canal solo dura hasta que cierres la página. Inicia sesión y guarda la canción para conservarlo.'));
+    say('Listo: está en el canal ' + r.label + ', en ' + p.label + '.' + (cut ? ' Quedaron ' + cut + ' notas por fuera, porque la sección tiene ' + p.bars + ' compases.' : '') + (r.kept ? ' Guarda la canción para que quede con ella.' : ' Ojo: este navegador no dejó guardar el audio. Inicia sesión y guarda la canción para no perderlo.'));
   } catch (_) { say('No pude ponerlo en el canal. Tu idea sigue aquí; vuelve a intentar.'); }
   busy = ui.delivering = false; paint();
 }

@@ -154,6 +154,10 @@
     // funcionando igual que siempre con localStorage, nunca se bloquea
     // por un problema de conexión.
     // ---------------------------------------------------------------
+    // Al cargar la página: sin esto la sesión solo se reconocía al abrir la
+    // Librería, y guardar antes dejaba la canción fuera de la nube.
+    setTimeout(s936CheckSession, 0);
+
     async function s936FetchCloudCompositions(){
         if(!currentUser) return [];
         try {
@@ -2692,11 +2696,41 @@
         const current = store.compositions.find(x => x.id === openId);
         if(!window.Studio936SongVoz.hasUnsaved(current && current.project)) return;
         const title = window.Studio936AppBridge?.getTitle?.() || (current && current.title) || 'esta canción';
-        const save = await s936ModalBase('La melodía de Voz de "' + title + '" no está guardada. ¿La guardas antes de cambiar de canción?', [
+        const save = await s936ModalBase('"' + title + '" tiene melodía o grabaciones sin guardar. ¿La guardas antes de cambiar de canción?', [
             { label:'No guardar', value:false, primary:false },
             { label:'Guardar', value:true, primary:true }
         ]);
         if(save) window.Studio936AppBridge?.saveLocal?.();
+    }
+
+    // Después de guardar: las grabaciones de los canales suben a la nube y la canción
+    // anota dónde quedaron, para poder abrirla en otro equipo.
+    async function s936SyncTakes(entry, saved){
+        const recorder = window.Studio936TrackRecorder;
+        if(!recorder?.uploadPendingTakes || !entry.project?.canales) return;
+        try {
+            recorder.emptyTrash(store.compositions.map(x => x.project));
+            await saved;
+            if(!currentUser || !Object.keys(entry.project.canales.takes).length) return;
+            const project = entry.project;
+            const r = await recorder.uploadPendingTakes(entry.id, project);
+            if(r.changed){
+                // Si mientras tanto se guardó otra vez, se anota sobre la versión nueva.
+                if(entry.project !== project){
+                    const done = new Map(Object.values(project.canales.takes).flat().map(t => [t.id, t]));
+                    Object.values(entry.project.canales?.takes || {}).flat().forEach(t => {
+                        const d = done.get(t.id);
+                        if(d && d.savedToCloud) Object.assign(t, { savedToCloud:true, cloudTrackId:d.cloudTrackId, cloudFileUrl:d.cloudFileUrl });
+                    });
+                }
+                entry.updated = Date.now();
+                saveStore();
+                await s936UpdateCloudComposition(entry);
+            }
+            if(r.uploaded) s936CloudToast('☁️ Grabaciones guardadas en la nube: ' + r.uploaded + '.', true);
+            if(r.local) s936CloudToast('⚠️ ' + r.local + ' grabación(es) no subieron a la nube. Quedan en este navegador; vuelve a guardar para reintentar.', false);
+            if(r.lost) s936CloudToast('⚠️ ' + r.lost + ' grabación(es) antiguas ya no tienen audio y no se pudieron subir.', false);
+        } catch(e) { console.warn('s936SyncTakes', e); }
     }
 
     function saveOrUpdateCurrent(snapshot){
@@ -2711,7 +2745,7 @@
             existing.updated = Date.now();
             saveStore();
             tryWriteCompositionJsonToConfiguredFolder(existing);
-            s936UpdateCloudComposition(existing);
+            s936SyncTakes(existing, s936UpdateCloudComposition(existing));
             render();
             return existing.id;
         }
@@ -2729,7 +2763,7 @@
         store.compositions.unshift(entry);
         saveStore();
         tryWriteCompositionJsonToConfiguredFolder(entry);
-        s936PushComposition(entry);
+        s936SyncTakes(entry, s936PushComposition(entry));
         setCurrentOpenCompositionId(entry.id);
         render();
         return entry.id;
@@ -3032,7 +3066,7 @@
             store.compositions.unshift(entry);
             saveStore();
             tryWriteCompositionJsonToConfiguredFolder(entry);
-            s936PushComposition(entry);
+            s936SyncTakes(entry, s936PushComposition(entry));
             setCurrentOpenCompositionId(entry.id);
             closeGenrePlaylistPopover();
             render();
