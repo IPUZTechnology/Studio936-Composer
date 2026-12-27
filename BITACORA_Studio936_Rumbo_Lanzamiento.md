@@ -501,6 +501,14 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - La columna de canales pasa de 320 a 248 px (sin hueco antes de la canción) y Voz usa los mismos botones que los demás. Las dos voces se llaman «Voz · partitura» y «Voz · grabada».
 - Sin probar: cómo suena al oído (solo se midió), iPad físico.
 
+### Instalable en el iPad y sin internet (27 dic 2026)
+
+- `manifest.webmanifest`, `docs/app/` (ícono 9:36) y `sw.js`: desde Safari, Compartir → «Agregar a pantalla de inicio». Con internet siempre manda lo último publicado; sin internet abre lo guardado.
+- Instalada, `js/instalar.js` guarda los sonidos (unos 25 MB) la primera vez. Si se agrega o cambia un sonido: `node herramientas/sin-internet.js` (rehace `sonidos.json`).
+- Sin internet no funcionan: la cuenta y la nube, la IA, YouTube y la radio.
+- En el iPad la aplicación instalada y Safari guardan aparte: las canciones se pasan con la cuenta (Librería).
+- Instalarla **no** la vuelve privada: el enlace y el repositorio siguen siendo públicos.
+
 ### La orquesta, sonidos electrónicos y tocar la melodía (27 dic 2026)
 
 - `js/orquesta.js`: una banda para cada uno de los 21 ritmos (bajo, acompañante, adornos, fondo y percusión), en el Chart y en la pantalla principal. Tu instrumento toca tus mapas; el bajo camina hacia el acorde que viene; el coro suena más lleno que el verso. Botón 🎻 en la fila Chart: cambiar, bajar, apagar u oír solo a cada músico, o volver a «Solo mi instrumento». Se guarda con la canción.

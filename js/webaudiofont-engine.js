@@ -291,6 +291,8 @@
     warmUp,
     hasSample,
     hasDrumKit,
+    // Los instrumentos que todavía vienen de afuera, para guardarlos en la aplicación instalada (js/instalar.js).
+    remoteFiles: () => [WAF_PLAYER_URL, ...new Set(Object.keys(INSTRUMENT_FILES).filter((k) => !made(k) && !REAL_GUITARS[k]).map((k) => WAF_DATA_BASE + INSTRUMENT_FILES[k].file + '.js'))],
     playSampledNote,
     playSampledDrum
   };
