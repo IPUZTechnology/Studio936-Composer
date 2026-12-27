@@ -458,4 +458,4 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Barra de secciones: al mover, duplicar o quitar una sección repetida, cada una se lleva su melodía, letra, canales y mezcla (antes pasaban a otra aparición). Vale en Voz y en Arreglo de la Canción (`snapshotStructure` / `commitStructure`). Quitar en Voz tiene «Deshacer»; lo quitado queda apartado (`…__quitada_…`), no se borra.
 - Arreglo de la Canción vuelve a leer lo que cambió Voz, para no pisarlo.
 - La lista de compases muestra el número real (antes 6 decía «2»). La letra se escribe de corrido con Tab y «de-un» reparte una sílaba por nota.
-- **Pendiente de decidir:** la melodía de Voz no viaja con la canción: no va en lo que guarda la Librería, y crear una canción nueva la borra.
+- La melodía, la letra y las secciones de Voz van dentro de la canción (`js/song-voz.js`): Librería, nube, JSON y snapshots. Al abrir otra canción se pone la suya, y si no trae, Voz queda limpia. Antes de abrir o crear otra, si hay melodía sin guardar, pregunta.

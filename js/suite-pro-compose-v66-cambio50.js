@@ -885,12 +885,13 @@ html, body{
     const createBtn = document.createElement('button');
     createBtn.textContent = 'Crear canción';
     createBtn.style.cssText = 'flex:2;background:rgba(0,255,204,.15);border:1px solid #00ffcc;color:#00ffcc;border-radius:10px;padding:10px;font-size:.82rem;font-weight:800;cursor:pointer;';
-    createBtn.onclick = () => {
+    createBtn.onclick = async () => {
       const tpl = TEMPLATES.find(t => t.id === startSel.value);
       const title = titleInp.value.trim() || 'Nueva canción';
       const author = authorInp.value.trim();
 
       overlay.remove();
+      await window.Studio936Library?.offerSaveVoz?.();
 
       if(tpl && _lastCtx){
         // Con plantilla: construir el proyecto completo con acordes reales

@@ -3080,7 +3080,7 @@ function normalizeNoteName(value) {
         createdAt: new Date().toISOString(),
         snapshot: s,
         fullText: fullSongText(),
-        projectJson: projectJson()
+        projectJson: JSON.stringify(window.Studio936SongVoz.attach(JSON.parse(projectJson())))
       });
       saveLibrary(items.slice(0, 80));
       renderLibrary(c);
@@ -3170,7 +3170,7 @@ function normalizeNoteName(value) {
     if (!item.projectJson) return toast("Este snapshot no tiene JSON de proyecto.");
     const ok = window.confirm("Cargar este snapshot reemplazará la canción actual en este navegador y recargará la app. ¿Continuar?");
     if (!ok) return;
-    localStorage.setItem(APP_STORAGE_KEY, item.projectJson);
+    localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(window.Studio936SongVoz.open(JSON.parse(item.projectJson))));
     window.location.reload();
   }
 

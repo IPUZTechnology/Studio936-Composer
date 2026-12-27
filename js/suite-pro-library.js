@@ -2686,6 +2686,19 @@
     // nueva. Pensado para que el botón de guardar real (del lado del
     // editor, todavía pendiente de conectar) lo use en vez de duplicar
     // canciones cada vez que guardas la misma.
+    // Antes de cambiar de canción: si la melodía de Voz no está guardada, se ofrece guardarla.
+    async function offerSaveVoz(){
+        const openId = getCurrentOpenCompositionId();
+        const current = store.compositions.find(x => x.id === openId);
+        if(!window.Studio936SongVoz.hasUnsaved(current && current.project)) return;
+        const title = window.Studio936AppBridge?.getTitle?.() || (current && current.title) || 'esta canción';
+        const save = await s936ModalBase('La melodía de Voz de "' + title + '" no está guardada. ¿La guardas antes de cambiar de canción?', [
+            { label:'No guardar', value:false, primary:false },
+            { label:'Guardar', value:true, primary:true }
+        ]);
+        if(save) window.Studio936AppBridge?.saveLocal?.();
+    }
+
     function saveOrUpdateCurrent(snapshot){
         if(!snapshot) return null;
         const openId = getCurrentOpenCompositionId();
@@ -2726,6 +2739,7 @@
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
         if(!await s936Confirm('¿Abrir "' + item.title + '" en el editor? Se reemplaza lo que tengas ahí ahora mismo sin guardar (si no lo has guardado, se pierde).')) return;
+        await offerSaveVoz();
         const ok = window.Studio936AppBridge?.loadProject?.(item.project);
         if(ok === false){ await s936Alert('No se pudo abrir esta composición — el proyecto guardado parece dañado o incompleto.'); return; }
         setCurrentOpenCompositionId(id);
@@ -5872,6 +5886,7 @@
         // editor (pendiente, según Val) — guarda o actualiza según cuál
         // composición esté marcada como "actual" (la última que se abrió).
         saveOrUpdateCurrent,
+        offerSaveVoz,
         getCurrentOpenCompositionId,
         setCurrentOpenCompositionId,
         // Cambio 236: exponer álbumes y usuario actual para que el Composer

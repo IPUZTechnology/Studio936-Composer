@@ -11,7 +11,7 @@ function makeTxt(project, helpers){
 }
 
 function makeJson(project, helpers){
-    return JSON.stringify(project,null,2);
+    return JSON.stringify(window.Studio936SongVoz.attach(project),null,2);
 }
 
 function downloadFile(filename,content,type,helpers){
@@ -39,9 +39,10 @@ function importFromFile(file, helpers){
         .then(text => {
             try{
                 const nextProject = helpers.modelNormalizeProject(JSON.parse(text), helpers.styles, helpers.instruments);
-                helpers.setProject(nextProject);
+                helpers.setProject(window.Studio936SongVoz.open(nextProject));
                 helpers.renderAll();
                 helpers.saveProject(false);
+                try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail:{ full:true } })); } catch(_) {}
                 helpers.flashStatus('Proyecto importado correctamente.');
             }catch(e){ helpers.flashStatus('JSON inválido.'); }
         })

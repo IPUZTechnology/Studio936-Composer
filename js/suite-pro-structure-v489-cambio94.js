@@ -93,7 +93,7 @@
     if (!ev?.detail?.full) return;
     try {
       const saved = JSON.parse(localStorage.getItem(STATE_KEY) || "{}");
-      if (Array.isArray(saved.draft?.parts)) state.draft = saved.draft;
+      state.draft = Array.isArray(saved.draft?.parts) ? saved.draft : null;
     } catch (error) {}
   });
 
@@ -5148,7 +5148,7 @@ html, body{
     ddNueva.onclick = () => {
       dropdown.classList.remove("open");
       if (!window.confirm("¿Crear una nueva canción? Se perderán los cambios no guardados.")) return;
-      try { window.Studio936AppBridge?.newSong?.(); } catch(_) {}
+      Promise.resolve(window.Studio936Library?.offerSaveVoz?.()).then(() => { try { window.Studio936AppBridge?.newSong?.(); } catch(_) {} });
     };
 
     const ddAbrir = ctx.el("button", "s936-ckpt-dd-item", "📂 Abrir de librería");
@@ -6311,7 +6311,7 @@ ${measures}  </part>
       lyrics: payload.lyrics || {},
       status: 'draft'
     };
-    try { lib.saveOrUpdateCurrent(snapshot); } catch(_) {}
+    try { lib.saveOrUpdateCurrent(window.Studio936SongVoz.attach(snapshot)); } catch(_) {}
   }
 
   function saveToLocalLib(payload) {

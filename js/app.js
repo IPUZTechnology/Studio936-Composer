@@ -2281,9 +2281,10 @@ function importJson(file){
     Storage.readJsonFile(file)
         .then(text => {
             try{
-                project = modelNormalizeProject(JSON.parse(text), styles, instruments);
+                project = window.Studio936SongVoz.open(modelNormalizeProject(JSON.parse(text), styles, instruments));
                 renderAll();
                 saveProject(false);
+                try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail:{ full:true } })); } catch(_) {}
                 flashStatus('Proyecto importado correctamente.');
             }catch(e){ flashStatus('JSON inválido.'); }
         })
@@ -3447,12 +3448,14 @@ function installStudio936AppBridge(){
         // (para "Guardar composición actual") y cargar una guardada (para
         // "Abrir") sin reinventar nada — reutiliza getProjectJson/setProject
         // que ya existen y ya están probados.
-        getProjectSnapshot: () => { try { return JSON.parse(getProjectJson()); } catch(_) { return null; } },
+        getProjectSnapshot: () => { try { return window.Studio936SongVoz.attach(JSON.parse(getProjectJson())); } catch(_) { return null; } },
         loadProject: (projectObj) => {
             try {
-                project = modelNormalizeProject(projectObj, styles, instruments);
+                const next = modelNormalizeProject(projectObj, styles, instruments);
+                project = window.Studio936SongVoz.open(next);
                 renderAll();
                 saveProject(false);
+                try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail:{ full:true } })); } catch(_) {}
                 return true;
             } catch(e) { console.warn('loadProject error:', e); return false; }
         },
@@ -3541,7 +3544,7 @@ function installStudio936AppBridge(){
         saveLocal: () => {
             saveProject(true);
             try {
-                const snapshot = JSON.parse(getProjectJson());
+                const snapshot = window.Studio936SongVoz.attach(JSON.parse(getProjectJson()));
                 window.Studio936Library?.saveOrUpdateCurrent?.(snapshot);
             } catch(e) { console.warn('Cambio 247 · saveOrUpdateCurrent error:', e); }
             return true;
