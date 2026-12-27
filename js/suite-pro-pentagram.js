@@ -178,9 +178,16 @@
     return SECTION_TYPE_LABELS[type] || String(type || 'Sección').replace(/[-_]+/g, ' ').replace(/\b\w/g, (x) => x.toUpperCase());
   }
 
-  function playPreviewNote(midi, durationSec) {
+  let _ownAudioCtx = null;
+  function getAudioCtx() {
+    const ctx = window.__studio936AudioCtx || _ownAudioCtx || (_ownAudioCtx = new (window.AudioContext || window.webkitAudioContext)());
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    return ctx;
+  }
+  // when: momento exacto en el reloj de audio; sin él, suena de una vez.
+  function playPreviewNote(midi, durationSec, when) {
     try {
-      const ctx = window.__studio936AudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      const ctx = getAudioCtx();
       const osc1 = ctx.createOscillator(), osc2 = ctx.createOscillator();
       const gain = ctx.createGain(), filter = ctx.createBiquadFilter();
       osc1.type = 'sine'; osc2.type = 'triangle';
@@ -188,13 +195,14 @@
       osc1.frequency.value = freq; osc2.frequency.value = freq * 1.003;
       filter.type = 'lowpass'; filter.frequency.value = 1400;
       osc1.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
-      const now = ctx.currentTime;
+      const now = Math.max(ctx.currentTime, when || 0);
       gain.gain.setValueAtTime(0, now);
       gain.gain.linearRampToValueAtTime(0.2, now + 0.04);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + Math.max(durationSec, 0.3));
       osc1.start(now); osc2.start(now);
       osc1.stop(now + Math.max(durationSec, 0.3)); osc2.stop(now + Math.max(durationSec, 0.3));
-    } catch (_) {}
+      return { stop() { try { gain.disconnect(); osc1.stop(); osc2.stop(); } catch (_) {} } };
+    } catch (_) { return null; }
   }
 
   function installStyles() {
@@ -307,6 +315,8 @@
       .s936pg-score-system{margin-bottom:22px;}
       .s936pg-score-seclabel{color:#c084fc;font-weight:700;font-size:11px;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px;}
       .s936pg-oido{position:fixed;z-index:9998;display:flex;align-items:center;gap:4px;background:rgba(10,11,16,.95);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
+      /* El editor grande ya trae estos mismos botones; si se está grabando, la barra se queda para poder parar. */
+      body:has(.s936pg-big-backdrop) .s936pg-oido:not(:has(.is-recording)){display:none;}
       .s936pg-oido-btn{border-radius:6px;border:1px solid transparent;font-size:11px;font-weight:700;padding:5px 9px;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;}
       .s936pg-oido-key{background:rgba(255,255,255,.06);color:#c5c6c7;border-color:rgba(255,255,255,.12);}
       .s936pg-oido-key:hover{background:rgba(255,255,255,.12);}
@@ -369,7 +379,7 @@
     const s = geo.scale;
     group.forEach((note) => {
       const stepOffset = getMidiYOffset(note.midi);
-      const nx = barStartX + note.beat * (geo.pxPerBar / 4) + 18 * s;
+      const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / 4) + 18 * s;
       const ny = c4Y - stepOffset * (geo.lineGap / 2);
       drawLedgerLines(g, note.midi, nx, c4Y, staffTop, geo);
       g.beginPath();
@@ -408,7 +418,7 @@
     let firstNx = 0, lastNx = 0;
     group.forEach((note, idx) => {
       const stepOffset = getMidiYOffset(note.midi);
-      const nx = barStartX + note.beat * (geo.pxPerBar / 4) + 18 * s;
+      const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / 4) + 18 * s;
       if (idx === 0) firstNx = nx;
       if (idx === group.length - 1) lastNx = nx;
       const ny = c4Y - stepOffset * (geo.lineGap / 2);
@@ -510,17 +520,26 @@
       }
     }
 
+    // La primera nota no debe quedar encima de la clave (ni del 4/4): el primer
+    // compás de la fila empieza un poco después y reparte sus 4 tiempos en lo
+    // que queda, así el compás 2 sigue cuadrado con el Chart. El clic lee el
+    // mismo corrimiento (canvas._leadPx) para poner la nota donde se ve.
+    const leadPx = drawClef ? (opts.drawTimeSig ? 30 : 12) * geo.scale : 0;
+    canvas._leadPx = leadPx;
+    const firstBarGeo = Object.assign({}, geo, { beatPx: (geo.pxPerBar - leadPx) / 4 });
+
     for (let bar = 0; bar < totalBars; bar++) {
       const barNotes = notes.filter(n => n.bar === barOffset + bar);
       const beats = { 0: [], 1: [], 2: [], 3: [] };
       barNotes.forEach(n => { const bi = Math.floor(n.beat); if (bi >= 0 && bi <= 3) beats[bi].push(n); });
-      const barStartX = bar * geo.pxPerBar;
+      const barStartX = bar * geo.pxPerBar + (bar === 0 ? leadPx : 0);
+      const barGeo = bar === 0 ? firstBarGeo : geo;
       for (let b = 0; b < 4; b++) {
         const group = beats[b].sort((a, c) => a.beat - c.beat);
         if (!group.length) continue;
         const needsBeaming = group.length > 1 && group.every(n => n.duration < 1);
-        if (needsBeaming) drawBeamedGroup(g, group, barStartX, c4Y, bottomLineY, staffTop, geo);
-        else drawIndividualNotes(g, group, barStartX, c4Y, bottomLineY, staffTop, geo);
+        if (needsBeaming) drawBeamedGroup(g, group, barStartX, c4Y, bottomLineY, staffTop, barGeo);
+        else drawIndividualNotes(g, group, barStartX, c4Y, bottomLineY, staffTop, barGeo);
       }
     }
   }
@@ -536,7 +555,8 @@
     const x = (clientX - rect.left) / scaleX, y = (clientY - rect.top) / scaleY;
     const bar = Math.floor(x / geo.pxPerBar);
     const xInBar = x - bar * geo.pxPerBar;
-    const exactBeat = xInBar / (geo.pxPerBar / 4);
+    const lead = bar === 0 ? (canvas._leadPx || 0) : 0;
+    const exactBeat = Math.max(0, xInBar - lead) / ((geo.pxPerBar - lead) / 4);
     const staffTop = geo.topPad, bottomLineY = staffTop + 4 * geo.lineGap, c4Y = bottomLineY + geo.lineGap;
     const spaceOffset = (c4Y - y) / (geo.lineGap / 2);
     let midiIdx = Math.round(spaceOffset);
@@ -682,6 +702,7 @@
       _toolbarEl.style.left = 'auto';
       _toolbarEl.style.right = Math.max(8, Math.round(window.innerWidth - r.left + 10)) + 'px';
       _toolbarEl.style.top = Math.round(r.top) + 'px';
+      placeVozPanel();
     } catch (_) {}
     if (!_toolbarResizeBound) {
       _toolbarResizeBound = true;
@@ -987,6 +1008,7 @@ Return strictly valid JSON and nothing else.`;
     });
     drag.addEventListener('pointermove', (e) => {
       if (!dragging) return;
+      _vozPanelMoved = true;
       panel.style.right = 'auto';
       panel.style.left = Math.max(0, panelStartLeft + (e.clientX - startX)) + 'px';
       panel.style.top = Math.max(0, panelStartTop + (e.clientY - startY)) + 'px';
@@ -1003,16 +1025,6 @@ Return strictly valid JSON and nothing else.`;
   function ensureVozPanel() {
     if (_vozPanelEl) return;
     installStyles();
-    const panel = document.createElement('div');
-    panel.className = 's936pg-oido';
-    panel.style.top = '8px';
-    panel.style.right = '200px';
-    const drag = document.createElement('span');
-    drag.className = 's936pg-drag';
-    drag.textContent = '⠿';
-    const label = document.createElement('span');
-    label.className = 's936pg-toolbar-label';
-    label.textContent = 'Voz:';
     const openBtn = document.createElement('button');
     openBtn.type = 'button';
     openBtn.className = 's936pg-oido-btn s936pg-oido-key';
@@ -1025,24 +1037,27 @@ Return strictly valid JSON and nothing else.`;
     chordsBtn.textContent = '🎸 Auto-Acordes';
     chordsBtn.title = 'Calcular acordes desde las notas de toda la canción y aplicarlos al Chart real';
     chordsBtn.onclick = () => runAutoChordsAllSections(chordsBtn);
-    panel.append(drag, label, openBtn, chordsBtn);
-    document.body.appendChild(panel);
-    _vozPanelEl = panel;
+    // Voz y Oído IA van en UNA sola barra: antes eran dos, la de Voz tapaba la
+    // llave de Oído IA y las dos tapaban el tempo.
+    ensureOidoIAPanel();
+    const label = _oidoPanelEl.querySelector('.s936pg-toolbar-label');
+    label.textContent = 'Voz:';
+    label.after(openBtn, chordsBtn);
+    _vozPanelEl = _oidoPanelEl;
+    placeVozPanel();
+  }
 
-    let dragging = false, startX = 0, startY = 0, panelStartLeft = 0, panelStartTop = 0;
-    drag.addEventListener('pointerdown', (e) => {
-      dragging = true; drag.setPointerCapture(e.pointerId);
-      startX = e.clientX; startY = e.clientY;
-      const r = panel.getBoundingClientRect();
-      panelStartLeft = r.left; panelStartTop = r.top;
-    });
-    drag.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      panel.style.right = 'auto';
-      panel.style.left = Math.max(0, panelStartLeft + (e.clientX - startX)) + 'px';
-      panel.style.top = Math.max(0, panelStartTop + (e.clientY - startY)) + 'px';
-    });
-    drag.addEventListener('pointerup', () => { dragging = false; });
+  // La barra de Voz se acomoda a la izquierda de la de Figura, en la misma
+  // línea. Si la persona la arrastró, se queda donde la dejó.
+  let _vozPanelMoved = false;
+  function placeVozPanel() {
+    if (!_vozPanelEl || !_toolbarEl || _vozPanelMoved) return;
+    const r = _toolbarEl.getBoundingClientRect(), p = _vozPanelEl.getBoundingClientRect();
+    if (!p.width || !r.width) return;
+    const beside = r.left - 8 - p.width >= 8;
+    _vozPanelEl.style.left = 'auto';
+    _vozPanelEl.style.right = Math.max(8, Math.round(window.innerWidth - (beside ? r.left - 8 : r.right))) + 'px';
+    _vozPanelEl.style.top = Math.max(8, Math.round(beside ? r.top + (r.height - p.height) / 2 : r.top - p.height - 6)) + 'px';
   }
 
   // Owner: "un solo botón en el área de panel" (Val) -- Auto-Acordes ya no
@@ -1530,12 +1545,14 @@ Return strictly valid JSON and nothing else.`;
     // Owner: "▶ PLAY" del prototipo reproduce LA CANCIÓN COMPLETA de
     // corrido (todas las secciones, en orden), no una sección aislada.
     let _allPlayTimer = null;
+    let _allPlayNotes = [];
+    function stopAllSections(btn) {
+      clearInterval(_allPlayTimer); _allPlayTimer = null;
+      _allPlayNotes.forEach((n) => n && n.stop()); _allPlayNotes = [];
+      btn.textContent = '▶ PLAY'; btn.classList.remove('is-playing');
+    }
     function playAllSections(btn) {
-      if (_allPlayTimer) {
-        clearTimeout(_allPlayTimer); _allPlayTimer = null;
-        btn.textContent = '▶ PLAY'; btn.classList.remove('is-playing');
-        return;
-      }
+      if (_allPlayTimer) { stopAllSections(btn); return; }
       let barOffset = 0;
       const allNotes = [];
       parts.forEach((part, idx) => {
@@ -1549,16 +1566,25 @@ Return strictly valid JSON and nothing else.`;
       const bpm = Number(window.Studio936AppBridge?.getBpm?.()) || 95;
       const secPerBeat = 60 / bpm;
       btn.textContent = '⏹ STOP'; btn.classList.add('is-playing');
-      let i = 0;
+      // Cada nota se agenda en el reloj de audio, contando siempre desde el
+      // inicio: un retraso de la pantalla no corre el ritmo ni se acumula.
+      const ctx = getAudioCtx(), firstBeat = allNotes[0].globalBeat, LOOKAHEAD = 0.6;
+      let i = 0, t0 = 0, endAt = 0;
       const step = () => {
-        if (i >= allNotes.length) { btn.textContent = '▶ PLAY'; btn.classList.remove('is-playing'); _allPlayTimer = null; return; }
-        const n = allNotes[i];
-        playPreviewNote(n.midi, Math.min(n.duration * secPerBeat, 1.2));
-        i++;
-        const next = allNotes[i];
-        const delay = next ? Math.max(80, (next.globalBeat - n.globalBeat) * secPerBeat * 1000) : 400;
-        _allPlayTimer = setTimeout(step, delay);
+        if (!document.body.contains(btn)) { stopAllSections(btn); return; }
+        if (ctx.state !== 'running') return; // el navegador todavía está abriendo el audio
+        if (!t0) t0 = ctx.currentTime + 0.1;
+        while (i < allNotes.length) {
+          const n = allNotes[i], at = t0 + (n.globalBeat - firstBeat) * secPerBeat;
+          if (at > ctx.currentTime + LOOKAHEAD) break;
+          const dur = n.duration * secPerBeat;
+          _allPlayNotes.push(playPreviewNote(n.midi, dur, at));
+          if (_allPlayNotes.length > 24) _allPlayNotes.shift();
+          endAt = Math.max(endAt, at + dur); i++;
+        }
+        if (i >= allNotes.length && ctx.currentTime > endAt) stopAllSections(btn);
       };
+      _allPlayTimer = setInterval(step, 50);
       step();
     }
 

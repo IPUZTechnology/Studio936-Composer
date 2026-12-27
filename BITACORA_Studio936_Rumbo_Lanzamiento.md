@@ -448,3 +448,10 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Límite conocido (ya existía):** sin sesión iniciada ni carpeta configurada, el audio de cualquier toma se pierde al cerrar la página.
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
+
+### Mejoras en Voz (27 dic 2026)
+
+- La primera nota ya no queda encima de la clave ni del 4/4; el clic usa el mismo corrimiento y el compás 2 sigue cuadrado con el Chart.
+- Una sola barra de Voz (Editor, Auto-Acordes, llave, Grabar, Subir), al lado de Figura. Ya no tapa el tempo ni la llave. Se oculta con el editor grande abierto, que trae los mismos botones, salvo si se está grabando.
+- PLAY del editor grande agenda las notas en el reloj de audio: no se corre del ritmo, respeta la duración real y para al cerrar el editor.
+- **Pendiente de decidir:** el pentagrama dibuja cada nota una octava más arriba de lo que suena (el Do 4 debería ir en la rayita de abajo). Ya era así; no se cambió.
