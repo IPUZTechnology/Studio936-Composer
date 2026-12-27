@@ -447,3 +447,4 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Voz no cambia.** Solo se escribe en ella con "Poner este canal en Voz", que pide confirmar si ya tiene notas y se puede deshacer.
 - **Límite conocido (ya existía):** sin sesión iniciada ni carpeta configurada, el audio de cualquier toma se pierde al cerrar la página.
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
+- **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
