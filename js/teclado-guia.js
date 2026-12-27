@@ -10,8 +10,10 @@
 .s936tk-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.s936tk-bar b{font-size:15px}.s936tk-say{flex:1;min-width:180px;color:#a9bcb8;line-height:1.35}
 .s936tk button,.s936tk select{font:inherit;color:#e8f4f2;background:#151b1d;border:1px solid rgba(255,255,255,.14);border-radius:9px;min-height:38px;padding:0 12px;cursor:pointer}.s936tk button:focus-visible,.s936tk select:focus-visible{outline:2px solid #00ffcc;outline-offset:2px}.s936tk button:disabled{opacity:.4;cursor:default}
 .s936tk .is-on{background:#00ffcc;border-color:#00ffcc;color:#04110e;font-weight:700}.s936tk .is-rec{background:#e24b4a;border-color:#e24b4a;color:#fff;font-weight:700}.s936tk-group{display:flex;gap:4px}
-.s936tk-keys{display:flex;height:clamp(96px,17vh,150px);touch-action:none;user-select:none;-webkit-user-select:none}.s936tk-w{display:flex;align-items:flex-end;justify-content:center;flex:1;background:linear-gradient(#dfe5e4,#fff);border:1px solid #6d7675;border-top:0;border-radius:0 0 6px 6px;color:#46524f;font-size:11px;padding-bottom:6px;min-width:0}
-.s936tk-b{flex:0 0 2.6%;margin:0 -1.3%;height:62%;background:linear-gradient(#2a2f30,#050606);border:1px solid #000;border-radius:0 0 5px 5px;z-index:1}.s936tk-w.is-down{background:#7fffe6}.s936tk-b.is-down{background:#00d9ae}`;
+.s936tk .s936tk-keys{display:flex;touch-action:none;user-select:none;-webkit-user-select:none}
+.s936tk .s936tk-keys .keyboard{display:flex;flex:1 1 auto!important;min-width:0!important;width:100%;height:clamp(110px,20vh,190px)!important;min-height:0!important;transform:none!important;filter:none}
+.s936tk .s936tk-keys .key.white{flex:1 1 0;width:auto!important;min-width:0}.s936tk .s936tk-keys .key.black{flex:0 0 var(--negra)!important;width:var(--negra)!important;margin:0 calc(var(--negra) / -2)!important}.s936tk .s936tk-keys .key.fuera{display:none}
+.key.is-down{background:var(--accent,#00ffcc)!important;color:#000}`;
   let box = null, S = null, midi = null, ports = [], held = new Map(), undo = [], rec = null, ui = {};
   const P = () => root.Studio936Pentagram, TR = () => root.Studio936TrackRecorder, now = () => root.__studio936AudioCtx ? root.__studio936AudioCtx.currentTime : 0, bpm = () => Number(root.Studio936AppBridge?.getBpm?.()) || 95, part = () => S.parts.find((p) => p.key === S.key) || S.parts[0];
   const say = (t) => { if (ui.say) ui.say.textContent = t; }, name = (m) => NAMES[m % 12] + ' ' + (Math.floor(m / 12) - 1), total = () => part().bars * 4;
@@ -45,7 +47,7 @@
     if (rec && o.rec) { const spb = 60 / rec.bpm, at = (o.at - rec.t0) / spb; if (at > -.4) rec.notes.push({ at: Math.max(0, at), dur: (now() - o.at) / spb, midi: m }); }
   }
   const where = () => (S.at >= total() ? 'el final de la parte' : 'compás ' + (Math.floor(S.at / 4) + 1) + ', tiempo ' + (Math.floor(S.at % 4) + 1) + (S.at % 1 ? ' y ' + ({ .25: '¼', .5: '½', .75: '¾' }[+(S.at % 1).toFixed(2)] || '') : ''));
-  const light = (m, on) => { const k = box && box.querySelector('[data-m="' + m + '"]'); if (k) k.classList.toggle('is-down', on); };
+  const light = (m, on) => { const k = document.querySelector('#piano .key[data-midi="' + m + '"]'); if (k) k.classList.toggle('is-down', on); };
   function move(d) { S.at = Math.max(0, Math.min(total(), S.at + d)); say('Sigue ' + where() + '.'); paint(); }
   function back() { const u = undo.pop(); if (!u) return; S.key = u.key; S.at = u.at; P().setNotes(u.key, u.notes); say('Deshecho. Sigue ' + where() + '.'); paint(); }
 
@@ -70,7 +72,12 @@
   // ── Por sonido: Flow 8, cable o micrófono. Una nota a la vez ──
   let ear = null;
   // El piano de la pantalla es para cuando no hay teclado: con uno conectado se esconde, salvo que se pida lo contrario.
-  function showKeys() { const on = S.keys == null ? !(ear || ui.midiName) : S.keys; ui.keys.style.display = on ? '' : 'none'; ui.eye.textContent = on ? 'Ocultar piano' : 'Mostrar piano'; ui.eye.setAttribute('aria-expanded', String(on)); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); }
+  // Es el piano de la aplicación, el mismo de la pantalla principal: viene a esta barra y al cerrar vuelve a su lugar.
+  function piano(here) {
+    const k = document.getElementById('piano'), home = document.getElementById('pianoContainer'); if (!k || !home) return; const to = here ? ui.keys : home; if (k.parentNode !== to) to.append(k);
+    const lo = !here ? 0 : root.innerWidth < 700 ? 60 : root.innerWidth < 1100 ? 48 : 36, all = [...k.querySelectorAll('.key')]; all.forEach((e) => e.classList.toggle('fuera', Number(e.dataset.midi) < lo)); if (here) k.style.setProperty('--negra', 62 / all.filter((e) => e.classList.contains('white') && !e.classList.contains('fuera')).length + '%'); else k.style.removeProperty('--negra');
+  }
+  function showKeys() { const on = S.keys == null ? !(ear || ui.midiName) : S.keys; ui.keys.style.display = on ? '' : 'none'; piano(on); ui.eye.textContent = on ? 'Ocultar piano' : 'Mostrar piano'; ui.eye.setAttribute('aria-expanded', String(on)); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); }
   const status = () => { if (!box) return; showKeys(); const t = ear ? '● Oyendo ' + ear.name : ui.midiName ? '● ' + ui.midiName : ui.no || 'Conecta tu teclado por USB y préndelo'; ui.midi.textContent = t; ui.midi.style.color = ear || ui.midiName ? '#00ffcc' : ''; };
   const detector = () => root.CantaloDetector ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cantalo/detector.js?v=8'; s.onload = ok; s.onerror = no; document.head.append(s); });
   function deaf() { if (!ear) return; const e = ear; ear = null; try { e.src.disconnect(); e.node.disconnect(); } catch (_) {} e.stream.getTracks().forEach((t) => t.stop()); if (e.now) up(e.now); }
@@ -105,7 +112,7 @@
   }
 
   async function connect() {
-    if (!navigator.requestMIDIAccess) { ui.no = 'Este navegador no recibe teclados por USB. Usa Chrome o Edge'; status(); return; }
+    if (!navigator.requestMIDIAccess) { ui.no = 'Aquí no entra el USB: usa Chrome en el computador, o entra por sonido'; status(); return; }
     try { midi = midi || await navigator.requestMIDIAccess(); } catch (_) { ui.no = 'Falta el permiso para el teclado USB'; status(); return; } if (!box) return;
     const hook = () => { if (!box) return; ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = [...midi.inputs.values()]; ports.forEach((i) => { i.addEventListener('midimessage', onMidi); if (i.open) i.open(); }); ui.midiName = ports.map((i) => i.name).join(' · '); status(); }; midi.onstatechange = hook; hook();
   }
@@ -138,17 +145,19 @@
     ui.figB = FIG.map(([d, t]) => [d, btn(t, () => { S.fig = d; paint(); })]); ui.figs = group(...ui.figB.map((f) => f[1])); ui.rest = btn('Silencio', () => { if (S.at < total()) move(Math.min(S.fig, 4 - S.at % 4)); }, 'Dejar un silencio y seguir'); ui.rec = btn('● Grabar', record);
     ui.grid = el('select'); ui.grid.setAttribute('aria-label', 'Ajustar a'); [[.5, 'Ajustar a corcheas'], [.25, 'Ajustar a semicorcheas'], [1, 'Ajustar a negras']].forEach(([v, t]) => ui.grid.append(new Option(t, v))); ui.grid.value = S.grid; ui.grid.onchange = () => { S.grid = Number(ui.grid.value); ui.grid.blur(); };
     ui.undo = btn('Deshacer', back); ui.eye = btn('Ocultar piano', () => { S.keys = ui.keys.style.display === 'none'; showKeys(); }); low.append(ui.figs, ui.rest, ui.rec, ui.grid, group(btn('◀', () => move(-(S.mode === 'paso' ? S.fig : 4)), 'Atrás'), btn('▶', () => move(S.mode === 'paso' ? S.fig : 4), 'Adelante')), ui.undo, ui.eye);
-    const keys = ui.keys = el('div', 's936tk-keys'), small = root.innerWidth < 700, lo = small ? 60 : 48, hi = small ? 77 : 84; for (let m = lo; m <= hi; m++) { const b = [1, 3, 6, 8, 10].includes(m % 12), k = el('div', b ? 's936tk-b' : 's936tk-w', m % 12 ? '' : name(m)); k.dataset.m = m; if (b && small) { k.style.flexBasis = '6%'; k.style.margin = '0 -3%'; } keys.append(k); }
-    const touch = new Map(), at = (e) => { const k = document.elementFromPoint(e.clientX, e.clientY); return k && k.dataset && keys.contains(k) ? Number(k.dataset.m) : null; };
-    keys.addEventListener('pointerdown', (e) => { const m = at(e); if (m == null) return; e.preventDefault(); touch.set(e.pointerId, m); down(m); }); const off = (e) => { const m = touch.get(e.pointerId); if (m != null) { touch.delete(e.pointerId); up(m); } }; box._off = off; root.addEventListener('pointerup', off); root.addEventListener('pointercancel', off);
+    const keys = ui.keys = el('div', 's936tk-keys');
+    const touch = new Map(), at = (e) => { const k = document.elementFromPoint(e.clientX, e.clientY)?.closest('.key'); return k && keys.contains(k) ? Number(k.dataset.midi) : null; };
+    // Mientras está aquí, sus teclas escriben en el canal en vez de tocar el instrumento de los acordes.
+    ['touchstart', 'touchmove', 'mousedown'].forEach((t) => keys.addEventListener(t, (e) => e.stopPropagation(), { capture: true, passive: true }));
+    keys.addEventListener('pointerdown', (e) => { const m = at(e); if (m == null) return; e.preventDefault(); e.stopPropagation(); touch.set(e.pointerId, m); down(m); }, true); const off = (e) => { const m = touch.get(e.pointerId); if (m != null) { touch.delete(e.pointerId); up(m); } }; box._off = off; root.addEventListener('pointerup', off); root.addEventListener('pointercancel', off);
     // Deslizar el dedo por las teclas solo suena de corrido al grabar a tiempo; paso a paso escribiría notas sin querer.
     keys.addEventListener('pointermove', (e) => { const old = touch.get(e.pointerId); if (old == null || S.mode === 'paso') return; const m = at(e); if (m != null && m !== old) { up(old); touch.set(e.pointerId, m); down(m); } });
     box.append(top, low, keys); document.body.append(box); document.addEventListener('keydown', key, true); document.addEventListener('keyup', key, true); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); document.body.classList.add('s936tk-open');
-    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera los cuatro golpes y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument()); paint(); inputs(); connect();
+    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera los cuatro golpes y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument()); paint(); status(); root.addEventListener('resize', showKeys); inputs(); connect();
   }
   const where_ = where;
   function close() {
-    if (!box) return; if (rec) finish(); deaf(); [...held.keys()].forEach(up); ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = []; root.removeEventListener('pointerup', box._off); root.removeEventListener('pointercancel', box._off); document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', key, true); box.remove(); box = null; document.body.classList.remove('s936tk-open'); changed();
+    if (!box) return; if (rec) finish(); deaf(); [...held.keys()].forEach(up); piano(false); root.removeEventListener('resize', showKeys); ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = []; root.removeEventListener('pointerup', box._off); root.removeEventListener('pointercancel', box._off); document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', key, true); box.remove(); box = null; document.body.classList.remove('s936tk-open'); changed();
     // Los acordes sugeridos se vuelven a mirar con la melodía nueva.
     root.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } }));
   }
