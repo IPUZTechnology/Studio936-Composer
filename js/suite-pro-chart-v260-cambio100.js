@@ -1745,7 +1745,7 @@ window.Studio936SuiteProChart = (() => {
   font-size:1.6rem;line-height:1;display:inline-flex;align-items:center;
   justify-content:center;width:50px;height:50px;border-radius:10px;flex-shrink:0;
 }
-.s936-ch-mini-sesion-channel-icon.is-chart{overflow:hidden;background:rgba(0,255,204,.14);border:1px solid rgba(0,255,204,.3)}
+.s936-ch-mini-sesion-channel-icon.is-chart{width:58px;height:58px;overflow:hidden;background:transparent;border:1px solid rgba(45,220,170,.6);border-radius:14px}
 .s936-ch-mini-sesion-channel-icon.is-lyric{background:rgba(55,138,221,.14);border:1px solid rgba(55,138,221,.35)}
 /* Cambio 439: nombre del canal ("Chart"/"Lyric") — mismo criterio visual
    que .s936tr-lanename en track-recorder.js (Cambio 367), para que esta
@@ -1794,8 +1794,8 @@ window.Studio936SuiteProChart = (() => {
    solo ícono, como sí hacían las filas de instrumento desde el Cambio
    431. */
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-bar{padding:0 4px}
-.s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-channel-icon{width:36px;height:36px}
-.s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-channel-icon svg{width:35px;height:35px}
+.s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-channel-icon{width:40px;height:40px;border-radius:10px}
+.s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-channel-icon svg{width:100%;height:100%}
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-bar > *:not(.s936-ch-mini-sesion-channel-icon){
   display:none;
 }
@@ -8896,8 +8896,7 @@ body.s936-chart-stage main{
       // que varían.
       const channelIcon = document.createElement("span");
       channelIcon.className = "s936-ch-mini-sesion-channel-icon is-chart";
-      channelIcon.innerHTML = '<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="s936chW" x1="-6" x2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#2a1810"/><stop offset=".45" stop-color="#5b3823"/><stop offset="1" stop-color="#23140c"/></linearGradient><linearGradient id="s936chH" x1="-5" y1="-16" x2="5" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#b67a45"/><stop offset="1" stop-color="#6e4225"/></linearGradient><linearGradient id="s936chG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1bd"/><stop offset="1" stop-color="#c98f2b"/></linearGradient><radialGradient id="s936chD" cx=".35" cy=".3" r=".8"><stop stop-color="#effffb"/><stop offset=".4" stop-color="#3dffd6"/><stop offset="1" stop-color="#00b592"/></radialGradient></defs><g transform="translate(32.5 15.500) rotate(45) scale(.98)"><path d="M-4.600 0 -5.400 -13.500Q-3.200 -17 0 -14.800 3.200 -17 5.400 -13.500L4.600 0z" fill="url(#s936chH)"/><path d="M-4.9 -12.6 h-1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="-7.8" cy="-12.6" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M-4.9 -9.2 h-1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="-7.8" cy="-9.2" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M-4.9 -5.8 h-1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="-7.8" cy="-5.8" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M4.9 -12.6 h1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="7.8" cy="-12.6" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M4.9 -9.2 h1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="7.8" cy="-9.2" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M4.9 -5.8 h1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="7.8" cy="-5.8" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M-4.900 0H4.900L5.900 50H-5.900z" fill="url(#s936chW)"/><path d="M-5.2 9 H5.2" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.3 17.5 H5.3" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.5 25.5 H5.5" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.6 33 H5.6" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.7 40 H5.7" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-2.6599999999999997 -9 -3.8 0 -4.446 48" stroke="#fff3d2" stroke-width="0.5" stroke-opacity=".7"/><path d="M-1.6099999999999999 -9 -2.3 0 -2.691 48" stroke="#fff3d2" stroke-width="0.45" stroke-opacity=".7"/><path d="M-0.5249999999999999 -9 -0.75 0 -0.8775 48" stroke="#fff3d2" stroke-width="0.4" stroke-opacity=".7"/><path d="M0.5249999999999999 -9 0.75 0 0.8775 48" stroke="#fff3d2" stroke-width="0.35" stroke-opacity=".7"/><path d="M1.6099999999999999 -9 2.3 0 2.691 48" stroke="#fff3d2" stroke-width="0.3" stroke-opacity=".7"/><path d="M2.6599999999999997 -9 3.8 0 4.446 48" stroke="#fff3d2" stroke-width="0.28" stroke-opacity=".7"/><path d="M-4.900 0H4.900" stroke="#fffaf0" stroke-width="1.300"/><g fill="url(#s936chD)"><circle cx="2.400" cy="5" r="1.750"/><circle cx="-.8" cy="13.500" r="1.750"/><circle cx="-4" cy="21.800" r="1.750"/></g></g></svg>'; // el cuello de una guitarra con un acorde puesto
-      channelIcon.title = "Canal: Chart (acordes)";
+      window.Studio936Iconos?.chart(channelIcon); // el instrumento escogido, dibujado (js/iconos.js)
       bar.appendChild(channelIcon);
 
       // Cambio 439: nombre del canal escrito, mismo criterio que

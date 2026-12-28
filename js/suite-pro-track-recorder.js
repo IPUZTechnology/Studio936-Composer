@@ -1533,8 +1533,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-lanebtn-lg:disabled{opacity:.35;cursor:default;}
       .s936tr-lanebtn-lg.is-cantalo{color:#7dffe0;border-color:rgba(0,255,204,.45);background:rgba(0,255,204,.12);}
       .s936tr-lanebtn-lg.is-cantalo:hover{background:rgba(0,255,204,.26);}
-      .s936-cols-min .s936tr-lanelabel{width:56px;padding:0 4px;} .s936-cols-min .s936tr-lanelabel>*:not(.s936tr-laneicon){display:none!important;} .s936-cols-min .s936tr-laneicon{width:36px;height:36px;font-size:1.15rem;} .s936-cols-min .s936tr-laneadd{width:56px;}
-      .s936tr-laneicon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;cursor:default;font-size:1.6rem;flex-shrink:0;border-radius:10px;}
+      .s936-cols-min .s936tr-lanelabel{width:56px;padding:0 4px;} .s936-cols-min .s936tr-lanelabel>*:not(.s936tr-laneicon){display:none!important;} .s936-cols-min .s936tr-laneicon{width:40px;height:40px;font-size:1.15rem;} .s936-cols-min .s936tr-laneadd{width:56px;}
+      .s936tr-laneicon{display:flex;align-items:center;justify-content:center;width:58px;height:58px;cursor:default;font-size:1.6rem;flex-shrink:0;border-radius:14px;overflow:hidden;}
       .s936tr-lanebtn-lg{width:29px;height:29px;padding:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:rgba(255,255,255,.75);font-size:15px;line-height:1;}
       .s936tr-lanebtn-lg:hover{background:rgba(255,255,255,.1);}
       .s936tr-lanebtn-lg.is-active{background:rgba(255,120,120,.22);border-color:rgba(255,120,120,.4);color:#ff9d9d;}
@@ -2014,10 +2014,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     label.className = 's936tr-lanelabel';
     const iconSpan = document.createElement('span');
     iconSpan.className = 's936tr-laneicon';
-    iconSpan.title = info.label;
-    iconSpan.textContent = icon;
-    iconSpan.style.background = color + '24';
-    iconSpan.style.border = '1px solid ' + color + '4d';
+    iconSpan.dataset.name = info.label;
+    if (window.Studio936Iconos) iconSpan.append(window.Studio936Iconos.art(instrumentId)); else iconSpan.textContent = icon;
+    iconSpan.style.border = '1px solid ' + color + '99';
     const nameSpan = document.createElement('span');
     nameSpan.className = 's936tr-lanename';
     nameSpan.textContent = info.label;

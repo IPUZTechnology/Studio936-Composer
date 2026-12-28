@@ -435,7 +435,8 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Filtro de partes único (`js/secciones.js`): fila de botones en el Chart (lineal y bloques) y en el editor de la canción. Un toque deja sola una parte, otro suma; «Todas» las devuelve. Se guarda por canción, no toca la estructura, y ▶ toca lo que se ve. Practicar siempre ve la canción completa.
 - «Coro» y «Coro BIS» se filtran, editan y borran por separado (antes contaban como la misma).
 - Visuales de todo el estudio (`js/visuales.js`, botón ◐ abajo a la derecha): Oscura, Suave, Clara y Alto contraste. Pianos, mástiles, fotos e íconos conservan sus colores. Se guarda en el equipo.
-- Ícono del Chart: cuello de guitarra con un acorde puesto. Barras de desplazamiento finas en todo el estudio.
+- Íconos (`js/iconos.js`, `img/instrumentos.webp`): cada canal lleva el dibujo de su instrumento, en línea fina y sin fondo; el del Chart cambia con el instrumento escogido. Seis salen de los dibujos del dueño (piano, guitarra, bajo, violín, chelo, cuerdas); los demás están trazados en el mismo estilo. Con el mouse encima sale en grande.
+- Barras de desplazamiento finas en todo el estudio.
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 

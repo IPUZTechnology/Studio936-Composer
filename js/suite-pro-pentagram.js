@@ -206,10 +206,9 @@
     style.textContent = `
       .s936pg-lanerow{display:flex;gap:3px;}
       .s936pg-labelspacer{width:248px;flex-shrink:0;box-sizing:border-box;background:#121212;border-radius:5px;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;position:relative;z-index:7;}
-      .s936-cols-min .s936pg-labelspacer{width:56px;padding:0 4px;} .s936-cols-min .s936pg-lane-col{display:none;} .s936-cols-min .s936pg-lane-icon{width:36px;height:36px;} .s936-cols-min .s936pg-lane-icon svg{width:22px;height:22px;}
-      .s936pg-lane-icon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;flex-shrink:0;border-radius:10px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.35);cursor:pointer;padding:0;}
+      .s936-cols-min .s936pg-labelspacer{width:56px;padding:0 4px;} .s936-cols-min .s936pg-lane-col{display:none;} .s936-cols-min .s936pg-lane-icon{width:40px;height:40px;border-radius:10px;}
+      .s936pg-lane-icon{display:flex;align-items:center;justify-content:center;width:58px;height:58px;flex-shrink:0;border-radius:14px;background:transparent;border:1px solid rgba(94,234,212,.6);overflow:hidden;cursor:pointer;padding:0;}
       .s936pg-lane-icon:hover{background:rgba(94,234,212,.22);}
-      .s936pg-lane-icon svg{width:30px;height:30px;}
       .s936pg-lane-col{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;}
       .s936pg-lane-name{font-size:.78rem;font-weight:700;color:#5eead4;}
       .s936pg-wrap{position:relative;background:#0a0b10;border-top:1px solid rgba(255,255,255,.06);}
@@ -1850,7 +1849,7 @@ Return strictly valid JSON and nothing else.`;
         const iconBtn = document.createElement('button');
         iconBtn.type = 'button';
         iconBtn.className = 's936pg-lane-icon';
-        iconBtn.innerHTML = PENTAGRAM_ICON_SVG;
+        if (window.Studio936Iconos) iconBtn.append(window.Studio936Iconos.art('letra')); else iconBtn.innerHTML = PENTAGRAM_ICON_SVG;
         iconBtn.title = 'Letra y melodía: abrir el editor grande (letra y pentagrama)';
         iconBtn.onclick = () => openBigEditor(sectionKey, totalBars, sectionLabel);
         const col = document.createElement('div');
