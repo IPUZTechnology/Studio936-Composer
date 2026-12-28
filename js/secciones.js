@@ -28,6 +28,9 @@
 .s936sc{display:flex;align-items:center;gap:5px;min-width:0;flex:0 1 auto;overflow-x:auto;scrollbar-width:none;padding:3px}
 .s936sc::-webkit-scrollbar{display:none}
 .s936sc.is-wrap{flex-wrap:wrap;overflow:visible}
+.s936sc.is-map{flex:1 1 auto;gap:6px}.s936sc.is-map .s936sc-chip{flex:1 0 auto;height:46px;min-width:86px}.s936sc.is-map .s936sc-all{height:46px}
+.s936sc.is-map .s936sc-chip::before{content:'';position:absolute;inset:0 auto 0 0;width:calc(var(--p,0)*100%);background:color-mix(in srgb,var(--c) 30%,transparent);pointer-events:none}
+.s936sc.is-map .is-pick{background:color-mix(in srgb,var(--c) 34%,transparent);box-shadow:inset 0 0 0 1.5px var(--c)}.s936sc.is-map .is-now{opacity:1;box-shadow:inset 0 0 0 1.5px var(--c)}
 .s936sc-chip{--c:#8fb3ac;position:relative;display:flex;align-items:stretch;flex:0 0 auto;height:40px;min-width:var(--w,60px);border-radius:10px;overflow:hidden;background:color-mix(in srgb,var(--c) 17%,transparent);transition:background .15s,opacity .15s}
 .s936sc-chip::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--c);pointer-events:none}
 .s936sc-chip:hover{background:color-mix(in srgb,var(--c) 32%,transparent)}
@@ -116,7 +119,18 @@
     }
     return box;
   }
+  // La misma fila de partes, para escoger UNA (o toda la canción): ocupa el ancho según los compases, como un mapa de la canción.
+  function choose(list, now, pick) {
+    styles(); const box = mk('div', 's936sc is-map'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Qué parte practicar');
+    const all = mk('button', 's936sc-all', 'Toda la canción'); all.setAttribute('aria-pressed', String(!now)); all.onclick = () => pick(''); box.append(all);
+    list.forEach((p) => {
+      const bars = Math.max(1, Number(p.bars) || 4), chip = mk('div', 's936sc-chip' + (now && now !== p.key ? ' is-off' : '') + (now === p.key ? ' is-pick' : '')), b = mk('button', 's936sc-main');
+      chip.style.setProperty('--c', color(p.section, p.type, p.key)); chip.style.flexGrow = Math.min(16, bars); chip.dataset.key = p.key; b.append(mk('b', '', p.label), mk('small', '', bars + (bars === 1 ? ' compás' : ' compases')));
+      b.setAttribute('aria-label', p.label); b.setAttribute('aria-pressed', String(now === p.key)); b.title = 'Practicar ' + p.label; b.onclick = () => pick(p.key); chip.append(b); box.append(chip);
+    });
+    return box;
+  }
   // Practicar tiene su propia manera de escoger: mientras está abierto, la canción está completa.
   function pause(on) { const was = hidden().length; paused = on; if (was || hidden().length) tell(); }
-  root.Studio936Secciones = { pick, some, set, bar, pause, hidden, color };
+  root.Studio936Secciones = { pick, some, set, bar, choose, pause, hidden, color };
 })(typeof window !== 'undefined' ? window : globalThis);

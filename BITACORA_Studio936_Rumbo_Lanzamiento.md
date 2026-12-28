@@ -430,6 +430,14 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Practicar para cantar y acompañarse, y mapas revisados (2026-12-28)
+
+- La letra va arriba y grande, con cada acorde encima de la palabra donde entra. Debajo, el acorde de ahora con el que sigue más pequeño (sin texto), y el instrumento completo. Se quitó el mapa pequeño repetido.
+- Las partes usan el mismo diseño de color del Chart (`Studio936Secciones.choose`), con ancho según los compases y el avance de la canción. Controles agrupados; en el iPad caben en una sola fila.
+- Un mapa guardado que es de otro acorde ya no se usa ni en el Chart ni en Practicar ni al sonar (`fits`, `savedMap`): sale el normal de ese acorde. No se borra. Los colores puestos sobre el acorde completo se respetan.
+- Revisión de todos los mapas de la aplicación en los 12 tonos (17 clases de acorde): guitarra y ukelele, bien. Bajo: salía con las cuerdas al contrario; corregido. Piano: aumentados, disminuidos 7 y m7b5 llevaban la quinta equivocada; corregidos.
+- Arreglado: al cambiar de parte en Practicar, a veces no volvía la letra.
+
 ## La Clave mueve toda la canción (2026-12-28)
 
 - La «Clave» de arriba (`js/tono.js`) cambia de una vez los acordes de la canción y los del Chart, los mapas con sus inversiones, la melodía, los solos y las líneas de bajo. Antes solo movía una copia de los acordes, fallaba con «Canción completa» y olvidaba la clave al recargar.

@@ -612,10 +612,18 @@ window.Studio936SuiteProChart = (() => {
   // La digitación guardada se corre con el tono. Si lleva cuerdas al aire o se sale del diapasón, se usa la del acorde nuevo.
   // El mapa que muestra el Chart en ese lugar: el puesto a mano (inversiones, posiciones) o el guardado en la canción para ese acorde.
   // Vale mientras dura el acorde: los tiempos que lo sostienen llevan el mismo mapa, y así suenan.
+  // Un mapa guardado que es de otro acorde (cambió el nombre y quedó el mapa de antes) no se usa: lleva notas ajenas y le faltan las suyas.
+  // No se borra. Un color puesto a propósito sobre el acorde completo sí se respeta.
+  function fits(v, name, inst) {
+    const k = v && window.Studio936Acordes?.parse(name), m = k && chordVoicingToMidis(v, inst); if (!m || !m.length) return true;
+    const got = new Set(m.map((x) => ((x % 12) + 12) % 12)), bass = window.Studio936Acordes.parse(String(name).split("/")[1] || ""), strange = [...got].some((p) => !k.tones.has(p) && !k.color.has(p) && !(bass && bass.root === p));
+    return !strange || [...k.tones].every((p) => got.has(p));
+  }
+  function savedMap(section, bar, beat, inst, name) { const v = getBeatVoicing(section, bar, beat, inst); return v && fits(v, name, inst) ? v : null; }
   let _shownLibrary = null; // la lista con la que se dibujó el Chart: Practicar y el sonido usan la misma
   function mapVoicing(section, bar, beat, inst, name) {
     const beats = getBeatsData(section);
-    for (let b = Math.max(0, Number(beat) || 0); b >= 0; b--) { const v = getBeatVoicing(section, bar, b, inst); if (v) return v; if (b && beats[bar + "_" + b]) break; }
+    for (let b = Math.max(0, Number(beat) || 0); b >= 0; b--) { const v = savedMap(section, bar, b, inst, name); if (v) return v; if (b && beats[bar + "_" + b]) break; }
     const p = parseChord(name); try { return (p && (_shownLibrary || window.Studio936AppBridge?.getEditorState?.()?.voicingLibrary)?.[inst]?.[(p.root + p.qual).toUpperCase().trim()]) || null; } catch (_) { return null; }
   }
   function tonedVoicing(section, bar, beat, inst, name) {
@@ -4687,6 +4695,7 @@ body.s936-chart-stage main{
   const PC = {C:0,"C#":1,DB:1,D:2,"D#":3,EB:3,E:4,FB:4,"E#":5,F:5,"F#":6,GB:6,G:7,"G#":8,AB:8,A:9,"A#":10,BB:10,B:11,CB:11,"B#":0};
   function chordPitchClasses(chordName) {
     if (!chordName) return new Set();
+    const known = window.Studio936Acordes?.parse(chordName); if (known) return new Set(known.tones); // aumentados, disminuidos y m7b5 con su quinta de verdad
     const MT = window.Studio936MusicTheory;
     if (MT?.chordVoicing) {
       try {
@@ -4802,7 +4811,7 @@ body.s936-chart-stage main{
       return f < 0 ? f + 12 : f;
     });
     const best = frets.reduce((bi, f, i) => f <= 4 && (bi === -1 || f < frets[bi]) ? i : bi, -1);
-    return frets.map((f, i) => i === best ? f : (f <= 4 ? f : null));
+    return frets.map((f, i) => i === best ? f : (f <= 4 ? f : null)).reverse(); // de Sol a Mi, como lo dibuja y lo toca el Chart
   }
 
   // ─── CEJILLAS MOVIBLES (Cambio 279) ────────────────────────────────────────
@@ -7448,11 +7457,11 @@ body.s936-chart-stage main{
       const nameUpper = chordName.toUpperCase().trim();
 
       if (inst === "piano") {
-        const beatVoicing = getBeatVoicing(sectionKey, barIndex, beatIndex, inst);
+        const beatVoicing = savedMap(sectionKey, barIndex, beatIndex, inst, beatVal);
         const savedVoicing = beatVoicing || voicingLibrary?.[inst]?.[nameUpper] || null;
         voicingContainer.appendChild(miniPiano(savedVoicing, chordName));
       } else {
-        let savedVoicing = getBeatVoicing(sectionKey, barIndex, beatIndex, inst) || voicingLibrary?.[inst]?.[nameUpper];
+        let savedVoicing = savedMap(sectionKey, barIndex, beatIndex, inst, beatVal) || voicingLibrary?.[inst]?.[nameUpper];
         let fretVoicing = null;
 
         if (savedVoicing) {
@@ -7492,7 +7501,7 @@ body.s936-chart-stage main{
       // variable de más arriba queda encerrada en su propio if/else, sin
       // alcance hasta este clic.
       const nameUpperForPopup = String(popupStartVal || "").toUpperCase().trim();
-      const savedVoicingForPopup = getBeatVoicing(sectionKey, barIndex, beatIndex, inst)
+      const savedVoicingForPopup = savedMap(sectionKey, barIndex, beatIndex, inst, popupStartVal)
         || voicingLibrary?.[inst]?.[nameUpperForPopup] || null;
       showBeatPop(
         cell,
@@ -8733,11 +8742,11 @@ body.s936-chart-stage main{
               try {
                 let miniEl;
                 if (inst === "piano") {
-                  const beatVoicing = getBeatVoicing(item.section, idx, seg.beat, inst);
+                  const beatVoicing = savedMap(item.section, idx, seg.beat, inst, seg.name);
                   const savedVoicing = beatVoicing || voicingLibrary?.[inst]?.[nameUpper] || null;
                   miniEl = miniPiano(savedVoicing, seg.name);
                 } else {
-                  let savedVoicing = getBeatVoicing(item.section, idx, seg.beat, inst) || voicingLibrary?.[inst]?.[nameUpper];
+                  let savedVoicing = savedMap(item.section, idx, seg.beat, inst, seg.name) || voicingLibrary?.[inst]?.[nameUpper];
                   const fretVoicing = savedVoicing || calcFretVoicing(seg.name, inst);
                   miniEl = miniFret(fretVoicing, { minSpan: 5, headstockPct: 14, leftMarginPct: 0 });
                 }
@@ -8767,7 +8776,7 @@ body.s936-chart-stage main{
                 // solo el nombre, y el editor recalculaba una forma
                 // genérica en vez de traer la que ya estaba dibujada.
                 const nameUpperSeg = clickChordVal.toUpperCase().trim();
-                const savedVoicingSeg = getBeatVoicing(sectionKey, barIndex, beatIndex, inst)
+                const savedVoicingSeg = savedMap(sectionKey, barIndex, beatIndex, inst, clickChordVal)
                   || voicingLibrary?.[inst]?.[nameUpperSeg] || null;
                 showBeatPop(
                   segBox,
@@ -8817,7 +8826,7 @@ body.s936-chart-stage main{
               // guardada, por eso el editor mostraba una forma genérica
               // en vez de la que de verdad estaba en el mini-mapa.
               const nameUpperCont1 = clickChordVal.toUpperCase().trim();
-              const savedVoicingCont1 = getBeatVoicing(sectionKey, barIndex, beatIndex, inst)
+              const savedVoicingCont1 = savedMap(sectionKey, barIndex, beatIndex, inst, clickChordVal)
                 || voicingLibrary?.[inst]?.[nameUpperCont1] || null;
               showBeatPop(
                 chordCell,
@@ -9919,7 +9928,8 @@ body.s936-chart-stage main{
       return before;
     },
     restore(before) { GUIDE_STORES.forEach((key, i) => { const all = readJson(key); if (before.was[i]) all[before.section] = before.was[i]; else delete all[before.section]; try { localStorage.setItem(key, JSON.stringify(all)); } catch(_) {} }); },
-    saved: (section, bar, beat) => getBeatVoicing(section, bar, beat, guideInst()),
+    saved: (section, bar, beat, name) => savedMap(section, bar, beat, guideInst(), name),
+    fits: (voicing, name) => fits(voicing, name, guideInst()),
     voicing: (c) => tonedVoicing(c.section, c.bar, c.beat, guideInst(), c.was || c.name),
     // Los trastes de un acorde en el instrumento de cuerdas. En los de teclas, nada.
     shape(name, voicing) { const inst = guideInst(), c = FRETBOARD_CONFIG[inst]; if (!c || inst === "piano") return null; return { open: c.open, strings: c.strings, frets: (voicing || calcFretVoicing(name, inst))?.frets || [] }; },

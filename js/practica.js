@@ -7,7 +7,7 @@
   let ui = null, prefs = { rate: 1, loop: true, see: {}, hear: {} }, menu = '', part = '', song = null, at = -1, playing = false, counting = null, timers = [], board = null, lock = null, before = null;
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS) || '{}')); } catch (_) {}
   // Lo que cada quien quiere ver y oír se recuerda. Lo de antes («Solo letra», «Solo instrumento») se respeta.
-  const SEE = [['acorde', 'Acorde grande', true], ['completo', 'Instrumento completo', true], ['canta', 'La nota que se canta', true], ['sigue', 'El que sigue', true], ['letra', 'Letra', true], ['melodia', 'Melodía en partitura', false], ['grabado', 'Lo grabado', false]];
+  const SEE = [['acorde', 'Acorde grande', true], ['completo', 'Instrumento completo', true], ['canta', 'La nota que se canta', true], ['sigue', 'El que sigue', true], ['letra', 'Letra', true], ['encima', 'Acordes sobre la letra', true], ['melodia', 'Melodía en partitura', false], ['grabado', 'Lo grabado', false]];
   if (prefs.view === 'letra') prefs.see = { acorde: false, sigue: false }; else if (prefs.view === 'instrumento') prefs.see = { letra: false }; delete prefs.view;
   const sees = (k) => prefs.see[k] ?? SEE.find((x) => x[0] === k)[2];
   const save = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (_) {} };
@@ -51,26 +51,30 @@
     if (document.getElementById('s936pr-css')) return; const s = el('style'); s.id = 's936pr-css'; s.textContent = `
 .s936pr{position:fixed;inset:0;z-index:99990;display:flex;flex-direction:column;gap:14px;padding:max(14px,env(safe-area-inset-top)) max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:#07090b;color:#e8f4f2;font:500 14px/1.35 Inter,system-ui,sans-serif;overflow:auto}
 .s936pr *{box-sizing:border-box}
-.s936pr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.s936pr-bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;width:100%;max-width:1680px;align-self:center;flex-shrink:0}
+.s936pr-seg{display:flex;align-items:center;gap:2px;height:46px;padding:4px;border-radius:12px;background:#12191c}
+.s936pr .s936pr-seg :is(.s936pr-btn,select){height:38px;border-color:transparent;background:none;border-radius:9px}
+.s936pr .s936pr-seg>.s936pr-btn:hover{background:#1f2a2e}.s936pr .s936pr-seg>.s936pr-btn.is-on{background:rgba(0,255,204,.16)}
+.s936pr-seg .s936pr-field{padding-left:10px;gap:2px}
 .s936pr-group{display:flex;align-items:center;gap:4px}
 .s936pr-bpm{padding-left:8px;font-weight:700;color:#9fb3af}
-.s936pr-parts{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1 1 320px;min-width:0}
-.s936pr-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;flex-shrink:0}
-.s936pr-set{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px}
+.s936pr-parts{display:flex;min-width:0;width:100%;max-width:1680px;align-self:center;flex-shrink:0}
+.s936pr-set{display:contents}
 .s936pr-set select{max-width:170px}
 .s936pr-push{margin-left:auto}
-.s936pr-btn,.s936pr select{height:40px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#11171a;color:#dbe9e6;font:700 14px/1 inherit;cursor:pointer;white-space:nowrap;flex-shrink:0}
+.s936pr-btn,.s936pr select{height:46px;padding:0 13px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:#11171a;color:#dbe9e6;font:700 14px/1 inherit;cursor:pointer;white-space:nowrap;flex-shrink:0}
 .s936pr-btn:hover{background:#1a2327}
 .s936pr-btn.is-on{border-color:#00ffcc;color:#7dffe0;background:rgba(0,255,204,.12)}
 .s936pr-btn.is-main{min-width:118px;border-color:#00ffcc;background:#00ffcc;color:#00201a;font-size:15px}
 .s936pr-btn:focus-visible,.s936pr select:focus-visible{outline:2px solid #00ffcc;outline-offset:2px}
-.s936pr-stage{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:clamp(16px,3.5vh,40px);}
+.s936pr-stage{flex:1 0 auto;display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,2.8vh,34px)}
 .s936pr-play{display:flex;align-items:stretch;justify-content:center;gap:clamp(16px,3vw,48px)}
 .s936pr-now,.s936pr-next{display:flex;flex-direction:column;gap:10px;min-width:0}
 .s936pr-now{flex:0 1 760px}
 .s936pr-next{flex:0 1 300px;justify-content:flex-end;opacity:.72}
 .s936pr-name{display:flex;align-items:baseline;gap:14px;font-weight:800;color:#fff;line-height:1}
 .s936pr-now .s936pr-name{font-size:clamp(44px,8vh,84px)}
+.s936pr.completo .s936pr-now .s936pr-name{font-size:clamp(38px,6.4vh,66px)}
 .s936pr-next .s936pr-name{font-size:clamp(24px,4vh,38px)}
 .s936pr-name small{font:600 14px/1.2 Inter,system-ui,sans-serif;color:#9fb3af}
 .s936pr-map{display:flex;flex-direction:column}
@@ -87,9 +91,9 @@
 .s936pr-next .s936-ch-string-label-mini{display:none}
 .s936pr-map .s936-ch-fret-label-outer{font-size:15px!important}
 .s936pr-full{display:flex;flex-direction:column;gap:12px;width:100%;max-width:1680px;align-self:center}
-.s936pr.completo .s936pr-play{align-items:flex-end;justify-content:space-between;width:100%;max-width:1680px;align-self:center}
+.s936pr.completo .s936pr-play{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:clamp(4px,.9vh,10px);width:100%;max-width:1680px;align-self:center}
 .s936pr.completo .s936pr-now{flex:0 0 auto}
-.s936pr.completo .s936pr-next{flex:0 1 230px}
+.s936pr.completo .s936pr-next{flex:0 1 auto}
 .s936pr.completo .s936pr-next .s936-ch-piano-mini,.s936pr.completo .s936pr-next .s936-ch-fret-mini{height:clamp(56px,9vh,90px)!important}
 .s936pr-keys.s936-ch-piano-mini{width:100%!important;max-width:none!important;height:clamp(150px,30vh,320px)!important;touch-action:none;user-select:none;-webkit-user-select:none}
 .s936pr.con-hoja .s936pr-keys.s936-ch-piano-mini{height:clamp(110px,18vh,200px)!important}
@@ -130,8 +134,11 @@
 .s936pr-beats{display:flex;gap:8px;height:10px}
 .s936pr-beats i{flex:1;border-radius:5px;background:rgba(255,255,255,.12)}
 .s936pr-beats i.is-on{background:#ffe066}
-.s936pr-words{display:flex;flex-direction:column;gap:12px;text-align:center;align-self:center;max-width:1200px;width:100%}
-.s936pr-line{font-weight:750;line-height:1.2;color:#fff;font-size:clamp(28px,5.2vh,56px);text-wrap:balance}
+.s936pr-words{display:flex;flex-direction:column;gap:clamp(6px,1.2vh,14px);text-align:center;align-self:center;max-width:1200px;width:100%}
+.s936pr-line{font-weight:750;line-height:1.15;color:#fff;font-size:clamp(30px,6.2vh,68px);text-wrap:balance}
+.s936pr-w{display:inline-flex;flex-direction:column;align-items:flex-start;vertical-align:bottom}
+.s936pr-w em{height:1.35em;font:700 clamp(14px,.4em,25px)/1.35 Inter,system-ui,sans-serif;color:#4fe3c4;white-space:nowrap;padding-right:.5em}
+.s936pr-w.is-join em{width:0;padding:0}.s936pr-w em.is-now{color:#ffe066}
 .s936pr-line+.s936pr-line{font-size:clamp(20px,3.4vh,34px);color:#7f938f}
 .s936pr-line span.is-on{color:#ffe066}
 .s936pr-line span.is-sung{color:#7dffe0}
@@ -150,9 +157,11 @@
 .s936pr-cuatro i.is-on{background:#ffe066}
 .s936pr-canal{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#9fb3af}
 .s936pr-empty{color:#9fb3af;font-size:17px;text-align:center}
-.s936pr-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34vh;font-weight:800;color:#ffe066;background:rgba(7,9,11,.72);pointer-events:none}
+.s936pr-count{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;font-size:34vh;font-weight:800;color:#ffe066;background:rgba(7,9,11,.72);pointer-events:none}
 .s936pr-count[hidden]{display:none}
-@media (max-width:760px){.s936pr:not(.completo) .s936pr-play{flex-direction:column}.s936pr-now,.s936pr-next{flex:0 0 auto}.s936pr-next .s936pr-map{display:none}.s936pr-push{margin-left:0}.s936pr-keys .s936-ch-pw b{font-size:10px}.s936pr-parts{flex-basis:100%}}`;
+@media (max-width:1420px){.s936pr-field span{display:none}.s936pr-seg .s936pr-field{padding:0}.s936pr-bar{gap:10px 8px}.s936pr-seg .s936pr-btn{padding:0 10px}.s936pr-set select{max-width:150px}}
+@media (max-width:1240px){.s936pr-set select{max-width:122px;padding:0 6px!important}.s936pr-seg .s936pr-btn{padding:0 7px}.s936pr-bpm{padding-left:4px}.s936pr-btn.is-main{min-width:98px}.s936pr-bar>.s936pr-btn{padding:0 10px}.s936pr-tono{min-width:98px}}
+@media (max-width:760px){.s936pr-seg .s936pr-field{flex:1}.s936pr-btn.is-main{flex:1}.s936pr:not(.completo) .s936pr-play{flex-direction:column}.s936pr-now,.s936pr-next{flex:0 0 auto}.s936pr-next .s936pr-map{display:none}.s936pr-seg .s936pr-btn{padding:0 10px}.s936pr-push{margin-left:0}.s936pr-keys .s936-ch-pw b{font-size:10px}.s936pr-play{gap:12px}}`;
     document.head.append(s);
   }
 
@@ -220,19 +229,34 @@
     if (!board || board.sh || !sees('completo')) return; const beat = 60000 / (chart().getCurrentChartBpm() || 95), mark = (t) => { const on = at < 0 || !sees('canta') ? [] : song.tune.filter((n) => n.at <= t + .001 && n.end - .06 > t).map((n) => n.midi); board.cells.forEach((b, m) => b.classList.toggle('is-mel', on.includes(m))); };
     mark(i); if (at >= 0) [...new Set(song.tune.flatMap((n) => [n.at, n.end - .06]))].filter((t) => t > i && t < i + 1).forEach((t) => timers.push(setTimeout(() => mark(t), (t - i) * beat)));
   }
+  // El acorde que toca encima de cada palabra, donde entra. El primero de la línea se repite aunque venga de atrás.
+  function above(l, after) {
+    const first = l.words[0]?.at ?? 0, end = after?.words[0]?.at ?? Infinity, out = l.words.map(() => null), list = song.chords.map((c, k) => ({ name: c.name, at: c.at, end: song.chords[k + 1]?.at ?? Infinity })).filter((c) => c.name && c.end > first && c.at < end);
+    list.forEach((c) => { let x = 0; l.words.forEach((w, i) => { if (w.at <= c.at + .01) x = i; }); if (!out[x]) out[x] = { ...c }; else if (out[x].name !== c.name && out[x].name.split(' · ').length < 3) { out[x].name += ' · ' + c.name; out[x].end = c.end; } });
+    return out;
+  }
+  // Por dónde va la canción, en la fila de partes.
+  function where(step) { ui.parts.querySelectorAll('.s936sc-chip').forEach((c) => { const on = at >= 0 && step && c.dataset.key === step.instance, bars = on && parts().find((p) => p.key === step.instance)?.bars || 4; c.classList.toggle('is-now', !!on); c.style.setProperty('--p', on ? Math.min(1, (step.bar + (step.beat + 1) / 4) / bars) : 0); if (on && !part && c.dataset.key !== where.last) { where.last = c.dataset.key; c.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } }); }
   let shown = '';
   function paint() {
     if (!ui) return;
     const i = Math.max(0, at), k = chordAt(song.chords, i), now = song.chords[k], next = song.chords[k + 1] || (prefs.loop ? song.chords[0] : null), id = part + k + guide().sound() + sees('completo');
-    if (id !== shown) { shown = id; chordBox(ui.now, now, '', sees('completo')); const beats = el('div', 's936pr-beats'); beats.append(el('i'), el('i'), el('i'), el('i')); if (now && !sees('completo')) ui.now.append(beats); chordBox(ui.next, next === now ? null : next, now && next && next.name === now.name ? 'Sigue, en otra posición' : 'Sigue'); }
+    if (id !== shown) { shown = id; chordBox(ui.now, now, '', sees('completo')); const beats = el('div', 's936pr-beats'); beats.append(el('i'), el('i'), el('i'), el('i')); if (now && !sees('completo')) ui.now.append(beats); chordBox(ui.next, next === now ? null : next, now && '', sees('completo')); ui.next.setAttribute('aria-label', next && next !== now ? 'Sigue ' + (next.name || 'silencio') + (now && next.name === now.name ? ', en otra posición' : '') : ''); ui.next.title = ui.next.getAttribute('aria-label'); }
     if (sees('completo')) full(k, now, next, i); const step = song.steps[i]; ui.box.querySelectorAll('.s936pr-beats i').forEach((d, b) => d.classList.toggle('is-on', at >= 0 && step && b <= step.beat));
     const n = lineAt(song.lines, i), lines = song.lines.slice(n, n + 2);
     if (ui.words.dataset.line !== part + n || !ui.words.childElementCount) {
       ui.words.dataset.line = part + n; ui.words.replaceChildren();
-      lines.forEach((l) => { const p = el('div', 's936pr-line'); l.words.forEach((w, x) => { const s = el('span', '', w.text); s.dataset.at = w.at; p.append(s); if (!w.join && x < l.words.length - 1) p.append(' '); }); ui.words.append(p); });
+      lines.forEach((l, y) => {
+        const p = el('div', 's936pr-line'), over = sees('encima') ? above(l, song.lines[n + y + 1]) : null, some = over && over.some(Boolean);
+        l.words.forEach((w, x) => {
+          const s = el('span', '', w.text); s.dataset.at = w.at; if (some) { const u = el('span', 's936pr-w' + (w.join ? ' is-join' : '')), c = el('em', '', over[x] ? over[x].name : ''); if (over[x]) { c.dataset.from = over[x].at; c.dataset.to = over[x].end; } u.append(c, s); p.append(u); } else p.append(s);
+          if (!w.join && x < l.words.length - 1) p.append(' ');
+        }); ui.words.append(p);
+      });
       if (!lines.length) ui.words.append(el('div', 's936pr-empty', 'Esta parte todavía no tiene letra. Escríbela en la fila «Letra y melodía».'));
     }
     if (!song.chords.some((c) => c.name)) ui.now.replaceChildren(el('div', 's936pr-empty', 'Esta parte todavía no tiene acordes.'));
+    ui.words.querySelectorAll('em[data-from]').forEach((c) => c.classList.toggle('is-now', at >= Number(c.dataset.from) && at < Number(c.dataset.to))); where(step);
     sheet(step); sing(i); light(i);
   }
   // Los 4 compases donde vamos: la melodía escrita y lo que ya está grabado, solo para mirar.
@@ -277,7 +301,7 @@
     for (let i = 0; i < 4; i++) { if (ctx) counting.push(setTimeout(() => tick(ctx, ctx.currentTime, !i), i * beat * 1000)); counting.push(setTimeout(() => { ui.count.hidden = false; ui.count.textContent = i + 1; }, i * beat * 1000)); }
     counting.push(setTimeout(() => { counting = null; ui.count.hidden = true; if (!engine().start(part, prefs.loop)) controls(); }, 4 * beat * 1000)); controls();
   }
-  const again = (change) => { const was = playing || counting; stop(); if (change) change(); load(); shown = ''; paint(); controls(); if (was) play(); };
+  const again = (change) => { const was = playing || counting; stop(); if (change) change(); load(); shown = ''; ui.words.dataset.line = '?'; paint(); controls(); if (was) play(); };
 
   function controls() {
     if (!ui) return; const mix = document.getElementById('instrumentSelect'), top = ui.top, busy = playing || !!counting; top.replaceChildren();
@@ -286,20 +310,21 @@
     inst.onchange = () => { mix.value = inst.value; mix.dispatchEvent(new Event('change', { bubbles: true })); again(); };
     const mine = document.getElementById('styleSelect'), style = el('select'), tone = engine().tone(); style.setAttribute('aria-label', 'Estilo'); if (mine) { [...mine.options].forEach((o) => { const c = el('option', '', o.textContent + (o.value === mine.value ? ' (original)' : '')); c.value = o.value; style.append(c); }); style.value = engine().style() || mine.value; }
     style.onchange = () => again(() => engine().style(style.value === mine.value ? '' : style.value));
-    const field = (name, box) => { const f = el('label', 's936pr-field', name); f.append(box); return f; }, shift = (d) => { if (Math.abs(tone + d) <= 6) again(() => engine().tone(tone + d)); };
+    const field = (name, box) => { const f = el('label', 's936pr-field'); f.append(el('span', '', name), box); return f; }, shift = (d) => { if (Math.abs(tone + d) <= 6) again(() => engine().tone(tone + d)); };
     const bpm = Math.round(chart().getCurrentChartBpm() / engine().rate());
+    const seg = (...items) => { const g = el('div', 's936pr-seg'); g.append(...items); return g; };
     top.append(button('← Volver', 'Volver a la canción', close), button(busy ? '■ Parar' : '▶ Tocar', busy ? 'Parar (espacio)' : 'Tocar (espacio)', play, 'is-main'),
       pick('↻ Repetir', 'Repetir esta parte sin parar', prefs.loop, () => { prefs.loop = !prefs.loop; save(); again(); }),
-      group(...SPEEDS.map((v) => pick(Math.round(v * 100) + '%', 'Velocidad: ' + Math.round(bpm * v), prefs.rate === v, () => again(() => { prefs.rate = v; engine().rate(v); save(); }))), el('span', 's936pr-bpm', Math.round(bpm * prefs.rate) + ' BPM')),
-      group(...[['ver', 'Qué ver'], ['suena', 'Qué suena']].map(([k, t]) => { const b = button(t + (menu === k ? ' ▴' : ' ▾'), t, () => { menu = menu === k ? '' : k; controls(); }, menu === k ? 'is-on' : ''); b.setAttribute('aria-expanded', String(menu === k)); return b; })));
-    top.lastElementChild.classList.add('s936pr-push'); ui.set.replaceChildren(field('Instrumento', inst), field('Estilo', style), group(button('−', 'Bajar el tono medio paso', () => shift(-1)), el('span', 's936pr-tono', !tone ? 'Tono original' : 'Tono ' + (tone > 0 ? '+' : '−') + Math.abs(tone)), button('+', 'Subir el tono medio paso', () => shift(1))));
+      seg(...SPEEDS.map((v) => pick(Math.round(v * 100) + '%', 'Velocidad: ' + Math.round(bpm * v), prefs.rate === v, () => again(() => { prefs.rate = v; engine().rate(v); save(); }))), el('span', 's936pr-bpm', Math.round(bpm * prefs.rate) + ' BPM')),
+      group(...[['ver', 'Qué ver'], ['suena', 'Qué suena']].map(([k, t]) => { const b = button(t.slice(4).replace(/^./, (x) => x.toUpperCase()) + (menu === k ? ' ▴' : ' ▾'), t, () => { menu = menu === k ? '' : k; controls(); }, menu === k ? 'is-on' : ''); b.setAttribute('aria-expanded', String(menu === k)); return b; })));
+    top.lastElementChild.classList.add('s936pr-push'); ui.set.replaceChildren(seg(field('Instrumento', inst)), seg(field('Estilo', style)), seg(button('−', 'Bajar el tono medio paso', () => shift(-1)), el('span', 's936pr-tono', !tone ? 'Tono original' : 'Tono ' + (tone > 0 ? '+' : '−') + Math.abs(tone)), button('+', 'Subir el tono medio paso', () => shift(1)))); top.lastElementChild.before(ui.set);
     ui.menu.hidden = !menu; ui.menu.replaceChildren();
-    if (menu === 'ver') ui.menu.append(...SEE.map(([k, t]) => pick((sees(k) ? '✓ ' : '') + t, 'Ver: ' + t, sees(k), () => { prefs.see[k] = !sees(k); save(); view(); board = null; paint(); controls(); })));
+    if (menu === 'ver') ui.menu.append(...SEE.map(([k, t]) => pick((sees(k) ? '✓ ' : '') + t, 'Ver: ' + t, sees(k), () => { prefs.see[k] = !sees(k); save(); view(); board = null; ui.words.dataset.line = '?'; paint(); controls(); })));
     if (menu === 'suena') {
       ui.menu.append(...sounds().map(([k, t, v]) => pick((v ? '✓ ' : '') + t, 'Suena: ' + t, v, () => { prefs.hear[k] = !v; save(); hear(); controls(); })), button('Elegir músicos…', 'Los músicos de la orquesta', () => root.Studio936Orquesta?.open()));
       if (sounds().some((x) => x[0].startsWith('canal:'))) { if (prefs.rate < 1) ui.menu.append(el('p', '', 'Lo grabado solo suena a velocidad 100%.')); else if (tone) ui.menu.append(el('p', '', 'En otro tono, de lo grabado solo suena la batería.')); }
     }
-    ui.parts.replaceChildren(...[{ key: '', label: 'Toda la canción' }, ...parts()].map((p) => pick(p.label, 'Practicar: ' + p.label, part === p.key, () => { part = p.key; again(); ui.parts.querySelector('.is-on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); })));
+    ui.parts.replaceChildren(root.Studio936Secciones.choose(parts(), part, (key) => { again(() => { part = key; }); ui.parts.querySelector('.is-pick')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); })); where(song.steps[Math.max(0, at)]);
   }
 
   const onStep = (e) => { if (!playing) return; at = Number(e.detail.index) || 0; paint(); };
@@ -314,7 +339,8 @@
     root.Studio936Secciones?.pause(true); styles(); before = { focus: document.activeElement }; menu = ''; chart().stopChartRhythmConsole({});
     const box = el('section', 's936pr'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Practicar');
     ui = { box, top: el('div', 's936pr-bar'), menu: el('div', 's936pr-menu'), parts: el('div', 's936pr-parts'), set: el('div', 's936pr-set'), sheet: el('div', 's936pr-hoja'), full: el('div', 's936pr-full'), play: el('div', 's936pr-play'), now: el('div', 's936pr-now'), next: el('div', 's936pr-next'), words: el('div', 's936pr-words'), count: el('div', 's936pr-count') }; ui.count.hidden = true;
-    const stage = el('div', 's936pr-stage'), row = ui.play; row.append(ui.now, ui.next); const second = el('div', 's936pr-row'); second.append(ui.parts, ui.set); stage.append(row, ui.full, ui.sheet, ui.words); box.append(ui.top, second, ui.menu, stage, ui.count); document.body.append(box);
+    // La letra primero: quien canta y se acompaña lee la letra.
+    const stage = el('div', 's936pr-stage'), row = ui.play; row.append(ui.now, ui.next); stage.append(ui.words, ui.sheet, row, ui.full); box.append(ui.top, ui.parts, ui.menu, stage, ui.count); document.body.append(box);
     engine().rate(prefs.rate); engine().tone(0); engine().style(''); shown = ''; hear(); view(); load(); paint(); controls(); box.querySelector('.is-main').focus();
     addEventListener('studio936:chart-practice-step', onStep); addEventListener('studio936:chart-practice-start', onStart); addEventListener('studio936:chart-practice-stop', onStop); addEventListener('keydown', onKey, true); wide = innerWidth < 760; addEventListener('resize', onSize);
     navigator.wakeLock?.request('screen').then((l) => { if (ui) lock = l; else l.release(); }).catch(() => {}); // que el iPad no se apague mientras tocas

@@ -200,7 +200,7 @@
       row.append(el('span', 's936ag-chord', it.chord || '—'), where, el('span', 's936ag-tag', it.state === 'choca' ? 'Revisar' : it.state === 'vacio' ? 'Sin acorde' : it.kept ? 'Lo dejaste así' : 'Queda bien')); row.onclick = () => { opened = open ? null : id; draw(); }; box.append(row);
       if (open) {
         const body = el('div', 's936ag-body'), acts = el('div', 's936ag-line'); if (it.repeats > 1) body.append(el('p', '', 'Esta sección se repite: el cambio vale para las ' + it.repeats + '.'));
-        if (it.chord) acts.append(button('▶ Oír como está', () => hear(it, it.chord, chart().saved(it.section, it.bar, it.beat)))); if (it.chord) acts.append(button('Abrir en Chord Maker', () => maker(it, it.chord, chart().saved(it.section, it.bar, it.beat))));
+        if (it.chord) acts.append(button('▶ Oír como está', () => hear(it, it.chord, chart().saved(it.section, it.bar, it.beat, it.chord)))); if (it.chord) acts.append(button('Abrir en Chord Maker', () => maker(it, it.chord, chart().saved(it.section, it.bar, it.beat, it.chord))));
         if (it.state === 'choca') acts.append(button('Dejarlo así', () => { try { localStorage.setItem(OK_KEY, JSON.stringify(okList().concat(sign(it)).slice(-400))); } catch (_) {} opened = null; draw(); }));
         body.append(acts); it.options.forEach((o) => body.append(option(it, o))); if (!it.options.length) body.append(el('p', '', 'No encontré uno que le quede mejor que el que tienes.')); box.append(body);
       }
