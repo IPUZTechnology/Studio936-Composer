@@ -1972,6 +1972,7 @@ function setBPM(v){
     els.bpmDisplay.textContent = project.bpm;
     document.querySelectorAll('.preset-btn').forEach(b=>b.classList.toggle('active',Number(b.textContent)===project.bpm));
     saveProject(false);
+    window.dispatchEvent(new CustomEvent('studio936:bpm-changed'));
 }
 window.setBPM = setBPM;
 

@@ -1662,6 +1662,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function closePanel() { if (panelEl) panelEl.style.display = 'none'; _panelForcedSectionKey = null; }
 
   let lanesCollapsed = false;
+  let sheetLanesOpen = false; // en la hoja por secciones los canales empiezan plegados
   function setLanesCollapsed(collapsed) {
     collapsed = !!collapsed;
     if (collapsed === lanesCollapsed) return;
@@ -1701,6 +1702,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const run = playRun, ctx = getPlaybackAudioCtx(), spb = barSec();
     if (!run || !ctx) return;
     const turn = run.turn = {}; stopSources(); startGuide(run);
+    // Una grabación no se puede tocar más lenta: en práctica lenta solo suenan los músicos y la guía.
+    if ((chartApi().practice?.rate() || 1) < 1) return;
     run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
       const instrument = takeInstrument(take), mark = markOf(span.key);
       if (run.only && instrument !== run.only) return;
@@ -2138,15 +2141,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         heading.className = 's936tr-laneheading';
         heading.style.cursor = 'pointer';
         heading.style.userSelect = 'none';
-        heading.textContent = (lanesCollapsed ? '▶ ' : '▼ ') + '🎙️ Pistas de toda esta sección';
+        const label = () => (sheetLanesOpen ? '▼ ' : '▶ ') + 'Canales grabados';
+        heading.textContent = label();
         heading.onclick = () => {
-          toggleAllLaneWraps();
-          document.querySelectorAll('.s936tr-laneheading').forEach(h => {
-            h.textContent = (lanesCollapsed ? '▶ ' : '▼ ') + '🎙️ Pistas de toda esta sección';
-          });
-          document.querySelectorAll('.s936tr-lanerows-box').forEach(b => {
-            b.style.display = lanesCollapsed ? 'none' : '';
-          });
+          sheetLanesOpen = !sheetLanesOpen;
+          document.querySelectorAll('.s936tr-laneheading').forEach(h => { h.textContent = label(); });
+          document.querySelectorAll('.s936tr-laneheading + .s936tr-lanerows-box').forEach(b => { b.style.display = sheetLanesOpen ? '' : 'none'; });
         };
         wrap.appendChild(heading);
       }
@@ -2166,7 +2166,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       // buildLaneRow necesita saber dónde empieza esta sección en
       // segundos absolutos de la canción.
       const sectionStartSec = Number(opts && opts.sectionStartSec) || 0;
-      if (lanesCollapsed && !hideHeader) rowsBox.style.display = 'none';
+      if (!sheetLanesOpen && !hideHeader) rowsBox.style.display = 'none';
       // En la Vista Continua los canales son los mismos, y en el mismo orden, en todas las secciones.
       (hideHeader ? lanesOfSong() : Object.keys(groups)).forEach(instrumentId => {
         const row = buildLaneRow(sectionKey, instrumentId, groups[instrumentId] || [], secondsPerBar, sectionMaxWidthPx, sectionStartSec);

@@ -93,6 +93,9 @@ window.Studio936SuiteProChart = (() => {
   // localStorage) -- el botón "Vista: Bloques/Continua" del header del
   // Chart la sigue alternando en cualquier momento.
   let _chartContinuousViewOn = true;
+  // Hoja por secciones: la letra y la melodía bajo cada renglón (se recuerda si se esconde).
+  let sheetMelody = true;
+  try { sheetMelody = localStorage.getItem("s936_hoja_melodia_v1") !== "0"; } catch(_) {}
   // Cambio 261: estado del péndulo/karaoke de la vista continua — se
   // reconstruye en cada render() de esa vista; solo un listener activo a
   // la vez (se limpia el anterior antes de crear uno nuevo).
@@ -626,7 +629,10 @@ window.Studio936SuiteProChart = (() => {
     return normalizePopupMidis(pcs.map(pc => 60 + pc));
   }
 
-  function getCurrentChartBpm() {
+  // La práctica puede ir más lenta sin cambiar la velocidad de la canción.
+  let _practiceRate = 1;
+  function getCurrentChartBpm() { return getSongBpm() * _practiceRate; }
+  function getSongBpm() {
     const valid = value => {
       const n = Number(value);
       return Number.isFinite(n) && n >= 30 && n <= 260 ? n : null;
@@ -775,6 +781,7 @@ window.Studio936SuiteProChart = (() => {
     }
   }
 
+  let _chartActiveRow = null;
   function setChartStepLight(el, rhythmMode, step = null) {
     clearChartStepLight({ closeRepeat: el !== _chartActiveRepeatEl });
     if (!el) return;
@@ -784,7 +791,11 @@ window.Studio936SuiteProChart = (() => {
       openRepeatPracticeView(el, step || { beat: 0, chord: el.dataset.repeatChord || "" });
     }
     _chartActiveStepEl = el;
-    try { el.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" }); } catch(_) {}
+    // La hoja baja un renglón a la vez, y deja a la vista el que sigue.
+    const row = el.closest(".s936-ch-row");
+    if (row && row === _chartActiveRow) return;
+    _chartActiveRow = row;
+    try { (row || el).scrollIntoView({ block: row ? "center" : "nearest", inline: "nearest", behavior: "smooth" }); } catch(_) {}
   }
 
   function emitChartPracticeStep(step, mode) {
@@ -792,6 +803,8 @@ window.Studio936SuiteProChart = (() => {
       window.dispatchEvent(new CustomEvent("studio936:chart-practice-step", {
         detail: {
           section: step?.section || "",
+          instance: step?.instance || "",
+          index: (_chartRhythmIndex - 1) % Math.max(1, _chartRhythmSteps.length),
           bar: Number.isFinite(Number(step?.bar)) ? Number(step.bar) : null,
           beat: Number.isFinite(Number(step?.beat)) ? Number(step.beat) : null,
           chord: step?.chord || "",
@@ -932,6 +945,13 @@ window.Studio936SuiteProChart = (() => {
     return sent;
   }
 
+  window.addEventListener("studio936:chart-practice-stop", () => document.querySelectorAll("[data-sheet-play].is-on").forEach((b) => { b.classList.remove("is-on"); b.textContent = b.dataset.sheetPlay; }));
+  // Cambiar la velocidad arriba redibuja la regla (y espera a que la música pare).
+  let _bpmTimer = 0, _bpmPending = false;
+  const redrawForBpm = () => { _bpmPending = false; const panel = getActiveChartPanel(); if (panel) render({ container: panel, instrument: _chartInstrument }); };
+  window.addEventListener("studio936:bpm-changed", () => { clearTimeout(_bpmTimer); _bpmTimer = setTimeout(() => { if (_chartRhythmTimer) _bpmPending = true; else redrawForBpm(); }, 250); });
+  window.addEventListener("studio936:chart-practice-stop", () => { if (_bpmPending) setTimeout(() => { if (_bpmPending && !_chartRhythmTimer) redrawForBpm(); }, 60); });
+
   function stopChartRhythmConsole({ stopAudio = true, stopBridge = true, preserveResume = false } = {}) {
     try { window.Studio936Orquesta?.stop(); } catch(_) {}
     if (_chartRhythmTimer) {
@@ -1069,8 +1089,9 @@ window.Studio936SuiteProChart = (() => {
         sections = draftFallback?.edState?.sections || {};
       }
       const steps = [];
-      arrangement.forEach((item) => {
+      arrangement.forEach((item, arrIndex) => {
         const sectionKey = item.section;
+        const instance = computeSectionInstanceKey(arrangement, arrIndex);
         const chords = sections[sectionKey] || [];
         const totalMeasures = chords.reduce((s, c) => s + (Number(c.bars) || 1), 0) || Number(item.bars) || 4;
         const barMap = {};
@@ -1093,6 +1114,7 @@ window.Studio936SuiteProChart = (() => {
             const mode = normalizeRhythmMode(rhythmData[bar + "_" + beat] || (beat === 0 ? (isRepeatBar ? "repeat" : "hit") : (activeChord ? "hold" : "rest")));
             steps.push({
               el: null,
+              instance,
               section: sectionKey,
               bar,
               beat,
@@ -1132,6 +1154,7 @@ window.Studio936SuiteProChart = (() => {
         [0, 1, 2, 3].forEach((beat) => {
           steps.push({
             el,
+            instance: el.closest(".s936-ch-sec")?.dataset.instance || "",
             section: el.dataset.section || "",
             bar: Number(el.dataset.bar),
             beat,
@@ -1165,6 +1188,7 @@ window.Studio936SuiteProChart = (() => {
 
       steps.push({
         el,
+        instance: el.closest(".s936-ch-sec")?.dataset.instance || "",
         section: el.dataset.section || "",
         bar: barNum,
         beat: beatNum,
@@ -1226,7 +1250,13 @@ window.Studio936SuiteProChart = (() => {
     return expandSectionRepeatsInSteps(list);
   }
 
-  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", sourceLabel = "", loop = true } = {}) {
+  // Los pasos de UNA parte de la canción, aunque esté escondida por el filtro de secciones.
+  function stepsOfInstance(container, instance, all) {
+    const mine = (all || collectChartRhythmSteps(container)).filter((s) => s.instance === instance);
+    return expandSectionRepeatsInSteps(mine.length ? mine : collectChartRhythmStepsFromData().filter((s) => s.instance === instance));
+  }
+
+  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", sourceLabel = "", loop = true } = {}) {
     _chartRhythmLoop = !!loop;
     stopChartRhythmConsole({ stopAudio: true, stopBridge: true });
     // Cambio 101: el Chart y el Main son dos relojes de reproducción
@@ -1238,7 +1268,9 @@ window.Studio936SuiteProChart = (() => {
     // transporte de Main explícitamente antes de arrancar el del Chart.
     try { window.Studio936AppBridge?.stopPlayback?.(); } catch(_) {}
     const baseSteps = collectChartRhythmSteps(container);
-    if (scope === "song") {
+    if (instance) {
+      _chartRhythmSteps = stepsOfInstance(container, instance, baseSteps).map(step => Object.assign({}, step, { practiceRange: "section" }));
+    } else if (scope === "song") {
       _chartRhythmSteps = expandSectionRepeatsInSteps(baseSteps).map(step => Object.assign({}, step, { practiceRange: "song" }));
     } else if (scope === "section") {
       const sectionKey = String(section || getCurrentChartSectionKey() || "");
@@ -1260,7 +1292,7 @@ window.Studio936SuiteProChart = (() => {
           withPulse: _chartRhythmPulse,
           centralStarted: !!bridgeState.started,
           version: VERSION,
-          section: _chartRhythmSteps[0]?.section || "",
+          section: instance || _chartRhythmSteps[0]?.section || "",
           bar: _chartRhythmSteps[0]?.bar || 0,
           scope: scope || "auto",
           sourceLabel: sourceLabel || ""
@@ -1323,7 +1355,7 @@ window.Studio936SuiteProChart = (() => {
     runStep();
     const beatMs = Math.max(180, Math.round(60000 / (bridgeState.bpm || getCurrentChartBpm())));
     _chartRhythmTimer = setInterval(runStep, beatMs);
-    _lastPracticeStartOptions = { withPulse, scope, section, sourceLabel };
+    _lastPracticeStartOptions = { withPulse, scope, section, instance, sourceLabel, loop };
     return true;
   }
 
@@ -4208,6 +4240,51 @@ body.s936-chart-stage main{
 .s936-ch-lyric-empty{
   display:none;
 }
+/* ── Vista por secciones: hoja para leer, tocar y practicar ── */
+.is-sheet{display:flex;flex-direction:column;gap:26px;padding:6px 14px 80px}
+.is-sheet .s936-ch-sec{display:flex;flex-direction:column;margin:0}
+.s936-ch-sheet-tools{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:6px 0 10px;border-bottom:1px solid rgba(255,255,255,.08)}
+.s936-ch-sheet-tools .s936-ch-mini-sesion-bar{position:static;width:auto;min-width:0;flex:0 1 auto;height:auto;background:none;border:0;padding:0}
+.s936-ch-sheet-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.s936-ch-sheet-tools>.s936-ch-sheet-btn{margin-left:auto}
+.s936-ch-sheet-btn{display:flex;align-items:center;justify-content:center;min-width:34px;height:34px;padding:0 12px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f4f2;font:700 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.s936-ch-sheet-btn:hover{background:rgba(255,255,255,.12)}
+.s936-ch-sheet-btn.is-on{border-color:rgba(0,255,204,.6);background:rgba(0,255,204,.14);color:#7dffe0}
+.s936-ch-sheet-btn.is-main{border-color:#00ffcc;background:#00ffcc;color:#00201a}
+.s936-ch-sheet-btn:focus-visible{outline:2px solid #00ffcc;outline-offset:2px}
+.is-sheet .s936-ch-sec-hd{gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.is-sheet .s936-ch-sec-badge{font-size:14px;padding:6px 12px;border-radius:8px;letter-spacing:.02em;text-transform:none;color:#071312;background:var(--sec,#ffe066);border:0}
+.is-sheet .s936-ch-sec-info{font-size:12px;color:rgba(255,255,255,.55)}
+.s936-ch-sec-play{display:flex;gap:6px;margin-left:auto}
+.s936-ch-row{display:flex;flex-direction:column;border-top:1px solid rgba(255,255,255,.2);scroll-margin:90px}
+.is-sheet .s936-ch-line{display:flex;border:0;margin:0}
+.is-sheet .s936-ch-bar,.s936-ch-bar-none{flex:1 1 0;min-width:0;display:flex;flex-direction:column;min-height:0;padding:2px 6px 8px}
+.is-sheet .s936-ch-num{font-size:11px;color:rgba(255,255,255,.5)}
+.is-sheet .s936-ch-beats{display:flex;gap:4px;padding:0;min-height:130px}
+.is-sheet .s936-ch-beat{min-height:0;padding:6px 8px}
+.is-sheet .s936-ch-beat.has-chord{flex:1 1 0}
+.is-sheet .s936-ch-beat.compact-hold{flex:0 0 14px;padding:0;align-items:center;justify-content:center;border-radius:7px;overflow:hidden}
+.is-sheet .s936-ch-beat.compact-hold>*{display:none!important}
+.is-sheet .s936-ch-beat.compact-hold::after{content:"";width:4px;height:4px;border-radius:50%;background:rgba(255,255,255,.28)}
+.is-sheet .s936-ch-beat.compact-hold:hover::after{content:"+";width:auto;height:auto;background:none;color:#7dffe0;font:800 14px/1 system-ui}
+.is-sheet .s936-ch-beat.compact-hold.chart-step-active::after{width:6px;height:46px;border-radius:3px;background:#ffe066}
+.is-sheet .s936-ch-beat.rhythm-rest,.is-sheet .s936-ch-beat:not(.has-chord):not(.compact-hold){flex:1 1 0}
+.is-sheet .s936-ch-beat.has-chord .s936-ch-beat-num{display:none}
+.is-sheet .s936-ch-beat-root{font-size:22px}
+.is-sheet .s936-ch-beat-qual,.is-sheet .s936-ch-beat-bass{font-size:14px}
+.is-sheet .s936-ch-beat-voicing{display:flex;flex:1;align-items:stretch;justify-content:center;width:100%}
+.is-sheet .s936-ch-beat-voicing>*{width:100%;max-width:260px}
+.is-sheet .s936-ch-beat-voicing .s936-ch-fret-mini,.is-sheet .s936-ch-beat-voicing .s936-ch-piano-mini{height:62px}
+.is-sheet .s936-ch-repeat-bar{min-height:112px}
+.is-sheet .s936-ch-lyric-line{margin:6px 0 0;font-size:16px}
+.is-sheet .s936-ch-lyric-beat{font-size:16px}
+.is-sheet .s936-ch-beats.has-ghost{align-items:center;justify-content:center}
+.is-sheet .s936ag-ghost.choca{margin:0 0 4px;align-self:center;height:auto}
+.is-sheet .s936ag-ghostmap{max-width:260px;margin:4px auto 0}
+.s936-ch-sheetline{display:flex}
+.is-sheet .s936-ch-dblbar{margin:0}
+@media (max-width:620px){.is-sheet{padding-inline:8px}.s936-ch-sheet-tools>.s936-ch-sheet-btn{margin-left:0}}
+@media (prefers-reduced-motion:reduce){.is-sheet *{transition:none!important;animation:none!important}}
 `;
     document.head.appendChild(s);
   }
@@ -7994,6 +8071,7 @@ body.s936-chart-stage main{
 
     const beatsRow = document.createElement("div");
     beatsRow.className = "s936-ch-beats";
+    beatsRow.dataset.guide = sectionKey + "/" + barIndex; // aquí caen los acordes sugeridos por la melodía
 
     // Cambio 26:
     // El acorde sostenido debe seguir el último acorde explícito dentro del compás.
@@ -8308,13 +8386,13 @@ body.s936-chart-stage main{
     blocksViewBtn.type = "button";
     blocksViewBtn.className = "s936-ch-viewtoggle-btn" + (!_chartContinuousViewOn ? " is-active" : "");
     blocksViewBtn.innerHTML = ICON_GRID;
-    blocksViewBtn.title = "Vista: Bloques";
+    blocksViewBtn.title = "Vista por secciones: para leer, tocar y practicar";
     blocksViewBtn.onclick = () => setContinuousView(false);
     const linearViewBtn = document.createElement("button");
     linearViewBtn.type = "button";
     linearViewBtn.className = "s936-ch-viewtoggle-btn" + (_chartContinuousViewOn ? " is-active" : "");
     linearViewBtn.innerHTML = ICON_LINEAR;
-    linearViewBtn.title = "Vista: Continua (línea, tipo DAW)";
+    linearViewBtn.title = "Vista lineal: para grabar y armar";
     linearViewBtn.onclick = () => setContinuousView(true);
     viewToggleWrap.append(blocksViewBtn, linearViewBtn);
     instWrap.appendChild(viewToggleWrap);
@@ -8346,7 +8424,7 @@ body.s936-chart-stage main{
     const body = document.createElement("div");
     body.className = "s936-ch-body";
     const sectionBars = getSectionBars();
-    const COLS = 4;
+    const COLS = container.clientWidth && container.clientWidth < 620 ? 2 : 4;
 
     // Cambio 260 (paso 1 — vista continua, solo lectura): interruptor
     // seguro, no toca la lógica del bucle de siempre. Si la vista continua
@@ -8802,6 +8880,46 @@ body.s936-chart-stage main{
       return col;
     }
 
+    // ── Vista por secciones: la hoja para leer, tocar y practicar ──
+    const lyricsInMelody = (key) => { try { return (window.Studio936Pentagram?.getNotes(key) || []).some((n) => n.syllable); } catch(_) { return false; } };
+    const sheetButton = (text, title, onClick) => {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "s936-ch-sheet-btn"; b.textContent = text; b.title = title; b.setAttribute("aria-label", title);
+      b.onclick = (e) => { e.stopPropagation(); onClick(b); };
+      return b;
+    };
+    function buildSheetTools(parts) {
+      const bar = document.createElement("div"), chart = buildSectionMiniBar(parts[0].section, parts[0].label || parts[0].section);
+      bar.className = "s936-ch-sheet-tools";
+      const melody = sheetButton("Letra y melodía", sheetMelody ? "Esconder la letra y la melodía" : "Mostrar la letra y la melodía", () => {
+        sheetMelody = !sheetMelody;
+        try { localStorage.setItem("s936_hoja_melodia_v1", sheetMelody ? "1" : "0"); } catch(_) {}
+        render({ container, instrument: inst, onChordEdit });
+      });
+      melody.classList.toggle("is-on", sheetMelody); melody.setAttribute("aria-pressed", String(sheetMelody));
+      const group = document.createElement("div"); group.className = "s936-ch-sheet-group"; group.appendChild(melody);
+      if (sheetMelody) try { window.Studio936Pentagram?.mountControls?.(group); } catch(_) {}
+      const practice = sheetButton("Practicar", "Practicar: solo tu instrumento y la letra", () => window.Studio936Practica?.open());
+      practice.classList.add("is-main");
+      bar.append(chart, group, practice);
+      return bar;
+    }
+    function buildSectionPlay(sectionKey, instance, label) {
+      const box = document.createElement("div"); box.className = "s936-ch-sec-play";
+      const go = (loop) => (b) => {
+        const on = b.classList.contains("is-on"), panel = getActiveChartPanel() || container;
+        stopChartRhythmConsole({}); if (on) return;
+        if (!startChartSectionPractice(panel, sectionKey, { instance, loop, sourceLabel: loop ? "Loop sección" : "Sección" })) return;
+        b.classList.add("is-on"); b.textContent = "■";
+      };
+      const play = sheetButton("▶", "Tocar " + label, go(false)), loop = sheetButton("↻", "Repetir " + label, go(true));
+      play.dataset.sheetPlay = "▶"; loop.dataset.sheetPlay = "↻";
+      const practice = sheetButton("Practicar", "Practicar " + label + ": solo tu instrumento y la letra", () => window.Studio936Practica?.open(instance));
+      practice.classList.add("is-main");
+      box.append(play, loop, practice);
+      return box;
+    }
+
     function buildSectionMiniBar(sectionKey, sectionLabel) {
       const bar = document.createElement("div");
       bar.className = "s936-ch-mini-sesion-bar";
@@ -9033,7 +9151,7 @@ body.s936-chart-stage main{
       // las secciones en orden) — cada compás guarda su inicio/fin en
       // segundos, calculado con el BPM real, y una referencia a sus
       // celdas de acorde/letra para poder resaltarlas mientras suena.
-      const bpm = Number(edState.bpm) > 0 ? Number(edState.bpm) : 95;
+      const bpm = getSongBpm(); // la velocidad de arriba, la misma con la que suena
       const secondsPerBar = 4 * (60 / bpm); // 4 tiempos por compás
       const flatTimeline = [];
       let cursorSec = 0;
@@ -9835,6 +9953,10 @@ body.s936-chart-stage main{
     if (_chartContinuousViewOn) {
       renderContinuousTimelineView(body);
     } else {
+    body.classList.add("is-sheet");
+    body.appendChild(buildSheetTools(arrangement));
+    _lastSongSectionBoundaries = [];
+    let sheetSec = 0;
     arrangement.forEach((item, arrIndex) => {
       const _itemInstanceKey = computeSectionInstanceKey(arrangement, arrIndex);
       let chords = sections[item.section] || [];
@@ -9877,6 +9999,9 @@ body.s936-chart-stage main{
 
       const sec = document.createElement("div");
       sec.className = "s936-ch-sec";
+      sec.dataset.instance = _itemInstanceKey;
+      const secLen = totalMeasures * 240 / getSongBpm();
+      _lastSongSectionBoundaries.push({ section: item.section, instanceKey: _itemInstanceKey, label: item.label || item.section, startSec: sheetSec, endSec: sheetSec += secLen });
       const sectionVisualType = String(item.type || item.section || "").toLowerCase();
       sec.dataset.partType = sectionVisualType;
 
@@ -9886,6 +10011,7 @@ body.s936-chart-stage main{
       badge.className = "s936-ch-sec-badge";
       badge.dataset.partType = sectionVisualType;
       badge.textContent = item.label || item.section;
+      badge.style.setProperty("--sec", SECTION_COLORS[sectionVisualType] || DEFAULT_SECTION_COLOR);
       if (Math.max(1, Number(item.repeat) || 1) > 1) {
         const repeatBadge = document.createElement("span");
         repeatBadge.className = "s936-ch-sec-repeat-badge";
@@ -9904,7 +10030,7 @@ body.s936-chart-stage main{
       const sinfo = document.createElement("span");
       sinfo.className = "s936-ch-sec-info";
       sinfo.textContent = chords.length + " acordes · " + totalMeasures + " comp.";
-      hd.append(badge, sinfo);
+      hd.append(badge, sinfo, buildSectionPlay(item.section, _itemInstanceKey, item.label || item.section));
       sec.appendChild(hd);
 
       const secMarks = sectionMarks(item.section);
@@ -9927,6 +10053,8 @@ body.s936-chart-stage main{
       const onRerender = () => render({ container, instrument: inst, onChordEdit });
 
       for (let i = 0; i < totalMeasures; i += COLS) {
+        const row = document.createElement("div");
+        row.className = "s936-ch-row";
         const line = document.createElement("div");
         line.className = "s936-ch-line";
 
@@ -9934,7 +10062,7 @@ body.s936-chart-stage main{
           const barIndex = i + j;
           if (barIndex >= totalMeasures) {
             const empty = document.createElement("div");
-            empty.style.cssText = "border-right:1px solid rgba(255,255,255,.07);min-height:110px";
+            empty.className = "s936-ch-bar-none";
             line.appendChild(empty);
             continue;
           }
@@ -9950,9 +10078,12 @@ body.s936-chart-stage main{
             onRerender,
             navMarks: marksForBar(item.section, barIndex)
           });
+          if (sheetMelody && lyricsInMelody(_itemInstanceKey)) barEl.querySelector(".s936-ch-lyric-line")?.remove();
           line.appendChild(barEl);
         }
-        sec.appendChild(line);
+        row.appendChild(line);
+        sec.appendChild(row);
+        if (sheetMelody) { try { window.Studio936Pentagram?.renderSheetLine?.(row, _itemInstanceKey, { from: i, bars: Math.min(COLS, totalMeasures - i), cols: COLS }); } catch(_) {} }
       }
 
       sec.appendChild(Object.assign(document.createElement("div"), { className: "s936-ch-dblbar" }));
@@ -10566,8 +10697,16 @@ body.s936-chart-stage main{
     // arreglo real (soporta secciones repetidas, ej. "Pre-coro" y
     // "Pre-coro BIS" comparten section:"prechorus" pero son dos
     // entradas separadas con su propio tramo de segundos).
-    getSongSectionBoundaries: () => _lastSongSectionBoundaries.slice(),
+    getSongSectionBoundaries: () => _lastSongSectionBoundaries.map((b) => Object.assign({}, b, { startSec: b.startSec / _practiceRate, endSec: b.endSec / _practiceRate })),
     getCurrentChartBpm,
+    // Para el modo de práctica (js/practica.js).
+    practice: {
+      steps: (instance) => { const panel = getActiveChartPanel(); return instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel)); },
+      start: (instance, loop) => startChartRhythmConsole(getActiveChartPanel(), instance ? { scope: "section", instance, loop, sourceLabel: "Práctica" } : { scope: "song", loop, sourceLabel: "Práctica" }),
+      rate(v) { if (v) _practiceRate = Math.max(.3, Math.min(1, v)); return _practiceRate; },
+      muted(v) { if (v !== undefined) _chartChannelMuted = !!v; return _chartChannelMuted; },
+      lyric: lyricForBar
+    },
     // Owner: "posiciono el péndulo y no graba a partir de ahí" --
     // track-recorder.js usa esto para que grabar arranque de verdad
     // desde donde está el péndulo (arrastrado a mano o avanzando solo

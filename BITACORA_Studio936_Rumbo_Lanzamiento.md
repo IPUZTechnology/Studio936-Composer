@@ -429,6 +429,16 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 
 ---
 
+
+## Vista por secciones y Practicar (2026-12-28)
+
+- La vista por secciones es ahora la hoja para leer, tocar y practicar: letra y melodía bajo cada renglón (`renderSheetLine`, en el pentagrama), acordes sugeridos, orquesta, menú de secciones, ▶ y ↻ por parte, canales plegados. La lineal queda para grabar y armar.
+- «Practicar» (`js/practica.js`): solo tu instrumento y la letra. Acorde actual grande y el que sigue, letra por sílabas, conteo de un compás, repetición, velocidad 50 a 100 %, «Lo toco yo» (calla tu instrumento) y toda la canción o una parte. Usa el mismo motor del Chart (`Studio936SuiteProChart.practice`). La velocidad lenta no cambia la de la canción; las grabaciones de los canales no suenan más lentas, por eso se callan por debajo del 100 %.
+- Coro y Coro 2 se tocan por separado: cada paso sabe su aparición (`instance`).
+- Corregido: la regla y el péndulo usaban la velocidad del borrador (95) y no la de arriba. Ahora hay una sola (`getSongBpm`).
+- La pantalla vieja de práctica (`suite-pro-practice.js`) sigue oculta y sin tocar: tenía su propio reloj y no conocía la melodía ni los mapas del Chart.
+- Pruebas: `pruebas/practica.prueba.js`.
+
 ## Cántalo — prueba aparte (27 dic 2026, rama `claude/cantalo-prueba`)
 Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que salga tocado por el saxo, con sus notas en el pentagrama. Se hizo como página aparte en `cantalo/`; **no se tocó ningún archivo de la app**.
 - **Entradas:** boca, instrumento por cable o Flow 8 (sin los filtros de llamada del navegador), teclado MIDI con pedal y archivo de audio.

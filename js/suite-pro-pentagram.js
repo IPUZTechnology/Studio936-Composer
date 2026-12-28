@@ -470,11 +470,12 @@
   // puso el mismo código que crea el canvas un momento antes), así que se
   // pasan directo en vez de leerlos de vuelta del DOM.
   // Mientras se toca con el teclado, el pentagrama se redibuja solo, sin rearmar toda la pantalla.
-  function onGuide(canvas, sectionKey, redraw) {
+  // from/bars: en la hoja por secciones cada renglón tiene solo sus compases.
+  function onGuide(canvas, sectionKey, redraw, from, bars) {
     let last = false;
     const run = (e) => {
       if (!canvas.isConnected) { window.removeEventListener('studio936:guide-changed', run); window.removeEventListener('studio936:guide-cursor', run); return; }
-      const T = window.Studio936Teclado, here = !!(T && T.cursor(sectionKey)), mine = e.detail && e.detail.key === sectionKey && T && T.isOpen();
+      const T = window.Studio936Teclado, at = T && T.cursor(sectionKey), here = !!at && (!bars || (at.at >= from * 4 && at.at < (from + bars) * 4)), mine = e.detail && e.detail.key === sectionKey && T && T.isOpen();
       if (here || last || mine) redraw();
       if (here && !last) canvas.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
       last = here;
@@ -637,12 +638,12 @@
   // partitura de coro real), no en un cuadro de texto aparte. Doble clic
   // sobre una nota ya puesta permite escribir/editar esa sílaba sin
   // necesidad del editor grande (aunque ahí es más cómodo por el tamaño).
-  function attachSyllableEditor(canvas, sectionKey, totalBars, redraw, geo) {
-    geo = geo || DEFAULT_GEO;
+  function attachSyllableEditor(canvas, sectionKey, totalBars, redraw, geo, barOffset) {
+    geo = geo || DEFAULT_GEO; barOffset = barOffset || 0;
     canvas.addEventListener('dblclick', (e) => {
       e.stopPropagation();
-      const { bar, exactBeat, midi } = pointToBarBeatMidi(canvas, e.clientX, e.clientY, geo);
-      if (bar < 0 || bar >= totalBars) return;
+      const { bar: local, exactBeat, midi } = pointToBarBeatMidi(canvas, e.clientX, e.clientY, geo), bar = local + barOffset;
+      if (local < 0 || local >= totalBars) return;
       const notes = getNotes(sectionKey).slice();
       const idx = hitTestNote(notes, bar, exactBeat, midi);
       if (idx === -1) return;
@@ -1907,8 +1908,29 @@ Return strictly valid JSON and nothing else.`;
     }
   }
 
+  // Hoja por secciones: la melodía de los compases de un renglón, alineada con sus acordes.
+  function renderSheetLine(row, sectionKey, { from, bars, cols }) {
+    installStyles();
+    const wrap = document.createElement('div'), canvas = document.createElement('canvas'), geo = makeGeo(1);
+    wrap.className = 's936-ch-sheetline'; canvas.style.height = VOZ_ROW_HEIGHT + 'px';
+    canvas.title = 'Letra y melodía: clic para poner o quitar una nota';
+    wrap.append(canvas); row.append(wrap);
+    const redraw = () => {
+      const width = wrap.clientWidth; if (!width) return;
+      geo.pxPerBar = width / cols; canvas.style.width = geo.pxPerBar * bars + 'px';
+      drawPentagram(canvas, getNotes(sectionKey), bars, geo, { sectionKey, barOffset: from, width: geo.pxPerBar * bars, height: VOZ_ROW_HEIGHT });
+    };
+    attachClickHandler(canvas, sectionKey, bars, redraw, geo, from);
+    attachSyllableEditor(canvas, sectionKey, bars, redraw, geo, from);
+    onGuide(canvas, sectionKey, redraw, from, bars);
+    new ResizeObserver(redraw).observe(wrap);
+    ensureFiguresToolbar();
+  }
+
   window.Studio936Pentagram = {
     renderSectionPentagram,
+    renderSheetLine,
+    mountControls: (host) => { ensureVozPanel(); host.append(_vozPanelEl); _guide.paint(); },
     getNotes,
     setNotes,
     calculateChordForNotes,
