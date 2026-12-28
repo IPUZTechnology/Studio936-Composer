@@ -31,16 +31,23 @@
     if (document.getElementById('s936bl-css')) return; const s = el('style'); s.id = 's936bl-css'; s.textContent = `
 .s936bl{display:flex;flex-direction:column;gap:8px;padding:4px 6px 10px}
 .s936bl-line{display:flex;align-items:center;gap:6px;min-height:36px}
-.s936bl-what{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:0;border-radius:10px;background:rgba(255,255,255,.05);color:#a9bcb8;font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.s936bl-fold{display:flex;align-items:center;height:34px;padding:0 6px;border:0;background:none;color:#9fb3af;font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
+.s936bl-fold:hover{color:#dbe9e6}
+.s936bl-what{display:flex;align-items:center;gap:8px;height:40px;padding:0 10px;border:0;border-radius:10px;background:rgba(255,255,255,.05);color:#a9bcb8;font:600 13px/1 Inter,system-ui,sans-serif;cursor:pointer}
 .s936bl-what:hover{background:rgba(255,255,255,.1)}
-.s936bl-what i{display:flex;font-style:normal;font-size:17px;line-height:1}
+.s936bl-what i,.s936bl-pic{display:flex;width:32px;height:32px;flex:0 0 auto;font-style:normal;font-size:17px;line-height:1}
+.s936bl-line .is-quiet,.s936bl-more .is-quiet{border-color:rgba(255,255,255,.12);color:#a9bcb8;font-size:16px}
+.s936bl-line .is-quiet:hover,.s936bl-more .is-quiet:hover{color:#dbe9e6}
+.s936bl-more{display:flex;align-items:center;gap:6px}
+.s936bl-none{display:flex;align-items:center;gap:8px;min-height:34px;padding:0 12px;border-radius:8px;border:1px dashed rgba(255,255,255,.2);color:#9fb3af;font:500 12.5px/1.3 Inter,system-ui,sans-serif}
+.s936bl-clip.is-none{border:1px dashed rgba(255,255,255,.28);background:none!important;align-items:center;justify-content:center;color:#9fb3af;font:500 11px/1 Inter,system-ui,sans-serif;white-space:nowrap}
 .s936bl-what i.is-soon{opacity:.45}
 .s936bl-b{display:flex;align-items:center;justify-content:center;gap:6px;min-width:34px;height:34px;padding:0 10px;border-radius:10px;border:1px solid rgba(255,255,255,.14);background:transparent;color:#dbe9e6;font:700 13px/1 Inter,system-ui,sans-serif;cursor:pointer;white-space:nowrap}
 .s936bl-b:hover{background:rgba(255,255,255,.1)}
 .s936bl-b.is-on{border-color:#00ffcc;color:#7dffe0;background:rgba(0,255,204,.12)}
 .s936bl-b.is-rec{border-color:#e24b4a;color:#ff9c9b}
 .s936bl-b.is-rec.is-on{background:#e24b4a;color:#fff}
-.s936bl-b:focus-visible,.s936bl-what:focus-visible{outline:2px solid #00ffcc;outline-offset:2px}
+.s936bl-b:focus-visible,.s936bl-what:focus-visible,.s936bl-fold:focus-visible{outline:2px solid #00ffcc;outline-offset:2px}
 .s936bl-b:disabled{opacity:.4;cursor:default}
 .s936bl-end{display:flex;gap:6px;margin-left:auto}
 .s936bl-pick{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:12px;background:#11171a}
@@ -69,6 +76,10 @@
   }
   const lanesOf = (o, parts) => { const on = new Set([...Object.keys(parts), ...soon(o)]), order = T().listInstruments().map((i) => i.id), at = (x) => { const v = T().laneInfo(x).voice; return v ? (Number(x.slice(3)) || 1) - 100 : order.indexOf(x); }; return [...on].sort((a, b) => at(a) - at(b)); };
 
+  const pic = (inst, cls) => { const i = el(cls === undefined ? 'span' : 'i', cls === undefined ? 's936bl-pic' : cls); if (root.Studio936Iconos) i.append(root.Studio936Iconos.art(inst)); else i.textContent = T().laneInfo(inst).icon; return i; };
+  // ¿Se puede oír algo de esto en este equipo? Lo que no tiene sonido no debe verse como si lo tuviera.
+  const heard = (parts) => Promise.all(parts.map((p) => T().getTakeBuffer(p.take))).then((l) => l.some(Boolean));
+
   // La onda de un canal en esos compases, alineada con ellos.
   function track(parts, info, cols) {
     const box = el('div', 's936bl-track'); box.style.backgroundSize = 100 / cols + '% 100%';
@@ -77,13 +88,14 @@
       line.forEach((p) => {
         const c = el('div', 's936bl-clip'), cv = el('canvas'); c.style.flex = '0 0 ' + p.len / cols * 100 + '%'; c.style.marginLeft = Math.max(0, p.at - end) / cols * 100 + '%'; c.style.backgroundColor = info.color; end = p.at + p.len; c.append(cv); r.append(c);
         T().getTakeBuffer(p.take).then((b) => {
-          if (!b) { c.title = 'Sin audio en este navegador'; c.style.opacity = .4; return; }
+          if (!b) { c.classList.add('is-none'); c.title = 'El sonido de esta grabación no está en este equipo'; cv.remove(); if (p.len >= .5) c.append('Sin audio'); return; }
           let w = 0; new ResizeObserver(() => { const n = Math.round(c.clientWidth); if (n && n !== w) { w = n; T().drawSlice(cv, b, p, n); cv.style.height = '42px'; } }).observe(c);
         });
       });
       box.append(r);
     });
     if (!parts.length) box.append(el('div', 's936bl-take'));
+    else heard(parts).then((yes) => { if (yes) return; const m = el('div', 's936bl-none', 'Aquí hay ' + (parts.length === 1 ? 'una grabación' : 'grabaciones') + ', pero el sonido no está en este equipo.'); m.setAttribute('role', 'note'); box.style.background = 'none'; box.replaceChildren(m); });
     return box;
   }
 
@@ -93,27 +105,31 @@
   function draw(box) {
     const o = box._o, me = id(o), parts = T().blockParts(o.key, o.from, o.bars), lanes = lanesOf(o, parts), open = opened.has(me), busy = !!rec, where = 'compases ' + (o.from + 1) + ' a ' + (o.from + o.bars) + ' de ' + o.label;
     box.replaceChildren(); const line = el('div', 's936bl-line');
-    if (lanes.length) {
-      const what = el('button', 's936bl-what'); what.type = 'button'; what.setAttribute('aria-expanded', String(open)); what.title = (open ? 'Esconder' : 'Ver') + ' los instrumentos de los ' + where; what.setAttribute('aria-label', what.title);
-      lanes.forEach((x) => { const i = el('i', parts[x] ? '' : 'is-soon', T().laneInfo(x).icon); what.append(i); }); what.append(el('span', '', open ? '▴' : '▾'));
-      what.onclick = () => { if (open) opened.delete(me); else opened.add(me); choosing.delete(me); draw(box); }; line.append(what);
+    // Un solo control a la vez: cerrado, los dibujos de lo que suena; abierto, los canales con su nombre y, debajo de ellos, el «+».
+    const add = button('+', 'Agregar un instrumento en los ' + where, () => { if (choosing.has(me)) choosing.delete(me); else choosing.add(me); draw(box); }, choosing.has(me) ? 'is-on' : 'is-quiet'); add.setAttribute('aria-expanded', String(choosing.has(me))); add.disabled = busy;
+    const flip = () => { if (open) opened.delete(me); else opened.add(me); choosing.delete(me); draw(box); }, fold = (open ? 'Esconder' : 'Ver') + ' los instrumentos de los ' + where;
+    if (!lanes.length) line.append(add);
+    else if (open) { const b = el('button', 's936bl-fold', 'Instrumentos ▴'); b.type = 'button'; b.title = fold; b.setAttribute('aria-label', fold); b.setAttribute('aria-expanded', 'true'); b.onclick = flip; line.append(b); }
+    else {
+      const what = el('button', 's936bl-what'); what.type = 'button'; what.setAttribute('aria-expanded', 'false'); what.title = fold; what.setAttribute('aria-label', fold);
+      lanes.forEach((x) => { const i = pic(x, parts[x] ? '' : 'is-soon'); what.append(i); if (parts[x]) heard(parts[x]).then((yes) => i.classList.toggle('is-soon', !yes)); }); what.append(el('span', '', '▾')); what.onclick = flip; line.append(what);
     }
-    const add = button('+', 'Agregar un instrumento en los ' + where, () => { if (choosing.has(me)) choosing.delete(me); else choosing.add(me); draw(box); }, choosing.has(me) ? 'is-on' : ''); add.setAttribute('aria-expanded', String(choosing.has(me))); add.disabled = busy; line.append(add);
     if (undo === me) line.append(button('Deshacer', 'Recuperar lo que quitaste', () => { undo = ''; T().undoTracks(); redraw(); }));
     const end = el('div', 's936bl-end'), play = (loop) => (b) => { const on = b.classList.contains('is-on'); chart().stopChartRhythmConsole({}); if (on || !chart().practice.start(o.key, loop, { from: o.from, bars: o.bars })) return; b.classList.add('is-on'); b.textContent = '■'; };
     [['▶', 'Tocar los ' + where, false], ['↻', 'Repetir los ' + where, true]].forEach(([t, title, loop]) => { const b = button(t, title, play(loop)); b.dataset.sheetPlay = t; b.disabled = busy; end.append(b); }); line.append(end); box.append(line);
 
+    if (open) lanes.forEach((x) => box.append(lane(o, x, parts[x] || [])));
+    if (open && lanes.length) { const more = el('div', 's936bl-more'); more.append(add); box.append(more); }
     if (choosing.has(me)) {
       const pick = el('div', 's936bl-pick'); T().listInstruments().forEach((i) => {
         let inst = i.id; if (inst === 'voz') { let n = 1; while (lanes.includes(inst)) inst = 'voz' + ++n; } if (lanes.includes(inst)) return; const info = T().laneInfo(inst);
         pick.append(button(info.icon + ' ' + info.label, 'Poner ' + info.label + ' en este bloque', () => { put(o, inst); choosing.delete(me); opened.add(me); undo = ''; draw(box); }));
       }); if (root.Studio936Traer) pick.append(button('📂 Traer archivo', 'Traer un audio o un MIDI desde este compás', () => { choosing.delete(me); draw(box); root.Studio936Traer.open({ key: o.key, bar: o.from }); }, 'is-file')); box.append(pick); requestAnimationFrame(() => pick.scrollIntoView({ block: 'nearest' }));
     }
-    if (open) lanes.forEach((x) => box.append(lane(o, x, parts[x] || [])));
   }
   function lane(o, inst, parts) {
     const info = T().laneInfo(inst), box = el('div', 's936bl-lane'), head = el('div', 's936bl-head'), mine = rec && rec.me === id(o) && rec.inst === inst, mute = T().laneMuted(inst); box.dataset.inst = inst;
-    const name = el('div', 's936bl-name'); name.append(el('span', '', info.icon), el('span', '', info.label)); head.append(name);
+    const name = el('div', 's936bl-name'); name.append(pic(inst), el('span', '', info.label)); head.append(name);
     if (mine) { rec.say = el('span', 's936bl-hint', rec.text); rec.say.setAttribute('role', 'status'); head.append(rec.say); } else if (!parts.length) head.append(el('span', 's936bl-hint', 'Usa audífonos para que no se grabe lo que suena.'));
     const end = el('div', 's936bl-end');
     if (mine) end.append(button('■ Parar', 'Parar la grabación', finish, 'is-rec is-on'));

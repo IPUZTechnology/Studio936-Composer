@@ -9312,7 +9312,7 @@ body.s936-chart-stage main{
       }
       const sinfo = document.createElement("span");
       sinfo.className = "s936-ch-sec-info";
-      sinfo.textContent = chords.length + " acordes · " + totalMeasures + " comp.";
+      sinfo.textContent = totalMeasures + (totalMeasures === 1 ? " compás" : " compases"); // el número de acordes salía mal: no contaba los puestos por tiempo
       hd.append(badge, sinfo, buildSectionPlay(item.section, _itemInstanceKey, item.label || item.section));
       sec.appendChild(hd);
 

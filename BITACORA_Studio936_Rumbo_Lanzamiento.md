@@ -430,6 +430,13 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Vista por secciones sin repetidos (2026-12-28)
+
+- Un solo control por bloque: cerrado, los dibujos de lo que suena ahí; abierto, los canales con su nombre y un «+» debajo. Antes salían los íconos arriba, el «+» al lado y otra vez los canales. Bloque vacío: solo el «+».
+- Los íconos son los mismos dibujos de los canales. Sale tenue lo que está puesto sin grabar o cuyo sonido no está en este equipo.
+- Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
+- El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
+
 ## Canales parejos y barra de notas (2026-12-28)
 
 - De lo global a lo fino (regla del dueño): el tempo está solo arriba, los compases en cada parte y abajo los canales. Se quitó el tempo repetido junto a ⏮.
