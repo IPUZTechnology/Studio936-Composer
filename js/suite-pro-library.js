@@ -70,6 +70,7 @@
     // real (Cloudflare Worker + D1 + better-auth) construido aparte.
     // ---------------------------------------------------------------
     const S936_API_BASE = 'https://studio936-escenario-api.ripuz.workers.dev';
+    let storeWake; const storeReady = new Promise((ok) => { storeWake = ok; });   // la Librería ya se leyó completa
     let currentUser = null; // { id, name, email } cuando hay sesión activa
 
     // Cambio 248: aviso visible en pantalla (nunca DevTools) de si algo se
@@ -144,133 +145,204 @@
         try {
             await fetch(S936_API_BASE + '/api/auth/sign-out', { method: 'POST', credentials: 'include' });
         } catch(_) { /* si falla la petición, igual cerramos sesión localmente */ }
-        currentUser = null;
+        currentUser = null; lastSync = 0; cloudFailed = false;
         updateAccountButton();
     }
 
     // ---------------------------------------------------------------
-    // Fase B: sincronizar Composiciones con la nube. Todo esto es
-    // "silencioso" — si no hay sesión o si falla la red, la app sigue
-    // funcionando igual que siempre con localStorage, nunca se bloquea
-    // por un problema de conexión.
+    // La nube. Si no hay sesión o falla la red, la aplicación sigue igual con
+    // lo guardado en el equipo; nunca se bloquea por un problema de conexión.
     // ---------------------------------------------------------------
     // Al cargar la página: sin esto la sesión solo se reconocía al abrir la
     // Librería, y guardar antes dejaba la canción fuera de la nube.
     setTimeout(s936CheckSession, 0);
 
-    async function s936FetchCloudCompositions(){
+    // Qué sube, qué baja y qué se conserva lo decide js/nube.js. Aquí se habla con la nube,
+    // siempre de a una cosa a la vez (cloudQueue), y se avisa solo cuando pasa algo.
+    const Nube = window.Studio936Nube;
+    const SYNC_EVERY = 2 * 60 * 1000;
+    const SAVE_CHECK = 5000;     // antes de subir un guardado se mira si otro equipo la cambió
+    let cloudQueue = Promise.resolve();
+    let cloudBusy = false;       // hay algo subiendo o bajando
+    let cloudFailed = false;     // el último intento no pudo
+    let cloudTimer = null, lastSync = 0;
+    const statePrints = new WeakMap();
+    const inQueue = (fn) => { const p = cloudQueue.then(fn, fn); cloudQueue = p.catch((e) => console.warn('nube', e)); return p; };
+
+    async function cloudCall(path, method, body){
+        try {
+            const resp = await fetch(S936_API_BASE + path, Object.assign({ method: method || 'GET', credentials:'include' },
+                body ? { headers:{ 'Content-Type':'application/json' }, body } : {}));
+            return { ok:resp.ok, status:resp.status, data:await resp.json().catch(() => null) };
+        } catch(_) { return { ok:false, status:0, data:null }; }
+    }
+
+    // Sube una canción y anota la huella de lo que quedó arriba.
+    async function cloudPut(item, isNew){
+        const sent = Nube.print(item), id = encodeURIComponent(item.id), body = JSON.stringify(item), who = currentUser && currentUser.id;
+        if(!who) return false;
+        let r = isNew ? await cloudCall('/api/compositions', 'POST', body) : await cloudCall('/api/compositions/' + id, 'PUT', body);
+        if(!isNew && r.status === 404) r = await cloudCall('/api/compositions', 'POST', body);
+        // "Nueva" que en realidad ya había llegado (se cortó la respuesta la vez pasada).
+        else if(isNew && !r.ok && r.status) r = await cloudCall('/api/compositions/' + id, 'PUT', body);
+        if(r.status === 401 && currentUser && currentUser.id === who){ currentUser = null; updateAccountButton(); }
+        if(r.ok){ const book = Nube.open(who); book.base[item.id] = sent; delete book.off[item.id]; Nube.save(book, true); }
+        return r.ok;
+    }
+
+    // Una vuelta completa: mira la nube, trae lo nuevo, sube lo que falta. Devuelve lo que subió.
+    async function cloudRound(){
+        await storeReady;
         if(!currentUser) return [];
-        try {
-            const resp = await fetch(S936_API_BASE + '/api/compositions', { credentials: 'include' });
-            if(!resp.ok){
-                s936CloudToast('⚠️ No se pudo traer tu librería de la nube (código ' + resp.status + ').', false);
-                return [];
-            }
-            const data = await resp.json();
-            return data.compositions || [];
-        } catch(e) {
-            s936CloudToast('⚠️ No se pudo conectar con la nube para traer tu librería.', false);
-            return [];
+        const who = currentUser.id, r = await cloudCall('/api/compositions');
+        if(!currentUser || currentUser.id !== who) return [];
+        if(!r.ok || !r.data || !Array.isArray(r.data.compositions)){
+            if(r.status === 401){ currentUser = null; updateAccountButton(); }
+            cloudFailed = true; return [];
         }
+        const book = Nube.open(who), todo = Nube.plan(store.compositions, r.data.compositions, book, Nube.others(book));
+        const push = [], got = [], doubled = [], find = (id) => store.compositions.find(x => x.id === id);
+        let changed = false;
+        todo.forEach((t) => {
+            const mine = find(t.id);
+            if(t.do === 'same') book.base[t.id] = Nube.print(mine);
+            if(t.do === 'push' || t.do === 'both'){ if(t.cloud) Nube.mergeTakes(t.cloud, mine); }
+            if(t.do === 'push') push.push([mine, !!t.isNew]);
+            if(t.do === 'add'){ store.compositions.push(t.cloud); book.base[t.id] = Nube.print(t.cloud); got.push(t.cloud); changed = true; }
+            if(t.do === 'take'){
+                Object.assign(mine, t.cloud); book.base[t.id] = Nube.print(mine); got.push(mine); changed = true;
+                if(getCurrentOpenCompositionId() === t.id) s936CloudToast('"' + mine.title + '" cambió en otro equipo. Ábrela de nuevo para ver lo último.', true);
+            }
+            if(t.do === 'both'){
+                const wasOpen = getCurrentOpenCompositionId() === t.id;
+                mine.id = uid('c'); mine.title += ' (versión de este equipo)'; mine.updated = Date.now();
+                store.compositions.push(t.cloud); book.base[t.id] = Nube.print(t.cloud);
+                if(wasOpen) setCurrentOpenCompositionId(mine.id);
+                push.push([mine, true]); doubled.push(t.cloud.title); changed = true;
+            }
+            if(t.do === 'off'){ delete book.base[t.id]; book.off[t.id] = Nube.print(mine); }
+            if(t.do === 'forget') book.gone = book.gone.filter(id => id !== t.id);
+        });
+        Nube.save(book, true);
+        if(changed){ saveStore(); render(); }
+        let failed = 0; const sent = [];
+        for(const [item, isNew] of push){
+            if(!store.compositions.includes(item)) continue;
+            if(await cloudPut(item, isNew)) sent.push(item); else failed++;
+            if(!currentUser) break;
+        }
+        for(const t of todo.filter(x => x.do === 'delete')){
+            if(await cloudErase(t.id)) continue; failed++;
+        }
+        cloudFailed = failed > 0; lastSync = Date.now();
+        const many = (n, one, more) => n === 1 ? one : n + ' ' + more;
+        if(doubled.length) s936CloudToast('"' + doubled[0] + '"' + (doubled.length > 1 ? ' y otras ' + (doubled.length - 1) : '') + ' cambió aquí y en otro equipo. Guardé las dos versiones.', true);
+        else if(sent.length) s936CloudToast(many(sent.length, '"' + sent[0].title + '" quedó en la nube.', 'canciones quedaron en la nube.'), true);
+        else if(got.length) s936CloudToast(many(got.length, '"' + got[0].title + '" llegó de la nube.', 'canciones llegaron de la nube.'), true);
+        if(failed) s936CloudToast(many(failed, 'Un cambio no llegó', 'cambios no llegaron') + ' a la nube. Sigue guardado aquí y se vuelve a intentar solo.', false);
+        return sent;
     }
 
-    async function s936PushComposition(item){
-        if(!currentUser){
-            s936CloudToast('☁️ "' + (item?.title || 'Composición') + '" quedó SOLO local — no hay sesión iniciada.', false);
-            return;
-        }
-        try {
-            const resp = await fetch(S936_API_BASE + '/api/compositions', {
-                method: 'POST',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item)
-            });
-            if(resp.ok){
-                s936CloudToast('☁️ "' + (item.title || 'Composición') + '" guardada en la nube.', true);
-            } else {
-                const text = await resp.text().catch(() => '');
-                console.warn('s936PushComposition · la nube respondió', resp.status, text);
-                s936CloudToast('⚠️ La nube RECHAZÓ "' + (item.title || 'la composición') + '" (código ' + resp.status + '). Se quedó solo local.', false);
-            }
-        } catch(e) {
-            console.warn('s936PushComposition · error de red', e);
-            s936CloudToast('⚠️ Sin conexión con la nube — "' + (item?.title || 'la composición') + '" se quedó solo local.', false);
-        }
+    async function cloudErase(id){
+        const who = currentUser && currentUser.id; if(!who) return false;
+        const r = await cloudCall('/api/compositions/' + encodeURIComponent(id), 'DELETE');
+        if(!r.ok && r.status !== 404) return false;
+        const book = Nube.open(who); book.gone = book.gone.filter(x => x !== id); delete book.base[id]; delete book.off[id]; Nube.save(book, true);
+        return true;
     }
 
-    async function s936UpdateCloudComposition(item){
-        if(!currentUser){
-            s936CloudToast('☁️ "' + (item?.title || 'Composición') + '" se actualizó SOLO local — no hay sesión iniciada.', false);
-            return;
-        }
-        try {
-            const resp = await fetch(S936_API_BASE + '/api/compositions/' + encodeURIComponent(item.id), {
-                method: 'PUT',
-                credentials: 'include',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(item)
-            });
-            if(resp.ok){
-                s936CloudToast('☁️ "' + (item.title || 'Composición') + '" actualizada en la nube.', true);
-                return;
-            }
-            if(resp.status === 404){
-                // Cambio 250: esta composición existe localmente pero nunca
-                // se llegó a crear en la nube (típico de canciones tocadas
-                // durante el período en que el bug de la cookie cross-origin
-                // hacía fallar todo guardado en silencio, antes del Cambio
-                // 249). En vez de solo avisar del rechazo, la creamos ahora
-                // con POST usando el mismo id — así se autocura sin duplicar
-                // nada ni requerir acción manual.
-                console.warn('s936UpdateCloudComposition · 404, la composición no existía en la nube — creándola ahora');
-                await s936PushComposition(item);
-                return;
-            }
-            const text = await resp.text().catch(() => '');
-            console.warn('s936UpdateCloudComposition · la nube respondió', resp.status, text);
-            s936CloudToast('⚠️ La nube RECHAZÓ el cambio de "' + (item.title || 'la composición') + '" (código ' + resp.status + ').', false);
-        } catch(e) {
-            console.warn('s936UpdateCloudComposition · error de red', e);
-            s936CloudToast('⚠️ Sin conexión con la nube — el cambio de "' + (item?.title || 'la composición') + '" se quedó solo local.', false);
-        }
+    const busy = (fn) => inQueue(async () => { cloudBusy = true; paintCloud(); try { return await fn(); } finally { cloudBusy = false; paintCloud(); } });
+
+    async function s936SyncCompositionsOnLogin(){
+        clearTimeout(cloudTimer);
+        const sent = await busy(cloudRound);
+        // Las grabaciones de lo que acaba de subir.
+        for(const item of sent || []) await s936SyncTakes(item, null);
+    }
+
+    // Guardar: si hace rato no se mira la nube, primero se revisa que otro equipo no la haya cambiado.
+    async function s936UpdateCloudComposition(item, quiet){
+        if(!currentUser){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. Inicia sesión para tenerla también en la nube.', false); return false; }
+        return busy(async () => {
+            await storeReady;
+            if(Date.now() - lastSync > SAVE_CHECK) await cloudRound();
+            if(!currentUser || !store.compositions.includes(item)) return false;
+            const book = Nube.open(currentUser.id);
+            if(Nube.others(book).has(item.id)){ s936CloudToast('"' + item.title + '" es de otra cuenta. Duplícala para tenerla en la tuya.', false); return false; }
+            if(book.base[item.id] === Nube.print(item)) return true;
+            const ok = await cloudPut(item, !book.base[item.id] && !book.off[item.id]);
+            cloudFailed = !ok;
+            if(!ok) s936CloudToast('"' + item.title + '" no llegó a la nube. Quedó guardada aquí y se vuelve a intentar solo.', false);
+            else if(!quiet) s936CloudToast('"' + item.title + '" quedó en la nube.', true);
+            return ok;
+        });
     }
 
     async function s936DeleteCloudComposition(id){
-        if(!currentUser) return;
-        try {
-            await fetch(S936_API_BASE + '/api/compositions/' + encodeURIComponent(id), {
-                method: 'DELETE',
-                credentials: 'include'
-            });
-        } catch(_) {}
+        const book = Nube.open(currentUser && currentUser.id);
+        if(!book.gone.includes(id)) book.gone.push(id);
+        delete book.base[id]; delete book.off[id]; Nube.save(book, !!currentUser);
+        if(currentUser) await busy(async () => { if(!await cloudErase(id)) cloudFailed = true; });
     }
 
-    // Cambio 232 (Fase B): al confirmar sesión, trae tus composiciones de
-    // la nube y las mezcla con las que ya tienes localmente — nunca borra
-    // nada local, solo agrega lo que falte o actualiza lo que sea más
-    // reciente (por fecha), para no perder trabajo de ningún lado.
-    async function s936SyncCompositionsOnLogin(){
-        const cloudItems = await s936FetchCloudCompositions();
-        if(!cloudItems.length){
-            // Cambio 248: si currentUser existe pero la nube no devolvió NADA,
-            // avisar — así se distingue "no hay nada guardado en tu cuenta
-            // todavía" de "no está trayendo lo que sí hay" sin abrir Network.
-            if(currentUser) s936CloudToast('☁️ Tu cuenta no tiene composiciones guardadas en la nube todavía.', true);
-            return;
+    // En qué está cada canción: 'nube', 'aqui' (falta subir), 'fuera' (la borraron en otro equipo) u 'otra' (otra cuenta).
+    function cloudStates(){
+        const book = Nube.open(currentUser && currentUser.id), other = Nube.others(book);
+        return (item) => {
+            const key = [item.title, item.author, item.genre, item.albumId, (item.playlists || []).join(), item.previewAudioId, item.status, item.updated].join('|');
+            let c = statePrints.get(item);
+            if(!c || c.key !== key || c.project !== item.project){ c = { key, project:item.project, print:Nube.print(item) }; statePrints.set(item, c); }
+            return other.has(item.id) ? 'otra' : book.base[item.id] === c.print ? 'nube' : book.off[item.id] === c.print ? 'fuera' : 'aqui';
+        };
+    }
+    // Cualquier cambio de la Librería (nombre, copia, álbum, listas…) sube solo un momento después.
+    function cloudSoon(ms){
+        clearTimeout(cloudTimer);
+        cloudTimer = setTimeout(() => {
+            if(!currentUser || navigator.onLine === false) return;
+            const state = cloudStates();
+            if(cloudFailed || Nube.open(currentUser.id).gone.length || store.compositions.some(x => state(x) === 'aqui')) s936SyncCompositionsOnLogin();
+        }, ms || 1500);
+    }
+    window.addEventListener('online', () => currentUser ? cloudSoon(800) : s936CheckSession());
+    // Al volver a la aplicación se mira si otro equipo guardó algo.
+    document.addEventListener('visibilitychange', () => { if(!document.hidden && currentUser && Date.now() - lastSync > SYNC_EVERY) s936SyncCompositionsOnLogin(); });
+    setInterval(() => { if(cloudFailed && !document.hidden) cloudSoon(1); }, 60000);
+
+    const CLOUD_ICON = { nube:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18Z"/><path d="m9.5 13.2 1.9 1.9 3.4-3.6"/>',
+        aqui:'<rect x="4" y="5" width="16" height="11" rx="1.6"/><path d="M9 20h6M12 16v4"/>', sube:'<path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.1 4.5 4.5 0 0 0 7 18Z"/><path d="M12 15.5v-4.6m-2 1.9 2-2 2 2"/>' };
+    CLOUD_ICON.fuera = CLOUD_ICON.otra = CLOUD_ICON.aqui;
+    const CLOUD_TEXT = { nube:'En la nube', aqui:'Solo en este equipo', sube:'Subiendo', fuera:'La borraron en otro equipo. Aquí se conserva; si la guardas, vuelve a la nube', otra:'Es de otra cuenta. Duplícala para tenerla en la tuya' };
+    function cloudMark(kind){
+        const n = el('span', 's936lib-cloud is-' + kind);
+        n.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + CLOUD_ICON[kind] + '</svg>';
+        n.title = CLOUD_TEXT[kind]; n.setAttribute('role', 'img'); n.setAttribute('aria-label', CLOUD_TEXT[kind]);
+        return n;
+    }
+    // Una sola línea, arriba de las composiciones: qué está a salvo y qué falta.
+    function buildCloudBar(){
+        const state = cloudStates(), count = { nube:0, aqui:0, fuera:0, otra:0 };
+        store.compositions.forEach(x => count[state(x)]++);
+        const n = count.aqui, songs = (k) => k === 1 ? '1 canción' : k + ' canciones';
+        const kind = cloudBusy ? 'sube' : n ? 'aqui' : 'nube';
+        const bar = el('div', 's936lib-cloudbar is-' + kind); bar.setAttribute('role', 'status');
+        const text = !store.compositions.length ? 'Tus canciones se guardan en este equipo' + (currentUser ? ' y en la nube.' : '. Inicia sesión para tenerlas también en la nube.')
+            : cloudBusy ? 'Poniendo al día la nube…'
+            : !currentUser ? (n ? songs(n) + ' solo en este equipo.' : 'Todo está en la nube.') + ' Inicia sesión para ' + (n ? (n === 1 ? 'ponerla' : 'ponerlas') + ' a salvo.' : 'seguir guardando ahí.')
+            : n ? songs(n) + ' sin subir. Se intenta de nuevo solo.' : 'Todo está en la nube.';
+        bar.append(cloudMark(kind), el('span', 's936lib-cloudtext', text));
+        if(!cloudBusy && (!currentUser || n)){
+            const b = el('button', 's936lib-actionbtn', currentUser ? 'Subir ahora' : 'Iniciar sesión');
+            b.onclick = (e) => { e.stopPropagation(); currentUser ? s936SyncCompositionsOnLogin() : openAccountPopover(b); };
+            bar.append(b);
         }
-        let changed = false;
-        cloudItems.forEach((cloudItem) => {
-            const localItem = store.compositions.find(x => x.id === cloudItem.id);
-            if(!localItem){
-                store.compositions.push(cloudItem);
-                changed = true;
-            } else if((cloudItem.updated || 0) > (localItem.updated || 0)){
-                Object.assign(localItem, cloudItem);
-                changed = true;
-            }
-        });
-        if(changed){ saveStore(); render(); }
+        return bar;
+    }
+    function paintCloud(){
+        const panel = document.getElementById(PANEL_ID); if(!panel) return;
+        const old = panel.querySelector('.s936lib-cloudbar'); if(old) old.replaceWith(buildCloudBar());
+        const state = cloudStates(), byId = new Map(store.compositions.map(x => [x.id, x]));
+        panel.querySelectorAll('.s936lib-cloud[data-song]').forEach((n) => { const x = byId.get(n.dataset.song); if(!x) return; const m = cloudMark(state(x)); m.dataset.song = x.id; n.replaceWith(m); });
     }
 
     function updateAccountButton(){
@@ -278,6 +350,7 @@
         if(!btn) return;
         btn.textContent = currentUser ? (currentUser.name || currentUser.email) : 'Iniciar sesión';
         btn.classList.toggle('is-logged-in', !!currentUser);
+        paintCloud();
     }
 
     let accountPopoverEl = null;
@@ -768,9 +841,9 @@
     }
 
     function loadStore(){
-        try {
-            const raw = localStorage.getItem(STORE_KEY);
-            const parsed = raw ? JSON.parse(raw) : null;
+        try { return tidyStore(JSON.parse(localStorage.getItem(STORE_KEY) || 'null')); } catch(_) { return emptyStore(); }
+    }
+    function tidyStore(parsed){
             const s = parsed && typeof parsed === 'object' ? parsed : emptyStore();
             s.compositions = Array.isArray(s.compositions) ? s.compositions : [];
             s.audios = Array.isArray(s.audios) ? s.audios : [];
@@ -786,12 +859,59 @@
             ensureAlbumIdField(s.compositions);
             ensureStatusField(s.compositions);
             return s;
-        } catch(_) { return emptyStore(); }
     }
 
+    // Dos copias en el equipo: la rápida (localStorage, unos 5 MB para toda la aplicación) y la
+    // grande (IndexedDB). Cuando la rápida no alcanza, la grande queda como la buena.
+    const REV_KEY = 's936_library_rev';
+    const QUICK_MAX = 3.5e6;
+    let storeLoaded = false, storeTouched = false, bigPending = false, warnedFull = false;
+    const readRev = () => Number(localStorage.getItem(REV_KEY)) || 0;
+
     function saveStore(){
-        try { localStorage.setItem(STORE_KEY, JSON.stringify(store)); } catch(_) {}
+        const text = JSON.stringify(store), rev = Math.max(Date.now(), readRev() + 1);
+        let quick = false;
+        if(text.length < QUICK_MAX){ try { localStorage.setItem(STORE_KEY, text); localStorage.setItem(REV_KEY, String(rev)); quick = true; } catch(_) {} }
+        if(!storeLoaded) storeTouched = true; else keepBig(rev, text, quick);
+        cloudSoon();
     }
+    async function keepBig(rev, text, quick){
+        try {
+            await Nube.keep(rev, text);
+            // Ya está a salvo en la grande: se libera la rápida para la canción que se está escribiendo.
+            if(!quick && readRev() < rev) try { localStorage.removeItem(STORE_KEY); localStorage.setItem(REV_KEY, String(rev)); } catch(_) {}
+        } catch(_) {
+            if(quick || warnedFull) return;
+            warnedFull = true;
+            s936Alert('Este navegador ya no tiene espacio y no pudo guardar el último cambio de la Librería.\n\nNo cierres la página: baja el JSON de tu canción, o inicia sesión para dejarla en la nube.').then(() => { warnedFull = false; });
+        }
+    }
+    // Al abrir: si la copia grande es la más nueva, esa manda, más lo que se haya guardado entre tanto.
+    async function wakeStore(){
+        let big = null;
+        try { big = await Nube.restore(); } catch(_) {}
+        try {
+            const quickMissing = !localStorage.getItem(STORE_KEY);
+            if(big && big.text && (quickMissing || big.rev > readRev())){
+                const full = tidyStore(JSON.parse(big.text));
+                ['compositions','audios','youtube','radio','stagePosts','albums'].forEach((k) => store[k].forEach((x) => {
+                    const i = full[k].findIndex(y => y.id === x.id);
+                    if(i < 0){ if(storeTouched) full[k].push(x); } else if((x.updated || 0) > (full[k][i].updated || 0)) full[k][i] = x;
+                }));
+                store = full;
+                render();
+            }
+        } catch(e) { console.warn('Librería: no se pudo leer la copia grande', e); }
+        storeLoaded = true;
+        if(storeTouched || !big) saveStore();
+    }
+    // Otra pestaña guardó: esta se pone al día en vez de pisarla después.
+    window.addEventListener('storage', async (e) => {
+        if(e.key !== REV_KEY || !storeLoaded) return;
+        const text = localStorage.getItem(STORE_KEY) || (await Nube.restore().catch(() => null) || {}).text;
+        if(!text) return;
+        try { store = tidyStore(JSON.parse(text)); render(); } catch(_) {}
+    });
 
     function allPlaylists(){
         const set = new Set();
@@ -1344,6 +1464,14 @@
 #${PANEL_ID} .s936lib-viewbtn.active { background:#00ffcc; color:#04342c; border-color:#00ffcc; }
 #${PANEL_ID} .s936lib-closebtn { background:transparent; border:none; color:#9fb0ae; font-size:1.3rem; cursor:pointer; line-height:1; padding:4px 8px; }
 #${PANEL_ID} .s936lib-accountbtn { background:transparent; border:1px solid rgba(255,255,255,.15); color:#9fb0ae; font-size:.7rem; border-radius:14px; padding:4px 12px; cursor:pointer; margin-right:6px; max-width:120px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#${PANEL_ID} .s936lib-cloud { display:inline-flex; flex:0 0 auto; color:#5be8c9; }
+#${PANEL_ID} .s936lib-cloud svg { width:17px; height:17px; }
+#${PANEL_ID} .s936lib-cloud:is(.is-aqui,.is-fuera,.is-otra) { color:#ffcf5c; }
+#${PANEL_ID} .s936lib-cloudbar { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:9px 12px; margin-bottom:10px; border-radius:12px; background:rgba(255,255,255,.03); color:#cdd8d6; font-size:.78rem; }
+#${PANEL_ID} .s936lib-cloudbar .s936lib-cloud svg { width:21px; height:21px; }
+#${PANEL_ID} .s936lib-cloudtext { flex:1 1 180px; min-width:0; }
+#${PANEL_ID} .s936lib-ytcardbody .s936lib-ytcardtitle { flex:1 1 auto; min-width:0; }
+@media (max-width:560px) { #${PANEL_ID} .s936lib-header { flex-wrap:wrap; row-gap:8px; } #${PANEL_ID} .s936lib-accountbtn { flex:0 0 auto; } }
 #${PANEL_ID} .s936lib-accountbtn.is-logged-in { border-color:#00ffcc; color:#5be8c9; }
 .s936lib-gppopover .s936lib-authtab:not(.active) { opacity:.45; }
 
@@ -2678,8 +2806,14 @@
     // (todavía pendiente de limpiar del otro lado, según nos dijiste)
     // decida actualizar esta misma en vez de crear una copia nueva.
     const CURRENT_OPEN_KEY = 's936_library_current_open_id';
+    const CURRENT_PRINT_KEY = 's936_library_current_open_print';
     function setCurrentOpenCompositionId(id){
-        try { localStorage.setItem(CURRENT_OPEN_KEY, id || ''); } catch(_) {}
+        const item = id && store.compositions.find(x => x.id === id);
+        try {
+            localStorage.setItem(CURRENT_OPEN_KEY, id || '');
+            // La música que tiene el editor: si la Librería cambia por debajo, guardar no la pisa.
+            localStorage.setItem(CURRENT_PRINT_KEY, item ? Nube.printSong(item.project) : '');
+        } catch(_) {}
     }
     function getCurrentOpenCompositionId(){
         try { return localStorage.getItem(CURRENT_OPEN_KEY) || null; } catch(_) { return null; }
@@ -2725,11 +2859,11 @@
                 }
                 entry.updated = Date.now();
                 saveStore();
-                await s936UpdateCloudComposition(entry);
+                await s936UpdateCloudComposition(entry, true);
             }
-            if(r.uploaded) s936CloudToast('☁️ Grabaciones guardadas en la nube: ' + r.uploaded + '.', true);
-            if(r.local) s936CloudToast('⚠️ ' + r.local + ' grabación(es) no subieron a la nube. Quedan en este navegador; vuelve a guardar para reintentar.', false);
-            if(r.lost) s936CloudToast('⚠️ ' + r.lost + ' grabación(es) antiguas ya no tienen audio y no se pudieron subir.', false);
+            if(r.uploaded) s936CloudToast((r.uploaded === 1 ? 'La grabación quedó' : r.uploaded + ' grabaciones quedaron') + ' en la nube.', true);
+            if(r.local) s936CloudToast(r.local + ' grabación(es) no subieron a la nube. Quedan en este navegador; vuelve a guardar para reintentar.', false);
+            if(r.lost) s936CloudToast(r.lost + ' grabación(es) antiguas ya no tienen audio y no se pudieron subir.', false);
         } catch(e) { console.warn('s936SyncTakes', e); }
     }
 
@@ -2737,7 +2871,9 @@
         if(!snapshot) return null;
         const openId = getCurrentOpenCompositionId();
         const existing = openId ? store.compositions.find(x => x.id === openId) : null;
-        if(existing){
+        const openPrint = localStorage.getItem(CURRENT_PRINT_KEY);
+        const moved = existing && openPrint && ![openPrint, Nube.printSong(snapshot)].includes(Nube.printSong(existing.project));
+        if(existing && !moved){
             existing.project = snapshot;
             existing.title = snapshot.title || existing.title;
             existing.author = snapshot.author || existing.author;
@@ -2745,26 +2881,29 @@
             existing.updated = Date.now();
             saveStore();
             tryWriteCompositionJsonToConfiguredFolder(existing);
+            setCurrentOpenCompositionId(existing.id);
             s936SyncTakes(existing, s936UpdateCloudComposition(existing));
             render();
             return existing.id;
         }
         const entry = {
             id: uid('c'),
-            title: snapshot.title || 'Sin título',
+            title: (snapshot.title || 'Sin título') + (moved ? ' (versión de este equipo)' : ''),
             author: snapshot.author || '',
             updated: Date.now(),
             genre: snapshot.style || '',
             playlists: [],
-            albumId: store.activeAlbumId || null,
+            albumId: moved ? existing.albumId : store.activeAlbumId || null,
             previewAudioId: null,
+            status: snapshot.status || 'draft',
             project: snapshot
         };
         store.compositions.unshift(entry);
         saveStore();
         tryWriteCompositionJsonToConfiguredFolder(entry);
-        s936SyncTakes(entry, s936PushComposition(entry));
+        s936SyncTakes(entry, s936UpdateCloudComposition(entry));
         setCurrentOpenCompositionId(entry.id);
+        if(moved) s936CloudToast('"' + existing.title + '" había cambiado en otro equipo. Guardé la tuya aparte.', true);
         render();
         return entry.id;
     }
@@ -2790,6 +2929,7 @@
         const value = prompt('Nuevo nombre para esta composición:', item.title);
         if(value === null || !value.trim()) return;
         item.title = value.trim();
+        item.updated = Date.now();
         saveStore();
         render();
     }
@@ -3061,12 +3201,13 @@
                 // se pregunta nada, tal como pediste.
                 albumId: store.activeAlbumId || null,
                 previewAudioId: null,
+                status: 'draft',
                 project: snapshot
             };
             store.compositions.unshift(entry);
             saveStore();
             tryWriteCompositionJsonToConfiguredFolder(entry);
-            s936SyncTakes(entry, s936PushComposition(entry));
+            s936SyncTakes(entry, s936UpdateCloudComposition(entry));
             setCurrentOpenCompositionId(entry.id);
             closeGenrePlaylistPopover();
             render();
@@ -3265,6 +3406,8 @@
     }
 
     function renderCompositions(body){
+        body.appendChild(buildCloudBar());
+        const cloudState = cloudStates(), markOf = (item) => { const m = cloudMark(cloudState(item)); m.dataset.song = item.id; return m; };
         if(shouldShowMediaSurface('compositions')) body.appendChild(buildCompositionsVisual());
 
         const allFiltered = store.compositions.filter(x => {
@@ -3300,7 +3443,7 @@
                         badge.style.cssText = 'font-size:.55rem;font-weight:800;background:rgba(255,200,0,.15);color:#ffcf5c;border:1px solid rgba(255,200,0,.3);border-radius:4px;padding:1px 5px;flex-shrink:0;';
                         titleRow.appendChild(badge);
                     }
-                    titleRow.appendChild(el('div', 's936lib-ytcardtitle', item.title));
+                    titleRow.append(el('div', 's936lib-ytcardtitle', item.title), markOf(item));
                     const album = getAlbum(item.albumId);
                     cardBody.append(titleRow, el('div', 's936lib-ytcardnotes', (album ? album.name + ' · ' : '') + (item.author || 'Sin autor') + ' · ' + fmtDate(item.updated)));
                     const actions = el('div', 's936lib-ytcardactions');
@@ -3351,7 +3494,7 @@
                     else kebabItems.push({ icon:'🎤', label:'Publicar en Escenario', onClick: () => openStagePublishModal('compositions', item.id, stagePosts().find(p => p.sourceType === 'compositions' && p.sourceId === item.id)) });
                     kebabItems.push({ icon:'✕', label:'Borrar', danger:true, onClick: () => deleteComposition(item.id) });
                     actions.appendChild(buildKebabMenu(kebabItems));
-                    row.append(thumb, titleEl, metaEl, actions);
+                    row.append(thumb, titleEl, markOf(item), metaEl, actions);
                     row.onclick = () => previewComposition(item.id, row);
                     listWrap.appendChild(row);
                 });
@@ -5910,6 +6053,7 @@
     // ---------------------------------------------------------------
     store = loadStore();
     migrateOldDataIfNeeded();
+    wakeStore().catch((e) => console.warn(e)).then(storeWake);
 
     window.Studio936Library = {
         open, close, toggle,

@@ -430,6 +430,17 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Librería segura: nada se queda sin guardar (2026-12-28)
+
+- `js/nube.js` decide qué sube, qué baja y qué se conserva; `suite-pro-library.js` lo usa. De cada canción se recuerda la huella que quedó igual aquí y en la nube.
+- Lo hecho sin sesión o sin internet sube solo al entrar o al volver la conexión. Renombrar, duplicar, mover de álbum y borrar también llegan a la nube.
+- Si una canción cambió en dos equipos, quedan las dos («versión de este equipo»). Antes de subir un guardado se mira la nube. Si dos equipos guardan casi en el mismo instante (menos de 5 segundos), todavía gana el último: eso se cierra con un cambio en el servidor.
+- Lo borrado en otro equipo se conserva aquí, marcado, y no revive solo. Lo que es de otra cuenta en el mismo navegador no se sube a la propia.
+- Dos copias en el equipo: la rápida (localStorage) y una grande (IndexedDB). Si la rápida se llena, manda la grande. Si no cabe en ninguna, avisa.
+- Pantalla: línea de estado arriba de Composiciones y marca por canción (en la nube o solo en este equipo).
+- Se quitaron del repositorio dos archivos de herramientas (15 MB) que se habían subido por error.
+- Sigue solo en el navegador: álbumes, carátulas, audios importados y lo publicado en Escenario. Necesita cambios en el servidor (`studio936-composer-api`).
+
 ## Practicar para cantar y acompañarse, y mapas revisados (2026-12-28)
 
 - La letra va arriba y grande, con cada acorde encima de la palabra donde entra. Debajo, el acorde de ahora con el que sigue más pequeño (sin texto), y el instrumento completo. Se quitó el mapa pequeño repetido.

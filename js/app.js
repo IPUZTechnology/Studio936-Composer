@@ -1263,7 +1263,7 @@ function sectionChordCount(k){ return (project.sections[k]||[]).length; }
 
 function saveProject(show=false){
     syncProjectFromControls(false);
-    Storage.saveProject(STORAGE_KEY, project);
+    if(Storage.saveProject(STORAGE_KEY, project) === false){ flashStatus('El navegador está lleno: este cambio no quedó guardado aquí. Guarda en la Librería o baja el JSON.'); return; }
     if(show){
         flashStatus('Guardado localmente en este navegador. Para respaldo externo usa Bajar JSON.');
         if(els.saveBtn){

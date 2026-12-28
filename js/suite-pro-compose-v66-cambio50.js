@@ -745,11 +745,9 @@ html, body{
     titleRow.append(titleEl, closeX);
     modal.appendChild(titleRow);
 
-    // Buscar directamente del localStorage (más confiable)
     let compositions = [];
     try {
-      const libStore = JSON.parse(localStorage.getItem('s936_library_v2') || '{}');
-      compositions = Array.isArray(libStore.compositions) ? libStore.compositions : [];
+      compositions = window.Studio936Library?.getCompositions?.() || [];
     } catch(_) {}
 
     if(!compositions.length){
@@ -854,15 +852,7 @@ html, body{
     modal.appendChild(authorInp);
 
     // Álbum — lista los álbumes existentes
-    // Leer álbumes directo del localStorage — más confiable que
-    // Studio936Library.getAlbums() que puede no estar inicializado aún
-    let albums = window.Studio936Library?.getAlbums?.() || [];
-    if(!albums.length){
-      try {
-        const libStore = JSON.parse(localStorage.getItem('s936_library_v2') || '{}');
-        albums = Array.isArray(libStore.albums) ? libStore.albums : [];
-      } catch(_) {}
-    }
+    const albums = window.Studio936Library?.getAlbums?.() || [];
     modal.appendChild(label('Álbum'));
     const albumOpts = [['', 'Sin álbum'], ...albums.map(a => [a.id, a.name])];
     const albumSel = select(albumOpts, '');

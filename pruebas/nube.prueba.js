@@ -1,0 +1,28 @@
+// node pruebas/nube.prueba.js — qué sube, qué baja y qué se conserva.
+const fs = require('fs'), path = require('path'), assert = require('assert');
+const mem = {}; global.localStorage = { getItem: (k) => k in mem ? mem[k] : null, setItem: (k, v) => { mem[k] = v; } }; global.window = {};
+eval(fs.readFileSync(path.join(__dirname, '../js/nube.js'), 'utf8'));
+const N = window.Studio936Nube, song = (id, t, notes, x) => Object.assign({ id, title: t, status: 'draft', updated: 1, project: { n: notes } }, x);
+const book = (base = {}, x) => Object.assign({ base, gone: [], off: {} }, x), P = N.print;
+const what = (l, c, b, o) => N.plan(l, c, b || book(), o).map((t) => t.do).join();
+const a = song('1', 'A', 1), a2 = song('1', 'A', 2), a3 = song('1', 'A', 3), named = song('1', 'Otro', 1);
+assert.equal(what([a], []), 'push', 'lo hecho sin sesión sube al entrar');
+assert.equal(what([], [a]), 'add', 'lo de otro equipo llega');
+assert.equal(what([a], [{ ...a, updated: 99 }]), 'same', 'la fecha no cuenta');
+assert.equal(what([a2], [a], book({ 1: P(a) })), 'push', 'cambié aquí');
+assert.equal(what([named], [a], book({ 1: P(a) })), 'push', 'el nombre también sube');
+assert.equal(what([a], [a2], book({ 1: P(a) })), 'take', 'cambió en otro equipo');
+assert.equal(what([a2], [a3], book({ 1: P(a) })), 'both', 'cambió en los dos: quedan las dos');
+assert.equal(what([a2], [a3]), 'both', 'sin memoria y distintas: quedan las dos');
+assert.equal(what([named], [a]), 'push', 'sin memoria, misma música: vale el nombre de aquí');
+assert.equal(what([], [a], book({}, { gone: ['1'] })), 'delete', 'borrada sin internet: no vuelve');
+assert.equal(what([], [], book({}, { gone: ['1'] })), 'forget');
+assert.equal(what([a], [], book({ 1: P(a) })), 'off', 'borrada en otro equipo: aquí se conserva y no revive');
+assert.equal(what([a], [], book({}, { off: { 1: P(a) } })), 'off');
+assert.equal(what([a2], [], book({ 1: P(a) })), 'push', 'borrada allá pero editada aquí: vuelve');
+assert.equal(what([a], [], book(), new Set(['1'])), '', 'la de otra cuenta no se sube a la mía');
+const take = (x) => ({ canales: { takes: { v: [Object.assign({ id: 't' }, x)] } } }), up = { savedToCloud: true, cloudTrackId: 'c', cloudFileUrl: '/f' };
+assert.equal(N.printSong(take()), N.printSong(take(up)), 'subir la grabación no es cambiar la canción');
+const mine = { project: take() }; N.mergeTakes({ project: take(up) }, mine); assert.equal(mine.project.canales.takes.v[0].cloudFileUrl, '/f');
+let b = N.open(); b.gone.push('9'); N.save(b); b = N.open('u'); assert.deepEqual(b.gone, ['9'], 'lo borrado sin sesión se recuerda'); b.base['1'] = 'x'; N.save(b, true);
+assert.ok(N.others(N.open('v')).has('1')); assert.equal(N.open().id, 'u'); console.log('nube: bien');

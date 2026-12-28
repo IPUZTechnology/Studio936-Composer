@@ -16,7 +16,8 @@ window.Studio936Storage = (() => {
     }
 
     function saveProject(key, project){
-        localStorage.setItem(key, JSON.stringify(project));
+        try { localStorage.setItem(key, JSON.stringify(project)); return true; }
+        catch(e) { console.warn('Sin espacio en el navegador', e); return false; }
     }
 
     function clearProject(key){
