@@ -430,13 +430,19 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Panel de batería, segunda entrega: «Créala», «Mejórala» y con palabras (2026-12-28)
+- **Créala** (`js/ritmos-idea.js`): hace una batería nueva con el estilo de la canción, la fuerza que pide la parte (verso suave, coro fuerte) y el bombo donde cambian los acordes. Otra pulsada, otra distinta. Funciona sin internet ni llave.
+- **Toda la canción**: una para cada parte, que crece del verso al coro. Se oyen y se afinan cambiando de parte, y se ponen todas de una vez. Un solo Deshacer las quita.
+- **Mejórala**: suma golpes suaves, respuesta del bombo, hi-hat abierto, redoble y platillo. No quita ni mueve lo de la persona, y dice qué sumó.
+- **Con palabras**: «más suave, con conga y sin platillos» se entiende en el equipo. Lo que no se entiende se le pide a la IA solo si ya hay llave conectada; viajan el pedido escrito, el ritmo, el estilo, el tempo y el nombre de la parte. Sin llave, lo dice y da ejemplos.
+- Prueba: `node pruebas/ritmos-idea.prueba.js`. Sin probar: al oído y con la IA real (se probó con una respuesta simulada).
+
 ## Panel de batería, primera entrega (2026-12-28)
 - El tercer botón del canal Batería abre el panel (`js/tambores.js`). Se empieza **con la boca** (el mismo Cántalo: sus golpes vuelven al panel), con un **ritmo listo** (18 géneros, 52 ritmos, `js/ritmos.js`) o **tocando** los tambores con el dedo, el teclado del computador o uno MIDI.
 - Se afina en una cuadrícula: una fila por tambor, tres fuerzas, 1, 2 o 4 compases, vaivén, redoble al final y platillo al empezar. Se cambia de batería (acústica, rock, suave, electrónica) sin perder el ritmo. Percusión: conga, tumba, bongó, campana, claves, maraca, güiro, pandereta y palmas.
 - Se oye sola o con la canción, y se pone en esa parte, en las parecidas o en toda la canción. Queda como una toma normal, con su ritmo adentro (`take.drums`) para volver a abrirla, y con el original de la boca. Deshacer la quita de una vez.
 - Donde hay una batería del panel, la automática se calla: al tocar y al exportar. En práctica lenta vuelve la automática, porque lo grabado no suena lento.
 - Práctica: el tono dice su nombre (F# +1), no solo cuántos medios tonos se movió.
-- Sigue: «Créala», «Mejórala», «Otra» y pedirla con palabras.
 - Pruebas: `node pruebas/ritmos.prueba.js`. Sin probar: al oído, iPad físico, teclado MIDI real, boca real dentro del panel.
 
 ## Un solo grabar, un solo play y cinco botones por canal (2026-12-28)

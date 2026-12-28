@@ -756,7 +756,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (isRecordingActiveNow()) throw new Error('Canal no disponible');
     const before = tracksState(); recordAnchorCtxTime = null;
     for (const p of items) {
-      const take = await saveOneSegmentTake(p.key, audioBufferToWavBlob(p.buffer), songScale(p.key).at, p.buffer.duration, name, null, 0, 1, { instrument: 'bateria', bar: 0, original: original || undefined, drums: pattern, later: true, onSaved: () => {} });
+      const take = await saveOneSegmentTake(p.key, audioBufferToWavBlob(p.buffer), songScale(p.key).at, p.buffer.duration, name, null, 0, 1, { instrument: 'bateria', bar: 0, original: original || undefined, drums: p.drums || pattern, later: true, onSaved: () => {} });
       if (!(readMetaStore()[p.key] || []).some(t => t.id === take.id && (t.savedLocal || t.savedToDisk))) { dropQuiet(p.key, take); throw new Error('No se guardó'); }
       const store = readMetaStore(); cutFrom(store, p.key, 'bateria', 0, p.bars, take.id); writeMetaStore(store);
     }

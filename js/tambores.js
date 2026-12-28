@@ -2,7 +2,7 @@
 // Los ritmos y su lógica viven en js/ritmos.js; los golpes grabados, en js/bateria-real.js. Aquí están la pantalla, el reloj y ponerla en el canal.
 (function () {
   'use strict';
-  const R = window.Studio936Ritmos, LANE = 'bateria', T = () => window.Studio936TrackRecorder, chart = () => window.Studio936SuiteProChart, B = () => window.Studio936Bateria, bridge = () => window.Studio936AppBridge || {}, ctx = () => window.__studio936AudioCtx;
+  const R = window.Studio936Ritmos, I = window.Studio936RitmosIdea, LANE = 'bateria', T = () => window.Studio936TrackRecorder, chart = () => window.Studio936SuiteProChart, B = () => window.Studio936Bateria, bridge = () => window.Studio936AppBridge || {}, ctx = () => window.__studio936AudioCtx;
   const NAME = Object.fromEntries(R.PIECES), KEYS = { KeyA: 'kick', KeyS: 'snare', KeyD: 'hatClosed', KeyF: 'hatOpen', KeyG: 'crash', KeyH: 'ride', KeyJ: 'tomHigh', KeyK: 'tomMid', KeyL: 'tomLow', KeyP: 'aro', KeyQ: 'conga', KeyW: 'tumba', KeyE: 'bongo', KeyR: 'cowbell', KeyT: 'claves', KeyY: 'shaker', KeyU: 'guiro', KeyI: 'tambourine', KeyO: 'clap' }, LETTER = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [v, k.slice(3)]));
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (tag === 'button') e.type = 'button'; return e; };
   const btn = (txt, title, fn, cls) => { const b = el('button', cls, txt); if (title) { b.title = title; b.setAttribute('aria-label', title); } b.onclick = () => fn(b); return b; };
@@ -76,6 +76,7 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
 @media (hover:none){.tb-key,.tb-pad small{display:none}}
 .tb-pads{display:flex;gap:8px;flex:none;overflow-x:auto;scrollbar-width:none}.s936tb .tb-pad{flex:1 1 88px;min-width:88px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;min-height:78px;font-size:12px;border-radius:12px;background:#0e1719;touch-action:manipulation}.tb-pad svg{width:38px;height:38px;fill:none;stroke:#64ece2;stroke-width:1.700;stroke-linecap:round;stroke-linejoin:round}.tb-pad small{font-size:11px;color:#6fa9a2}.s936tb .tb-pad.is-hit{background:#145e5b;box-shadow:inset 0 0 0 2px #7dfff4}
 .tb-side{flex:0 0 360px;display:flex;flex-direction:column;gap:12px;padding:14px;border-radius:16px;background:rgba(255,255,255,.045);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);min-height:0}.tb-side h3{margin:0;font-size:15px;color:#fff;letter-spacing:0;text-transform:none}
+.s936tb .is-make{background:#ffc857;color:#2a1c00;font-weight:800;display:flex;align-items:center;gap:7px;box-shadow:none}.s936tb .is-make:hover{background:#ffd98a}.tb-side .tb-row{gap:8px}.s936tb .tb-side .tb-row button{padding:0 12px}.tb-side .tb-idea{flex-wrap:nowrap;gap:6px}.s936tb .tb-side .tb-idea button{flex:1 1 auto;justify-content:center;padding:0 8px;font-size:13.500px}.tb-ask{display:flex;flex:none;gap:8px;margin:0}.s936tb .tb-ask input{flex:1 1 0;min-width:0;min-height:40px;padding:0 12px;border:0;border-radius:10px;background:rgba(0,0,0,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.18);color:#fff;font:inherit;font-weight:500}.s936tb .tb-ask input::placeholder{color:#8fa6a2}.s936tb .tb-ask input:focus{outline:2px solid #26e8e0}
 .tb-list{display:flex;flex-direction:column;gap:4px;overflow-y:auto;flex:1 1 0;min-height:140px;scrollbar-width:thin}.tb-genre{display:flex;align-items:center;gap:4px;padding:3px 4px 3px 10px;border-radius:10px}.tb-genre:hover,.tb-genre.is-song{background:rgba(255,255,255,.05)}.tb-genre b{flex:0 0 86px;font-weight:700}.s936tb .tb-genre button{flex:1 1 auto;min-width:0;min-height:36px;padding:0 6px;font-size:13px;background:none;box-shadow:none;color:#a9c9c4}.s936tb .tb-genre button:hover{background:rgba(255,255,255,.1)}.s936tb .tb-genre button[aria-pressed=true]{background:#26e8e0;color:#04211f;font-weight:800}
 .tb-say{color:#a9bcb8;font-weight:500;flex:1 1 200px;min-width:0}
 .tb-grid{flex:none;display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:14px;background:rgba(0,0,0,.38);box-shadow:inset 0 0 0 1px rgba(255,255,255,.07);overflow-x:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none;outline:none}
@@ -83,17 +84,19 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
 .tb-c{flex:1 1 0;min-width:17px;border-radius:4px;background:#1a2426;display:flex;align-items:flex-end;overflow:hidden}.tb-c.b{background:#253335}.tb-c.m{margin-left:7px}.tb-c i{flex:1;border-radius:4px;background:#26e8e0;pointer-events:none}.tb-c.now{box-shadow:0 0 0 1px #ffe066}.tb-c.at{outline:2px solid #fff}.tb-lane.is-perc .tb-c i{background:#ffc857}.tb-c.off i{opacity:.3}
 .tb-num{height:16px;font-size:11px;color:#7f9995}.tb-num .tb-c{background:none!important;overflow:visible;box-shadow:none;align-items:center}
 .tb-menu{position:fixed;z-index:99995;display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:#121c1e;box-shadow:0 18px 50px #000c,inset 0 0 0 1px rgba(255,255,255,.15);min-width:250px}.s936tb .tb-menu button{text-align:left;background:none;box-shadow:none}.s936tb .tb-menu button:hover{background:rgba(38,232,224,.16)}
-@media (max-width:1180px){.tb-side{flex-basis:320px}.tb-genre b{flex-basis:78px}.tb-tag text{font-size:19px}.tb-tag .tb-key{display:none}.tb-c{min-width:15px}.s936tb{padding-inline:14px}}
-@media (max-width:860px){.tb-tag text{font-size:21px}.tb-mid{flex-direction:column;flex:none}.tb-kit{flex:none;height:auto;aspect-ratio:900/440}.tb-side{flex:none}.tb-list{flex:none;max-height:260px}.tb-push{margin-left:0}.tb-lane{height:30px}.tb-c{min-width:22px}.tb-lane>span:first-child{flex-basis:96px}}
+@media (max-width:1180px){.tb-side{flex-basis:366px}.tb-genre b{flex-basis:78px}.tb-side{overflow-y:auto;scrollbar-width:thin;gap:9px}.tb-side>*{flex:none}.tb-side h3:not(:last-of-type){display:none}.tb-list{flex:none;overflow:visible;min-height:0}.tb-tag text{font-size:19px}.tb-tag .tb-key{display:none}.tb-c{min-width:15px}.s936tb{padding-inline:14px}}
+@media (max-width:860px){.tb-tag text{font-size:21px}.tb-mid{flex-direction:column;flex:none}.tb-kit{flex:none;height:auto;aspect-ratio:900/440}.tb-side{flex:none}.tb-side{overflow:visible}.tb-push{margin-left:0}.tb-lane{height:30px}.tb-c{min-width:22px}.tb-lane>span:first-child{flex-basis:96px}}
 @media (prefers-reduced-motion:reduce){.tb-p.is-hit .tb-ring{animation:none;opacity:1}}`;
 
   let S = null; // { p, key, take, undo, box, ui, brush, song, rec, run, src }
   const DRAFT = 's936_tambores_v1', title = () => String(bridge().getTitle?.() || '');
   const part = () => S.parts.find((x) => x.key === S.key) || S.parts[0] || { key: '', label: 'esta parte', bars: 4 };
   const say = (t) => { if (S) S.ui.say.textContent = t; };
-  function keep() { try { localStorage.setItem(DRAFT, JSON.stringify({ title: title(), p: S.p, src: S.src || null })); } catch (_) {} }
-  function change(p, words) { S.undo.push(copy(S.p)); if (S.undo.length > 60) S.undo.shift(); S.p = p; keep(); draw(); if (words) say(words); }
-  function undo() { const p = S.undo.pop(); if (!p) return; S.p = p; load(p.kit).catch(() => {}); keep(); draw(); say('Deshecho.'); }
+  // Una batería por parte (S.set): lo que se afina aquí queda en la parte que se está mirando. Deshacer devuelve las dos cosas.
+  const snap = () => copy({ p: S.p, set: S.set, key: S.key });
+  function keep() { if (S.set) S.set[S.key] = S.p; try { localStorage.setItem(DRAFT, JSON.stringify({ title: title(), p: S.p, set: S.set, key: S.key, genre: S.genre, src: S.src || null })); } catch (_) {} }
+  function change(p, words) { S.undo.push(snap()); if (S.undo.length > 60) S.undo.shift(); S.p = p; keep(); draw(); if (words) say(words); }
+  function undo() { const u = S.undo.pop(); if (!u) return; const p = S.p = u.p; S.set = u.set; if (u.key !== S.key) { stop(); S.key = u.key; } load(p.kit).catch(() => {}); keep(); draw(); say('Deshecho.'); }
 
   // ── Tocar ──
   function flash(id) { if (!S) return; S.box.querySelectorAll('[data-hit="' + id + '"]').forEach((n) => { n.classList.remove('is-hit'); void n.getBoundingClientRect(); n.classList.add('is-hit'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('is-hit'), 170); }); }
@@ -101,7 +104,7 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   // Un golpe a mano. Con «Grabar golpes» y sonando, también queda escrito donde cayó.
   function strike(id, vel) {
     const c = ctx(); if (!c || !S) return; c.resume(); vel = vel || .85; const now = c.currentTime; hit(c, out(), id, vel, now, S.p.kit); flash(id);
-    const r = S.run; if (!S.rec || !r || now < r.t0 - .12) return; const n = S.p.bars * 16, pos = (now - r.t0 - Math.min(.2, c.outputLatency || 0)) / r.step, s = R.nearest(S.p, pos); if (!S.pass) { S.undo.push(copy(S.p)); S.pass = true; }
+    const r = S.run; if (!S.rec || !r || now < r.t0 - .12) return; const n = S.p.bars * 16, pos = (now - r.t0 - Math.min(.2, c.outputLatency || 0)) / r.step, s = R.nearest(S.p, pos); if (!S.pass) { S.undo.push(snap()); S.pass = true; }
     (S.p.hits[id] = S.p.hits[id] || {})[s % n] = Math.round(vel * 100) / 100; delete S.p.name; r.skip.add(id + ':' + Math.round(pos)); keep(); draw();
   }
   // El reloj: programa un poquito adelante y lee el ritmo de ahora, así lo que se cambia se oye enseguida.
@@ -140,7 +143,7 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   // ── La pantalla ──
   const seg = (label, list, now, fn) => { const g = el('div', 'tb-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); list.forEach(([v, t, tip]) => { const b = btn(t, tip, () => fn(v)); b.setAttribute('aria-pressed', String(v === now)); g.append(b); }); return g; };
   function draw() {
-    const { ui, p } = S, n = p.bars * 16, P = part();
+    const { ui, p } = S, n = p.bars * 16, P = part(); ui.pick.value = S.key; ui.make.lastChild.textContent = /^Creada/.test(p.name || '') ? 'Hacer otra' : 'Créala';
     ui.kit.replaceChildren(seg('Batería', R.KITS, p.kit, (v) => { const q = { ...copy(p), kit: v }; load(v).catch(() => {}); change(q, 'El mismo ritmo, con batería ' + R.KITS.find((k) => k[0] === v)[1].toLowerCase() + '.'); }));
     ui.bars.replaceChildren(seg('Compases', [[1, '1'], [2, '2'], [4, '4']], p.bars, (v) => change(R.resize(p, v), v > p.bars ? 'Ahora dura ' + v + ' compases: cambia el final para que no se repita igual.' : 'Quedó el comienzo.')));
     ui.swing.replaceChildren(seg('Vaivén', [['recto', 'Recto', 'Todo parejo'], ['swing', 'Swing', 'Las semicorcheas se mecen un poco'], ['shuffle', 'Shuffle', 'A tresillo, como el blues y el jazz']], p.swing, (v) => change({ ...copy(p), swing: v })));
@@ -165,15 +168,45 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   }
   const typeOf = (key) => key.replace(/__occ\d+$/, ''), family = (key) => typeOf(key).replace(/\d+$/, '');
   function where(b) {
-    const P = part(), kin = S.parts.filter((x) => family(x.key) === family(P.key)), items = [['En ' + P.label, () => put([P])]];
+    const P = part(), kin = S.parts.filter((x) => family(x.key) === family(P.key)), items = S.set ? [['La de cada parte, en toda la canción', () => put(S.parts, S.set)], ['Solo la de ' + P.label, () => put([P])]] : [['En ' + P.label, () => put([P])]]; if (S.set) { menu(b, items); return; }
     if (kin.length > 1) items.push(['En las ' + kin.length + ' partes como esta: ' + kin.map((x) => x.label).join(', '), () => put(kin)]); if (S.parts.length > kin.length) items.push(['En toda la canción', () => put(S.parts)]); menu(b, items);
   }
-  async function put(list) {
-    stop(); const p = copy(S.p), me = S; S.ui.put.disabled = true; say('Poniendo la batería…');
+  async function put(list, set) {
+    stop(); const p = copy(S.p), me = S, of = (x) => (set ? copy(set[x.key]) : p); S.ui.put.disabled = true; say('Poniendo la batería…');
     try {
-      const made = {}; for (const x of list) made[x.bars] = made[x.bars] || await render(p, x.bars);
-      await T().addDrums(list.map((x) => ({ key: x.key, bars: x.bars, buffer: made[x.bars] })), p, p.name || 'Hecha en el panel', S.src); if (S !== me) return; close(); T().say?.('🥁 La batería quedó en ' + (list.length === 1 ? list[0].label : list.length + ' partes') + '. Ahí se calla la automática. Deshacer: Ctrl Z.');
+      const made = {}, id = (x) => x.bars + JSON.stringify(of(x)); for (const x of list) made[id(x)] = made[id(x)] || await render(of(x), x.bars);
+      await T().addDrums(list.map((x) => ({ key: x.key, bars: x.bars, buffer: made[id(x)], drums: of(x) })), p, p.name || 'Hecha en el panel', S.src); if (S !== me) return; close(); T().say?.('🥁 La batería quedó en ' + (list.length === 1 ? list[0].label : list.length + ' partes') + '. Ahí se calla la automática. Deshacer: Ctrl Z.');
     } catch (e) { console.warn('[Tambores]', e); if (S === me) { S.ui.put.disabled = false; say('No pude ponerla en el canal. Tu ritmo sigue aquí: prueba otra vez.'); } }
+  }
+
+  // ── «Créala» ── Con el estilo de la canción, la fuerza que pide la parte y el bombo donde cambian los acordes.
+  function chordsOf(key) { let was = null; try { return chart().songExport.steps().filter((x) => x.instance === key && x.bar < 2 && x.chord && x.chord !== was && (was = x.chord)).map((x) => x.bar * 16 + x.beat * 4); } catch (_) { return []; } }
+  const styleNow = () => S.genre || R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''), seedNow = () => Math.floor(Math.random() * 1e9);
+  const about = (P) => ({ genre: styleNow(), energy: I.energyOf(P.key, P.label), chords: chordsOf(P.key) });
+  const pulse = (e) => (e < .32 ? 'suave' : e < .62 ? 'media' : 'fuerte'), genreName = () => R.GENRES.find((g) => g.id === styleNow()).name;
+  function make() {
+    const P = part(), o = about(P); let p; for (let i = 0; i < 6; i++) { p = I.create({ ...o, seed: seedNow() }); if (JSON.stringify(p.hits) !== JSON.stringify(S.p.hits)) break; }
+    S.src = null; change(p, genreName() + ' de fuerza ' + pulse(o.energy) + ', para ' + P.label + '. ¿No te gusta? Pulsa otra vez y hago otra distinta.'); sound();
+  }
+  // Una para cada parte: la misma idea crece del verso al coro. Las partes que se repiten llevan la misma.
+  function makeAll() {
+    if (!S.parts.length) { say('Tu canción todavía no tiene partes.'); return; } const seed = seedNow(), was = snap(), set = {}, kin = {};
+    S.parts.forEach((P) => { const o = about(P), id = family(P.key) + o.energy + P.bars; set[P.key] = copy(kin[id] = kin[id] || I.create({ ...o, seed })); });
+    S.undo.push(was); S.set = set; S.p = set[S.key]; S.src = null; keep(); load(S.p.kit).catch(() => {}); draw(); say('Hice una para cada parte: suave en los versos y con fuerza en los coros. Cambia de parte arriba para oírlas y afinarlas.'); sound();
+  }
+  function better() { const m = I.improve(S.p, seedNow()); if (!m.did.length && !R.count(S.p)) { say('Primero hazla con la boca, tócala o escoge un ritmo. Después te la mejoro.'); return; } change(m.pattern, 'Le sumé ' + (m.did.length ? m.did.join(', ') : 'un poco de vida a los golpes') + '. Lo tuyo sigue igual.'); sound(); }
+  const sound = () => { if (S.rec) { S.rec = false; stop(); } if (!S.run) play(); };
+  // Con palabras: lo que se entiende aquí se hace enseguida; lo demás se le pide a la IA, si la persona ya conectó su llave.
+  async function askFor(text) {
+    text = text.trim(); if (!text || S.busy) return; const P = part(), me = S, r = I.ask(S.p, text, { ...about(P), seed: seedNow() }), done = () => { S.ui.ask.value = ''; sound(); };
+    if (!r.unknown.length && r.did.length) { change(r.pattern, 'Listo: ' + r.did.join(', ') + '.'); done(); return; }
+    let key = ''; try { key = localStorage.getItem('studio936_gemini_key') || ''; } catch (_) {}
+    const fall = (why) => { if (r.did.length) { change(r.pattern, 'Hice esto: ' + r.did.join(', ') + '. No entendí «' + r.unknown.join(' ') + '». ' + why); done(); } else say('No entendí «' + text.slice(0, 60) + '». ' + why); };
+    if (!key) { fall('Prueba con «más suave», «con conga», «sin platillos» o «de salsa».'); return; }
+    S.busy = true; S.ui.go.disabled = true; say('Pensando el ritmo…'); const was = JSON.stringify(S.p); let got = null, why = 'La IA no respondió; prueba otra vez.';
+    try { got = I.fromAI(await window.Studio936Cantalo.ai(I.prompt(S.p, text, { style: genreName(), bpm: bpm(), part: P.label }))); if (!got) why = 'La IA no devolvió un ritmo; dilo de otra forma.'; } catch (e) { if (e && e.code === 'rate_limited') why = 'Tu llave de IA llegó a su límite por ahora.'; }
+    if (S !== me) return; S.busy = false; S.ui.go.disabled = false; if (S.key !== P.key || JSON.stringify(S.p) !== was) { say('Cambiaste el ritmo mientras pensaba, así que no lo toqué. Pídelo otra vez.'); return; }
+    if (got) { change(got.pattern, got.says ? 'IA: ' + got.says : 'Listo, con ayuda de la IA.'); done(); } else fall(why);
   }
 
   // ── Con la boca ── Se hace en Cántalo, como siempre; lo que se entregue entra aquí, encima de lo que ya hay.
@@ -188,23 +221,23 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   async function midiOn() { try { midi = midi || await navigator.requestMIDIAccess?.(); } catch (_) {} if (!midi || !S) return; const me = S, hook = () => { if (S !== me) return; midi.inputs.forEach((i) => { i.removeEventListener('midimessage', onMidi); i.addEventListener('midimessage', onMidi); }); }; midi.onstatechange = hook; hook(); if (midi.inputs.size) say('Tu teclado MIDI también toca los tambores.'); }
   function key(e) {
     if (!S || document.querySelector('#s936Cantalo')?.offsetWidth || e.ctrlKey && e.code !== 'KeyZ' || e.metaKey && e.code !== 'KeyZ' || e.altKey) return; const typing = e.target.closest?.('select,input'), eat = () => { e.preventDefault(); e.stopPropagation(); };
-    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) { eat(); undo(); return; } if (e.key === 'Escape') { eat(); const m = document.querySelector('.tb-menu'); if (m) m.remove(); else close(); return; } if (typing) { e.stopPropagation(); return; }
+    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && e.target !== S.ui.ask) { eat(); undo(); return; } if (e.key === 'Escape') { eat(); const m = document.querySelector('.tb-menu'); if (m) m.remove(); else close(); return; } if (typing) { e.stopPropagation(); return; }
     if (e.code === 'Space' && !e.target.closest('button')) { eat(); if (!e.repeat) S.run ? stop() : play(); return; }
     if (KEYS[e.code]) { eat(); if (!e.repeat) strike(KEYS[e.code]); return; }
     if (e.target.closest('.tb-p') && (e.key === 'Enter' || e.code === 'Space')) { eat(); strike(e.target.closest('.tb-p').dataset.hit); return; }
-    if (e.target === S.ui.grid) { const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; S.cur = S.cur || [0, 0]; if (d) { eat(); S.cur = [Math.max(0, Math.min(S.lanes.length - 1, S.cur[0] + d[0])), Math.max(0, Math.min(S.p.bars * 16 - 1, S.cur[1] + d[1]))]; draw(); const [l, s] = S.cur; say(NAME[S.lanes[l]] + ', compás ' + (Math.floor(s / 16) + 1) + ', tiempo ' + (Math.floor(s % 16 / 4) + 1) + (S.p.hits[S.lanes[l]]?.[s] ? ': suena.' : ': vacío.')); } else if (e.key === 'Enter') { eat(); S.undo.push(copy(S.p)); cell(S.lanes[S.cur[0]], S.cur[1]); } return; }
+    if (e.target === S.ui.grid) { const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; S.cur = S.cur || [0, 0]; if (d) { eat(); S.cur = [Math.max(0, Math.min(S.lanes.length - 1, S.cur[0] + d[0])), Math.max(0, Math.min(S.p.bars * 16 - 1, S.cur[1] + d[1]))]; draw(); const [l, s] = S.cur; say(NAME[S.lanes[l]] + ', compás ' + (Math.floor(s / 16) + 1) + ', tiempo ' + (Math.floor(s % 16 / 4) + 1) + (S.p.hits[S.lanes[l]]?.[s] ? ': suena.' : ': vacío.')); } else if (e.key === 'Enter') { eat(); S.undo.push(snap()); cell(S.lanes[S.cur[0]], S.cur[1]); } return; }
     if (e.key !== 'Tab' && e.key !== 'Enter' && e.code !== 'Space') e.stopPropagation(); // los atajos del Chart no se cuelan por debajo
   }
 
   // o: { key (parte), take (una batería ya puesta, para seguirla) }
   function open(o) {
     if (S) { if (o && o.key) { S.key = o.key; draw(); } return; } o = o || {}; const list = parts(), was = document.activeElement; if (!document.getElementById('s936tbCss')) { const s = el('style'); s.id = 's936tbCss'; s.textContent = CSS; document.head.append(s); }
-    let p = null, src = null, from = ''; const put0 = o.take || T().drumTake?.(o.key); if (put0) { p = R.clean(put0.drums); src = put0.original || null; from = 'Esta es la batería que tienes puesta. Cámbiala y vuelve a ponerla.'; }
-    else try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.title === title() && R.count(R.clean(d.p))) { p = R.clean(d.p); src = d.src || null; from = 'Aquí está el ritmo que dejaste empezado.'; } } catch (_) {}
+    let p = null, src = null, from = '', set = null, genre = null; const put0 = o.take || T().drumTake?.(o.key); if (put0) { p = R.clean(put0.drums); src = put0.original || null; from = 'Esta es la batería que tienes puesta. Cámbiala y vuelve a ponerla.'; }
+    else try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.title === title() && R.count(R.clean(d.p))) { p = R.clean(d.p); src = d.src || null; genre = R.GENRES.some((g) => g.id === d.genre) ? d.genre : null; from = 'Aquí está el ritmo que dejaste empezado.'; if (d.set && list.length && list.every((x) => d.set[x.key])) { set = {}; list.forEach((x) => { set[x.key] = R.clean(d.set[x.key]); }); from = 'Aquí está la batería que dejaste empezada, una por parte.'; } } } catch (_) {}
     window.Studio936AppBridge?.stopPlayback?.(); chart()?.stopChartRhythmConsole?.({});
     const box = el('section', 's936tb'), ui = {}; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Batería');
-    S = { p: p || R.blank(), key: list.some((x) => x.key === o.key) ? o.key : list[0]?.key || '', parts: list, undo: [], box, ui, brush: .68, song: false, rec: false, run: null, src, was };
-    const top = el('div', 'tb-row'), pick = el('select'); pick.setAttribute('aria-label', 'Parte de la canción'); list.forEach((x) => pick.append(new Option(x.label + ' (' + x.bars + ' compases)', x.key))); pick.value = S.key; pick.onchange = () => { stop(); S.key = pick.value; draw(); };
+    S = { p: p || R.blank(), key: list.some((x) => x.key === o.key) ? o.key : list[0]?.key || '', parts: list, set, genre, undo: [], box, ui, brush: .68, song: false, rec: false, run: null, src, was };
+    const top = el('div', 'tb-row'), pick = el('select'); pick.setAttribute('aria-label', 'Parte de la canción'); list.forEach((x) => pick.append(new Option(x.label + ' (' + x.bars + ' compases)', x.key))); pick.value = S.key; ui.pick = pick; pick.onchange = () => { const on = !!S.run; stop(); S.key = pick.value; if (S.set) { S.p = S.set[S.key]; load(S.p.kit).catch(() => {}); } draw(); if (S.set) say('Esta es la de ' + part().label + '.'); if (on) play(); };
     const field = (t, n) => { const l = el('label', 'tb-field', t); l.append(n); return l; }; ui.kit = el('div'); ui.play = btn('▶ Escuchar', null, () => (S.run ? stop() : play()), 'is-play'); ui.how = el('div');
     const how = () => ui.how.replaceChildren(seg('Qué se oye', [[false, 'Solo batería'], [true, 'Con la canción']], S.song, (v) => { const on = !!S.run; stop(); S.song = v; if (v) S.rec = false; how(); paintPlay(); if (on) play(); })); how();
     ui.put = btn('Poner en el canal ▾', null, where, 'is-put'); top.append(btn('← Volver · Chart', null, close, 'tb-back'), el('h2', '', 'Batería'), field('Parte', pick), ui.kit, ui.how, ui.play, ui.put); ui.how.className = 'tb-push';
@@ -215,15 +248,18 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
     pads.addEventListener('keydown', (e) => { const n = e.target.closest('[data-hit]'); if (n && (e.key === 'Enter' || e.code === 'Space') && !e.repeat) strike(n.dataset.hit); }); stage.append(kit, pads);
     const side = el('aside', 'tb-side'), start = el('div', 'tb-row'), m = btn('', 'Hazla con la boca en Cántalo: «pum» bombo, «ka» redoblante, «ts» platillo', mouth, 'is-mouth'); m.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11a6.500 6.500 0 0 0 13 0M12 17.500V21"/></svg>'; m.append('Con la boca');
     ui.rec = btn('● Grabar golpes', 'Suena el ritmo con un clic y lo que toques queda escrito', () => { S.rec = !S.rec; if (S.rec) { if (S.song) { S.song = false; how(); } play(); } else { stop(); say('Listo. Afina lo que tocaste en la cuadrícula.'); } paintPlay(); }, 'is-rec'); start.append(m, ui.rec);
-    ui.list = el('div', 'tb-list'); const mine = R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''); [...R.GENRES].sort((a, b) => (b.id === mine) - (a.id === mine)).forEach((g) => { const r = el('div', 'tb-genre' + (g.id === mine ? ' is-song' : '')); r.append(el('b', '', g.name)); g.variants.forEach((v) => { const b = btn(v, g.name + ', ' + v.toLowerCase(), () => { const q = R.preset(g.id, v); q.fill = S.p.fill; q.crash = S.p.crash; S.src = null; change(q, q.name + '. Suena en bucle: escoge otro o cámbialo a tu gusto.'); if (S.rec) { S.rec = false; stop(); } if (!S.run || S.run) play(); }); b.dataset.name = g.name + ' · ' + v; r.append(b); }); ui.list.append(r); });
-    side.append(el('h3', '', 'Empieza con'), start, el('h3', '', 'O con un ritmo listo'), ui.list); mid.append(stage, side);
+    const idea = el('div', 'tb-row tb-idea'), form = el('form', 'tb-ask'); ui.make = btn('', 'Hace una batería nueva para esta parte, con el estilo de tu canción', make, 'is-make'); ui.make.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 14l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z"/></svg><span></span>';
+    idea.append(ui.make, btn('Toda la canción', 'Hace una para cada parte: suave en los versos y con fuerza en los coros', makeAll), btn('Mejórala', 'Le suma detalles a lo que tienes, sin quitar nada', better));
+    ui.ask = el('input'); ui.ask.placeholder = 'Más suave, con conga…'; ui.ask.maxLength = 200; ui.ask.setAttribute('aria-label', 'Dile cómo la quieres'); ui.go = el('button', '', 'Hacerlo'); ui.go.type = 'submit'; form.append(ui.ask, ui.go); form.onsubmit = (e) => { e.preventDefault(); askFor(ui.ask.value); };
+    ui.list = el('div', 'tb-list'); const mine = R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''); [...R.GENRES].sort((a, b) => (b.id === mine) - (a.id === mine)).forEach((g) => { const r = el('div', 'tb-genre' + (g.id === mine ? ' is-song' : '')); r.append(el('b', '', g.name)); g.variants.forEach((v) => { const b = btn(v, g.name + ', ' + v.toLowerCase(), () => { const q = R.preset(g.id, v); S.genre = g.id; q.fill = S.p.fill; q.crash = S.p.crash; S.src = null; change(q, q.name + '. Suena en bucle: escoge otro o cámbialo a tu gusto.'); if (S.rec) { S.rec = false; stop(); } if (!S.run || S.run) play(); }); b.dataset.name = g.name + ' · ' + v; r.append(b); }); ui.list.append(r); });
+    side.append(el('h3', '', 'Hazla tú'), start, el('h3', '', 'Que la haga el estudio'), idea, form, el('h3', '', 'Ritmos listos'), ui.list); mid.append(stage, side);
     const bar = el('div', 'tb-row'); ui.bars = el('div'); ui.swing = el('div'); ui.fill = el('div'); ui.brush = el('div'); ui.say = el('span', 'tb-say'); ui.say.setAttribute('role', 'status'); ui.crash = btn('Platillo al empezar', 'Un crash en el primer golpe de la parte', () => change({ ...copy(S.p), crash: !S.p.crash })); ui.crash.className = ''; const cr = el('div', 'tb-seg'); cr.append(ui.crash);
     ui.undo = btn('Deshacer', null, undo); ui.clear = btn('Vaciar', null, () => { stop(); S.src = null; change(R.blank({ kit: S.p.kit }), 'Vacía. Deshacer la trae de vuelta.'); }); bar.append(field('Compases', ui.bars), field('Fuerza', ui.brush), ui.swing, ui.fill, cr, ui.say, ui.undo, ui.clear);
     ui.grid = el('div', 'tb-grid'); ui.grid.tabIndex = 0; ui.grid.setAttribute('role', 'application'); ui.grid.setAttribute('aria-label', 'Cuadrícula: flechas para moverse, Enter para poner o quitar un golpe'); let paintMode = null, last = '';
-    ui.grid.addEventListener('pointerdown', (e) => { const n = e.target.closest('[data-play]'); if (n) { strike(n.dataset.play); return; } const c = e.target.closest('[data-id]'); if (!c || e.button) return; S.cur = null; S.undo.push(copy(S.p)); last = c.dataset.id + c.dataset.s; paintMode = cell(c.dataset.id, +c.dataset.s); });
+    ui.grid.addEventListener('pointerdown', (e) => { const n = e.target.closest('[data-play]'); if (n) { strike(n.dataset.play); return; } const c = e.target.closest('[data-id]'); if (!c || e.button) return; S.cur = null; S.undo.push(snap()); last = c.dataset.id + c.dataset.s; paintMode = cell(c.dataset.id, +c.dataset.s); });
     ui.grid.addEventListener('pointermove', (e) => { if (!paintMode || !e.buttons) return; const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.tb-grid [data-id]'); if (c && c.dataset.id + c.dataset.s !== last) { last = c.dataset.id + c.dataset.s; cell(c.dataset.id, +c.dataset.s, paintMode); } });
     S.up = () => { paintMode = null; }; addEventListener('pointerup', S.up); addEventListener('pointercancel', S.up);
-    box.append(top, mid, bar, ui.grid); document.body.append(box); addEventListener('keydown', key, true); draw(); paintPlay(); say(from || 'Toca los tambores, hazla con la boca o escoge un ritmo.'); ui.play.focus({ preventScroll: true }); if (ctx()) load(S.p.kit).catch(() => {}); midiOn();
+    box.append(top, mid, bar, ui.grid); document.body.append(box); addEventListener('keydown', key, true); draw(); paintPlay(); say(from || 'Toca los tambores, hazla con la boca o escoge un ritmo.'); if (S.set) { S.p = S.set[S.key]; draw(); } ui.play.focus({ preventScroll: true }); if (ctx()) load(S.p.kit).catch(() => {}); midiOn();
   }
   function close() { if (!S) return; stop(); const was = S; removeEventListener('keydown', key, true); removeEventListener('pointerup', was.up); removeEventListener('pointercancel', was.up); midi?.inputs.forEach((i) => i.removeEventListener('midimessage', onMidi)); was.box.remove(); try { was.out?.disconnect(); } catch (_) {} S = null; was.was?.isConnected && was.was.focus({ preventScroll: true }); }
   window.Studio936Tambores = { open, close, isOpen: () => !!S, receive, render, pattern: () => S && copy(S.p) };
