@@ -678,6 +678,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     sep();
     if (at) slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; }); // en el ⋮ no: ya está a la vista en el canal
     slide('L / R', -1, 1, state.pan || 0, v => { state.pan = v; });
+    if (window.Studio936Pedales?.boardOf(i.instrument)) item('Pedales: eco, reverb, chorus…', () => window.Studio936Pedales.open(i.instrument));
     sep();
     if (isVoice(i.instrument)) item('Cambiar nombre del canal', () => { const next = window.prompt('Nombre de esta voz (por ejemplo, Coros):', infoOf(i.instrument).label); if (next == null) return; if (next.trim()) state.name = next.trim().slice(0, 24); else delete state.name; refreshTracks(true); });
     item('Borrar todo el canal ' + infoOf(i.instrument).label, () => clearLane(i.instrument, i.max > 0 ? null : i.key), { danger: true });
@@ -758,7 +759,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const spb = barSec(), level = (id) => ({ gain: computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
       lanesOfSong().forEach((id) => {
         const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
-        if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits });
+        if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
       });
       const beat = spb / 4, P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
       const c = chartState();
@@ -1791,7 +1792,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     else if (i < 0) spans = [{ key, at: 0, dur: Infinity }];
     else { const base = marks[i].at + (Number(detail.bar) || 0) * barSec(); spans = (detail.scope === 'auto' ? marks.slice(i) : [marks[i]]).map(m => ({ ...m, at: m.at - base })); }
     currentPlaybackSection = spans[0].key;
-    playRun = { t0: ctx.currentTime + 0.03, spans, detail };
+    playRun = { t0: ctx.currentTime + 0.03, spans, detail }; window.Studio936Pedales?.begin(playRun.t0);
     schedulePlayback();
   }
   // Programa lo que falta por sonar. Se puede llamar otra vez en plena canción, después de editar.
@@ -1807,7 +1808,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       if ((run.only && instrument !== run.only) || instrument === skipped || (moved && instrument !== 'bateria')) return;
       getTakeBuffer(take).then(buffer => {
         if (!buffer || playRun !== run || run.turn !== turn) return;
-        const out = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, span.key, instrument).panner;
+        const bus = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, span.key, instrument).panner;
+        const out = window.Studio936Pedales?.tap(ctx, instrument, bus, run.only ? 'solo ' : '') || bus; // sus pedales, antes del volumen y del lado
         visibleClips(take).forEach(clip => {
           const pos = clipPos(take, clip, spb, mark ? mark.at : span.at);
           let when = run.t0 + span.at + pos, from = clip.startSec, dur = Math.min(clip.endSec - clip.startSec, span.dur - pos, buffer.duration - from);
@@ -1949,7 +1951,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function setMix(mix) {
     const lanes = mix && mix['*'] ? mix['*'] : Object.assign({}, ...Object.values(mix || {}).reverse());
     Object.keys(laneMuteSolo).forEach((key) => { delete laneMuteSolo[key]; });
-    laneMuteSolo['*'] = JSON.parse(JSON.stringify(lanes));
+    laneMuteSolo['*'] = JSON.parse(JSON.stringify(lanes)); window.Studio936Pedales?.changed();
   }
   try { setMix(JSON.parse(localStorage.getItem('s936_lane_mix_v1') || '{}')); } catch (_) {}
   function getLaneState(sectionKey, instrumentId) {
@@ -2181,7 +2183,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const line = (...items) => { const d = document.createElement('div'); d.className = 's936tr-lane-line'; d.append(...items.filter(Boolean)); return d; };
     const col = document.createElement('div');
     col.className = 's936tr-lane-col';
-    col.append(line(nameSpan), line(playRow, soloBtn, muteBtn, singBtn, moreWrap), volumeLine(instrumentId, info.label, color));
+    col.append(line(nameSpan, window.Studio936Pedales?.button(instrumentId)), line(playRow, soloBtn, muteBtn, singBtn, moreWrap), volumeLine(instrumentId, info.label, color));
     [playRow, soloBtn, muteBtn, moreBtn].forEach(b => b.setAttribute('aria-label', b.title));
     label.append(iconSpan, col);
     row.append(label, track);
@@ -2298,6 +2300,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
 
   window.Studio936TrackRecorder = {
     songLanes, songAudio, keepAudio,
+    laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
     listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',

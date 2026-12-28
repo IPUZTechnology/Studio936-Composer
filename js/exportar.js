@@ -93,12 +93,12 @@
   }
   // Arma el audio. solo: una de P.tracks, o nada para la canción completa. tell(0 a 1).
   async function render(P, solo, job, tell) {
-    const rate = ctx().sampleRate, off = new OfflineAudioContext(2, Math.ceil((P.total + TAIL) * rate), rate), go = off.resume ? off.resume.bind(off) : null; off.resume = () => Promise.resolve(); // hay motores que lo «despiertan» antes de tocar
+    const rate = ctx().sampleRate, off = new OfflineAudioContext(2, Math.ceil((P.total + Math.max(TAIL, ...P.lanes.map((l) => (root.Studio936Pedales?.tail(l.id, l.fx, P.bpm) || 0) + .5))) * rate), rate), go = off.resume ? off.resume.bind(off) : null; off.resume = () => Promise.resolve(); // hay motores que lo «despiertan» antes de tocar
     let bus = off.createGain(); bus.connect(off.destination);
     // La canción completa pasa por el mismo limitador de la aplicación; los canales salen limpios, para mezclar en otro programa.
     if (!solo) { const c = off.createDynamicsCompressor(), m = root.__studio936MasterBus; ['threshold', 'knee', 'ratio', 'attack', 'release'].forEach((k) => { c[k].value = m[k].value; }); c.connect(off.destination); bus = c; }
     const channel = (gain, pan) => { const g = off.createGain(), p = off.createStereoPanner(); g.gain.value = gain; p.pan.value = pan; g.connect(p); p.connect(bus); return g; }, takes = solo ? (solo.lane ? [solo.lane] : []) : P.lanes; off.s936bus = bus;
-    takes.forEach((l) => { const out = channel(l.gain, l.pan); l.hits.forEach((h) => {
+    takes.forEach((l) => { const side = channel(l.gain, l.pan), out = root.Studio936Pedales?.offline(off, l.id, l.fx, P.bpm, side) || side; l.hits.forEach((h) => {
       const buffer = P.buffers.get(h.take.id), dur = buffer ? Math.min(h.dur, buffer.duration - h.from) : 0; if (!(dur > .01)) return; const s = off.createBufferSource(), e = off.createGain(), f = Math.min(.005, dur / 3);
       s.buffer = buffer; s.connect(e); e.connect(out); e.gain.setValueAtTime(0, h.at); e.gain.linearRampToValueAtTime(1, h.at + f); e.gain.setValueAtTime(1, h.at + dur - f); e.gain.linearRampToValueAtTime(0, h.at + dur); s.start(h.at, h.from, dur);
     }); });
