@@ -18,7 +18,7 @@
   // steps: [{instance, section, bar, beat, chord}]. notes(instance) y lyric(section, bar) traen la letra; text(section), la que no tiene tiempos.
   function score(steps, notes, lyric, text) {
     const chords = [], lines = []; let last = null;
-    steps.forEach((s, i) => { const name = s.chord || ''; if (!last || name !== last.name || s.instance !== last.instance) chords.push(last = { at: i, name, instance: s.instance, section: s.section, bar: s.bar, beat: s.beat }); });
+    steps.forEach((s, i) => { const name = s.chord || ''; if (!last || name !== last.name || s.instance !== last.instance || (s.look || '') !== last.look) chords.push(last = { at: i, name, was: s.was || name, look: s.look || '', instance: s.instance, section: s.section, bar: s.bar, beat: s.beat }); });
     const bars = []; steps.forEach((s, i) => { const b = bars[bars.length - 1]; if (b && b.instance === s.instance && b.bar === s.bar && s.beat > b.beat) b.beat = s.beat; else bars.push({ at: i, instance: s.instance, section: s.section, bar: s.bar, beat: s.beat }); });
     const blocks = []; bars.forEach((b) => { const k = blocks[blocks.length - 1]; if (k && k[0].instance === b.instance && b.bar > k[k.length - 1].bar) k.push(b); else blocks.push([b]); });
     blocks.forEach((block) => {
@@ -44,7 +44,8 @@
     try { return (root.Studio936AppBridge?.getEditorState?.()?.lyrics || JSON.parse(localStorage.getItem('studio936ComposerV25SongStructure') || '{}').lyrics || {})[section] || ''; } catch (_) { return ''; }
   }
   const parts = () => { try { return root.Studio936Pentagram.parts(); } catch (_) { return []; } };
-  function load() { song = score(engine().steps(part), (k) => root.Studio936Pentagram?.getNotes(k), engine().lyric, songText); song.tune = tune(song.steps, (k) => root.Studio936Pentagram?.getNotes(k), engine().tone()); board = null; at = -1; }
+  function load() { const looks = new Map(), look = (s) => { const id = [s.section, s.bar, s.beat, s.chord].join(); if (!looks.has(id)) looks.set(id, s.chord ? JSON.stringify(guide().voicing({ ...s, name: s.chord })) || '' : ''); return looks.get(id); }; song = score(engine().steps(part).map((s) => ({ ...s, look: look(s) })), // el mismo acorde en otra posición es otro mapa
+      (k) => root.Studio936Pentagram?.getNotes(k), engine().lyric, songText); song.tune = tune(song.steps, (k) => root.Studio936Pentagram?.getNotes(k), engine().tone()); board = null; at = -1; }
 
   function styles() {
     if (document.getElementById('s936pr-css')) return; const s = el('style'); s.id = 's936pr-css'; s.textContent = `
@@ -167,7 +168,7 @@
     return box;
   }
   function map(c) {
-    const saved = guide().saved(c.section, c.bar, c.beat), drawn = guide().draw(c.name, saved), midis = (guide().midis(c.name, saved) || []).map(Number).filter(Number.isFinite);
+    const saved = guide().voicing(c), drawn = guide().draw(c.name, saved), midis = (guide().midis(c.name, saved) || []).map(Number).filter(Number.isFinite);
     return drawn.classList.contains('s936-ch-piano-mini') && midis.length ? piano(midis, c.name) : drawn;
   }
   function chordBox(host, c, note, bare) {
@@ -176,8 +177,8 @@
     if (c.name && !bare) { const holder = el('div', 's936pr-map'); try { holder.append(map(c)); } catch (e) { console.warn('[Práctica]', e); } host.append(holder); }
   }
   // ── El instrumento completo: el acorde de ahora, el que sigue en borde y la nota que se canta. También se puede tocar ──
-  const midisOf = (c) => (c && c.name ? (guide().midis(c.name, guide().saved(c.section, c.bar, c.beat)) || []).map(Number).filter(Number.isFinite) : []);
-  const shapeOf = (c) => guide().shape(c?.name || 'C', c?.name ? guide().saved(c.section, c.bar, c.beat) : null);
+  const midisOf = (c) => (c && c.name ? (guide().midis(c.name, guide().voicing(c)) || []).map(Number).filter(Number.isFinite) : []);
+  const shapeOf = (c) => guide().shape(c?.name || 'C', c?.name ? guide().voicing(c) : null);
   // El nombre de la nota según el acorde: en E7 es Sol♯; en Fm, La♭.
   const SHARP = { 1: 'Do♯', 3: 'Re♯', 6: 'Fa♯', 8: 'Sol♯', 10: 'La♯' }, FLAT = { 1: 'Re♭', 3: 'Mi♭', 6: 'Sol♭', 8: 'La♭', 10: 'Si♭' }, ROOT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   function spanish(m, chord) {
@@ -223,7 +224,7 @@
   function paint() {
     if (!ui) return;
     const i = Math.max(0, at), k = chordAt(song.chords, i), now = song.chords[k], next = song.chords[k + 1] || (prefs.loop ? song.chords[0] : null), id = part + k + guide().sound() + sees('completo');
-    if (id !== shown) { shown = id; chordBox(ui.now, now, '', sees('completo')); const beats = el('div', 's936pr-beats'); beats.append(el('i'), el('i'), el('i'), el('i')); if (now && !sees('completo')) ui.now.append(beats); chordBox(ui.next, next === now ? null : next, 'Sigue'); }
+    if (id !== shown) { shown = id; chordBox(ui.now, now, '', sees('completo')); const beats = el('div', 's936pr-beats'); beats.append(el('i'), el('i'), el('i'), el('i')); if (now && !sees('completo')) ui.now.append(beats); chordBox(ui.next, next === now ? null : next, now && next && next.name === now.name ? 'Sigue, en otra posición' : 'Sigue'); }
     if (sees('completo')) full(k, now, next, i); const step = song.steps[i]; ui.box.querySelectorAll('.s936pr-beats i').forEach((d, b) => d.classList.toggle('is-on', at >= 0 && step && b <= step.beat));
     const n = lineAt(song.lines, i), lines = song.lines.slice(n, n + 2);
     if (ui.words.dataset.line !== part + n || !ui.words.childElementCount) {

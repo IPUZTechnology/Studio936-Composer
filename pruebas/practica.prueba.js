@@ -23,3 +23,5 @@ assert.deepStrictEqual(score([], none, noLyric, noText), { steps: [], chords: []
 console.log('TODO BIEN');
 // la nota que se canta: en su tiempo, con su largo y en el tono de la práctica; si la parte se repite, suena las dos veces
 { const { tune } = require('../js/practica.js'), st = [...bars('c', 'c', ['C', 'F']), ...bars('c', 'c', ['C', 'F'])]; assert.deepStrictEqual(tune(st, () => [{ bar: 1, beat: 1.5, duration: 2, midi: 60 }], 2), [{ at: 5.5, end: 7.5, midi: 62 }, { at: 13.5, end: 15.5, midi: 62 }]); }
+// el mismo acorde con otra inversión es otro mapa
+assert.deepStrictEqual(score(bars('v', 'v', ['Am7', 'Am7', 'Am7']).map((x) => ({ ...x, look: x.bar === 1 ? 'inv' : '' })), none, noLyric, noText).chords.map((c) => c.at), [0, 4, 8]);

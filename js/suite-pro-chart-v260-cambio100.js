@@ -608,10 +608,18 @@ window.Studio936SuiteProChart = (() => {
   let _practiceTone = 0, _practiceStyle = "";
   const TONE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], TONE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const tonedName = (name) => !_practiceTone ? name : String(name || "").replace(/^([A-G])([#b♯♭]?)|\/([A-G])([#b♯♭]?)$/g, (m, a, x, b, y) => (b ? "/" : "") + TONE_NAMES[(TONE_PC[a || b] + (/[#♯]/.test(x || y || "") ? 1 : /[b♭]/.test(x || y || "") ? -1 : 0) + _practiceTone + 24) % 12]);
-  const tonedSteps = (steps) => _practiceTone ? steps.map((s) => Object.assign({}, s, { chord: tonedName(s.chord) })) : steps;
+  const tonedSteps = (steps) => _practiceTone ? steps.map((s) => Object.assign({}, s, { was: s.chord, chord: tonedName(s.chord) })) : steps;
   // La digitación guardada se corre con el tono. Si lleva cuerdas al aire o se sale del diapasón, se usa la del acorde nuevo.
-  function tonedVoicing(section, bar, beat, inst) {
-    const v = getBeatVoicing(section, bar, beat, inst); if (!v || !_practiceTone) return v;
+  // El mapa que muestra el Chart en ese lugar: el puesto a mano (inversiones, posiciones) o el guardado en la canción para ese acorde.
+  // Vale mientras dura el acorde: los tiempos que lo sostienen llevan el mismo mapa, y así suenan.
+  let _shownLibrary = null; // la lista con la que se dibujó el Chart: Practicar y el sonido usan la misma
+  function mapVoicing(section, bar, beat, inst, name) {
+    const beats = getBeatsData(section);
+    for (let b = Math.max(0, Number(beat) || 0); b >= 0; b--) { const v = getBeatVoicing(section, bar, b, inst); if (v) return v; if (b && beats[bar + "_" + b]) break; }
+    const p = parseChord(name); try { return (p && (_shownLibrary || window.Studio936AppBridge?.getEditorState?.()?.voicingLibrary)?.[inst]?.[(p.root + p.qual).toUpperCase().trim()]) || null; } catch (_) { return null; }
+  }
+  function tonedVoicing(section, bar, beat, inst, name) {
+    const v = mapVoicing(section, bar, beat, inst, name); if (!v || !_practiceTone) return v;
     if (Array.isArray(v.midis) && inst === "piano") return Object.assign({}, v, { midis: v.midis.map((m) => Number(m) + _practiceTone) });
     const mute = (f) => f === null || f === undefined || String(f).toUpperCase() === "X"; if (!Array.isArray(v.frets) || Number(v.capo)) return null;
     const frets = v.frets.map((f) => mute(f) ? f : Number(f) + _practiceTone); return v.frets.every((f, i) => mute(f) || (Number(f) > 0 && frets[i] > 0 && frets[i] <= 14)) ? Object.assign({}, v, { frets }) : null;
@@ -997,28 +1005,9 @@ window.Studio936SuiteProChart = (() => {
   // actual (viene del Bridge, misma fuente que Main) → forma de acorde
   // conocida (GUITAR_SHAPES/UKU_SHAPES). Si nada de eso existe, devuelve
   // null y el llamador cae al genérico anterior (nunca se queda mudo).
-  function realChartChordMidis(chordName, sectionKey, barIndex, beatIndex, inst) {
-    if (!chordName) return null;
-    const nameUpper = chordName.toUpperCase().trim();
-    let voicing = null;
-    if (sectionKey !== undefined && barIndex !== undefined && beatIndex !== undefined) {
-      voicing = getBeatVoicing(sectionKey, barIndex, beatIndex, inst);
-    }
-    if (!voicing) {
-      try {
-        const edState = window.Studio936AppBridge?.getEditorState?.() || {};
-        voicing = edState.voicingLibrary?.[inst]?.[nameUpper] || null;
-      } catch(_) { voicing = null; }
-    }
-    if (!voicing && inst !== "piano") {
-      voicing = calcFretVoicing(chordName, inst);
-    }
-    return chordVoicingToMidis(voicing, inst);
-  }
-
   function chordToChartMidis(chordName, step) {
     const inst = getMainSelectedChartInstrument();
-    const real = _practiceTone ? chordVoicingToMidis(tonedVoicing(step?.section, step?.bar, step?.beat, inst), inst) || realChartChordMidis(chordName, undefined, undefined, undefined, inst) : realChartChordMidis(chordName, step?.section, step?.bar, step?.beat, inst);
+    const real = chordVoicingToMidis(tonedVoicing(step?.section, step?.bar, step?.beat, inst, step?.was || chordName) || (inst === "piano" ? null : calcFretVoicing(chordName, inst)), inst);
     if (real && real.length) return real;
     // Fallback: apilado genérico de clases de altura (comportamiento anterior).
     return chordNameToPreviewMidis(chordName);
@@ -8202,7 +8191,7 @@ body.s936-chart-stage main{
 
     const sections = edState.sections || {};
     noteHeldBars(sections);
-    const voicingLibrary = edState.voicingLibrary || {};
+    const voicingLibrary = _shownLibrary = edState.voicingLibrary || {};
 
     if (!arrangement.length) {
       // Owner: "para canciones nuevas no me lleva al Composer para poder
@@ -9932,11 +9921,12 @@ body.s936-chart-stage main{
       return before;
     },
     restore(before) { GUIDE_STORES.forEach((key, i) => { const all = readJson(key); if (before.was[i]) all[before.section] = before.was[i]; else delete all[before.section]; try { localStorage.setItem(key, JSON.stringify(all)); } catch(_) {} }); },
-    saved: (section, bar, beat) => tonedVoicing(section, bar, beat, guideInst()),
+    saved: (section, bar, beat) => getBeatVoicing(section, bar, beat, guideInst()),
+    voicing: (c) => tonedVoicing(c.section, c.bar, c.beat, guideInst(), c.was || c.name),
     // Los trastes de un acorde en el instrumento de cuerdas. En los de teclas, nada.
     shape(name, voicing) { const inst = guideInst(), c = FRETBOARD_CONFIG[inst]; if (!c || inst === "piano") return null; return { open: c.open, strings: c.strings, frets: (voicing || calcFretVoicing(name, inst))?.frets || [] }; },
     sound: () => { const id = getMainInstrumentSelect()?.value; return id && id !== "drums" ? id : guideInst(); },
-    midis(name, voicing) { const inst = guideInst(); return (voicing && chordVoicingToMidis(voicing, inst)) || realChartChordMidis(name, undefined, undefined, undefined, inst) || chordNameToPreviewMidis(name); },
+    midis(name, voicing) { const inst = guideInst(); return chordVoicingToMidis(voicing || (inst === "piano" ? null : calcFretVoicing(name, inst)), inst) || chordNameToPreviewMidis(name); },
     draw(name, voicing) { return guideInst() === "piano" ? miniPiano(voicing, name) : miniFret(voicing || calcFretVoicing(name, guideInst())); },
     // Los mapas verificados del Chart, a distintas alturas. Primero los que llevan la nota cantada arriba.
     maps(name, topPc) {
