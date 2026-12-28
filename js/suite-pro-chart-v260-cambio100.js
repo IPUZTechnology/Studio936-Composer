@@ -280,23 +280,8 @@ window.Studio936SuiteProChart = (() => {
   // audible si NO está muteado Y el volumen no está en cero. Solo sigue
   // siendo el gate de más arriba (si hay Solo activo en cualquier
   // canal, los demás quedan afuera salvo que sean el que está en Solo).
-  let _chartChannelMuted = false;
-  let _chartChannelSolo = false;
-  let _lyricChannelSolo = false;
-  // Cambio 442: Mute de Lyric vuelve también — cosmético (ese canal
-  // todavía no produce sonido propio), pero visible por consistencia.
-  let _lyricChannelMuted = false;
-  // Cambio 439: volumen de Chart SÍ es real (ver isChartChannelAudible
-  // abajo); el de Lyric sigue siendo cosmético (ese canal todavía no
-  // produce sonido propio).
-  let _chartChannelVolume = 0.8;
-  let _lyricChannelVolume = 0.8;
-  function isChartChannelAudible() {
-    const locallyAudible = !_chartChannelMuted && _chartChannelVolume > 0.02;
-    const anySolo = _chartChannelSolo || _lyricChannelSolo;
-    if (anySolo) return _chartChannelSolo && locallyAudible;
-    return locallyAudible;
-  }
+  // Silencio, solo y volumen del Chart viven en la mezcla de la canción, con los demás canales.
+  const isChartChannelAudible = () => window.Studio936TrackRecorder?.chartAudible?.() ?? true;
   let _chartRhythmPulse = false;
   let _chartActiveStepEl = null;
   let _chartActiveRepeatEl = null;
@@ -1716,6 +1701,7 @@ window.Studio936SuiteProChart = (() => {
    en línea con el ícono de canal, hay que resetearlo para que no quede
    descolgado. */
 .s936-ch-mini-sesion-bar .s936tr-laneadd{margin-top:0}
+.s936-ch-cont-headerspacer .s936-lane-line:first-child{height:18px} /* el aviso de acordes sugeridos no empuja la fila */
 /* Cambio 442: agrandado — MISMO valor que .s936tr-lanebtn-lg en
    track-recorder.js (26→29px). Si se cambia uno, cambiar el otro. */
 /* Cambio 444: EXACTO igual que .s936tr-lanebtn-lg en track-recorder.js
@@ -1871,7 +1857,7 @@ window.Studio936SuiteProChart = (() => {
 }
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-cont-tempo-badge{font-size:.46rem}
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-cont-home{display:none}
-.s936-ch-cont-home{display:flex;align-items:center;justify-content:center;width:26px;height:20px;margin-right:8px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:transparent;color:#bfe9df;font-size:11px;line-height:1;cursor:pointer}
+.s936-ch-cont-home{display:flex;align-items:center;justify-content:center;width:34px;height:20px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:transparent;color:#bfe9df;font-size:11px;line-height:1;cursor:pointer}
 .s936-ch-cont-home:hover{background:rgba(255,255,255,.1)}
 .s936-ch-cont-rulerrow,.s936tr-lanetrack{cursor:pointer}
 .s936-ch-cont-playhead-where{position:absolute;top:-2px;left:16px;padding:3px 7px;border-radius:6px;background:#fff;color:#0b0f10;font:700 11px/1.1 Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none}
@@ -8336,7 +8322,7 @@ body.s936-chart-stage main{
     // flotante de Figura/duración (suite-pro-pentagram.js) se re-ancla acá,
     // pegada a este mismo header de Vista Continua, en vez de flotar suelta
     // cerca de la barra superior del DAW.
-    try { window.Studio936Pentagram?.dockFiguresToolbar?.(instWrap); } catch(_) {}
+    try { window.Studio936Pentagram?.dockFiguresToolbar?.(head, instWrap); } catch(_) {}
 
     // Cambio 24: los controles de práctica viven en la Mini consola sesión del panel izquierdo.
     // El Chart queda limpio como partitura/tablatura electrónica; conserva las funciones públicas
@@ -8396,57 +8382,6 @@ body.s936-chart-stage main{
         return;
       }
       setTimeout(() => clickAddSectionToggleWhenReady(triesLeft - 1), 100);
-    }
-
-    // Cambio 438: helper compartido para el menú "⋮" de las barras de
-    // Chart y Lyric — mismo patrón de portal a document.body que ya usa
-    // track-recorder.js (Cambio 435), pero con su propia clase CSS
-    // (.s936-ch-mini-more-menu) en vez de reusar .s936tr-lanemenu — así
-    // este archivo no depende de que track-recorder.js haya cargado su
-    // <style> primero. entries: [{label, title, onClick, isActive}].
-    function buildMiniMoreMenu(entries) {
-      const wrap = document.createElement("div");
-      wrap.className = "s936-ch-mini-more-wrap";
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "s936-ch-mini-sesion-btn";
-      btn.textContent = "⋮";
-      btn.title = "Más opciones";
-      const menu = document.createElement("div");
-      menu.className = "s936-ch-mini-more-menu";
-      entries.forEach(entry => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.textContent = entry.label;
-        b.title = entry.title || entry.label;
-        if (entry.isActive) b.classList.add("is-active");
-        b.onclick = (e) => { e.stopPropagation(); entry.onClick(); close(); };
-        menu.appendChild(b);
-      });
-      function close() {
-        menu.classList.remove("is-open");
-        if (menu.parentNode !== wrap) wrap.appendChild(menu);
-      }
-      menu._closeSelf = close;
-      function open() {
-        // Cambio 438: cierra cualquier otro popover abierto (los de este
-        // helper Y los "⋮"/canal MIDI de track-recorder.js) usando SU
-        // PROPIA función de cierre — mismo criterio que ya usa
-        // track-recorder.js (Cambio 435), para que nunca queden dos
-        // menús abiertos ni uno huérfano en document.body.
-        document.querySelectorAll(".s936-ch-mini-more-menu.is-open, .s936tr-lanemenu.is-open").forEach(m => {
-          if (m !== menu && typeof m._closeSelf === "function") m._closeSelf();
-        });
-        const r = btn.getBoundingClientRect();
-        document.body.appendChild(menu);
-        menu.style.top = (r.bottom + 4) + "px";
-        menu.style.left = Math.max(6, r.right - 170) + "px";
-        menu.classList.add("is-open");
-      }
-      btn.onclick = (e) => { e.stopPropagation(); menu.classList.contains("is-open") ? close() : open(); };
-      document.addEventListener("click", (e) => { if (menu.classList.contains("is-open") && e.target !== btn) close(); });
-      wrap.append(btn, menu);
-      return wrap;
     }
 
     function buildLaneColumn(top, bottom) {
@@ -8526,187 +8461,16 @@ body.s936-chart-stage main{
       guideSlot.dataset.s936Acordes = "1";
       guideSlot.style.display = "flex";
 
-      const focus = readFocusSection();
-
-      const mk = (symbol, title, onClick, extraClass) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "s936-ch-mini-sesion-btn" + (extraClass ? " " + extraClass : "");
-        b.textContent = symbol;
-        b.title = title;
-        b.onclick = (e) => { e.stopPropagation(); onClick(); };
-        return b;
-      };
-
-      // Cambio 412: Solo del canal Chart (acordes) — independiente del
-      // canal Lyric. Con Solo activo en cualquiera de los dos, el otro
-      // queda silenciado automáticamente.
-      const soloBtn = mk("🎧", _chartChannelSolo ? "Quitar Solo (Chart)" : "Solo (Chart) — silencia los demás canales", () => {
-        _chartChannelSolo = !_chartChannelSolo;
-        soloBtn.classList.toggle("is-active", _chartChannelSolo);
-      }, _chartChannelSolo ? "is-active" : "");
-
-      // Cambio 439/441: slider de volumen — en Chart es real, conectado
-      // a isChartChannelAudible(). Cambio 441: también actualiza el
-      // estado visual de muteBtn (abajo) si el volumen sube desde 0 con
-      // mute activo, para que no queden dos controles contradictorios.
-      const volSlider = document.createElement("input");
-      volSlider.type = "range";
-      volSlider.min = "0"; volSlider.max = "1"; volSlider.step = "0.01";
-      volSlider.value = String(_chartChannelVolume);
-      volSlider.title = "Volumen de Chart";
-      volSlider.oninput = () => { _chartChannelVolume = Number(volSlider.value); };
-
-      const orquestaBtn = mk("🎻", "Orquesta — los músicos que acompañan", () => window.Studio936Orquesta?.open());
-
-      // Cambio 441: Mute vuelve (Val lo confirmó otra vez, en todos
-      // lados) — CONFIRMADO real: corta sonido de verdad en
-      // scheduleChartPracticeGroove() vía isChartChannelAudible().
-      const muteBtn = mk(_chartChannelMuted ? "🔇" : "🔊", _chartChannelMuted ? "Activar sonido (Chart)" : "Silenciar (Chart)", () => {
-        _chartChannelMuted = !_chartChannelMuted;
-        muteBtn.textContent = _chartChannelMuted ? "🔇" : "🔊";
-        muteBtn.classList.toggle("is-active", _chartChannelMuted);
-      }, _chartChannelMuted ? "is-active" : "");
-
-      // Cambio 441: "✎ Editar secciones" se saca de acá — Val pidió que
-      // viva en el header de la canción (título/BPM), no en esta barra.
-      // Ver el nuevo botón junto a metaEl en la función render() de más
-      // arriba. "Detectar instrumento" es una función NUEVA, todavía sin
-      // construir (placeholder) — Val la pidió acá, adentro del "⋮".
-      // Cambio 443: Mute se esconde acá (Val simplificó a Solo+Volumen+
-      // Estructura visibles) — como buildMiniMoreMenu no da una
-      // referencia al botón creado, se guarda la función de la etiqueta
-      // para poder actualizar el texto/estado desde el propio onClick,
-      // buscándolo por posición (primer botón del menú) igual que ya se
-      // hace más abajo con moreWrap.querySelector(...) para Estructura.
-      const chartMuteLabel = () => (_chartChannelMuted ? "🔇 Activar sonido (Chart)" : "🔊 Silenciar (Chart)");
-      const moreWrap = buildMiniMoreMenu([
-        { label: chartMuteLabel(), isActive: _chartChannelMuted, onClick: () => {
-          _chartChannelMuted = !_chartChannelMuted;
-          const btn = moreWrap.querySelector(".s936-ch-mini-more-menu button:first-child");
-          if (btn) { btn.textContent = chartMuteLabel(); btn.classList.toggle("is-active", _chartChannelMuted); }
-        } },
-        { label: "▶ Practicar esta sección", onClick: () => {
-          const panel = getActiveChartPanel();
-          const ok = startChartSectionPractice(panel, sectionKey, { withPulse: false, sourceLabel: "Sección", loop: false });
-          if (!ok) alert("El Chart todavía no está listo para practicar.");
-        } },
-        { label: "↻ Loop de esta sección", onClick: () => {
-          try {
-            window.dispatchEvent(new CustomEvent("studio936:chart-loop-current-section", {
-              detail: { section: sectionKey, part: sectionLabel }
-            }));
-          } catch(_) {}
-          const panel = getActiveChartPanel();
-          startChartSectionPractice(panel, sectionKey, { withPulse: false, sourceLabel: "Loop sección", loop: true });
-        } },
-        { label: "🔍 Detectar instrumento (próximo cambio)", onClick: () => {
-          alert("Detectar instrumento — todavía no está construido, es la próxima función a diseñar.");
-        } }
-      ]);
-
-      // Cambio 443: Val simplificó el criterio — SOLO 3 controles
-      // visibles por barra (Solo, Volumen, y el tercero propio de cada
-      // canal), todo lo demás al "⋮". En Chart, Mute pasa a esconderse
-      // (antes estaba visible desde el Cambio 441).
-      // El volumen va en el ⋮, igual que en los demás canales.
-      const volRow = document.createElement("label");
-      volRow.className = "s936tr-lanemenu-row";
-      volRow.append("Volumen", volSlider);
-      volRow.onclick = (e) => e.stopPropagation();
-      moreWrap.querySelector(".s936-ch-mini-more-menu").append(volRow);
-      bar.append(buildLaneColumn([nameSpan, guideSlot], [soloBtn, orquestaBtn, moreWrap]));
-      return bar;
-    }
-
-    // Cambio 379: barra mini del canal de Lyric — mismo patrón que la de
-    // Chart (buildSectionMiniBar), pero con botones distintos: ícono de
-    // canal (por defecto Voz, reusando el mismo selector "+" ya
-    // programado en suite-pro-track-recorder.js, mismo orden/íconos de
-    // instrumento en toda la app), Abrir Lyric (editor real, vía el
-    // puente de evento hacia structure.js) y Convertir a sonido
-    // (placeholder — función nueva, todavía sin diseñar, ver handoff).
-    function buildSectionLyricMiniBar(sectionKey) {
-      const bar = document.createElement("div");
-      bar.className = "s936-ch-mini-sesion-bar";
-
-      const channelIcon = document.createElement("span");
-      channelIcon.className = "s936-ch-mini-sesion-channel-icon is-lyric";
-      channelIcon.textContent = "🎤";
-      channelIcon.title = "Canal: Voz (letra)";
-      bar.appendChild(channelIcon);
-
-      // Cambio 439: nombre del canal escrito — mismo criterio que en
-      // buildSectionMiniBar (Chart) y que .s936tr-lanename en
-      // track-recorder.js.
-      const nameSpan = document.createElement("span");
-      nameSpan.className = "s936-ch-mini-sesion-name";
-      nameSpan.textContent = "Lyric";
-
-      // Cambio 441: mismo helper "mk" que ya usa buildSectionMiniBar
-      // (Chart), versión local acá — antes esta función no lo tenía
-      // porque solo armaba botones sueltos con document.createElement.
-      const mkLyricBtn = (symbol, title, onClick) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "s936-ch-mini-sesion-btn";
-        b.textContent = symbol;
-        b.title = title;
-        b.onclick = (e) => { e.stopPropagation(); onClick(); };
-        return b;
-      };
-
-      // Cambio 443: Val simplificó el criterio otra vez — Solo, Volumen
-      // y Edit Letra visibles; Mute, Convertir a sonido y Crear sonido
-      // en pentagrama se esconden en un "⋮" nuevo (esta barra no tenía
-      // uno desde el Cambio 442, cuando se sacó por no quedar nada para
-      // esconder — ahora vuelve a hacer falta).
-      const lyricSoloBtn = mkLyricBtn("🎧", _lyricChannelSolo ? "Quitar Solo (Lyric)" : "Solo (Lyric) — silencia los demás canales", () => {
-        _lyricChannelSolo = !_lyricChannelSolo;
-        lyricSoloBtn.classList.toggle("is-active", _lyricChannelSolo);
+      const panel = () => getActiveChartPanel() || container;
+      const tools = window.Studio936TrackRecorder?.buildChartControls?.({
+        start: () => startChartRhythmConsole(panel(), { scope: "song", fromLine: true, loop: false, sourceLabel: "Acordes" }), stop: () => stopChartRhythmConsole({}), orchestra: () => window.Studio936Orquesta?.open(),
+        menu: [
+          ["Practicar " + sectionLabel, () => startChartSectionPractice(panel(), sectionKey, { withPulse: false, sourceLabel: "Sección", loop: false })],
+          ["Repetir " + sectionLabel, () => startChartSectionPractice(panel(), sectionKey, { withPulse: false, sourceLabel: "Loop sección", loop: true })]
+        ]
       });
-      lyricSoloBtn.classList.toggle("is-active", _lyricChannelSolo);
-
-      const openLyricBtn = () => {
-        try {
-          window.dispatchEvent(new CustomEvent("studio936:chart-open-lyrics-editor", {
-            detail: { section: sectionKey }
-          }));
-        } catch(_) {}
-      };
-
-      const openEditorBtn = mkLyricBtn("✎", "Abrir editor de letra de esta sección", openLyricBtn);
-
-      const lyricVolWrap = document.createElement("div");
-      lyricVolWrap.className = "s936-ch-mini-vol";
-      const lyricVolSlider = document.createElement("input");
-      lyricVolSlider.type = "range";
-      lyricVolSlider.min = "0"; lyricVolSlider.max = "1"; lyricVolSlider.step = "0.01";
-      lyricVolSlider.value = String(_lyricChannelVolume);
-      lyricVolSlider.title = "Volumen de Lyric";
-      lyricVolSlider.oninput = () => { _lyricChannelVolume = Number(lyricVolSlider.value); };
-      lyricVolWrap.appendChild(lyricVolSlider);
-
-      // Cambio 443: Mute, Convertir a sonido y Crear sonido en
-      // pentagrama se esconden en un "⋮" nuevo — mismo patrón de mute
-      // con referencia por posición que ya se usa en buildSectionMiniBar
-      // (Chart) más arriba.
-      const lyricMuteLabel = () => (_lyricChannelMuted ? "🔇 Activar sonido (Lyric)" : "🔊 Silenciar (Lyric)");
-      const moreWrap = buildMiniMoreMenu([
-        { label: lyricMuteLabel(), isActive: _lyricChannelMuted, onClick: () => {
-          _lyricChannelMuted = !_lyricChannelMuted;
-          const btn = moreWrap.querySelector(".s936-ch-mini-more-menu button:first-child");
-          if (btn) { btn.textContent = lyricMuteLabel(); btn.classList.toggle("is-active", _lyricChannelMuted); }
-        } },
-        { label: "🎷 Convertir letra en sonido (próximo cambio)", onClick: () => {
-          alert("Convertir letra en sonido — todavía no está construido.");
-        } },
-        { label: "🎼 Crear sonido en pentagrama (próximo cambio)", onClick: () => {
-          alert("Crear sonido en pentagrama — todavía no está construido, es la próxima función a diseñar.");
-        } }
-      ]);
-
-      bar.append(buildLaneColumn([nameSpan, lyricVolWrap], [lyricSoloBtn, openEditorBtn, moreWrap]));
+      bar.append(buildLaneColumn([nameSpan, guideSlot], tools ? tools.items : []));
+      if (tools) bar.lastChild.append(tools.volume);
       return bar;
     }
 
@@ -8799,12 +8563,9 @@ body.s936-chart-stage main{
           if (window.Studio936TrackRecorder && window.Studio936TrackRecorder.isLanesCollapsed && window.Studio936TrackRecorder.isLanesCollapsed()) {
             rulerSpacer.classList.add("is-collapsed");
           }
-          // Owner: "la regleta... el tempo seleccionado alli" — se
-          // muestra el BPM real (mismo que usa secondsPerBar arriba)
-          // una sola vez, al inicio de la regleta.
+          // De lo global a lo fino: el tempo va arriba, los compases en cada parte. Aquí solo «volver al inicio».
           const tempoBadge = document.createElement("div");
           tempoBadge.className = "s936-ch-cont-tempo-badge";
-          tempoBadge.textContent = "♩ " + bpm;
           const home = document.createElement("button"); home.type = "button"; home.className = "s936-ch-cont-home"; home.textContent = "⏮"; home.title = "Volver al inicio de la canción"; home.setAttribute("aria-label", home.title); home.onclick = (e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent("studio936:line-to", { detail: { bars: 0 } })); };
           tempoBadge.prepend(home); rulerSpacer.appendChild(tempoBadge);
           rulerRow.appendChild(rulerSpacer);
@@ -8840,15 +8601,6 @@ body.s936-chart-stage main{
 
         const lyricRow = document.createElement("div");
         lyricRow.className = "s936-ch-cont-row";
-        if (arrIndex === 0) {
-          const lyricSpacer = document.createElement("div");
-          lyricSpacer.className = "s936-ch-cont-headerspacer s936-ch-mini-sesion-spacer";
-          if (window.Studio936TrackRecorder && window.Studio936TrackRecorder.isLanesCollapsed && window.Studio936TrackRecorder.isLanesCollapsed()) {
-            lyricSpacer.classList.add("is-collapsed");
-          }
-          lyricSpacer.appendChild(buildSectionLyricMiniBar(item.section));
-          lyricRow.appendChild(lyricSpacer);
-        }
 
         const beatsData = getBeatsData(item.section);
         // Cambio 382: se agrega rhythmData acá — Vista Bloques ya lo

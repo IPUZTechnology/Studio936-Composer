@@ -109,6 +109,13 @@ function playNoteTo(dest, instrumentId, midi, dur, when, volume){
     setTimeout(() => { try { g.disconnect(); } catch(_) {} }, (at - audioCtx.currentTime + dur + 4) * 1000);
     return { stop(){ try { const t = audioCtx.currentTime; g.gain.setTargetAtTime(0, t, .015); setTimeout(() => { try { g.disconnect(); } catch(_) {} }, 120); } catch(_) {} } };
 }
+// El Chart es un canal más: todo lo que acompaña sale por aquí, con su volumen y su lado.
+let chartBus = null, chartPan = null;
+function chartOut(){
+    if(!chartBus){ chartBus = audioCtx.createGain(); chartPan = audioCtx.createStereoPanner(); chartBus.connect(chartPan); chartPan.connect(window.__studio936MasterBus || audioCtx.destination); }
+    return chartBus;
+}
+function setChartLevel(level, side){ const n = chartOut(); n.gain.setTargetAtTime(Math.max(0, Number(level) || 0), audioCtx.currentTime, .02); chartPan.pan.setTargetAtTime(Math.max(-1, Math.min(1, Number(side) || 0)), audioCtx.currentTime, .02); return true; }
 function connectOut(node,role='music'){
     if(outOverride){ node.connect(outOverride); return; }
     // Cambio 133: panorama (izquierda/derecha) real por canal, desde el
@@ -120,7 +127,7 @@ function connectOut(node,role='music'){
     if(channelKey && channelMix[channelKey] && channelMix[channelKey].pan) panValue = channelMix[channelKey].pan;
     // Cambio 455: bus maestro con limitador en vez de audioCtx.destination
     // directo — ver __studio936MasterCompressor más arriba.
-    const outBus = window.__studio936MasterBus || audioCtx.destination;
+    const outBus = role === 'click' ? window.__studio936MasterBus || audioCtx.destination : chartOut();
     if(panValue !== null && audioCtx.createStereoPanner){
         const pan = audioCtx.createStereoPanner();
         pan.pan.setValueAtTime(Math.max(-1,Math.min(1,panValue)),audioCtx.currentTime);
@@ -3492,7 +3499,7 @@ function installStudio936AppBridge(){
         setChannelVolume,
         setChannelPan,
         playLiveNote,
-        playNoteTo,
+        playNoteTo, setChartLevel,
         connectOut,
         getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),

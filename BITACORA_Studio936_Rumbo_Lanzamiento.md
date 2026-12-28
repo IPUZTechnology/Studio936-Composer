@@ -430,6 +430,15 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Canales parejos y barra de notas (2026-12-28)
+
+- De lo global a lo fino (regla del dueño): el tempo está solo arriba, los compases en cada parte y abajo los canales. Se quitó el tempo repetido junto a ⏮.
+- Barra de notas: vive en la cabecera del Chart con el mismo porte que las partes, notas dibujadas, nombre y duración de la escogida, y deshacer. Las corcheas, tresillos y semicorcheas sueltas ahora se dibujan con su corchete (antes se veían como negras).
+- Todos los canales llevan lo mismo y en la misma columna: ▶ escuchar, solo, silencio, lo propio del canal (Orquesta en Chart, Cántalo en instrumentos, Grabar en Voz) y ⋮; debajo, su volumen. En el ⋮ de los instrumentos: grabar aquí, traer archivo, pegar, L/R.
+- El Chart es un canal de verdad (`chart` en la mezcla): volumen, lado, solo y silencio reales, respeta el solo de los demás y se guarda con la canción. Antes su volumen solo apagaba o prendía, y su solo no callaba los canales grabados.
+- La tarjeta con el dibujo también sale en Letra y melodía.
+- Ideas: editor de notas por canal (lo tocado o traído por MIDI queda hoy como audio) y director musical con IA.
+
 ## Dibujos nítidos y mapa de la canción (2026-12-28)
 
 - Íconos en vector (`img/ico/*.svg`, reemplazan `img/instrumentos.webp`): nítidos a cualquier tamaño. Regla del dueño: los canales llevan el instrumento solo; el Chart, al artista que lo toca; Voz, a una persona cantando. Saxo, trompeta, acordeón, banjo y ukelele aún no tienen artista: en el Chart sale el instrumento.

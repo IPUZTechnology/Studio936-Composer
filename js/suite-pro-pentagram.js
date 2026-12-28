@@ -210,15 +210,22 @@
       .s936pg-lane-icon{display:flex;align-items:center;justify-content:center;width:58px;height:58px;flex-shrink:0;border-radius:14px;background:transparent;border:1px solid rgba(94,234,212,.6);overflow:hidden;cursor:pointer;padding:0;}
       .s936pg-lane-icon:hover{background:rgba(94,234,212,.22);}
       .s936pg-lane-col{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;}
-      .s936pg-lane-name{font-size:.78rem;font-weight:700;color:#5eead4;}
+      .s936pg-lane-top{display:flex;align-items:center;gap:6px;width:169px;min-width:0;}
+      .s936pg-lane-name{white-space:nowrap;font-size:.78rem;font-weight:700;color:#5eead4;}
       .s936pg-wrap{position:relative;background:#0a0b10;border-top:1px solid rgba(255,255,255,.06);}
       .s936pg-canvas{display:block;height:120px;cursor:crosshair;}
-      .s936pg-toolbar{position:fixed;z-index:9998;display:flex;align-items:center;gap:4px;background:rgba(10,11,16,.95);border:1px solid rgba(255,255,255,.12);border-radius:8px;padding:5px 8px;box-shadow:0 8px 24px rgba(0,0,0,.5);backdrop-filter:blur(6px);}
-      .s936pg-toolbar-label{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;opacity:.7;color:#c5c6c7;margin-right:2px;}
-      .s936pg-figbtn{background:none;border:none;color:#c5c6c7;font-size:18px;padding:3px 6px;border-radius:5px;cursor:pointer;line-height:1;}
-      .s936pg-figbtn:hover{background:rgba(255,255,255,.08);}
-      .s936pg-figbtn.is-active{background:#2563eb;color:#fff;}
-      .s936pg-drag{cursor:move;color:#7fa8a0;font-size:11px;padding:0 4px;}
+      .s936pg-toolbar{display:flex;align-items:center;gap:2px;flex:0 0 auto;height:40px;padding:0 5px 0 0;border-radius:10px;overflow:hidden;background:rgba(0,255,204,.08);box-shadow:inset 0 -3px 0 rgba(0,255,204,.55);}
+      .s936pg-figname{display:flex;flex-direction:column;justify-content:center;gap:3px;width:112px;padding:0 0 3px 12px;color:#c9fff3;white-space:nowrap;}
+      .s936pg-figname b{font:650 13px/1 Inter,system-ui,sans-serif;} .s936pg-figname small{font:500 10.5px/1 Inter,system-ui,sans-serif;opacity:.72;}
+      .s936pg-figbtn{display:flex;align-items:center;justify-content:center;width:34px;height:32px;margin-bottom:3px;padding:0;background:none;border:none;color:#cfe0dc;border-radius:7px;cursor:pointer;}
+      .s936pg-figbtn svg{width:24px;height:27px;pointer-events:none;}
+      .s936pg-figbtn:hover{background:rgba(255,255,255,.1);color:#fff;}
+      .s936pg-figbtn.is-active{background:#00ffcc;color:#04211b;}
+      .s936pg-figbtn:focus-visible{outline:2px solid #fff;outline-offset:-2px;}
+      .s936pg-figbtn:disabled{opacity:.3;cursor:default;background:none;}
+      .s936pg-figsep{width:1px;height:20px;margin:0 3px 3px;background:rgba(255,255,255,.18);}
+      .s936pg-big-card .s936pg-figbtn{width:28px;height:28px;margin:0;} .s936pg-big-card .s936pg-figbtn svg{width:20px;height:23px;}
+      @media(max-width:1250px){.s936pg-figname{display:none;} .s936pg-toolbar{padding:0 5px;}}
       .s936pg-autochords{position:absolute;top:2px;left:2px;z-index:2;background:rgba(37,99,235,.85);color:#fff;border:none;border-radius:5px;font-size:10px;font-weight:700;letter-spacing:.02em;padding:2px 7px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.35);}
       .s936pg-autochords:hover{background:#2563eb;}
       .s936pg-autochords.is-busy{opacity:.6;pointer-events:none;}
@@ -245,7 +252,7 @@
       .s936pg-meta-title input{width:200px;}
       .s936pg-meta-author input{width:140px;}
       .s936pg-meta-bpm-input{width:40px;font-weight:800;}
-      body:has(.s936pg-big-backdrop) .s936pg-toolbar{display:none;} /* el editor ya trae sus figuras, y la barra suelta tapaba su ✕ */
+      body:has(.s936pg-big-backdrop) .s936pg-toolbar{display:none;} /* el editor ya trae las suyas */
       .s936pg-big-filter{display:flex;padding:6px 14px;min-width:0;flex-shrink:0;}
       .s936pg-big-title{color:#fff;font-weight:700;font-size:14px;}
       .s936pg-big-sub{color:#9ca3af;font-size:10px;margin-top:2px;}
@@ -417,6 +424,10 @@
         const stemYEnd = stemsUp ? ny - 25 * s : ny + 25 * s;
         g.beginPath(); g.strokeStyle = '#e2e8f0'; g.lineWidth = 1.5;
         g.moveTo(stemX, ny); g.lineTo(stemX, stemYEnd); g.stroke();
+        // Corchea, tresillo y semicorchea sueltas llevan su corchete (antes se veían como una negra).
+        const way = stemsUp ? 1 : -1;
+        for (let k = 0; k < (note.duration >= 1 ? 0 : note.duration < 0.3 ? 2 : 1); k++) { const y = stemYEnd + way * k * 6 * s; g.beginPath(); g.lineWidth = 1.8 * s; g.moveTo(stemX, y); g.bezierCurveTo(stemX + 1 * s, y + way * 5 * s, stemX + 9 * s, y + way * 6 * s, stemX + 6 * s, y + way * 14 * s); g.stroke(); }
+        if (Math.abs(note.duration - 1 / 3) < 0.01) { g.fillStyle = '#e2e8f0'; g.font = '700 ' + 9 * s + 'px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('3', stemX, stemYEnd - way * 4 * s + (stemsUp ? 0 : 7 * s)); }
       }
       if (note.syllable) {
         g.textAlign = 'center'; g.fillStyle = '#93c5fd'; g.font = 'bold ' + Math.round(11 * s) + 'px Inter, sans-serif';
@@ -637,6 +648,7 @@
           playPreviewNote(midi, Math.min(snap * 0.4, 1));
         }
       }
+      _noteUndo.push({ key: sectionKey, before: getNotes(sectionKey), after: notes }); if (_noteUndo.length > 60) _noteUndo.shift();
       setNotes(sectionKey, notes);
       redraw();
     });
@@ -664,96 +676,40 @@
     });
   }
 
-  // Owner: una sola barra de figuras global (igual que el prototipo), flotante,
-  // arrastrable, para no repetirla en cada sección -- selecciona qué duración usa
-  // el próximo clic en CUALQUIER pentagrama de la canción.
+  // La barra de notas: qué duración pone el próximo clic en cualquier pentagrama. Es una sola, viaja con la cabecera
+  // del Chart en cada redibujo y tiene el mismo porte que las partes de la canción.
+  const FIGURES = [[4, 'Redonda', '4 tiempos'], [3, 'Blanca con puntillo', '3 tiempos'], [2, 'Blanca', '2 tiempos'], [1.5, 'Negra con puntillo', '1 tiempo y medio'], [1, 'Negra', '1 tiempo'], [0.5, 'Corchea', 'Medio tiempo'], [0.333, 'Tresillo', '3 en un tiempo'], [0.25, 'Semicorchea', 'Un cuarto']];
+  function figureSvg(d) {
+    const whole = d === 4, open = d >= 2, x = d === 0.333 ? 9 : 10, flag = (y) => '<path d="M' + (x + 4.300) + ' ' + y + 'c.6 3.400 5.400 4.200 4.200 9.200" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round"/>';
+    return '<svg viewBox="0 0 24 27" aria-hidden="true">' + (whole ? '<ellipse cx="12" cy="15" rx="6" ry="4" fill="none" stroke="currentColor" stroke-width="2.200"/>'
+      : '<ellipse cx="' + x + '" cy="21" rx="4.600" ry="3.300" transform="rotate(-22 ' + x + ' 21)" ' + (open ? 'fill="none" stroke="currentColor" stroke-width="1.900"' : 'fill="currentColor"') + '/><path d="M' + (x + 4.300) + ' 20V3.500" stroke="currentColor" stroke-width="1.700" stroke-linecap="round"/>')
+      + (d < 1 ? flag(4) : '') + (d === 0.25 ? flag(9) : '') + (d === 3 || d === 1.5 ? '<circle cx="19" cy="20.500" r="1.900" fill="currentColor"/>' : '') + (d === 0.333 ? '<text x="19.500" y="25" text-anchor="middle" font-size="10" font-weight="700" font-family="Inter,system-ui,sans-serif" fill="currentColor">3</text>' : '') + '</svg>';
+  }
+  function pickFigure(d) {
+    selectedDuration = d;
+    document.querySelectorAll('.s936pg-figbtn[data-d]').forEach((b) => { const on = Number(b.dataset.d) === d; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
+    if (_toolbarEl) _toolbarEl.querySelectorAll('.s936pg-figbtn[data-d]').forEach((b) => { const on = Number(b.dataset.d) === d; b.classList.toggle('is-active', on); b.setAttribute('aria-pressed', String(on)); });
+    const f = FIGURES.find((q) => q[0] === d), n = _toolbarEl?.querySelector('.s936pg-figname'); if (n && f) { n.firstChild.textContent = f[1].replace(' con puntillo', ' con punto'); n.lastChild.textContent = f[2]; }
+  }
+  function figureButtons() {
+    return FIGURES.map(([d, name, time]) => { const b = document.createElement('button'); b.type = 'button'; b.className = 's936pg-figbtn' + (d === selectedDuration ? ' is-active' : ''); b.dataset.d = d; b.innerHTML = figureSvg(d); b.title = name + ' · ' + time; b.setAttribute('aria-label', name); b.setAttribute('aria-pressed', String(d === selectedDuration)); b.onclick = (e) => { e.stopPropagation(); pickFigure(d); }; return b; });
+  }
+  // Deshacer notas: solo si la parte sigue como quedó con ese clic (otra canción u otro cambio no se pisan).
+  const _noteUndo = [], same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const lastNote = () => { while (_noteUndo.length && !same(getNotes(_noteUndo[_noteUndo.length - 1].key), _noteUndo[_noteUndo.length - 1].after)) _noteUndo.pop(); return _noteUndo[_noteUndo.length - 1]; };
+  const paintUndo = () => { const b = _toolbarEl?.querySelector('[data-undo]'); if (b) b.disabled = !lastNote(); };
+  window.addEventListener('studio936:guide-changed', () => setTimeout(paintUndo, 0));
   let _toolbarEl = null;
   function ensureFiguresToolbar() {
-    if (_toolbarEl) return;
-    installStyles();
-    const bar = document.createElement('div');
-    bar.className = 's936pg-toolbar';
-    bar.style.top = '96px';
-    bar.style.right = '24px';
-    const drag = document.createElement('span');
-    drag.className = 's936pg-drag';
-    drag.textContent = '⠿';
-    const label = document.createElement('span');
-    label.className = 's936pg-toolbar-label';
-    label.textContent = 'Figura:';
-    bar.append(drag, label);
-    const figures = [
-      { d: 4, glyph: '𝅝', title: 'Redonda' },
-      { d: 2, glyph: '𝅗𝅥', title: 'Blanca' },
-      { d: 3, glyph: '𝅗𝅥.', title: 'Blanca con puntillo' },
-      { d: 1, glyph: '♩', title: 'Negra' },
-      { d: 1.5, glyph: '♩.', title: 'Negra con puntillo' },
-      { d: 0.5, glyph: '♪', title: 'Corchea' },
-      { d: 0.333, glyph: '3♪', title: 'Tresillo' },
-      { d: 0.25, glyph: '♬', title: 'Semicorchea' }
-    ];
-    figures.forEach(f => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 's936pg-figbtn' + (f.d === selectedDuration ? ' is-active' : '');
-      b.textContent = f.glyph;
-      b.title = f.title;
-      b.onclick = () => {
-        selectedDuration = f.d;
-        bar.querySelectorAll('.s936pg-figbtn').forEach(x => x.classList.remove('is-active'));
-        b.classList.add('is-active');
-      };
-      bar.appendChild(b);
-    });
-    document.body.appendChild(bar);
-    _toolbarEl = bar;
-
-    let dragging = false, startX = 0, startY = 0, barStartLeft = 0, barStartTop = 0;
-    drag.addEventListener('pointerdown', (e) => {
-      dragging = true; drag.setPointerCapture(e.pointerId);
-      startX = e.clientX; startY = e.clientY;
-      const r = bar.getBoundingClientRect();
-      barStartLeft = r.left; barStartTop = r.top;
-    });
-    drag.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      bar.style.right = 'auto';
-      bar.style.left = Math.max(0, barStartLeft + (e.clientX - startX)) + 'px';
-      bar.style.top = Math.max(0, barStartTop + (e.clientY - startY)) + 'px';
-    });
-    drag.addEventListener('pointerup', () => { dragging = false; });
+    if (_toolbarEl) return; installStyles();
+    const bar = _toolbarEl = document.createElement('div'), name = document.createElement('span'), sep = document.createElement('span'), undo = document.createElement('button');
+    bar.className = 's936pg-toolbar'; bar.setAttribute('role', 'group'); bar.setAttribute('aria-label', 'Nota que se escribe en el pentagrama');
+    name.className = 's936pg-figname'; name.append(document.createElement('b'), document.createElement('small')); sep.className = 's936pg-figsep';
+    undo.type = 'button'; undo.className = 's936pg-figbtn'; undo.dataset.undo = '1'; undo.title = 'Deshacer la última nota'; undo.setAttribute('aria-label', undo.title); undo.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 5L4 9l4 4"/><path d="M4.500 9H14a5 5 0 0 1 0 10H9"/></svg>';
+    undo.onclick = (e) => { e.stopPropagation(); const u = lastNote(); if (u) { _noteUndo.pop(); setNotes(u.key, u.before); } };
+    bar.append(name, ...figureButtons(), sep, undo); pickFigure(selectedDuration); paintUndo();
   }
-
-  // Owner, por voz: "los botones del DAW deberían estar siempre ahí
-  // metidos, abajo no arriba, como parte de los controles... eso está muy
-  // feo" (Val) -- la barra de Figura vivía flotando cerca de la barra
-  // superior del DAW (top:96px;right:24px por default), lejos de Vista
-  // Continua. Se re-ancla, pegada al propio header de Vista Continua
-  // (junto al selector de vista), cada vez que Chart renderiza -- sigue
-  // siendo `position:fixed` (no un hijo real del DOM de Chart, que se
-  // reconstruye en cada render) para no desaparecer entre renders, pero
-  // su posición por default ahora sigue a ese header en vez de quedar
-  // suelta arriba de todo.
-  let _toolbarAnchorEl = null;
-  let _toolbarResizeBound = false;
-  function dockFiguresToolbar(anchorEl) {
-    ensureFiguresToolbar();
-    if (!_toolbarEl || !anchorEl) return;
-    _toolbarAnchorEl = anchorEl;
-    try {
-      const r = anchorEl.getBoundingClientRect();
-      if (!r.width && !r.height) return;
-      _toolbarEl.style.left = 'auto';
-      _toolbarEl.style.right = Math.max(8, Math.round(window.innerWidth - r.left + 10)) + 'px';
-      _toolbarEl.style.top = Math.round(r.top) + 'px';
-    } catch (_) {}
-    if (!_toolbarResizeBound) {
-      _toolbarResizeBound = true;
-      window.addEventListener('resize', () => {
-        if (_toolbarAnchorEl && document.body.contains(_toolbarAnchorEl)) dockFiguresToolbar(_toolbarAnchorEl);
-      });
-    }
-  }
+  function dockFiguresToolbar(head, before) { ensureFiguresToolbar(); head.insertBefore(_toolbarEl, before || null); paintUndo(); }
 
   // ── PASO 3/3: Oído IA ────────────────────────────────────────────────────
   // Owner: graba (o sube) audio, lo manda a Gemini con el mismo prompt del
@@ -1427,29 +1383,7 @@ Return strictly valid JSON and nothing else.`;
     backdrop.addEventListener('mousedown', (e) => { if (e.target === backdrop) closeEditor(); });
     window.addEventListener('resize', onWindowResize);
 
-    // Owner: misma barra de figuras global de siempre (⠿ arrastrable la
-    // deja el hilo de arriba), acá se clona chiquita para vivir adentro del
-    // editor grande sin duplicar el estado de `selectedDuration`.
-    const figureDefs = [
-      { d: 4, glyph: '𝅝' }, { d: 2, glyph: '𝅗𝅥' }, { d: 3, glyph: '𝅗𝅥.' }, { d: 1, glyph: '♩' },
-      { d: 1.5, glyph: '♩.' }, { d: 0.5, glyph: '♪' }, { d: 0.333, glyph: '3♪' }, { d: 0.25, glyph: '♬' }
-    ];
-    figureDefs.forEach((f) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 's936pg-figbtn' + (f.d === selectedDuration ? ' is-active' : '');
-      b.textContent = f.glyph;
-      b.style.fontSize = '13px';
-      b.onclick = () => {
-        selectedDuration = f.d;
-        figures.querySelectorAll('.s936pg-figbtn').forEach((x) => x.classList.remove('is-active'));
-        b.classList.add('is-active');
-        document.querySelectorAll('.s936pg-toolbar .s936pg-figbtn').forEach((x) => {
-          x.classList.toggle('is-active', x.textContent === f.glyph);
-        });
-      };
-      figures.appendChild(b);
-    });
+    figures.append(...figureButtons());
 
     // Owner: "tal como está ahí abajo" (Val, con captura del HTML real) --
     // el prototipo dibuja TODAS las secciones como sistemas apilados, cada
@@ -1850,7 +1784,7 @@ Return strictly valid JSON and nothing else.`;
         iconBtn.type = 'button';
         iconBtn.className = 's936pg-lane-icon';
         if (window.Studio936Iconos) iconBtn.append(window.Studio936Iconos.art('letra')); else iconBtn.innerHTML = PENTAGRAM_ICON_SVG;
-        iconBtn.title = 'Letra y melodía: abrir el editor grande (letra y pentagrama)';
+        iconBtn.dataset.name = 'Letra y melodía'; iconBtn.setAttribute('aria-label', 'Abrir el editor grande de letra y melodía');
         iconBtn.onclick = () => openBigEditor(sectionKey, totalBars, sectionLabel);
         const col = document.createElement('div');
         col.className = 's936pg-lane-col';
@@ -1859,7 +1793,8 @@ Return strictly valid JSON and nothing else.`;
         name.textContent = 'Letra y melodía';
         // La misma barra se muda a la fila nueva en cada redibujo (así no se corta una grabación).
         ensureVozPanel();
-        col.append(name, _vozPanelEl);
+        const top = document.createElement('div'); top.className = 's936pg-lane-top'; top.append(name, _guide.sound);
+        col.append(top, _vozPanelEl, _guide.volume);
         _guide.paint();
         spacer.append(iconBtn, col);
         row.appendChild(spacer);
@@ -1946,7 +1881,7 @@ Return strictly valid JSON and nothing else.`;
   window.Studio936Pentagram = {
     renderSectionPentagram,
     renderSheetLine,
-    mountControls: (host) => { ensureVozPanel(); host.append(_vozPanelEl); _guide.paint(); },
+    mountControls: (host) => { ensureVozPanel(); host.append(_guide.sound, _vozPanelEl); _guide.paint(); },
     getNotes,
     setNotes,
     calculateChordForNotes,
