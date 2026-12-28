@@ -430,6 +430,14 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## La Clave mueve toda la canción (2026-12-28)
+
+- La «Clave» de arriba (`js/tono.js`) cambia de una vez los acordes de la canción y los del Chart, los mapas con sus inversiones, la melodía, los solos y las líneas de bajo. Antes solo movía una copia de los acordes, fallaba con «Canción completa» y olvidaba la clave al recargar.
+- Muestra la clave real (Am, Bm…): la oye en los acordes y la melodía, y desde que se cambia queda guardada con la canción (`clave`).
+- Los mapas se corren por el diapasón. Los de cuerdas al aire no se pueden correr: se apartan (`mapasAparte`), se usa la posición normal y vuelven solos al regresar a un tono donde caben.
+- El audio grabado no cambia de tono: el aviso dice qué canales se quedaron en el tono anterior. La batería no cuenta. Trae «Deshacer».
+- Pendiente encontrado (de antes): en el menú principal, con «Canción completa» elegida, al pasar a otra sección se borra la frase de solo de la Intro.
+
 ## Una sola Práctica, en el botón del Chart (2026-12-28)
 
 - El botón del Chart (arriba) abre el Chart y, con el Chart abierto, abre Practicar. «← Volver» regresa al Chart. Se quitaron los botones «Practicar» sueltos. Si en el Chart se ve una sola parte, se practica esa. Con la batería sigue saliendo su superficie de golpes (y ya no queda vacía si el Chart se abrió con otro instrumento).

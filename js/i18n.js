@@ -225,14 +225,7 @@
         // tocar la lógica que depende de ese value.
         const fullSongOpt = q('#sectionSelect option[value="__song__"]');
         if(fullSongOpt && Core) fullSongOpt.textContent = Core.dict[lang].select.section.fullSong;
-        // Cambio 160: los 12 "Clave: X" del selector de transponer también
-        // eran texto fijo — se regeneran con el prefijo traducido,
-        // conservando la nota (el value de cada <option> no cambia, así
-        // que la selección y la lógica de transposición no se afectan).
-        if(Core){
-            const keyPrefix = Core.dict[lang].transpose.keyPrefix;
-            qa('#s936KeySelect option').forEach((opt)=>{ opt.textContent = `${keyPrefix}: ${opt.value}`; });
-        }
+        window.Studio936Tono?.paint?.(); // «Clave: Am» en el idioma elegido
         // Cambio 160: el tooltip de Play Piano se generaba UNA sola vez al
         // crear el botón (ensureZoomButton, en app.js) y nunca se volvía a
         // tocar — quedaba congelado en el idioma que estuviera activo en

@@ -620,9 +620,7 @@ window.Studio936SuiteProChart = (() => {
   }
   function tonedVoicing(section, bar, beat, inst, name) {
     const v = mapVoicing(section, bar, beat, inst, name); if (!v || !_practiceTone) return v;
-    if (Array.isArray(v.midis) && inst === "piano") return Object.assign({}, v, { midis: v.midis.map((m) => Number(m) + _practiceTone) });
-    const mute = (f) => f === null || f === undefined || String(f).toUpperCase() === "X"; if (!Array.isArray(v.frets) || Number(v.capo)) return null;
-    const frets = v.frets.map((f) => mute(f) ? f : Number(f) + _practiceTone); return v.frets.every((f, i) => mute(f) || (Number(f) > 0 && frets[i] > 0 && frets[i] <= 14)) ? Object.assign({}, v, { frets }) : null;
+    return window.Studio936Tono.shiftVoicing(v, _practiceTone, inst);
   }
   function getCurrentChartBpm() { return getSongBpm() * _practiceRate; }
   function getSongBpm() {

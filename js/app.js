@@ -1788,56 +1788,10 @@ function broadcastMainTransportState(active){
 // Cambio 138: cambia solo el texto de un botón (su <span class="btn-label">
 // si existe), sin tocar ningún ícono (SVG/img) que tenga adentro — mismo
 // patrón usado antes para Play Piano/Metrónomo, generalizado aquí.
-// Cambio 142: Transponer — motor propio y activo (el que existía antes
-// vivía dentro de un bloque deshabilitado a propósito,
-// `ENABLE_LEGACY_V18_PRO_SUITE = false`, por eso nunca funcionó). Este
-// transforma la canción EN VIVO (sin recargar la página), reutilizando
-// el mismo patrón de refresco que ya usa el resto de la app.
-const S936_NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const S936_PC = {C:0,'C#':1,DB:1,D:2,'D#':3,EB:3,E:4,FB:4,'E#':5,F:5,'F#':6,GB:6,G:7,'G#':8,AB:8,A:9,'A#':10,BB:10,B:11,CB:11,'B#':0};
-function s936ParseRoot(root){
-    if(!root) return null;
-    root = String(root).trim().toUpperCase().replace(/♭/g,'B').replace(/♯/g,'#');
-    const v = S936_PC[root];
-    return v===undefined ? null : v;
-}
-function s936PcToName(pc){ return S936_NOTE_NAMES[((pc%12)+12)%12]; }
-function s936TransposeRoot(root,semi){ const pc=s936ParseRoot(root); return pc==null?root:s936PcToName(pc+semi); }
-function s936TransposeChordName(name,semi){
-    return String(name||'').replace(/^([A-Ga-g](?:#|b)?)(.*?)(?:\/([A-Ga-g](?:#|b)?))?$/i,
-        (m,r,rest,slash)=> s936TransposeRoot(r,semi)+(rest||'')+(slash?('/'+s936TransposeRoot(slash,semi)):''));
-}
-function s936TransposeNoteToken(tok,semi){
-    const m = String(tok||'').match(/^([A-Ga-g](?:#|b)?)(-?\d+)?$/i);
-    if(!m) return tok;
-    return s936TransposeRoot(m[1],semi)+(m[2]||'');
-}
-function s936TransposeNotes(str,semi){
-    return String(str||'').split(/(\s+|,|;)/).map(x=>/^[\s,;]+$/.test(x)?x:s936TransposeNoteToken(x,semi)).join('');
-}
-function s936TransposeSoloPhrase(str,semi){
-    return String(str||'').replace(/([A-Ga-g](?:#|b)?)(-?\d+)(?=\s*:)/gi,(m,r,o)=>s936TransposeRoot(r,semi)+o);
-}
-function transposeSongInPlace(semi){
-    if(!semi) return;
-    songOrder.forEach(k=>{
-        (project.sections[k]||[]).forEach(c=>{
-            if(c.name) c.name = s936TransposeChordName(c.name, semi);
-            if(c.bass) c.bass = s936TransposeNotes(c.bass, semi);
-            if(c.notes) c.notes = s936TransposeNotes(c.notes, semi);
-        });
-        if(project.sectionSolos && project.sectionSolos[k]){
-            if(project.sectionSolos[k].key) project.sectionSolos[k].key = s936TransposeRoot(project.sectionSolos[k].key, semi);
-            if(project.sectionSolos[k].phrase) project.sectionSolos[k].phrase = s936TransposeSoloPhrase(project.sectionSolos[k].phrase, semi);
-        }
-    });
-    saveProject(false);
-    renderChordSelect(); renderSectionList(); loadEditorFromSelected(); updateSectionNoteMap(); renderArrangementBuilder(); updateLiveUI(currentItem(),0,1,{});
-}
+// El cambio de tono de toda la canción vive en js/tono.js (Clave).
 // Cambio 150: se elimina el modal intermedio — el campo "Clave" ahora es
 // un select normal, igual que Estilo/Instrumento/Sección. Elegir una nota
 // nueva transporta la canción al instante, sin pantalla de confirmación.
-let s936CurrentSongKey = 'C';
 // Cambio 151: el estilo inline de un <option> no se refleja en la caja
 // cerrada del <select> en la mayoría de navegadores (solo se ve dentro de
 // la lista desplegada) — por eso "Canción completa" se veía sin color/
@@ -1850,24 +1804,6 @@ function s936UpdateSectionSelectStyle(){
 }
 document.addEventListener('DOMContentLoaded', ()=>setTimeout(s936UpdateSectionSelectStyle, 0));
 document.addEventListener('change', (e)=>{ if(e.target && e.target.id === 'sectionSelect') s936UpdateSectionSelectStyle(); });
-function s936InitKeySelect(){
-    const sel = document.getElementById('s936KeySelect');
-    if(!sel) return;
-    sel.value = s936CurrentSongKey;
-    sel.addEventListener('change', ()=>{
-        const from = s936ParseRoot(s936CurrentSongKey);
-        const to = s936ParseRoot(sel.value);
-        const semi = to - from;
-        if(semi){
-            transposeSongInPlace(semi);
-            s936CurrentSongKey = sel.value;
-            flashStatus(`Canción transportada ${semi>0?'+':''}${semi} semitono(s). Clave actual: ${s936CurrentSongKey}.`);
-        } else {
-            s936CurrentSongKey = sel.value;
-        }
-    });
-}
-document.addEventListener('DOMContentLoaded', s936InitKeySelect);
 
 function setBtnLabel(btn, text){
     if(!btn) return;
@@ -3313,6 +3249,21 @@ function installStudio936AppBridge(){
             state:getEditorState()
         };
     }
+    // Cambios que tocan toda la canción (la Clave). Con «soloLeer» no guarda ni redibuja.
+    // Los controles se vuelven a llenar antes de guardar: guardar los lee, y pisarían lo nuevo.
+    function changeSong(fn, soloLeer){
+        if(!soloLeer) syncProjectFromControls(false);
+        fn(project);
+        if(soloLeer) return true;
+        const has = Array.isArray(editorSeq());
+        const redraw = (run) => { try { run(); } catch(e) { console.warn('changeSong', e); } };
+        redraw(loadSoloFromSelectedSection);
+        if(has){ redraw(renderChordSelect); redraw(loadEditorFromSelected); redraw(renderSectionList); redraw(updateSectionNoteMap); }
+        redraw(renderArrangementBuilder);
+        if((currentSeq() || []).length) redraw(() => updateLiveUI(currentItem(),0,1,{}));
+        saveProject(false);
+        return true;
+    }
     // Owner: paso 2/3 del pentagrama -- "Auto-Acordes" calcula los acordes
     // desde las notas puestas a mano (o por IA, paso 3) en el pentagrama de
     // Vista Continua, y esto los escribe en el mismo `project.sections`
@@ -3530,6 +3481,7 @@ function installStudio936AppBridge(){
         previewEditorChord,
         applyEditorChord,
         addEditorChord,
+        changeSong,
         applyPentagramChords,
         replaceSongFromAI,
         duplicateEditorChord,
