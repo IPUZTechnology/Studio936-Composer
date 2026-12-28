@@ -181,6 +181,7 @@
     });
     writeMetaStore(meta);
     writeReservedStore(remap(readReservedStore()));
+    window.Studio936Bloques?.remap(remap);
   }
 
   function getCurrentPlaybackSection(){ return currentPlaybackSection; }
@@ -693,6 +694,46 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const op = laneOpacity(getLaneState('', instrument));
     document.querySelectorAll('.s936tr-lanetrack').forEach(t => { if (trackInfo(t).instrument === instrument) t.querySelectorAll('.s936tr-clipbox').forEach(b => { b.style.opacity = op; }); });
   }
+  // ── Bloques: lo que suena en unos compases de una parte (js/bloques.js) ──
+  // Todo en compases de la canción: la velocidad de práctica no mueve nada.
+  const songScale = (key) => { const rate = chartApi().practice?.rate() || 1, m = markOf(key); return { spb: barSec() * rate, at: m ? m.at * rate : 0 }; };
+  function blockParts(key, from, bars) {
+    const { spb, at } = songScale(key), out = {};
+    listTakesForSection(key).forEach(take => visibleClips(take).forEach(clip => {
+      const pos = clipPos(take, clip, spb, at) / spb, a = Math.max(pos, from), b = Math.min(pos + (clip.endSec - clip.startSec) / spb, from + bars);
+      if (b - a > 0.02) (out[takeInstrument(take)] = out[takeInstrument(take)] || []).push({ take, at: a - from, len: b - a, startSec: clip.startSec + (a - pos) * spb, endSec: clip.startSec + (b - pos) * spb });
+    }));
+    return out;
+  }
+  // Quita de esos compases lo del instrumento; lo que la toma tenga antes o después se queda en su lugar.
+  function cutFrom(store, key, instrument, from, bars, keep) {
+    const { spb, at } = songScale(key);
+    (store[key] || []).filter(t => takeInstrument(t) === instrument && t.id !== keep).forEach(take => {
+      let touched = false;
+      const clips = getEffectiveClips(take).flatMap(c => {
+        const pos = clipPos(take, c, spb, at) / spb, end = pos + (c.endSec - c.startSec) / spb;
+        if (c.deleted || end <= from + 0.02 || pos >= from + bars - 0.02) return [{ ...c }];
+        touched = true; const out = [], x = c.startSec + (from - pos) * spb, y = c.startSec + (from + bars - pos) * spb;
+        if (x > c.startSec + 0.05) out.push({ ...c, id: uid(), endSec: x, bar: pos });
+        if (y < c.endSec - 0.05) out.push({ ...c, id: uid(), startSec: y, bar: from + bars });
+        return out;
+      });
+      if (touched) { take.clips = clips; finishTake(store, key, take); }
+    });
+  }
+  function cutBlock(key, instrument, from, bars) {
+    const before = tracksState(), store = readMetaStore(); cutFrom(store, key, instrument, from, bars); writeMetaStore(store); pushUndo(before); refreshTracks(true);
+  }
+  // Una grabación hecha en un bloque: queda en su compás y reemplaza lo que había ahí de ese instrumento.
+  function addBlockTake(key, instrument, buffer, from, bars) {
+    const before = tracksState(), { spb, at } = songScale(key); recordAnchorCtxTime = null;
+    return new Promise((done, fail) => saveOneSegmentTake(key, audioBufferToWavBlob(buffer), at + from * spb, buffer.duration, 'compases ' + (from + 1) + ' a ' + (from + bars), null, 0, 1, { instrument, bar: from, onSaved: (t) => {
+      const store = readMetaStore(); cutFrom(store, key, instrument, from, bars, t.id); writeMetaStore(store); pushUndo(before);
+      try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey: key, instrument } })); } catch (_) {}
+      done(t);
+    } }).catch(fail));
+  }
+  const laneInfo = (id) => ({ id, label: infoOf(id).label, icon: LANE_ICONS[kindOf(id)] || LANE_ICONS.otro, color: LANE_COLORS[kindOf(id)] || LANE_COLORS.otro, voice: isVoice(id), sing: canSing(id) });
   const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument);
   function lanesOfSong() {
     const on = new Set();
@@ -712,7 +753,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
 
   document.addEventListener('keydown', (e) => {
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || !document.querySelector('.s936tr-lanetrack')) return;
+    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || !document.querySelector('.s936tr-lanetrack,.s936bl')) return;
     const cantalo = document.getElementById('s936Cantalo'); if (cantalo && cantalo.style.display !== 'none' && !cantalo.dataset.abajo) return;
     const s = pickedClip(), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
     let run = null;
@@ -1706,7 +1747,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if ((chartApi().practice?.rate() || 1) < 1) return;
     run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
       const instrument = takeInstrument(take), mark = markOf(span.key);
-      if (run.only && instrument !== run.only) return;
+      if ((run.only && instrument !== run.only) || instrument === skipped) return;
       getTakeBuffer(take).then(buffer => {
         if (!buffer || playRun !== run || run.turn !== turn) return;
         const out = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, span.key, instrument).panner;
@@ -1938,8 +1979,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     window.addEventListener('studio936:guide-changed', paint);
     return { items: [play, inst, mute, sing, more], paint };
   }
+  // Practicar: qué canales suenan mientras se practica, sin tocar la mezcla de la canción. null = la de siempre.
+  let practiceMix = null, skipped = null;
+  function setPractice(mix) { practiceMix = mix; refreshLivePlaybackGains(''); }
   function computeRealGain(sectionKey, instrumentId) {
     const state = getLaneState(sectionKey, instrumentId);
+    if (practiceMix) return practiceMix[instrumentId] ? (state.volume != null ? state.volume : 0.8) : 0;
     const locallyAudible = !state.muted ? (state.volume != null ? state.volume : 0.8) : 0;
     const sectionStates = laneMuteSolo['*'] || {};
     const anySolo = Object.values(sectionStates).some(s => s.solo);
@@ -2193,7 +2238,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     buildGuideControls, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
+    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
   };

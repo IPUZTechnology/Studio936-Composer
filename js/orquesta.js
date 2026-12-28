@@ -132,7 +132,9 @@
   const styleNow = () => { const s = document.getElementById('styleSelect'), v = s && s.value; return B[v] ? v : 'pop'; };
   // El mezclador de siempre también manda: su bajo, sus acordes y su batería.
   const channel = { bajo: 'bass', perc: 'drums', drums: 'drums' };
-  function gainOf(style, role, mix) { const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : LEVEL[role] * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
+  // Practicar: qué se calla sin tocar la mezcla de la canción.
+  let quiet = {}; const hushed = (role) => !!quiet[role === 'tu' ? 'tu' : role === 'drums' || role === 'perc' ? 'bateria' : 'banda'];
+  function gainOf(style, role, mix) { if (hushed(role)) return 0; const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : LEVEL[role] * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
   function strip(style, role) {
     if (strips[role]) return strips[role].g; const c = ctx(), g = c.createGain(), p = c.createStereoPanner(); p.pan.value = PAN[role] || 0; g.gain.value = gainOf(style, role, bridge().getChannelMix()); g.connect(p);
     if (!pump) { pump = c.createGain(); bridge().connectOut(pump, 'music'); } if (role === 'perc' || role === 'bajo') bridge().connectOut(p, 'music'); else p.connect(pump);
@@ -193,5 +195,5 @@
   document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'styleSelect' || e.target.id === 'instrumentSelect')) { mem = {}; if (panel) draw(); } });
   // Viaja con la canción (js/song-voz.js).
   const dump = () => { const s = st(), styles = {}; Object.entries(s.styles || {}).forEach(([k, v]) => { if (Object.keys(v).length) styles[k] = v; }); return { ...(s.off ? { off: true } : {}), ...(Object.keys(styles).length ? { styles } : {}) }; };
-  root.Studio936Orquesta = Object.assign(API, { on, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, silent: (role) => !!(solo && solo !== role) });
+  root.Studio936Orquesta = Object.assign(API, { on, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,11 +1,15 @@
-// Practicar: solo tu instrumento y la letra, para ir tocando y cantando.
+// Practicar a tu gusto: cada quien elige qué ver y qué suena, para ir tocando y cantando.
 // Usa el mismo motor, los mismos mapas y la misma orquesta del Chart; aquí solo se muestra grande.
 (function (root) {
   'use strict';
   const chart = () => root.Studio936SuiteProChart, engine = () => chart().practice, guide = () => chart().guide;
   const PREFS = 's936_practica_v1', SPEEDS = [.5, .75, .9, 1];
-  let ui = null, prefs = { view: 'ambos', rate: 1, loop: true }, part = '', song = null, at = -1, playing = false, counting = null, timers = [], lock = null, before = null;
+  let ui = null, prefs = { rate: 1, loop: true, see: {}, hear: {} }, menu = '', part = '', song = null, at = -1, playing = false, counting = null, timers = [], lock = null, before = null;
   try { Object.assign(prefs, JSON.parse(localStorage.getItem(PREFS) || '{}')); } catch (_) {}
+  // Lo que cada quien quiere ver y oír se recuerda. Lo de antes («Solo letra», «Solo instrumento») se respeta.
+  const SEE = [['acorde', 'Acorde grande', true], ['sigue', 'El que sigue', true], ['letra', 'Letra', true], ['melodia', 'Melodía en partitura', false], ['grabado', 'Lo grabado', false]];
+  if (prefs.view === 'letra') prefs.see = { acorde: false, sigue: false }; else if (prefs.view === 'instrumento') prefs.see = { letra: false }; delete prefs.view;
+  const sees = (k) => prefs.see[k] ?? SEE.find((x) => x[0] === k)[2];
   const save = () => { try { localStorage.setItem(PREFS, JSON.stringify(prefs)); } catch (_) {} };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const button = (text, title, fn, cls) => { const b = el('button', 's936pr-btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = fn; return b; };
@@ -81,10 +85,20 @@
 .s936pr-line+.s936pr-line{font-size:clamp(20px,3.4vh,34px);color:#7f938f}
 .s936pr-line span.is-on{color:#ffe066}
 .s936pr-line span.is-sung{color:#7dffe0}
-.s936pr.solo-letra .s936pr-play,.s936pr.solo-instrumento .s936pr-words{display:none}
-.s936pr.solo-letra .s936pr-line{font-size:clamp(36px,8.5vh,92px)}
-.s936pr.solo-letra .s936pr-line+.s936pr-line{font-size:clamp(26px,5.5vh,56px)}
-.s936pr.solo-instrumento .s936pr-now .s936-ch-piano-mini,.s936pr.solo-instrumento .s936pr-now .s936-ch-fret-mini{height:clamp(200px,44vh,440px)!important}
+.s936pr [hidden]{display:none!important}
+.s936pr.sin-mapa .s936pr-line{font-size:clamp(36px,8.5vh,92px)}
+.s936pr.sin-mapa .s936pr-line+.s936pr-line{font-size:clamp(26px,5.5vh,56px)}
+.s936pr.solo-mapa .s936pr-now .s936-ch-piano-mini,.s936pr.solo-mapa .s936pr-now .s936-ch-fret-mini{height:clamp(200px,44vh,440px)!important}
+.s936pr.con-hoja .s936pr-now .s936-ch-piano-mini,.s936pr.con-hoja .s936pr-now .s936-ch-fret-mini{height:clamp(130px,20vh,220px)!important}
+.s936pr-menu{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border-radius:12px;background:#11171a}
+.s936pr-menu p{margin:0;flex:1 1 100%;color:#9fb3af;font-size:13px}
+.s936pr-menu .s936pr-btn:not(.is-on){color:#8fa5a0}
+.s936pr-hoja{display:flex;flex-direction:column;gap:8px;width:100%;max-width:1200px;align-self:center}
+.s936pr-hoja .s936-ch-sheetline{pointer-events:none}
+.s936pr-cuatro{display:flex;gap:4px}
+.s936pr-cuatro i{flex:1;height:5px;border-radius:3px;background:rgba(255,255,255,.12)}
+.s936pr-cuatro i.is-on{background:#ffe066}
+.s936pr-canal{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#9fb3af}
 .s936pr-empty{color:#9fb3af;font-size:17px;text-align:center}
 .s936pr-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:34vh;font-weight:800;color:#ffe066;background:rgba(7,9,11,.72);pointer-events:none}
 .s936pr-count[hidden]{display:none}
@@ -125,7 +139,33 @@
       if (!lines.length) ui.words.append(el('div', 's936pr-empty', 'Esta parte todavía no tiene letra. Escríbela en la fila «Letra y melodía».'));
     }
     if (!song.chords.some((c) => c.name)) ui.now.replaceChildren(el('div', 's936pr-empty', 'Esta parte todavía no tiene acordes.'));
-    sing(i);
+    sheet(step); sing(i);
+  }
+  // Los 4 compases donde vamos: la melodía escrita y lo que ya está grabado, solo para mirar.
+  function sheet(step) {
+    const h = ui.sheet; h.hidden = !step || !(sees('melodia') || sees('grabado')); if (h.hidden) { h.dataset.at = ''; return; }
+    const from = Math.floor(step.bar / 4) * 4, total = parts().find((p) => p.key === step.instance)?.bars || from + 4, bars = Math.min(4, total - from), id = [step.instance, from, sees('melodia'), sees('grabado')].join();
+    if (h.dataset.at !== id) {
+      h.dataset.at = id; h.replaceChildren(); const four = el('div', 's936pr-cuatro'); for (let b = 0; b < 4; b++) { const d = el('i'); if (b >= bars) d.style.visibility = 'hidden'; four.append(d); }
+      if (sees('melodia')) root.Studio936Pentagram?.renderSheetLine(h, step.instance, { from, bars, cols: 4 }); h.append(four);
+      if (sees('grabado')) { const T = root.Studio936TrackRecorder, all = T?.blockParts(step.instance, from, bars) || {}; Object.keys(all).forEach((k) => { const info = T.laneInfo(k), r = el('div', 's936pr-canal', info.icon + ' ' + info.label); r.append(root.Studio936Bloques.track(all[k], info, 4)); h.append(r); }); if (!Object.keys(all).length) h.append(el('div', 's936pr-canal', 'Nada grabado en estos compases.')); }
+    }
+    h.querySelectorAll('.s936pr-cuatro i').forEach((d, b) => d.classList.toggle('is-on', at >= 0 && b === step.bar - from));
+  }
+  function view() {
+    const map = sees('acorde') || sees('sigue'), low = sees('melodia') || sees('grabado'); ui.now.hidden = !sees('acorde'); ui.next.hidden = !sees('sigue'); ui.play.hidden = !map; ui.words.hidden = !sees('letra');
+    ui.box.classList.toggle('sin-mapa', !map); ui.box.classList.toggle('con-hoja', map && low); ui.box.classList.toggle('solo-mapa', map && !low && !sees('letra'));
+  }
+  // ── Qué suena ──
+  function sounds() {
+    const T = root.Studio936TrackRecorder, h = prefs.hear, on = (id, def) => h[id] ?? def, out = [['tu', 'Mi instrumento', on('tu', true)]];
+    if (root.Studio936Orquesta?.on()) out.push(['banda', 'La orquesta', on('banda', true)]); out.push(['bateria', 'Batería', on('bateria', true)]);
+    if (T?.lanesOfSong) { out.push(['guia', 'Melodía guía', on('guia', !T.guideMuted())]); T.lanesOfSong().forEach((id) => { const i = T.laneInfo(id); out.push(['canal:' + id, i.icon + ' ' + i.label + ' grabada', on('canal:' + id, !T.laneMuted(id))]); }); }
+    return out;
+  }
+  function hear() {
+    const list = sounds(), on = (id) => !list.some((x) => x[0] === id && !x[2]), mix = {}; list.forEach(([id, , v]) => { if (id === 'guia') mix.guia = v; else if (id.startsWith('canal:')) mix[id.slice(6)] = v; });
+    engine().quiet({ tu: !on('tu'), banda: !on('banda'), bateria: !on('bateria') }); root.Studio936TrackRecorder?.setPractice?.(mix);
   }
   // Ilumina la sílaba exacta, también las que caen entre dos tiempos.
   function sing(i) {
@@ -154,9 +194,13 @@
     top.append(button('← Volver', 'Volver a la canción', close), button(busy ? '■ Parar' : '▶ Tocar', busy ? 'Parar (espacio)' : 'Tocar (espacio)', play, 'is-main'),
       pick('↻ Repetir', 'Repetir esta parte sin parar', prefs.loop, () => { prefs.loop = !prefs.loop; save(); again(); }),
       group(...SPEEDS.map((v) => pick(Math.round(v * 100) + '%', 'Velocidad: ' + Math.round(bpm * v), prefs.rate === v, () => again(() => { prefs.rate = v; engine().rate(v); save(); }))), el('span', 's936pr-bpm', Math.round(bpm * prefs.rate) + ' BPM')),
-      inst, pick(engine().muted() ? 'Lo toco yo' : 'Suena conmigo', 'Si lo tocas tú, tu instrumento se calla y queda el acompañamiento', engine().muted(), () => { engine().muted(!engine().muted()); controls(); }),
-      button('Orquesta', 'Los músicos que te acompañan', () => root.Studio936Orquesta?.open()),
-      group(...[['ambos', 'Instrumento y letra'], ['instrumento', 'Solo instrumento'], ['letra', 'Solo letra']].map(([v, t]) => pick(t, 'Ver: ' + t.toLowerCase(), prefs.view === v, () => { prefs.view = v; save(); ui.box.classList.remove('solo-instrumento', 'solo-letra'); if (v !== 'ambos') ui.box.classList.add('solo-' + v); controls(); }))));
+      inst, ...[['ver', 'Qué ver'], ['suena', 'Qué suena']].map(([k, t]) => { const b = button(t + (menu === k ? ' ▴' : ' ▾'), t, () => { menu = menu === k ? '' : k; controls(); }, menu === k ? 'is-on' : ''); b.setAttribute('aria-expanded', String(menu === k)); return b; }));
+    ui.menu.hidden = !menu; ui.menu.replaceChildren();
+    if (menu === 'ver') ui.menu.append(...SEE.map(([k, t]) => pick((sees(k) ? '✓ ' : '') + t, 'Ver: ' + t, sees(k), () => { prefs.see[k] = !sees(k); save(); view(); paint(); controls(); })));
+    if (menu === 'suena') {
+      ui.menu.append(...sounds().map(([k, t, v]) => pick((v ? '✓ ' : '') + t, 'Suena: ' + t, v, () => { prefs.hear[k] = !v; save(); hear(); controls(); })), button('Elegir músicos…', 'Los músicos de la orquesta', () => root.Studio936Orquesta?.open()));
+      if (prefs.rate < 1 && sounds().some((x) => x[0].startsWith('canal:'))) ui.menu.append(el('p', '', 'Lo grabado solo suena a velocidad 100%.'));
+    }
     ui.parts.replaceChildren(...[{ key: '', label: 'Toda la canción' }, ...parts()].map((p) => pick(p.label, 'Practicar: ' + p.label, part === p.key, () => { part = p.key; again(); ui.parts.querySelector('.is-on')?.scrollIntoView({ inline: 'nearest', block: 'nearest' }); })));
   }
 
@@ -167,16 +211,16 @@
     if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) play(); }
   };
   function open(instance) {
-    if (ui || !chart()?.practice) return; styles(); part = instance || ''; before = { muted: engine().muted(), focus: document.activeElement }; chart().stopChartRhythmConsole({});
-    const box = el('section', 's936pr' + (prefs.view === 'ambos' ? '' : ' solo-' + prefs.view)); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Practicar');
-    ui = { box, top: el('div', 's936pr-bar'), parts: el('div', 's936pr-parts'), now: el('div', 's936pr-now'), next: el('div', 's936pr-next'), words: el('div', 's936pr-words'), count: el('div', 's936pr-count') }; ui.count.hidden = true;
-    const stage = el('div', 's936pr-stage'), row = el('div', 's936pr-play'); row.append(ui.now, ui.next); stage.append(row, ui.words); box.append(ui.top, ui.parts, stage, ui.count); document.body.append(box);
-    engine().rate(prefs.rate); shown = ''; load(); paint(); controls(); box.querySelector('.is-main').focus();
+    if (ui || !chart()?.practice) return; styles(); part = instance || ''; before = { focus: document.activeElement }; menu = ''; chart().stopChartRhythmConsole({});
+    const box = el('section', 's936pr'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Practicar');
+    ui = { box, top: el('div', 's936pr-bar'), menu: el('div', 's936pr-menu'), parts: el('div', 's936pr-parts'), sheet: el('div', 's936pr-hoja'), play: el('div', 's936pr-play'), now: el('div', 's936pr-now'), next: el('div', 's936pr-next'), words: el('div', 's936pr-words'), count: el('div', 's936pr-count') }; ui.count.hidden = true;
+    const stage = el('div', 's936pr-stage'), row = ui.play; row.append(ui.now, ui.next); stage.append(row, ui.sheet, ui.words); box.append(ui.top, ui.menu, ui.parts, stage, ui.count); document.body.append(box);
+    engine().rate(prefs.rate); shown = ''; hear(); view(); load(); paint(); controls(); box.querySelector('.is-main').focus();
     addEventListener('studio936:chart-practice-step', onStep); addEventListener('studio936:chart-practice-start', onStart); addEventListener('studio936:chart-practice-stop', onStop); addEventListener('keydown', onKey, true);
     navigator.wakeLock?.request('screen').then((l) => { if (ui) lock = l; else l.release(); }).catch(() => {}); // que el iPad no se apague mientras tocas
   }
   function close() {
-    if (!ui) return; stop(); engine().rate(1); engine().muted(before.muted);
+    if (!ui) return; stop(); engine().rate(1); engine().quiet({}); root.Studio936TrackRecorder?.setPractice?.(null);
     removeEventListener('studio936:chart-practice-step', onStep); removeEventListener('studio936:chart-practice-start', onStart); removeEventListener('studio936:chart-practice-stop', onStop); removeEventListener('keydown', onKey, true);
     timers.splice(0).forEach(clearTimeout); ui.box.remove(); ui = null; if (lock) lock.release().catch(() => {}); lock = null; if (before.focus?.isConnected) before.focus.focus();
   }

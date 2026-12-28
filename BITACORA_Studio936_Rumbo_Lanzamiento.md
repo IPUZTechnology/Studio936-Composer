@@ -430,6 +430,15 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Bloques de 4 compases y Practicar a tu gusto (2026-12-28)
+
+- Componer de a 4 compases en la vista por secciones (`js/bloques.js`): bajo cada bloque, una línea con los íconos de lo que suena ahí y un «+». Los instrumentos empiezan escondidos. Grabar cuenta 1-2-3-4, suena lo que ya hay y para sola; «Cantarlo» abre Cántalo en ese compás; ▶ y ↻ tocan solo el bloque; quitar trae «Deshacer».
+- Son las mismas tomas de la vista lineal. Una toma larga se ve en cada bloque que cruza y sigue siendo una. Grabar otra vez reemplaza solo lo de ese instrumento en esos compases. Lo puesto y aún sin grabar va en `s936_bloques_v1` y viaja con la canción.
+- La grabación del bloque se recorta con el reloj de audio y sin los filtros de llamada del navegador.
+- El «%» se quitó (decisión de Val): un compás repetido muestra y suena con su acorde y su mapa, con la misma digitación del primero.
+- Practicar: «Qué ver» y «Qué suena» reemplazan «Solo letra», «Solo instrumento» y «Suena conmigo». Se recuerdan y no cambian la mezcla de la canción.
+- Pruebas: `pruebas/bloques.prueba.js`.
+
 ## Vista por secciones y Practicar (2026-12-28)
 
 - La vista por secciones es ahora la hoja para leer, tocar y practicar: letra y melodía bajo cada renglón (`renderSheetLine`, en el pentagrama), acordes sugeridos, orquesta, menú de secciones, ▶ y ↻ por parte, canales plegados. La lineal queda para grabar y armar.

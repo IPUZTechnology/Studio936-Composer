@@ -545,6 +545,7 @@ window.Studio936SuiteProChart = (() => {
     return { left: k * 4, since: b * 4, next: after && !isRest(after) ? after.chord || "" : "", first: at === 0 };
   }
 
+  let _quiet = {};
   function scheduleChartPracticeGroove(step, mode, bridgeState) {
     // Cambio 412: si el canal Chart está muteado (o hay Solo activo en
     // Lyric, silenciando a todos los demás), no se programa ningún
@@ -583,7 +584,7 @@ window.Studio936SuiteProChart = (() => {
       for (let sub = 0; sub < 4; sub += 1) {
         const step16 = beatIndex * 4 + sub, offset = sub * sixteenth;
         const late = orq.step({ style: styleName, bpm, step: step16, bar: Number(step?.bar) || 0, section: step?.section, chord: chordName, next: span.next, left: span.left - sub, since: span.since + sub, notes: chordMidis, when: mainEngineWhen(offset), first: span.first });
-        if (!orq.silent("drums")) playEngineDrumStep(step?.section, step16, offset + late);
+        if (!orq.silent("drums") && !_quiet.bateria) playEngineDrumStep(step?.section, step16, offset + late);
         if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
       }
       return true;
@@ -592,8 +593,9 @@ window.Studio936SuiteProChart = (() => {
     for (let sub = 0; sub < 4; sub += 1) {
       const step16 = beatIndex * 4 + sub;
       const offset = sub * sixteenth;
-      playEngineDrumStep(step?.section, step16, offset);
+      if (!_quiet.bateria) playEngineDrumStep(step?.section, step16, offset);
       if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
+      if (_quiet.tu) continue; // sin orquesta, tu instrumento hace el bajo y los acordes
       if (Array.isArray(rhythm.bass) && rhythm.bass.includes(step16)) {
         const bass = bassPatternMidi(rootBass, chordMidis, step16, styleName);
         playEngineNote(bass, 0.29, normalizedMode === "hold" ? 0.40 : 0.46, "sine", offset);
@@ -618,7 +620,7 @@ window.Studio936SuiteProChart = (() => {
 
     // Si el estilo no dispara nada justo en ese beat, deja respirar el acorde para que no parezca mudo.
     const hasAny = [rhythm.bass, rhythm.chord, rhythm.ghost].some(list => Array.isArray(list) && list.some(v => v >= beatIndex * 4 && v < beatIndex * 4 + 4));
-    if (!hasAny && normalizedMode === "hold") {
+    if (!hasAny && !_quiet.tu && normalizedMode === "hold") {
       playEngineChord(chordMidis, Math.min(0.55, 60 / bpm * 0.85), 0.23, 0);
     }
     return true;
@@ -748,7 +750,7 @@ window.Studio936SuiteProChart = (() => {
         const label = document.createElement("span");
         label.textContent = String(idx + 1);
         const chordLabel = document.createElement("em");
-        chordLabel.textContent = chord || "%";
+        chordLabel.textContent = chord || "—";
         cell.append(symbol, label, chordLabel);
         grid.appendChild(cell);
       });
@@ -1105,13 +1107,11 @@ window.Studio936SuiteProChart = (() => {
         const rhythmData = getRhythmData(sectionKey);
         for (let bar = 0; bar < totalMeasures; bar++) {
           const info = barMap[bar];
-          const hasExplicitBeatInBar = [0, 1, 2, 3].some((b) => !!beatsData[bar + "_" + b] || !!rhythmData[bar + "_" + b]);
-          const isRepeatBar = info?.isFirst === false && !hasExplicitBeatInBar;
-          let activeChord = beatsData[bar + "_0"] || (isRepeatBar ? "" : (info?.chord?.name || ""));
+          let activeChord = beatsData[bar + "_0"] || info?.chord?.name || "";
           for (let beat = 0; beat < 4; beat++) {
             const explicit = beatsData[bar + "_" + beat];
             if (explicit !== undefined) activeChord = explicit;
-            const mode = normalizeRhythmMode(rhythmData[bar + "_" + beat] || (beat === 0 ? (isRepeatBar ? "repeat" : "hit") : (activeChord ? "hold" : "rest")));
+            const mode = normalizeRhythmMode(rhythmData[bar + "_" + beat] || (beat === 0 ? "hit" : (activeChord ? "hold" : "rest")));
             steps.push({
               el: null,
               instance,
@@ -1251,12 +1251,13 @@ window.Studio936SuiteProChart = (() => {
   }
 
   // Los pasos de UNA parte de la canción, aunque esté escondida por el filtro de secciones.
-  function stepsOfInstance(container, instance, all) {
+  function stepsOfInstance(container, instance, all, range) {
     const mine = (all || collectChartRhythmSteps(container)).filter((s) => s.instance === instance);
-    return expandSectionRepeatsInSteps(mine.length ? mine : collectChartRhythmStepsFromData().filter((s) => s.instance === instance));
+    const list = mine.length ? mine : collectChartRhythmStepsFromData().filter((s) => s.instance === instance);
+    return range ? list.filter((s) => s.bar >= range.from && s.bar < range.from + range.bars) : expandSectionRepeatsInSteps(list);
   }
 
-  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", sourceLabel = "", loop = true } = {}) {
+  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", range = null, sourceLabel = "", loop = true } = {}) {
     _chartRhythmLoop = !!loop;
     stopChartRhythmConsole({ stopAudio: true, stopBridge: true });
     // Cambio 101: el Chart y el Main son dos relojes de reproducción
@@ -1269,7 +1270,7 @@ window.Studio936SuiteProChart = (() => {
     try { window.Studio936AppBridge?.stopPlayback?.(); } catch(_) {}
     const baseSteps = collectChartRhythmSteps(container);
     if (instance) {
-      _chartRhythmSteps = stepsOfInstance(container, instance, baseSteps).map(step => Object.assign({}, step, { practiceRange: "section" }));
+      _chartRhythmSteps = stepsOfInstance(container, instance, baseSteps, range).map(step => Object.assign({}, step, { practiceRange: "section" }));
     } else if (scope === "song") {
       _chartRhythmSteps = expandSectionRepeatsInSteps(baseSteps).map(step => Object.assign({}, step, { practiceRange: "song" }));
     } else if (scope === "section") {
@@ -1355,7 +1356,7 @@ window.Studio936SuiteProChart = (() => {
     runStep();
     const beatMs = Math.max(180, Math.round(60000 / (bridgeState.bpm || getCurrentChartBpm())));
     _chartRhythmTimer = setInterval(runStep, beatMs);
-    _lastPracticeStartOptions = { withPulse, scope, section, instance, sourceLabel, loop };
+    _lastPracticeStartOptions = { withPulse, scope, section, instance, range, sourceLabel, loop };
     return true;
   }
 
@@ -4620,7 +4621,7 @@ body.s936-chart-stage main{
     hit:    { symbol: "♩", label: "Tocar",    className: "hit" },
     hold:   { symbol: "♩", label: "Sostener", className: "hold" },
     rest:   { symbol: "𝄽", label: "Silencio", className: "rest" },
-    repeat: { symbol: "%",  label: "Repetir",  className: "repeat" },
+    repeat: { symbol: "♩",  label: "Tocar",  className: "repeat" },
     empty:  { symbol: "",   label: "",         className: "empty" }
   };
 
@@ -4690,10 +4691,21 @@ body.s936-chart-stage main{
   function getBeatVoicing(sectionKey, barIndex, beatIndex, inst) {
     try {
       const d = JSON.parse(localStorage.getItem("s936_chart_voicings_v1") || "{}");
-      return d?.[sectionKey]?.[barIndex + "_" + beatIndex]?.[inst] || null;
+      return d?.[sectionKey]?.[barIndex + "_" + beatIndex]?.[inst] || heldVoicing(d, sectionKey, barIndex, beatIndex, inst);
     } catch(_) {
       return null;
     }
+  }
+  // Un acorde de varios compases: los que siguen llevan la misma digitación del primero.
+  let _heldFrom = {};
+  function heldVoicing(all, sectionKey, barIndex, beatIndex, inst) {
+    const held = Number(beatIndex) === 0 && _heldFrom[sectionKey]?.[barIndex]; if (!held) return null;
+    const beats = getBeatsData(sectionKey); if (beats[barIndex + "_0"] || (beats[held.bar + "_0"] && beats[held.bar + "_0"] !== held.name)) return null;
+    return all?.[sectionKey]?.[held.bar + "_0"]?.[inst] || null;
+  }
+  function noteHeldBars(sections) {
+    _heldFrom = {};
+    Object.keys(sections || {}).forEach((key) => { let at = 0; (Array.isArray(sections[key]) ? sections[key] : []).forEach((c) => { const n = Math.max(1, Number(c.bars) || 1); for (let k = 1; k < n; k++) (_heldFrom[key] = _heldFrom[key] || {})[at + k] = { bar: at, name: c.name || "" }; at += n; }); });
   }
 
   function saveBeatVoicing(sectionKey, barIndex, beatIndex, inst, voicing) {
@@ -6532,8 +6544,7 @@ body.s936-chart-stage main{
     // tenían guardado hold/rest de antes siguen sonando igual en el
     // Chart — esto no borra ni migra datos, solo dos botones menos aquí.
     [
-      ["hit", "♩ Tocar"],
-      ["repeat", "% Repetir"]
+      ["hit", "♩ Tocar"]
     ].forEach(([mode, txt]) => {
       const btn = document.createElement("button");
       btn.className = "s936-picker-rhythm-btn";
@@ -8024,51 +8035,6 @@ body.s936-chart-stage main{
     head.appendChild(fig);
     bar.appendChild(head);
 
-    const hasExplicitBeatInBar = [0, 1, 2, 3].some((b) => {
-      const key = barIndex + "_" + b;
-      return !!beatsData[key] || !!rhythmData[key];
-    });
-
-    // Cambio 10: si este compás solo continúa exactamente el compás/acorde anterior,
-    // mostrar % limpio en lugar de repetir cuatro mapas iguales.
-    if (barInfo?.chord && !barInfo?.isFirst && !hasExplicitBeatInBar) {
-      bar.classList.add("s936-ch-bar-is-repeat");
-      const rep = document.createElement("div");
-      rep.className = "s936-ch-repeat-bar";
-      rep.dataset.section = sectionKey;
-      rep.dataset.bar = barIndex;
-      rep.dataset.rhythm = "repeat";
-      rep.dataset.repeatChord = barInfo.chord?.name || "";
-      rep.innerHTML = `<span>%</span><small>Repite compás anterior</small>`;
-      rep.onclick = (e) => {
-        e.stopPropagation();
-        const savedVoicingForRepeat = getBeatVoicing(sectionKey, barIndex, 0, inst);
-        showBeatPop(
-          rep,
-          "Editar repetición · Compás " + (barIndex + 1),
-          barInfo.chord?.name || "",
-          inst,
-          "repeat",
-          (val, voicing, nextRhythm) => {
-            saveBeat(sectionKey, barIndex, 0, val);
-            saveBeatRhythm(sectionKey, barIndex, 0, val ? "hit" : (nextRhythm || "repeat"));
-            repairBarRhythmAfterChordSave(sectionKey, barIndex, 0, val, val ? "hit" : (nextRhythm || "repeat"));
-            saveBeatVoicing(sectionKey, barIndex, 0, inst, val ? voicing : null);
-            onRerender();
-          },
-          undefined,
-          savedVoicingForRepeat
-        );
-      };
-      bar.appendChild(rep);
-      // Cambio 52: la letra de un compás % debe vivir en la misma cinta karaoke
-      // que el resto de compases (no flotando dentro de la caja %), para que se
-      // lea como una sola línea continua.
-      const lyricRepeatEl = buildLyricElement(sectionKey, barIndex);
-      if (lyricRepeatEl) bar.appendChild(lyricRepeatEl);
-      return bar;
-    }
-
     const beatsRow = document.createElement("div");
     beatsRow.className = "s936-ch-beats";
     beatsRow.dataset.guide = sectionKey + "/" + barIndex; // aquí caen los acordes sugeridos por la melodía
@@ -8081,7 +8047,7 @@ body.s936-chart-stage main{
       const bKey = barIndex + "_" + b;
       let bVal = beatsData[bKey] || "";
 
-      if (b === 0 && !bVal && barInfo?.isFirst) {
+      if (b === 0 && !bVal && barInfo?.chord) { // repetido o no, el compás muestra su acorde
         bVal = barInfo.chord?.name || "";
       }
 
@@ -8089,9 +8055,10 @@ body.s936-chart-stage main{
       const savedRhythm = rhythmData[bKey];
       let rhythmMode = savedRhythm || defaultRhythmForBeat({ beatVal: bVal, beatIndex: b, barInfo });
 
-      if (!savedRhythm && b > 0 && !bVal && inheritedForThisBeat) {
+      if ((!savedRhythm || savedRhythm === "repeat") && b > 0 && !bVal && inheritedForThisBeat) {
         rhythmMode = "hold";
       }
+      if (rhythmMode === "repeat" || (b === 0 && bVal && rhythmMode === "empty")) rhythmMode = bVal ? "hit" : "empty"; // el % ya no se usa
 
       beatsRow.appendChild(renderBeat(
         sectionKey, barIndex, b, bVal, inst, voicingLibrary, onRerender, rhythmMode, inheritedForThisBeat
@@ -8206,6 +8173,8 @@ body.s936-chart-stage main{
       }, 0);
       return;
     }
+    const scrolled = []; for (let p = container; p && p !== document.documentElement; p = p.parentElement) if (p.scrollTop) scrolled.push([p, p.scrollTop]);
+    if (scrolled.length) Promise.resolve().then(() => scrolled.forEach(([p, y]) => { p.scrollTop = y; }));
     container.innerHTML = "";
     setTimeout(() => window.dispatchEvent(new CustomEvent("studio936:chart-drawn")), 0);
     // Cambio 32: sin tracker temporal visible en el Chart.
@@ -8283,6 +8252,7 @@ body.s936-chart-stage main{
     }
 
     const sections = edState.sections || {};
+    noteHeldBars(sections);
     const voicingLibrary = edState.voicingLibrary || {};
 
     if (!arrangement.length) {
@@ -10084,15 +10054,10 @@ body.s936-chart-stage main{
         row.appendChild(line);
         sec.appendChild(row);
         if (sheetMelody) { try { window.Studio936Pentagram?.renderSheetLine?.(row, _itemInstanceKey, { from: i, bars: Math.min(COLS, totalMeasures - i), cols: COLS }); } catch(_) {} }
+        try { const last = i + COLS >= totalMeasures, from = Math.floor(i / 4) * 4; if (last || (i + COLS) % 4 === 0) window.Studio936Bloques?.mount(row, { key: _itemInstanceKey, from, bars: Math.min(4, totalMeasures - from), cols: 4, label: item.label || item.section }); } catch(e) { console.warn("[Bloques]", e); }
       }
 
       sec.appendChild(Object.assign(document.createElement("div"), { className: "s936-ch-dblbar" }));
-      // Cambio 258: gancho mínimo — todo el dibujo real de la línea de
-      // pistas vive en suite-pro-track-recorder.js (módulo aparte), este
-      // archivo no gana lógica nueva, solo avisa "aquí termina la sección,
-      // dibuja lo tuyo si quieres". Envuelto en try/catch: si ese módulo no
-      // está cargado o falla, el Chart sigue funcionando exactamente igual.
-      try { window.Studio936TrackRecorder?.renderSectionLanes?.(sec, _itemInstanceKey); } catch(_) {}
       body.appendChild(sec);
     });
     }
@@ -10702,9 +10667,10 @@ body.s936-chart-stage main{
     // Para el modo de práctica (js/practica.js).
     practice: {
       steps: (instance) => { const panel = getActiveChartPanel(); return instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel)); },
-      start: (instance, loop) => startChartRhythmConsole(getActiveChartPanel(), instance ? { scope: "section", instance, loop, sourceLabel: "Práctica" } : { scope: "song", loop, sourceLabel: "Práctica" }),
+      start: (instance, loop, range) => startChartRhythmConsole(getActiveChartPanel(), instance ? { scope: "section", instance, loop, range, sourceLabel: "Práctica" } : { scope: "song", loop, sourceLabel: "Práctica" }),
       rate(v) { if (v) _practiceRate = Math.max(.3, Math.min(1, v)); return _practiceRate; },
-      muted(v) { if (v !== undefined) _chartChannelMuted = !!v; return _chartChannelMuted; },
+      // Qué se calla: tú (tu instrumento), banda (los demás músicos), bateria.
+      quiet(v) { if (v) { _quiet = Object.assign({}, v); window.Studio936Orquesta?.hush(_quiet); } return Object.assign({}, _quiet); },
       lyric: lyricForBar
     },
     // Owner: "posiciono el péndulo y no graba a partir de ahí" --
