@@ -1476,7 +1476,7 @@ Return strictly valid JSON and nothing else.`;
       return makeGeo(scale);
     }
     // El mismo filtro del Chart: aquí también se trabaja solo la parte escogida.
-    const listed = () => parts.map((p, i) => ({ key: computeInstanceKeyForPart(parts, i), label: p.label || labelForType(p.section) }));
+    const listed = () => parts.map((p, i) => ({ key: computeInstanceKeyForPart(parts, i), section: p.section, type: p.type, bars: p.bars, label: p.label || labelForType(p.section) }));
     const seenKeys = () => { const l = listed(); return new Set((window.Studio936Secciones ? window.Studio936Secciones.pick(l) : l).map((p) => p.key)); };
     const onFilter = () => { if (!document.body.contains(backdrop)) { window.removeEventListener('studio936:secciones', onFilter); return; } renderSectionsList(); mountAllSections(); scoreBody.scrollTop = 0; lyricsList.scrollTop = 0; };
     window.addEventListener('studio936:secciones', onFilter);

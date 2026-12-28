@@ -177,7 +177,7 @@ window.Studio936SuiteProChart = (() => {
 
 
   // El filtro vive en js/secciones.js: es el mismo en bloques, en lineal y en el editor de la canción.
-  const keyed = (list) => list.map((p) => ({ key: p.key, section: p.section, label: p.label }));
+  const keyed = (list) => list.map((p) => ({ key: p.key, section: p.section, label: p.label, type: p.type, bars: p.bars }));
   function readFocusSection() {
     const all = keyed(_lastFullArrangementForZoomPicker), S = window.Studio936Secciones; if (!S || !S.some(all)) return null;
     const on = S.pick(all); return { active: true, keys: on.map((p) => p.key), sections: on.map((p) => p.section), section: on[0].section, label: on[0].label, labels: on.map((p) => p.label) };
@@ -1813,30 +1813,8 @@ window.Studio936SuiteProChart = (() => {
   color:#c9d8d5;font-size:.68rem;cursor:pointer;text-align:left;}
 .s936-ch-mini-more-menu button:hover{background:rgba(255,255,255,.1)}
 .s936-ch-mini-more-menu button.is-active{background:rgba(0,255,204,.2);border-color:rgba(0,255,204,.45);color:#7dffe0;}
-/* Cambio 384: popover de selección de secciones para el Zoom (1 o 2). */
-.s936-ch-zoom-picker{
-  z-index:10070;background:#0c1017;border:1px solid rgba(0,255,204,.3);
-  border-radius:8px;padding:10px;width:300px;box-shadow:0 8px 24px rgba(0,0,0,.5);
-}
-.s936-ch-zoom-picker-title{font-size:.7rem;font-weight:800;color:#e8fffb;margin-bottom:2px;text-transform:none;letter-spacing:.2px}
-.s936-ch-zoom-picker-subtitle{font-size:.6rem;font-weight:700;color:#bfffee;margin-bottom:8px;text-transform:none;letter-spacing:.2px}
-.s936-ch-zoom-picker-notice{
-  font-size:.6rem;font-weight:700;color:#ffb020;
-  background:rgba(255,176,32,.12);border:1px solid rgba(255,176,32,.4);
-  border-radius:5px;padding:5px 7px;margin-bottom:8px;
-}
-.s936-ch-zoom-picker-chips{display:flex;flex-wrap:wrap;gap:5px;max-height:160px;overflow-y:auto;margin-bottom:10px}
 /* Cambio 416: envoltura arrastrable de cada chip (chip + botón ✕ de
    borrar juntos), y su estado mientras se está arrastrando. */
-.s936-ch-zoom-chip-wrap{display:flex;align-items:center;gap:2px;cursor:grab}
-.s936-ch-zoom-chip-wrap.is-dragging{opacity:.4}
-.s936-ch-zoom-chip-del{
-  border:none;background:rgba(255,90,90,.12);color:rgba(255,140,140,.8);
-  border-radius:50%;width:16px;height:16px;font-size:.55rem;line-height:1;
-  cursor:pointer;flex-shrink:0;
-}
-.s936-ch-zoom-chip-del:hover{background:rgba(255,90,90,.3);color:#ffb3b3}
-.s936-ch-zoom-picker-draghint{font-size:.55rem;color:rgba(255,255,255,.4);margin-bottom:8px;font-style:italic}
 /* Cambio 417: mini-menú de mantener presionado el chip, y el "+" chico
    de adicionar sección debajo de la lista. */
 .s936-ch-chip-menu{
@@ -1851,42 +1829,8 @@ window.Studio936SuiteProChart = (() => {
 .s936-ch-chip-menu-item:hover{background:rgba(0,255,204,.14)}
 .s936-ch-chip-menu-item.danger{color:#ff8080}
 .s936-ch-chip-menu-item.danger:hover{background:rgba(255,90,90,.14)}
-.s936-ch-zoom-add-chip{
-  width:24px;height:24px;border-radius:50%;
-  border:1px dashed rgba(0,255,204,.4);background:rgba(0,255,204,.06);
-  color:#7dffe0;font-size:.85rem;line-height:1;cursor:pointer;margin-bottom:8px;
-}
-.s936-ch-zoom-add-chip:hover{background:rgba(0,255,204,.16);border-style:solid}
-.s936-ch-zoom-addform{
-  display:none;flex-direction:column;gap:6px;margin-bottom:10px;
-  background:rgba(255,255,255,.04);border:1px solid rgba(0,255,204,.2);
-  border-radius:6px;padding:8px;
-}
 .s936-ch-zoom-addform-select,
 .s936-ch-zoom-addform-input,
-.s936-ch-zoom-addform-bars{
-  background:#0c1017;border:1px solid rgba(255,255,255,.18);color:#e8fffb;
-  border-radius:5px;padding:5px 7px;font-size:.62rem;width:100%;box-sizing:border-box;
-}
-.s936-ch-zoom-addform-submit{
-  background:#00ffcc;color:#00201c;border:none;border-radius:5px;
-  padding:6px;font-size:.62rem;font-weight:800;cursor:pointer;
-}
-.s936-ch-zoom-addform-submit:hover{background:#3dffdb}
-.s936-ch-zoom-chip{
-  border-radius:14px;border:1px solid var(--chip-color, rgba(255,255,255,.3));
-  background:rgba(255,255,255,.05);
-  color:#d8f4ee;font-size:.62rem;padding:4px 10px;cursor:pointer;
-}
-.s936-ch-zoom-chip:hover{filter:brightness(1.3)}
-.s936-ch-zoom-chip.is-selected{background:var(--chip-color, #00ffcc);border-color:var(--chip-color, #00ffcc);color:#00201c;font-weight:700}
-.s936-ch-zoom-picker-actions{display:flex;flex-wrap:wrap;justify-content:space-between;gap:5px}
-.s936-ch-zoom-picker-btn{border-radius:6px;padding:5px 8px;font-size:.58rem;font-weight:700;cursor:pointer;border:1px solid transparent;display:flex;align-items:center;gap:3px;flex:1;justify-content:center;white-space:nowrap}
-.s936-ch-zoom-picker-btn-icon{font-size:.72rem;line-height:1}
-.s936-ch-zoom-picker-btn.ghost{background:transparent;border-color:rgba(255,255,255,.2);color:rgba(255,255,255,.6)}
-.s936-ch-zoom-picker-btn.ghost:hover{border-color:rgba(255,255,255,.4);color:#fff}
-.s936-ch-zoom-picker-btn.primary{background:#00ffcc;color:#00201c}
-.s936-ch-zoom-picker-btn.primary:hover{background:#3dffdb}
 .s936-ch-cont-zoombtn{width:100%;background:rgba(0,255,204,.08);border:1px solid rgba(0,255,204,.3);
   border-radius:6px;color:#7dffe0;font-size:.6rem;font-weight:700;padding:5px 4px;cursor:pointer;}
 .s936-ch-cont-zoombtn:hover{background:rgba(0,255,204,.16)}
@@ -8235,7 +8179,7 @@ body.s936-chart-stage main{
     // filtro solo tenían las secciones visibles — no había forma de
     // volver a prender las apagadas.
     _lastFullArrangementForZoomPicker = arrangement.map((item) => ({
-      section: item.section, key: item._key,
+      section: item.section, key: item._key, bars: item.bars,
       label: item.label || item.section || "",
       type: item.type || item.section || ""
     }));
@@ -8383,7 +8327,7 @@ body.s936-chart-stage main{
     // intacto, sin usar, por si alguna de estas piezas hace falta de
     // nuevo más adelante.
     instWrap.style.marginLeft = "auto";
-    if (window.Studio936Secciones) { const strip = window.Studio936Secciones.bar(keyed(_lastFullArrangementForZoomPicker)); strip.scrollLeft = 0; head.append(strip); }
+    if (window.Studio936Secciones) { const strip = window.Studio936Secciones.bar(keyed(_lastFullArrangementForZoomPicker), { manage: true }); strip.scrollLeft = 0; head.append(strip); }
     head.append(instWrap);
     container.appendChild(head);
     // Owner: "los botones del DAW deberían estar siempre ahí metidos,
@@ -8452,335 +8396,6 @@ body.s936-chart-stage main{
         return;
       }
       setTimeout(() => clickAddSectionToggleWhenReady(triesLeft - 1), 100);
-    }
-
-    function openZoomSectionPicker(anchorEl, currentSectionKey) {
-      document.getElementById("s936-ch-zoom-picker")?.remove();
-
-      const options = [];
-      _lastFullArrangementForZoomPicker.forEach(({ section, key, label, type }) => {
-        if (section) {
-          const visualType = String(type || section || "").toLowerCase();
-          options.push({
-            section, key,
-            label,
-            color: SECTION_COLORS[visualType] || DEFAULT_SECTION_COLOR
-          });
-        }
-      });
-      if (!options.length) { alert("No hay secciones para elegir todavía."); return; }
-
-      const focus = readFocusSection();
-      // Cambio 386: modelo "filtro por excepción" — arrancan TODAS
-      // encendidas (= sin filtro, se ve todo) salvo que ya haya un Zoom
-      // aplicado antes, en cuyo caso refleja exactamente ese estado. Sin
-      // límite de cuántas quedan prendidas.
-      let selected = focus ? focus.keys.slice() : options.map((o) => o.key);
-
-      const pop = document.createElement("div");
-      pop.id = "s936-ch-zoom-picker";
-      pop.className = "s936-ch-zoom-picker";
-
-      const title = document.createElement("div");
-      title.className = "s936-ch-zoom-picker-title";
-      // Cambio 408: Val aclaró que esto no es un "Zoom" — es un filtro de
-      // secciones. Se renombra el título para reflejar eso.
-      title.textContent = "SECCIONES DE LA CANCIÓN";
-      pop.appendChild(title);
-
-      const subtitle = document.createElement("div");
-      subtitle.className = "s936-ch-zoom-picker-subtitle";
-      subtitle.textContent = "Prende o apaga las que quieres ver";
-      pop.appendChild(subtitle);
-
-      // Cambio 414: mensaje inline, pegado a la caja del popover, en vez
-      // de un alert() nativo del navegador — Val pidió que los avisos
-      // aparezcan cerca de donde está pasando la acción, no en un cartel
-      // aparte arriba de la pantalla.
-      const inlineNotice = document.createElement("div");
-      inlineNotice.className = "s936-ch-zoom-picker-notice";
-      inlineNotice.style.display = "none";
-      pop.appendChild(inlineNotice);
-      const showNotice = (msg) => {
-        inlineNotice.textContent = msg;
-        inlineNotice.style.display = "block";
-      };
-
-      const chipsWrap = document.createElement("div");
-      chipsWrap.className = "s936-ch-zoom-picker-chips";
-      // Cambio 416: reordenar arrastrando — se guarda acá el elemento
-      // que se está arrastrando, para saber dónde soltarlo.
-      let draggedChip = null;
-      options.forEach(({ section, key, label, color }) => {
-        const chip = document.createElement("div");
-        chip.className = "s936-ch-zoom-chip-wrap";
-        chip.draggable = true;
-        chip.dataset.section = section; chip.dataset.key = key;
-
-        chip.addEventListener("dragstart", (e) => {
-          draggedChip = chip;
-          chip.classList.add("is-dragging");
-          e.dataTransfer.effectAllowed = "move";
-        });
-        chip.addEventListener("dragend", () => {
-          chip.classList.remove("is-dragging");
-          draggedChip = null;
-        });
-        chip.addEventListener("dragover", (e) => {
-          e.preventDefault();
-          if (!draggedChip || draggedChip === chip) return;
-          const rect = chip.getBoundingClientRect();
-          const after = (e.clientX - rect.left) > rect.width / 2;
-          chipsWrap.insertBefore(draggedChip, after ? chip.nextSibling : chip);
-        });
-        chip.addEventListener("drop", (e) => {
-          e.preventDefault();
-          // Cambio 416: al soltar, el orden VISUAL actual de los chips ya
-          // es el orden final — se manda tal cual al puente, que reusa
-          // move() (la misma función de las flechitas ˄˅ de Arreglo de la
-          // Canción) para aplicarlo de verdad al arreglo real.
-          const newOrder = Array.from(chipsWrap.children).map((c) => c.dataset.section);
-          try {
-            window.dispatchEvent(new CustomEvent("studio936:reorder-sections-request", {
-              detail: { orderedSections: newOrder, orderedKeys: Array.from(chipsWrap.children).map((c) => c.dataset.key) }
-            }));
-          } catch(_) {}
-        });
-
-        const chipBtn = document.createElement("button");
-        chipBtn.type = "button";
-        chipBtn.className = "s936-ch-zoom-chip" + (selected.includes(key) ? " is-selected" : "");
-        chipBtn.textContent = label;
-        chipBtn.style.setProperty("--chip-color", color);
-        chipBtn.onclick = (e) => {
-          e.stopPropagation();
-          const idx = selected.indexOf(key);
-          if (idx >= 0) selected.splice(idx, 1);
-          else selected.push(key);
-          // Cambio 416: antes esto indexaba por posición contra
-          // options[i] — se rompía apenas se reordenaba con el arrastre
-          // (el DOM ya no coincide con el orden original de options).
-          // Ahora lee el section real de cada chip directo de su propio
-          // dataset, sin depender del orden.
-          chipsWrap.querySelectorAll(".s936-ch-zoom-chip-wrap").forEach((wrapEl) => {
-            wrapEl.querySelector(".s936-ch-zoom-chip").classList.toggle("is-selected", selected.includes(wrapEl.dataset.key));
-          });
-          inlineNotice.style.display = "none";
-        };
-        chip.appendChild(chipBtn);
-
-        // Cambio 417: se saca la ✕ fija — a Val no le gustaba ahí. Ahora
-        // mantener presionado el chip (long-press, ~500ms) abre un
-        // mini-menú con Editar/Eliminar pegado al chip mismo. El clic
-        // normal (corto) sigue siendo el de siempre (prender/apagar el
-        // filtro) — no se pisan entre sí.
-        let pressTimer = null;
-        let longPressFired = false;
-        const openChipMenu = () => {
-          document.getElementById("s936-ch-chip-menu")?.remove();
-          const menu = document.createElement("div");
-          menu.id = "s936-ch-chip-menu";
-          menu.className = "s936-ch-chip-menu";
-
-          const editItem = document.createElement("button");
-          editItem.type = "button";
-          editItem.className = "s936-ch-chip-menu-item";
-          editItem.textContent = "✎ Editar";
-          editItem.onclick = (e) => {
-            e.stopPropagation();
-            try {
-              openComposeExpanded();
-              window.dispatchEvent(new CustomEvent("studio936:edit-section-request", { detail: { section, key } }));
-            } catch(_) {}
-            menu.remove();
-            pop.remove();
-          };
-
-          const delItem = document.createElement("button");
-          delItem.type = "button";
-          delItem.className = "s936-ch-chip-menu-item danger";
-          delItem.textContent = "✕ Eliminar";
-          delItem.onclick = (e) => {
-            e.stopPropagation();
-            try {
-              window.dispatchEvent(new CustomEvent("studio936:delete-section-request", { detail: { section, key } }));
-            } catch(_) {}
-            menu.remove();
-            pop.remove();
-          };
-
-          menu.append(editItem, delItem);
-          document.body.appendChild(menu);
-          const r = chip.getBoundingClientRect();
-          menu.style.position = "fixed";
-          menu.style.top = (r.bottom + 4) + "px";
-          menu.style.left = r.left + "px";
-          const closeMenu = (e) => {
-            if (!menu.contains(e.target)) { menu.remove(); document.removeEventListener("click", closeMenu, true); }
-          };
-          setTimeout(() => document.addEventListener("click", closeMenu, true), 0);
-        };
-        const startPress = () => {
-          longPressFired = false;
-          pressTimer = setTimeout(() => { longPressFired = true; openChipMenu(); }, 500);
-        };
-        const cancelPress = () => { clearTimeout(pressTimer); };
-        chip.addEventListener("mousedown", startPress);
-        chip.addEventListener("mouseup", cancelPress);
-        chip.addEventListener("mouseleave", cancelPress);
-        chip.addEventListener("touchstart", startPress, { passive: true });
-        chip.addEventListener("touchend", cancelPress);
-
-        // Cambio 418: además de mantener presionado, dejar el mouse
-        // QUIETO encima del chip por 2 segundos (sin clic, sin arrastrar)
-        // también abre el mismo menú — Val pidió esto como alternativa
-        // más fácil, porque sostener y evitar que se dispare el arrastre
-        // al mismo tiempo resultaba incómodo.
-        let hoverTimer = null;
-        chip.addEventListener("mouseenter", () => {
-          hoverTimer = setTimeout(() => { longPressFired = true; openChipMenu(); }, 900);
-        });
-        chip.addEventListener("mouseleave", () => { clearTimeout(hoverTimer); });
-        chip.addEventListener("mousedown", () => { clearTimeout(hoverTimer); }); // si empieza a arrastrar, se cancela el hover
-        // Si el long-press ya abrió el menú, el click normal que sigue
-        // (al soltar) no debe togglear el filtro por encima.
-        chip.addEventListener("click", (e) => { if (longPressFired) e.stopPropagation(); }, true);
-
-        chipsWrap.appendChild(chip);
-      });
-      pop.appendChild(chipsWrap);
-
-      // Cambio 420: "+" ahora abre un MINI-FORMULARIO ahí mismo, inline
-      // en el popover — Val pidió que no salte al panel viejo, sino que
-      // los mismos 3 campos (Tipo/Nombre/Compases) aparezcan en esta
-      // misma ventanita. Usa el puente studio936:create-section-request
-      // para guardar de verdad — misma lógica real que ya usaba "+
-      // Añadir" en Arreglo de la Canción, solo con esta entrada nueva.
-      const PART_TYPE_OPTIONS = [
-        ["intro", "Intro"], ["verse", "Verso"], ["verse1", "Verso 1"],
-        ["verse2", "Verso 2"], ["verse3", "Verso 3"], ["verse4", "Verso 4"],
-        ["prechorus", "Pre-coro"], ["chorus", "Coro"], ["bridge", "Puente"],
-        ["interlude", "Interludio"], ["solo", "Solo"], ["outro", "Outro"],
-        ["custom", "Personalizada"]
-      ];
-      const addForm = document.createElement("div");
-      addForm.className = "s936-ch-zoom-addform";
-      addForm.style.display = "none";
-
-      const typeSelect = document.createElement("select");
-      typeSelect.className = "s936-ch-zoom-addform-select";
-      PART_TYPE_OPTIONS.forEach(([value, lbl]) => {
-        const opt = document.createElement("option");
-        opt.value = value; opt.textContent = lbl;
-        typeSelect.appendChild(opt);
-      });
-
-      const nameInput = document.createElement("input");
-      nameInput.type = "text";
-      nameInput.className = "s936-ch-zoom-addform-input";
-      nameInput.placeholder = "Nombre (ej. Coro final)";
-
-      const barsInput = document.createElement("input");
-      barsInput.type = "number";
-      barsInput.min = "1"; barsInput.max = "64";
-      barsInput.value = "8";
-      barsInput.className = "s936-ch-zoom-addform-bars";
-      barsInput.title = "Compases";
-
-      const addFormSubmit = document.createElement("button");
-      addFormSubmit.type = "button";
-      addFormSubmit.className = "s936-ch-zoom-addform-submit";
-      addFormSubmit.textContent = "+ Añadir";
-      addFormSubmit.onclick = (e) => {
-        e.stopPropagation();
-        try {
-          window.dispatchEvent(new CustomEvent("studio936:create-section-request", {
-            detail: { type: typeSelect.value, name: nameInput.value, bars: barsInput.value }
-          }));
-        } catch(_) {}
-        // Cambio 421: antes esto cerraba el popover de una (pop.remove())
-        // sin refrescar nada — como el Chart no se vuelve a dibujar
-        // solo, la sección recién creada no aparecía en ningún lado hasta
-        // recargar. Ahora se refresca el Chart (mismo patrón que ya usan
-        // setFocusSection/clearFocusSection) y se vuelve a abrir el
-        // mismo popover, ya con la sección nueva en la lista.
-        pop.remove();
-        setTimeout(() => {
-          const panel = getActiveChartPanel?.();
-          if (panel) render({ container: panel, instrument: _chartInstrument });
-          setTimeout(() => openZoomSectionPicker(anchorEl, currentSectionKey), 60);
-        }, 150);
-      };
-
-      addForm.append(typeSelect, nameInput, barsInput, addFormSubmit);
-
-      const addChipBtn = document.createElement("button");
-      addChipBtn.type = "button";
-      addChipBtn.className = "s936-ch-zoom-add-chip";
-      addChipBtn.textContent = "+";
-      addChipBtn.title = "Adicionar sección";
-      addChipBtn.onclick = (e) => {
-        e.stopPropagation();
-        addForm.style.display = addForm.style.display === "none" ? "flex" : "none";
-      };
-      pop.appendChild(addChipBtn);
-      pop.appendChild(addForm);
-
-      const dragHint = document.createElement("div");
-      dragHint.className = "s936-ch-zoom-picker-draghint";
-      dragHint.textContent = "Arrastra las partes para cambiar el orden de la canción";
-      pop.appendChild(dragHint);
-
-      const actions = document.createElement("div");
-      actions.className = "s936-ch-zoom-picker-actions";
-
-      // Cambio 408: 4 botones — "Ver todas" (antes "Prender todas",
-      // mismo comportamiento, solo rediseñado con ícono), "Editar
-      // Sección" y "Adicionar sección" (NUEVOS — reusan funciones que ya
-      // existen en Arreglo de la Canción, vía el puente de eventos, sin
-      // duplicar esa lógica acá), y "Aplicar" (el de siempre).
-      const mkActionBtn = (icon, label, title2, onClick, extraClass) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.className = "s936-ch-zoom-picker-btn" + (extraClass ? " " + extraClass : "");
-        b.innerHTML = `<span class="s936-ch-zoom-picker-btn-icon">${icon}</span>${label}`;
-        b.title = title2;
-        b.onclick = (e) => { e.stopPropagation(); onClick(); };
-        return b;
-      };
-
-      const clearBtn = mkActionBtn("👁", "Ver todas", "Mostrar todas las secciones", () => {
-        selected = options.map((o) => o.key);
-        chipsWrap.querySelectorAll(".s936-ch-zoom-chip").forEach((c) => c.classList.add("is-selected"));
-      }, "ghost");
-
-      // Cambio 417: "Editar Sección" y "Adicionar sección" se sacan de
-      // esta fila — Editar ahora vive en el mini-menú de mantener
-      // presionado el chip; Adicionar bajó a un "+" chico debajo de la
-      // lista (ver arriba, junto a chipsWrap). Abajo queda solo Ver
-      // todas + Aplicar, como pidió Val.
-
-      const applyBtn = mkActionBtn("✓", "Aplicar", "Aplicar el filtro elegido", () => {
-        if (!selected.length) { showNotice("Deja al menos una parte prendida."); return; }
-        window.Studio936Secciones?.set(options.map((o) => o.key).filter((k) => !selected.includes(k)));
-        pop.remove();
-      }, "primary");
-      actions.append(clearBtn, applyBtn);
-      pop.appendChild(actions);
-
-      document.body.appendChild(pop);
-      const rect = anchorEl.getBoundingClientRect();
-      pop.style.position = "fixed";
-      pop.style.top = (rect.bottom + 6) + "px";
-      pop.style.left = Math.max(6, Math.min(rect.left, window.innerWidth - 320)) + "px";
-
-      const closeOnOutside = (e) => {
-        if (!pop.contains(e.target) && e.target !== anchorEl) {
-          pop.remove();
-          document.removeEventListener("click", closeOnOutside, true);
-        }
-      };
-      setTimeout(() => document.addEventListener("click", closeOnOutside, true), 0);
     }
 
     // Cambio 438: helper compartido para el menú "⋮" de las barras de
@@ -8912,7 +8527,6 @@ body.s936-chart-stage main{
       guideSlot.style.display = "flex";
 
       const focus = readFocusSection();
-      const isFocused = !!(focus && focus.keys);
 
       const mk = (symbol, title, onClick, extraClass) => {
         const b = document.createElement("button");
@@ -8942,13 +8556,6 @@ body.s936-chart-stage main{
       volSlider.value = String(_chartChannelVolume);
       volSlider.title = "Volumen de Chart";
       volSlider.oninput = () => { _chartChannelVolume = Number(volSlider.value); };
-
-      // Cambio 441: ☰ Estructura de la canción pasa de estar escondida
-      // en el "⋮" a ser un botón siempre visible — Val la quiere
-      // expuesta ("es muy importante ahí").
-      const estructuraBtn = mk(isFocused ? "↩" : "☰", isFocused ? "Salir de Estructura de la canción" : "Estructura de la canción", () => {
-        openZoomSectionPicker(estructuraBtn, sectionKey);
-      }, isFocused ? "is-active" : "");
 
       const orquestaBtn = mk("🎻", "Orquesta — los músicos que acompañan", () => window.Studio936Orquesta?.open());
 
@@ -9008,7 +8615,7 @@ body.s936-chart-stage main{
       volRow.append("Volumen", volSlider);
       volRow.onclick = (e) => e.stopPropagation();
       moreWrap.querySelector(".s936-ch-mini-more-menu").append(volRow);
-      bar.append(buildLaneColumn([nameSpan, guideSlot], [soloBtn, estructuraBtn, orquestaBtn, moreWrap]));
+      bar.append(buildLaneColumn([nameSpan, guideSlot], [soloBtn, orquestaBtn, moreWrap]));
       return bar;
     }
 

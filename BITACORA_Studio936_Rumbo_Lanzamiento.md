@@ -430,6 +430,12 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Dibujos nítidos y mapa de la canción (2026-12-28)
+
+- Íconos en vector (`img/ico/*.svg`, reemplazan `img/instrumentos.webp`): nítidos a cualquier tamaño. Regla del dueño: los canales llevan el instrumento solo; el Chart, al artista que lo toca; Voz, a una persona cantando. Saxo, trompeta, acordeón, banjo y ukelele aún no tienen artista: en el Chart sale el instrumento.
+- La fila de partes (`js/secciones.js`) ahora es el mapa de la canción: color por tipo, compases y ancho según el largo. Desde ahí se edita, mueve, quita (clic derecho, mantener presionado o «⋮»), se ordena arrastrando y se agrega con «+». Se quitó la cajita ☰ «Secciones de la canción» del Chart.
+- Se quitó el sello «BRIDGE CAMBIO 96». El botón de Grabar tiene su propio ícono.
+
 ## Una parte a la vez, visuales y detalles (2026-12-28)
 
 - Filtro de partes único (`js/secciones.js`): fila de botones en el Chart (lineal y bloques) y en el editor de la canción. Un toque deja sola una parte, otro suma; «Todas» las devuelve. Se guarda por canción, no toca la estructura, y ▶ toca lo que se ve. Practicar siempre ve la canción completa.

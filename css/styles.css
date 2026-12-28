@@ -708,7 +708,7 @@ body.v25ux-clean .now-box{padding:7px 10px !important;min-height:45px !important
 body.v25ux-clean .label-small{font-size:.55rem !important;}
 body.v25ux-clean #sectionLabel, body.v25ux-clean #chordLabel{font-size:1rem !important;line-height:1.05 !important;}
 body.v25ux-clean #measureLabel{font-size:.62rem !important;}
-body.v25ux-clean .transport{gap:14px !important;display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;justify-content:flex-start !important;width:100% !important;margin:0 !important;}
+body.v25ux-clean .transport{gap:11px !important;display:flex !important;flex-wrap:nowrap !important;overflow-x:auto !important;justify-content:flex-start !important;width:100% !important;margin:0 !important;}
 body.v25ux-clean .btn{padding:7px 9px !important;min-height:31px !important;font-size:.6rem !important;border-radius:8px !important;}
 body.v25ux-clean .btn-play, body.v25ux-clean .btn-stop{min-width:96px !important;}
 body.v25ux-clean .btn-all{min-width:118px !important;}
