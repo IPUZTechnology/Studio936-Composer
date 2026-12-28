@@ -673,12 +673,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       item('Cambiar nombre', () => { const next = window.prompt('Nombre de la toma:', s.take.label || ''); if (next && next.trim()) { updateTakeMeta(s.key, s.take.id, { label: next.trim() }); refreshTracks(); } });
     }
     if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
+    if (!at && window.Studio936Pedales?.boardOf(i.instrument)) { item(window.Studio936Pedales.label(i.instrument), () => window.Studio936Pedales.open(i.instrument)); sep(); }
     if (!at) { item('Grabar en este canal', () => recordHere(i.instrument)); item('Escoger por dónde entra el sonido', () => { window.Studio936Entrada?.forget(); recordHere(i.instrument); }); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
     item('Deshacer', undoTracks, { off: !undoStack.length, keys: 'Ctrl Z' });
     sep();
     if (at) slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; }); // en el ⋮ no: ya está a la vista en el canal
     slide('L / R', -1, 1, state.pan || 0, v => { state.pan = v; });
-    if (window.Studio936Pedales?.boardOf(i.instrument)) item('Pedales: eco, reverb, chorus…', () => window.Studio936Pedales.open(i.instrument));
     sep();
     if (isVoice(i.instrument)) item('Cambiar nombre del canal', () => { const next = window.prompt('Nombre de esta voz (por ejemplo, Coros):', infoOf(i.instrument).label); if (next == null) return; if (next.trim()) state.name = next.trim().slice(0, 24); else delete state.name; refreshTracks(true); });
     item('Borrar todo el canal ' + infoOf(i.instrument).label, () => clearLane(i.instrument, i.max > 0 ? null : i.key), { danger: true });
@@ -2178,12 +2178,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
     // La voz no se canta con otro sonido: ahí va su botón de grabar.
     else { singBtn = laneBtn('is-rec', 'Grabar en ' + info.label, () => recordHere(instrumentId)); singBtn.innerHTML = REC_SVG; }
+    window.Studio936Pedales?.light(moreBtn, instrumentId);
     moreWrap.append(moreBtn);
     moreBtn.onclick = (e) => { e.stopPropagation(); const r = moreBtn.getBoundingClientRect(), was = document.querySelector('.s936tr-clipmenu'); if (was && was._from === moreBtn) { was._close(); return; } openTrackMenu(r.left, r.bottom + 4, track)._from = moreBtn; };
     const line = (...items) => { const d = document.createElement('div'); d.className = 's936tr-lane-line'; d.append(...items.filter(Boolean)); return d; };
     const col = document.createElement('div');
     col.className = 's936tr-lane-col';
-    col.append(line(nameSpan, window.Studio936Pedales?.button(instrumentId)), line(playRow, soloBtn, muteBtn, singBtn, moreWrap), volumeLine(instrumentId, info.label, color));
+    col.append(line(nameSpan), line(playRow, soloBtn, muteBtn, singBtn, moreWrap), volumeLine(instrumentId, info.label, color));
     [playRow, soloBtn, muteBtn, moreBtn].forEach(b => b.setAttribute('aria-label', b.title));
     label.append(iconSpan, col);
     row.append(label, track);

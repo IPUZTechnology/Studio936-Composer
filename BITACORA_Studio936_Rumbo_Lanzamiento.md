@@ -431,7 +431,7 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 
 
 ## Pedales para guitarras y voces (2026-12-28)
-- **Una pedalera por canal** (`js/pedales.js`), en Guitarra y en cada Voz: botón junto al nombre del canal y en ⋮. Guitarra: wah, compresor, saturación, chorus, trémolo, eco y reverb. Voz: limpiar graves, compresor, chorus, eco y reverb.
+- **Una pedalera por canal** (`js/pedales.js`), en Guitarra y en cada Voz: se abre desde ⋮ (el Owner pidió no cargar el canal con otro botón); una luz en ⋮ avisa que hay pedales puestos. Guitarra: wah, compresor, saturación, chorus, trémolo, eco y reverb. Voz: limpiar graves, compresor, chorus, eco y reverb.
 - **Sonidos listos:** Limpia, **Funk, Funk wah** (pedido del Owner), Balada, Blues, Rock y Cañón; Natural, Cálida, Íntima, Grande y Cañón. **«Guardar el mío»** guarda los propios en este equipo (aún no en la nube).
 - Eco y trémolo van por figuras y siguen el tempo de la canción. La toma original no cambia: el efecto se pone al tocar y al exportar (canción y canales, con la cola del eco completa). Los pedales puestos se guardan con la canción.
 - No se oyen mientras se graba: solo al reproducir. Los pedales reales del Owner entran por el Flow 8 y se graban con su efecto.
