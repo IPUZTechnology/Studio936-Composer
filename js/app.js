@@ -5,7 +5,7 @@
 'use strict';
 const debugArrangementEnabled = new URLSearchParams(window.location.search).get('debugArrangement') === '1';
 const STORAGE_KEY = 'studio936ComposerV25SongStructure';
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
 window.__studio936AudioCtx = audioCtx;
 
 // Cambio 455: bus maestro con limitador — antes, connectOut() mandaba cada
@@ -106,11 +106,21 @@ function playNoteTo(dest, instrumentId, midi, dur, when, volume){
     const g = audioCtx.createGain(); g.connect(dest || window.__studio936MasterBus || audioCtx.destination);
     const at = Math.max(Number(when) || 0, audioCtx.currentTime); outOverride = g;
     try { playNoteAsInstrument(midi, volume, dur, 'triangle', at, instrumentId); } finally { outOverride = null; }
+    if(outside) return null; // el reloj de un archivo no es el de la pared
     setTimeout(() => { try { g.disconnect(); } catch(_) {} }, (at - audioCtx.currentTime + dur + 4) * 1000);
     return { stop(){ try { const t = audioCtx.currentTime; g.gain.setTargetAtTime(0, t, .015); setTimeout(() => { try { g.disconnect(); } catch(_) {} }, 120); } catch(_) {} } };
 }
 // El Chart es un canal más: todo lo que acompaña sale por aquí, con su volumen y su lado.
 let chartBus = null, chartPan = null;
+// Exportar (js/exportar.js): lo que se programe dentro de fn va a otro audio, sin que se oiga ni mueva la pantalla.
+// o: { ctx, chart (entrada del Chart), bus (salida general), skip(papel) para dejar algo por fuera, note(papel, nota, dur, fuerza, cuándo) y drum(pieza, fuerza, cuándo, voz) para anotar en vez de sonar }.
+let outside = null;
+function onOtherAudio(o, fn){
+    const was = [audioCtx, chartBus, chartPan, window.__studio936AudioCtx, window.__studio936MasterBus, outside];
+    if(o.ctx){ audioCtx = window.__studio936AudioCtx = o.ctx; chartBus = o.chart; window.__studio936MasterBus = o.bus; }
+    outside = o;
+    try { return fn(); } finally { [audioCtx, chartBus, chartPan, window.__studio936AudioCtx, window.__studio936MasterBus, outside] = was; }
+}
 function chartOut(){
     if(!chartBus){ chartBus = audioCtx.createGain(); chartPan = audioCtx.createStereoPanner(); chartBus.connect(chartPan); chartPan.connect(window.__studio936MasterBus || audioCtx.destination); }
     return chartBus;
@@ -945,6 +955,7 @@ function playDrumNoise(volume,when,decay,filterType='highpass',frequency=4200){
 }
 function playSongDrumLane(laneId,velocity,pattern,when){
     const kit = String(pattern?.kit || 'studio');
+    if(outside && (outside.drum || outside.skip?.('drums'))){ outside.drum?.(laneId, Number(velocity) || .7, when, pattern?.percussionVoice); return; }
     const v = Math.max(.01,Math.min(1,Number(velocity)||.7)) * (Number(project.grooveVol || 7) / 7) * .72 * channelMix.drums.vol;
     // Primero la batería grabada; si no ha cargado, este golpe suena con el sintetizador de abajo.
     const sampleEngine = window.Studio936SampleEngine;
@@ -1334,6 +1345,7 @@ function playNoteImpl(midi,vol=.18,decay=.45,type='triangle',time=audioCtx.curre
     const role = noteRole(type);
     const inst = currentInstrument();
     const prof = inst[role] || inst.chord || instruments.piano.chord;
+    if(outside && (outside.note || outside.skip?.(role))){ outside.note?.(role, adjustedMidiForInstrument(midi, prof, role), decay, vol, time); return; }
     // Cambio 446: si hay un sample real (WebAudioFont) disponible para
     // el instrumento activo, se usa ESE en vez del sintetizador de
     // osciladores — mismo cálculo de pitch/volumen/duración que ya
@@ -1470,6 +1482,7 @@ function flashKeys(midis,cls,dur=200){
     if(!stringLive) setTimeout(()=>midis.forEach(m=>{ if(keyMap[m]) keyMap[m].classList.remove(cls); }),dur);
 }
 function setVisual(time,fn){
+    if(outside) return;
     const delay = Math.max(0,(time-audioCtx.currentTime)*1000);
     lastVisualTimer.push(setTimeout(fn,delay));
 }
@@ -2199,7 +2212,7 @@ function midiExportHelpers(){
     };
 }
 function buildMidiBytes(){ const MidiExport = getMidiExport(); return MidiExport && MidiExport.buildMidiBytes ? MidiExport.buildMidiBytes(project, midiExportHelpers()) : new Uint8Array(); }
-function exportMidi(){ const MidiExport = getMidiExport(); if(MidiExport && MidiExport.exportMidi){ console.log('MIDI diagnóstico: export modular.'); return MidiExport.exportMidi(project, midiExportHelpers()); } console.log('MIDI diagnóstico: export legacy.'); }
+function exportMidi(){ if(window.Studio936Exportar) return window.Studio936Exportar.open(); const MidiExport = getMidiExport(); if(MidiExport && MidiExport.exportMidi){ console.log('MIDI diagnóstico: export modular.'); return MidiExport.exportMidi(project, midiExportHelpers()); } console.log('MIDI diagnóstico: export legacy.'); }
 
 function download(filename,content,type){
     Storage.download(filename, content, type);
@@ -2396,7 +2409,7 @@ function bindFinalMidiExport(){
             if(!window.Studio936MidiExport || typeof window.Studio936MidiExport.exportMidi !== 'function'){
                 throw new Error('Studio936MidiExport.exportMidi no disponible');
             }
-            window.Studio936MidiExport.exportMidi(project, midiExportHelpers());
+            exportMidi();
         }catch(err){
             console.error(err);
             flashStatus('Error exportando MIDI. Revisa consola.');
@@ -3450,6 +3463,8 @@ function installStudio936AppBridge(){
         getCurrentSongSectionIndex,
         getSongPositionSeconds,
         getChannelMix,
+        onOtherAudio,
+        drumKit: (section) => String(defaultDrumPattern(section)?.kit || 'studio'),
         setChannelMute,
         setChannelVolume,
         setChannelPan,
@@ -3636,8 +3651,8 @@ Post-MIDI Recovery App Inventory
 // v17 extension: labels for MIDI / fretboard / routing / tuning.
 (() => {
     const LANG_KEY = 'pianoComposerUiLangV15';
-    const es = { midi:'Exportar MIDI', viewFret:'Vista diapasón', viewPiano:'Vista piano', prod:'Producción / monitoreo', routing:'Ruteo audio', tuning:'Afinación maestra', custom:'Frecuencia personalizada A4', fretTitle:'Diapasón guitarra · vista de notas', fretHint:'Clic/toque para escuchar · 0-12 trastes', fretMode:'Diapasón', guitar:'Guitarra', bass:'Bajo', normal:'Normal estéreo', split:'Click L / Música R', help:'<div class="help-block wide v17-help"><h3>12. Exportar MIDI</h3><p><b>Exportar MIDI</b> crea un archivo <code>.mid</code> con pistas separadas para armonía/acordes, bajo y melodías/solos por sección. Puedes arrastrarlo a Reaper, FL Studio, Logic, GarageBand o Cakewalk y asignar instrumentos virtuales profesionales.</p><ul><li>La pista de acordes usa el groove del estilo activo.</li><li>La pista de bajo usa el patrón de bajo del estilo activo.</li><li>Las melodías/solos se exportan desde cada sección.</li><li>El MIDI incluye tempo, marcadores de sección y una nota de texto con autor, estilo y afinación A4.</li></ul><div class="help-note">El MIDI guarda notas, no el sonido del navegador.</div></div><div class="help-block v17-help"><h3>13. Diapasón guitarra</h3><p><b>Vista diapasón</b> cambia el teclado visual por un mástil de guitarra de 0 a 12 trastes. Verde = notas del acorde; magenta = bajo/raíz por octavas.</p></div><div class="help-block v17-help"><h3>14. Ruteo Flow 8 / monitoreo</h3><p><b>Click L / Música R</b> manda el metrónomo totalmente a la izquierda y los acordes/bajo/solo totalmente a la derecha.</p></div><div class="help-block v17-help"><h3>15. Afinación maestra</h3><p><b>A4</b> cambia la afinación del oscilador interno: 440 Hz estándar, 432 Hz experimental, 444 Hz o personalizada. En MIDI queda anotado como texto.</p></div>' };
-    const en = { midi:'Export MIDI', viewFret:'Fretboard view', viewPiano:'Piano view', prod:'Production / monitoring', routing:'Audio routing', tuning:'Master tuning', custom:'Custom A4 frequency', fretTitle:'Guitar fretboard · note view', fretHint:'Click/touch to play · frets 0-12', fretMode:'Fretboard', guitar:'Guitar', bass:'Bass', normal:'Normal stereo', split:'Click L / Music R', help:'<div class="help-block wide v17-help"><h3>12. Export MIDI</h3><p><b>Export MIDI</b> creates a <code>.mid</code> file with separate tracks for harmony/chords, bass and section melodies/solos. You can drag it into Reaper, FL Studio, Logic, GarageBand or Cakewalk and assign high-quality virtual instruments.</p><ul><li>The chord track follows the active style groove.</li><li>The bass track follows the active style bass pattern.</li><li>Melodies/solos are exported from each section.</li><li>The MIDI includes tempo, section markers and a text note with author, style and A4 tuning.</li></ul><div class="help-note">MIDI stores notes, not the browser sound.</div></div><div class="help-block v17-help"><h3>13. Guitar fretboard</h3><p><b>Fretboard view</b> switches the visual keyboard to a 0-12 fret guitar neck. Green = chord tones; magenta = bass/root positions by octave.</p></div><div class="help-block v17-help"><h3>14. Flow 8 / monitoring routing</h3><p><b>Click L / Music R</b> sends the metronome hard left and chords/bass/solo hard right.</p></div><div class="help-block v17-help"><h3>15. Master tuning</h3><p><b>A4</b> changes the internal oscillator tuning: 440 Hz standard, 432 Hz experimental, 444 Hz or custom. MIDI includes it as a text note.</p></div>' };
+    const es = { midi:'Exportar canción', viewFret:'Vista diapasón', viewPiano:'Vista piano', prod:'Producción / monitoreo', routing:'Ruteo audio', tuning:'Afinación maestra', custom:'Frecuencia personalizada A4', fretTitle:'Diapasón guitarra · vista de notas', fretHint:'Clic/toque para escuchar · 0-12 trastes', fretMode:'Diapasón', guitar:'Guitarra', bass:'Bajo', normal:'Normal estéreo', split:'Click L / Música R', help:'<div class="help-block wide v17-help"><h3>12. Exportar MIDI</h3><p><b>Exportar MIDI</b> crea un archivo <code>.mid</code> con pistas separadas para armonía/acordes, bajo y melodías/solos por sección. Puedes arrastrarlo a Reaper, FL Studio, Logic, GarageBand o Cakewalk y asignar instrumentos virtuales profesionales.</p><ul><li>La pista de acordes usa el groove del estilo activo.</li><li>La pista de bajo usa el patrón de bajo del estilo activo.</li><li>Las melodías/solos se exportan desde cada sección.</li><li>El MIDI incluye tempo, marcadores de sección y una nota de texto con autor, estilo y afinación A4.</li></ul><div class="help-note">El MIDI guarda notas, no el sonido del navegador.</div></div><div class="help-block v17-help"><h3>13. Diapasón guitarra</h3><p><b>Vista diapasón</b> cambia el teclado visual por un mástil de guitarra de 0 a 12 trastes. Verde = notas del acorde; magenta = bajo/raíz por octavas.</p></div><div class="help-block v17-help"><h3>14. Ruteo Flow 8 / monitoreo</h3><p><b>Click L / Música R</b> manda el metrónomo totalmente a la izquierda y los acordes/bajo/solo totalmente a la derecha.</p></div><div class="help-block v17-help"><h3>15. Afinación maestra</h3><p><b>A4</b> cambia la afinación del oscilador interno: 440 Hz estándar, 432 Hz experimental, 444 Hz o personalizada. En MIDI queda anotado como texto.</p></div>' };
+    const en = { midi:'Export song', viewFret:'Fretboard view', viewPiano:'Piano view', prod:'Production / monitoring', routing:'Audio routing', tuning:'Master tuning', custom:'Custom A4 frequency', fretTitle:'Guitar fretboard · note view', fretHint:'Click/touch to play · frets 0-12', fretMode:'Fretboard', guitar:'Guitar', bass:'Bass', normal:'Normal stereo', split:'Click L / Music R', help:'<div class="help-block wide v17-help"><h3>12. Export MIDI</h3><p><b>Export MIDI</b> creates a <code>.mid</code> file with separate tracks for harmony/chords, bass and section melodies/solos. You can drag it into Reaper, FL Studio, Logic, GarageBand or Cakewalk and assign high-quality virtual instruments.</p><ul><li>The chord track follows the active style groove.</li><li>The bass track follows the active style bass pattern.</li><li>Melodies/solos are exported from each section.</li><li>The MIDI includes tempo, section markers and a text note with author, style and A4 tuning.</li></ul><div class="help-note">MIDI stores notes, not the browser sound.</div></div><div class="help-block v17-help"><h3>13. Guitar fretboard</h3><p><b>Fretboard view</b> switches the visual keyboard to a 0-12 fret guitar neck. Green = chord tones; magenta = bass/root positions by octave.</p></div><div class="help-block v17-help"><h3>14. Flow 8 / monitoring routing</h3><p><b>Click L / Music R</b> sends the metronome hard left and chords/bass/solo hard right.</p></div><div class="help-block v17-help"><h3>15. Master tuning</h3><p><b>A4</b> changes the internal oscillator tuning: 440 Hz standard, 432 Hz experimental, 444 Hz or custom. MIDI includes it as a text note.</p></div>' };
     function lang(){ return (document.documentElement.lang || localStorage.getItem(LANG_KEY) || 'es').startsWith('en') ? 'en' : 'es'; }
     function T(){ return lang()==='en' ? en : es; }
     function $(id){ return document.getElementById(id); }

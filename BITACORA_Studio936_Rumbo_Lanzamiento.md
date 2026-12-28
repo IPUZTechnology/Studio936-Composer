@@ -430,6 +430,14 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Exportar la canción, y las teclas que se descuadraban (2026-12-28)
+
+- `js/exportar.js` (botón «Exportar» en el Chart, «Exportar canción» en Guardar / compartir): la canción completa en WAV de 24 bits, cada canal por separado en un ZIP (todos del mismo largo y desde el compás 1), el MIDI de todos los músicos con letra y partes, y el proyecto en un archivo `.s936` con las grabaciones y sus originales. El proyecto se abre desde ahí o con 📂 en la Librería, y entra siempre como canción nueva.
+- El audio se arma sin que suene, con los mismos motores y la misma mezcla; lo apagado no sale. La canción pasa por el limitador de la aplicación; los canales salen limpios.
+- Las teclas se encogían unos 700 ms después de abrir, porque un estilo viejo (`v25ux-clean`) les ganaba a las de la grabadora. Ahora todas miden lo mismo en cualquier ancho y no cambian. El piano grande recibió su tecla y su sello.
+- **Ojo con las pruebas:** la canción de prueba `isNewSong` hace fallar `app.js` a la mitad y esconde ese modo. Para probar la pantalla hay que usar una canción normal.
+- Pendiente de probar con oídos y equipos reales: el WAV, el MIDI en GarageBand, y exportar una canción larga en el iPad (memoria).
+
 ## Grabadora «936 Studio», partes siempre a la vista y tres visuales nuevas (2026-12-28)
 
 - `js/mandos.js`: la barra principal es una grabadora digital: teclas de vidrio todas iguales, el dibujo siempre dentro de la tecla, y una pantalla con carretes que giran, la parte, el compás y el tiempo. Al señalar una tecla, la pantalla dice qué hace. Está en todo el estudio; ⏮ inicio, ⏪ atrás y ⏩ adelante (un compás) salen en el Chart. Sostenido, corre; al soltar sigue sonando si venía sonando. Teclado: ← → Inicio y barra espaciadora. Mientras se graba no se puede saltar.

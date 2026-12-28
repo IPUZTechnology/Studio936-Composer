@@ -142,7 +142,14 @@
   }
   function level(style) { const c = ctx(); if (!c) return; const mix = bridge().getChannelMix(); Object.entries(strips).forEach(([r, s]) => s.g.gain.setTargetAtTime(gainOf(style, r, mix), c.currentTime, .02)); }
   function stop() { const old = Object.values(strips), p = pump, c = ctx(); strips = {}; pump = null; mem = {}; if (!c) return; old.forEach((s) => s.g.gain.setTargetAtTime(0, c.currentTime, .05)); setTimeout(() => { old.forEach((s) => { try { s.p.disconnect(); s.g.disconnect(); } catch (_) {} }); try { if (p) p.disconnect(); } catch (_) {} }, 500); }
+  // Exportar: una banda aparte, con sus propias salidas. bag: { solo, note(músico, sonido, nota, dur, fuerza, cuándo), drum(pieza, fuerza, cuándo) }.
+  let paper = null;
+  function aside(bag, fn) {
+    const was = [strips, pump, mem, solo, quiet, paper]; strips = bag.strips = bag.strips || {}; pump = bag.pump || null; mem = bag.mem = bag.mem || {}; solo = bag.solo || null; quiet = {}; paper = bag.note ? bag : null;
+    try { return fn(); } finally { bag.pump = pump; [strips, pump, mem, solo, quiet, paper] = was; }
+  }
   function note(e, when, sixteenth, style, groove, bpm) {
+    if (paper) { if (e.lane) paper.drum(e.lane, e.vel, when); else paper.note(e.role, e.inst, e.midi, e.dur * sixteenth, e.vel, when + e.off); return; }
     const c = ctx(), dest = strip(style, e.role), out = root.__studio936MasterBus || c.destination;
     if (e.lane) { root.Studio936Bateria && root.Studio936Bateria.hit(c, dest, e.lane, { vel: e.vel, when, volume: groove, roomOut: out }); return; }
     const human = B[style] && B[style].e ? 0 : Math.random() * .007, at = when + e.off + human, dur = e.dur * sixteenth, v = clamp(e.vel * (.94 + Math.random() * .12), .05, 1), S = root.Studio936Sintes, E = root.Studio936SampleEngine;
@@ -195,5 +202,5 @@
   document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'styleSelect' || e.target.id === 'instrumentSelect')) { mem = {}; if (panel) draw(); } });
   // Viaja con la canción (js/song-voz.js).
   const dump = () => { const s = st(), styles = {}; Object.entries(s.styles || {}).forEach(([k, v]) => { if (Object.keys(v).length) styles[k] = v; }); return { ...(s.off ? { off: true } : {}), ...(Object.keys(styles).length ? { styles } : {}) }; };
-  root.Studio936Orquesta = Object.assign(API, { on, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
+  root.Studio936Orquesta = Object.assign(API, { on, aside, castNow: () => castFor(styleNow(), mine(), own(styleNow())), heard: (role) => gainOf(styleNow(), role, bridge().getChannelMix()) > 0, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
 })(typeof window !== 'undefined' ? window : globalThis);

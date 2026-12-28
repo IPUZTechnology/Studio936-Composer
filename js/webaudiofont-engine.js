@@ -267,7 +267,7 @@
   // con return false para que app.js use el sintetizador de respaldo
   // en este golpe puntual, sin esperar).
   // Al preparar un audio sin que suene (js/traer.js), el eco se queda en ese mismo audio.
-  const roomFor = (ctx, destination) => (global.OfflineAudioContext && ctx instanceof global.OfflineAudioContext ? destination : global.__studio936MasterBus || ctx.destination);
+  const roomFor = (ctx, destination) => (global.OfflineAudioContext && ctx instanceof global.OfflineAudioContext ? ctx.s936bus || destination : global.__studio936MasterBus || ctx.destination);
   // Trae un instrumento completo y avisa cuando de verdad puede sonar. false: no cargó.
   async function load(ctx, instrumentId) {
     if (loadedInstruments[instrumentId] === 'failed') delete loadedInstruments[instrumentId]; // pudo ser la señal: se intenta otra vez

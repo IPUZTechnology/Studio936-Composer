@@ -750,6 +750,25 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       end() { if (any) { pushUndo(before); try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { edited: true } })); } catch (_) {} } return any; }
     };
   }
+  // ── Exportar (js/exportar.js) ── Cada canal con lo suyo, puesto en el tiempo y con el volumen, el lado y los silencios de la mezcla.
+  // spans: las partes en orden, { key, at, dur }. Quien arma el audio pide cada grabación con getTakeBuffer.
+  function songLanes(spans) {
+    const was = [only, practiceMix]; only = practiceMix = null;
+    try {
+      const spb = barSec(), level = (id) => ({ gain: computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
+      lanesOfSong().forEach((id) => {
+        const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
+        if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits });
+      });
+      const beat = spb / 4, P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
+      const c = chartState();
+      return { lanes: out, chart: { on: chartAudible(), gain: (c.volume ?? .8) / .8, pan: Number(c.pan) || 0 }, melody: { notes: words, inst: guideState().inst || 'piano', ...level(GUIA) } };
+    } finally { [only, practiceMix] = was; }
+  }
+  // Una sola canción en un solo archivo: el audio de cada toma y de su original.
+  const songAudio = async (takes) => { const out = []; for (const t of Object.values(takes || {}).flat()) for (const a of [t, t.original && originalAsTake(t)]) if (a && !out.some((o) => o.id === a.id)) { const url = await ensureTakePlayable(a), blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null; out.push({ id: a.id, label: a.label, blob }); } return out; };
+  const keepAudio = async (id, blob) => !!(await loadLocalAudio(id)) || saveLocalAudio(id, blob);
+
   const laneInfo = (id) => ({ id, label: infoOf(id).label, icon: LANE_ICONS[kindOf(id)] || LANE_ICONS.otro, color: LANE_COLORS[kindOf(id)] || LANE_COLORS.otro, voice: isVoice(id), sing: canSing(id) });
   const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument);
   function lanesOfSong() {
@@ -2269,6 +2288,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.addEventListener('studio936:prepare-section-instrument-rec', () => { currentInstrument = 'guitarra'; openPanel(); });
 
   window.Studio936TrackRecorder = {
+    songLanes, songAudio, keepAudio,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
     listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',

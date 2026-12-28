@@ -405,6 +405,7 @@ window.Studio936SuiteProChart = (() => {
 
   function mainEngineWhen(offset = 0) {
     const ctx = getMainAudioCtx();
+    if (_exportAt != null) return _exportAt + Math.max(0, Number(offset) || 0);
     return ctx ? ctx.currentTime + Math.max(0, Number(offset) || 0) : undefined;
   }
 
@@ -517,6 +518,19 @@ window.Studio936SuiteProChart = (() => {
   }
 
   let _quiet = {};
+  // Exportar (js/exportar.js): la canción completa y a su velocidad, sin importar qué se esté viendo o practicando.
+  let _exportAt = null;
+  function songAside(fn) {
+    const was = [_practiceTone, _practiceRate, _practiceStyle, _quiet, _chartRhythmSteps, _chartRhythmLoop, _chartRhythmPulse, _exportAt];
+    _practiceTone = 0; _practiceRate = 1; _practiceStyle = ""; _quiet = {}; _chartRhythmLoop = _chartRhythmPulse = false;
+    try { return fn(); } finally { [_practiceTone, _practiceRate, _practiceStyle, _quiet, _chartRhythmSteps, _chartRhythmLoop, _chartRhythmPulse, _exportAt] = was; }
+  }
+  const songExport = {
+    bpm: () => getSongBpm(),
+    steps: () => songAside(() => expandSectionRepeatsInSteps(collectChartRhythmStepsFromData())),
+    // Programa un tiempo (cuatro semicorcheas) de la canción en el segundo `at`.
+    beat: (steps, i, at) => songAside(() => { _chartRhythmSteps = steps; _exportAt = at; scheduleChartPracticeGroove(steps[i], steps[i].rhythm, { bpm: getSongBpm(), style: getCurrentChartStyle() }); })
+  };
   function scheduleChartPracticeGroove(step, mode, bridgeState) {
     // Cambio 412: si el canal Chart está muteado (o hay Solo activo en
     // Lyric, silenciando a todos los demás), no se programa ningún
@@ -1572,6 +1586,11 @@ window.Studio936SuiteProChart = (() => {
 .s936-ch-continuous-toggle:hover{background:rgba(0,255,204,.16)}
 /* Owner: reemplaza el botón de texto de arriba por dos íconos (grilla =
    Bloques, líneas = Continua) -- ver setContinuousView() en render(). */
+.s936-ch-inst-wrap:has(>.s936-ch-export){display:flex!important;flex-direction:row!important;align-items:center!important;flex-wrap:nowrap;}
+.s936-ch-export{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;height:32px;margin-left:8px;padding:0 12px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.04);color:#cfe0dc;font:600 12px/1 Inter,system-ui,sans-serif;cursor:pointer;}
+.s936-ch-export:hover{color:#fff;border-color:#00ffcc;background:rgba(0,255,204,.1);}
+.s936-ch-export:focus-visible{outline:2px solid #00ffcc;outline-offset:2px;}
+@media (max-width:900px){.s936-ch-export{padding:0 9px;}.s936-ch-export>span{display:none;}}
 .s936-ch-viewtoggle{display:inline-flex;align-items:center;gap:2px;margin-left:8px;padding:2px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);flex-shrink:0;}
 .s936-ch-viewtoggle-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border-radius:999px;border:none;background:transparent;color:rgba(255,255,255,.4);cursor:pointer;}
 .s936-ch-viewtoggle-btn:hover{color:rgba(255,255,255,.75);}
@@ -8346,6 +8365,11 @@ body.s936-chart-stage main{
     linearViewBtn.onclick = () => setContinuousView(true);
     viewToggleWrap.append(blocksViewBtn, linearViewBtn);
     instWrap.appendChild(viewToggleWrap);
+    if (window.Studio936Exportar) {
+      const out = document.createElement("button"); out.type = "button"; out.className = "s936-ch-export"; out.title = "Exportar: audio, canales, MIDI o proyecto"; out.setAttribute("aria-label", "Exportar");
+      out.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M5 14v5h14v-5"/></svg><span>Exportar</span>';
+      out.onclick = () => window.Studio936Exportar.open(); instWrap.insertBefore(out, viewToggleWrap);
+    }
 
     // Owner, por voz: "ahí hay un header que repite la canción, la
     // canción ya la tenemos arriba... eso no se requiere, quítalo. Ahí
@@ -10028,6 +10052,7 @@ body.s936-chart-stage main{
     getSongSectionBoundaries: () => _lastSongSectionBoundaries.map((b) => Object.assign({}, b, { startSec: b.startSec / _practiceRate, endSec: b.endSec / _practiceRate })),
     getCurrentChartBpm,
     // Para el modo de práctica (js/practica.js).
+    songExport,
     practice: {
       steps: (instance) => { const panel = getActiveChartPanel(); return tonedSteps(instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel))); },
       start: (instance, loop, range) => startChartRhythmConsole(getActiveChartPanel(), instance ? { scope: "section", instance, loop, range, sourceLabel: "Práctica" } : { scope: "song", loop, sourceLabel: "Práctica" }),

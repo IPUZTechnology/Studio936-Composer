@@ -14,15 +14,15 @@ html{--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,tran
 /* Estas tres se dan vuelta enteras: la luz de arriba se pinta al revés. */
 html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]){--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.1) 48%,rgba(255,255,255,.1));
   --pletina-borde:inset 0 1px 0 #000,inset 0 0 0 1px rgba(255,255,255,.13),0 5px 14px rgba(255,255,255,.16)}
-body header .transport:is(#s936deck,.s936deck){position:relative;display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;justify-self:center;gap:4px!important;width:auto!important;max-width:100%;--k:64px;height:calc(var(--k) + 42px);margin:0!important;padding:8px 14px 0!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
+body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){position:relative;display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;justify-self:center;gap:4px!important;width:auto!important;max-width:100%;--k:clamp(42px,calc((100vw - 560px)/12.6),64px);height:calc(var(--k) + 42px);margin:0!important;padding:8px 14px 0!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
 :is(#s936deck,.s936deck)>*{flex-shrink:0!important}
-:is(#s936deck,.s936deck)>button{position:relative!important;display:block!important;width:var(--k)!important;min-width:var(--k)!important;max-width:none!important;height:var(--k)!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;transform:none!important;filter:none!important;animation:none!important;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+:is(#s936deck,.s936deck)>button{position:relative!important;display:block!important;width:var(--k)!important;min-width:var(--k)!important;max-width:none!important;height:var(--k)!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;transform:none!important;filter:none!important;animation:none!important;transition:none!important;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
 :is(#s936deck,.s936deck)>#playBtn{padding:0!important}
 :is(#s936deck,.s936deck)>#playBtn::before{display:none!important}
 body:not(.s936-chart-stage) :is(#s936deck,.s936deck)>.s936mando{display:none!important}
 :is(#s936deck,.s936deck)>:is(#s936ToStart,#supraconsoleBtn){margin-left:13px!important}
 :is(#s936deck,.s936deck)>:is(#s936ToStart,#supraconsoleBtn)::after{content:'';position:absolute;left:-9px;top:8px;bottom:8px;width:1px;background:rgba(255,255,255,.17);box-shadow:-1px 0 0 rgba(0,0,0,.45)}
-:is(#s936deck,.s936deck) svg.s936key{pointer-events:none;display:block;width:100%;height:100%;overflow:visible;margin:0;border:0;background:none}
+:is(#s936deck,.s936deck) svg.s936key{pointer-events:none;display:block;width:100%;height:100%;overflow:visible;margin:0;transition:none;border:0;background:none}
 :is(#s936deck,.s936deck) .cap{transition:transform .09s ease-out}
 :is(#s936deck,.s936deck) .glow{opacity:.35;transition:opacity .15s}
 :is(#s936deck,.s936deck) :is(.lit,.halo){opacity:0;transition:opacity .15s}
@@ -63,32 +63,36 @@ html.s936-rolling .s936lcd .reel{animation-play-state:running}
 @media (prefers-reduced-motion:reduce){.s936lcd .reel,.s936deck .halo{animation:none!important}}
 /* La grabadora en todo el centro, con la canción debajo; el logo y el tempo a los lados. */
 @media (min-width:1051px){
-  body header{grid-template-columns:minmax(150px,1fr) auto minmax(max-content,1fr)!important}
-  body header .song-center{grid-column:2/3!important;width:0;min-width:max(100%,620px);align-items:center}
-  body header .song-row{width:100%;justify-content:center;flex-wrap:nowrap!important}
-  body header .song-row select{flex:1 1 0;min-width:0!important;width:auto!important}
-  body header .tempo-zone{justify-self:end}
+  body:is(#s936deck,*) header{display:grid!important;grid-template-columns:minmax(150px,1fr) auto minmax(max-content,1fr)!important;grid-template-rows:auto auto!important;grid-template-areas:none!important}
+  body:is(#s936deck,*) header .brand{grid-area:1/1/3/2!important}
+  body:is(#s936deck,*) header .transport{grid-area:1/2/2/3!important}
+  body:is(#s936deck,*) header .tempo-zone{grid-area:1/3/2/4!important}
+  body:is(#s936deck,*) header .song-center{grid-area:2/2/3/3!important;width:0;min-width:max(100%,min(620px,calc(100vw - 510px)));align-items:center}
+  body:is(#s936deck,*) header .song-row{width:100%;justify-content:center;flex-wrap:nowrap!important}
+  body:is(#s936deck,*) header .song-row select{flex:1 1 0;min-width:0!important;width:auto!important}
+  body:is(#s936deck,*) header .tempo-zone{justify-self:end}
 }
-@media (min-width:1051px) and (max-width:1300px){body header .transport:is(#s936deck,.s936deck){--k:54px;gap:0!important;padding:8px 10px 0!important}.s936lcd{left:10px;right:10px}}
+@media (min-width:1051px) and (max-width:1300px){body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){gap:0!important;padding:8px 10px 0!important}.s936lcd{left:10px;right:10px}}
 /* El tempo, del mismo cuerpo. */
-body header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;background:var(--pletina);box-shadow:var(--pletina-borde)}
+body:is(#s936deck,*) header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;background:var(--pletina);box-shadow:var(--pletina-borde)}
 #metroBtn>img.s936luz{filter:drop-shadow(0 0 4px rgba(38,232,224,.35))}
 /* En pantallas angostas, dentro del Chart, el encabezado se recoge para dejarle el espacio a la canción. */
 @media (max-width:1050px){
   body.s936-chart-stage{display:flex!important;flex-direction:column!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important}
   body.s936-chart-stage > header{flex:none}
   body.s936-chart-stage > main{flex:1 1 0!important}
-  body.s936-chart-stage header{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px!important;padding:8px 10px!important}
-  body.s936-chart-stage header .brand{display:none!important}
-  body.s936-chart-stage header .song-center{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:6px}
-  body.s936-chart-stage header .song-title-input{width:100%!important;max-width:none!important;text-align:center;margin:0!important;padding:2px 0!important}
-  body.s936-chart-stage header .song-row{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none;margin:0!important}
-  body.s936-chart-stage header .song-row select{flex:1 0 128px!important;width:auto!important;min-width:0!important}
-  body.s936-chart-stage header .transport:is(#s936deck,.s936deck){flex:0 1 auto}
-  body.s936-chart-stage header .tempo-zone{width:auto!important}
+  body.s936-chart-stage:is(#s936deck,*) header{display:flex!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 14px!important;padding:8px 10px!important}
+  body.s936-chart-stage:is(#s936deck,*) header .brand{display:none!important}
+  body.s936-chart-stage:is(#s936deck,*) header .song-center{flex:1 1 100%;min-width:0;display:flex;flex-direction:column;gap:6px}
+  body.s936-chart-stage:is(#s936deck,*) header .song-title-input{width:100%!important;max-width:none!important;text-align:center;margin:0!important;padding:2px 0!important}
+  body.s936-chart-stage:is(#s936deck,*) header .song-row{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none;margin:0!important}
+  body.s936-chart-stage:is(#s936deck,*) header .song-row select{flex:1 0 128px!important;width:auto!important;min-width:0!important}
+  body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){--k:clamp(50px,calc((100vw - 120px)/12),64px)}
+  body.s936-chart-stage:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){flex:0 1 auto}
+  body.s936-chart-stage:is(#s936deck,*) header .tempo-zone{width:auto!important}
 }
 /* Celular acostado: solo la pletina y la canción. */
-@media (max-width:1050px) and (max-height:500px){body.s936-chart-stage header .song-center,body.s936-chart-stage header .tempo-zone{display:none!important}}
+@media (max-width:1050px) and (max-height:500px){body.s936-chart-stage:is(#s936deck,*) header .song-center,body.s936-chart-stage:is(#s936deck,*) header .tempo-zone{display:none!important}}
 /* Las partes y el cambio de vista van primero; las figuras bajan a su renglón. */
 @media (max-width:900px){
   body.s936-chart-stage .s936-ch-head{flex-wrap:wrap!important;row-gap:6px!important}
@@ -98,7 +102,7 @@ body header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;
 }
 /* Celular: primero los mandos; lo demás, corriendo la barra. */
 @media (max-width:760px){
-  body header .transport:is(#s936deck,.s936deck){overflow-x:auto!important;height:auto;padding:8px 10px 6px!important}
+  body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){--k:60px;overflow-x:auto!important;height:auto;padding:8px 10px 6px!important}
   :is(#s936deck,.s936deck)>.s936lcd,.s936deck::before{display:none}
   body.s936-chart-stage :is(#s936deck,.s936deck)>:is(.s936mando,#playBtn,#mainRecBtn){order:-1}
   body.s936-chart-stage :is(#s936deck,.s936deck)>#s936ToStart{margin-left:0!important}

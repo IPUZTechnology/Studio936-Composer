@@ -2908,6 +2908,27 @@
         return entry.id;
     }
 
+    // Un proyecto que llega en un archivo (js/exportar.js) entra como canción nueva: nunca reemplaza una que ya esté.
+    // Lo que ya estaba en la nube de esta persona se reconoce; lo demás se sube al guardar.
+    async function addFromFile(entry){
+        const known = new Map();
+        store.compositions.forEach(c => Object.values(c.project?.canales?.takes || {}).flat().forEach(t => [t, t && t.original].forEach(a => { if(a && a.savedToCloud) known.set(a.id, a); })));
+        Object.values(entry.project?.canales?.takes || {}).flat().forEach(t => [t, t.original].forEach(a => {
+            if(!a) return;
+            const k = known.get(a.id); delete a.savedToCloud; delete a.cloudTrackId; delete a.cloudFileUrl;
+            if(k) Object.assign(a, { savedToCloud:true, cloudTrackId:k.cloudTrackId, cloudFileUrl:k.cloudFileUrl });
+        }));
+        const text = (v, d) => String(v || d || '').slice(0, 200), base = text(entry.title, 'Sin título'), taken = new Set(store.compositions.map(x => x.title));
+        let title = base, n = 2; while(taken.has(title)) title = base + ' (' + n++ + ')';
+        entry.project.title = title;
+        const item = { id:uid('c'), title, author:text(entry.author), updated:Date.now(), genre:text(entry.genre), playlists:[], albumId:null, previewAudioId:null, status:'draft', project:entry.project };
+        store.compositions.unshift(item);
+        saveStore();
+        s936SyncTakes(item, s936UpdateCloudComposition(item));
+        render();
+        return { id:item.id, title };
+    }
+
     async function openComposition(id){
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
@@ -5696,7 +5717,11 @@
             configBtn.title = 'Configurar álbumes';
             configBtn.style.cssText = 'width:32px;height:32px;font-size:.85rem;flex-shrink:0;';
             configBtn.onclick = (e) => { e.stopPropagation(); openAlbumConfig(); };
-            toolbar.append(buildAlbumFilterButton(), configBtn);
+            const fileBtn = el('button', 's936lib-iconbtn', '📂');
+            fileBtn.title = 'Abrir un proyecto guardado en un archivo'; fileBtn.setAttribute('aria-label', fileBtn.title);
+            fileBtn.style.cssText = configBtn.style.cssText;
+            fileBtn.onclick = (e) => { e.stopPropagation(); window.Studio936Exportar?.openFile(); };
+            toolbar.append(buildAlbumFilterButton(), fileBtn, configBtn);
         } else if(activeTab === 'audios'){
             const btn = el('button', 's936lib-iconbtn', '⬆');
             btn.title = 'Subir MP3/MP4';
@@ -6074,5 +6099,6 @@
         // Cambio 246: exponer composiciones y abrir desde el Composer
         getCompositions: () => store.compositions || [],
         openComposition,
+        addFromFile,
     };
 })();
