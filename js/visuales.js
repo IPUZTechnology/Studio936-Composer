@@ -1,21 +1,26 @@
-// Visuales: cómo se ve todo el estudio. Oscura (la de siempre), Suave, Clara y Alto contraste. Se guarda en este equipo.
+// Visuales: cómo se ve todo el estudio. Oscura (la de siempre), Océano, Suave, Cielo, Desierto, Clara y Alto contraste. Se guarda en este equipo.
 // La clara da vuelta a los tonos de toda la página y conserva los colores; fotos, íconos y teclas de piano se quedan como son.
 (function () {
   'use strict';
-  const KEY = 's936_visual_v1', LIST = [['oscura', 'Oscura', '#0a0c10', '#00ffcc', '#e8f4f2'], ['suave', 'Suave', '#23292f', '#5ccdb6', '#d3dcda'], ['clara', 'Clara', '#f5f7f6', '#00856b', '#17201e'], ['contraste', 'Alto contraste', '#000000', '#00ffcc', '#ffffff']];
-  const css = document.createElement('style'), KEEP = 'img,video,#piano,.s936-ch-piano-mini,.s936-ch-fret-mini,.s936vi-keep,.s936tr-clipbox,.s936bl-clip,iframe:not([title="Cántalo"])';
+  const KEY = 's936_visual_v1', LIST = [['oscura', 'Oscura', '#0a0c10', '#00ffcc', '#e8f4f2'], ['oceano', 'Océano', 'linear-gradient(160deg,#0a2f4d,#06485a)', '#00ffcc', '#e8f4f2'], ['suave', 'Suave', '#23292f', '#5ccdb6', '#d3dcda'], ['cielo', 'Cielo', 'linear-gradient(180deg,#b9dcf7,#eaf5fd)', '#00856b', '#17201e'], ['desierto', 'Desierto', 'linear-gradient(180deg,#f6c9a4,#fbeed9)', '#00856b', '#17201e'], ['clara', 'Clara', '#f5f7f6', '#00856b', '#17201e'], ['contraste', 'Alto contraste', '#000000', '#00ffcc', '#ffffff']];
+  const css = document.createElement('style'), KEEP = 'img,video,.s936deck,#piano,.s936-ch-piano-mini,.s936-ch-fret-mini,.s936vi-keep,.s936tr-clipbox,.s936bl-clip,iframe:not([title="Cántalo"])';
   css.textContent = `
 html[data-visual=suave]{filter:brightness(1.12) contrast(.8) saturate(.86);background:#1b2024}
-html[data-visual=clara]{filter:invert(.955) hue-rotate(180deg);background:#fff}
-html[data-visual=clara] :is(${KEEP}){filter:invert(1) hue-rotate(180deg)}
-html[data-visual=clara] :is(${KEEP}) :is(${KEEP}){filter:none}
-html[data-visual=clara] img[src*="_logo"]{filter:none!important}
-html[data-visual=clara] .s936-ch-fret-mini{background-color:#20150e!important}
+html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]){filter:invert(.955) hue-rotate(180deg);background:#fff}
+html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]) :is(${KEEP}){filter:invert(1) hue-rotate(180deg)}
+html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]) :is(${KEEP}) :is(${KEEP}){filter:none}
+html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]) img[src*="_logo"]{filter:none!important}
+html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]) .s936-ch-fret-mini{background-color:#20150e!important}
+/* El color se suma a toda la página (los negros lo toman, los blancos quedan). En las claras va al revés, porque la página ya está dada vuelta. */
+html:is([data-visual=oceano],[data-visual=cielo],[data-visual=desierto])::after{content:'';position:fixed;inset:0;z-index:2147483647;pointer-events:none;mix-blend-mode:screen;background:var(--s936-tinte)}
+html[data-visual=oceano]{background:#06283f;--s936-tinte:linear-gradient(160deg,#07304f 0%,#053a55 45%,#04505c 100%)}
+html[data-visual=cielo]{--s936-tinte:linear-gradient(180deg,#002c4d 0%,#001c33 45%,#00101f 100%)}
+html[data-visual=desierto]{--s936-tinte:linear-gradient(180deg,#4a2a00 0%,#362100 45%,#221600 100%)}
 html[data-visual=contraste]{filter:brightness(1.22);background:#000}
 html[data-visual=contraste] :is(button,select,input,textarea){border-color:rgba(255,255,255,.62)!important}
 html[data-visual=contraste] :is(.is-on,.is-active){border-color:#00ffcc!important}
 html[data-visual=suave] dialog{filter:brightness(1.12) contrast(.8) saturate(.86)}
-html[data-visual=clara] dialog{filter:invert(.955) hue-rotate(180deg)}
+html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]) dialog{filter:invert(.955) hue-rotate(180deg)}
 html[data-visual=contraste] dialog{filter:brightness(1.22)}
 #s936viBtn{position:fixed;right:112px;bottom:14px;z-index:100000;display:flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:#14191c;color:#cfe0dc;cursor:pointer}
 #s936viBtn:hover{background:#20282c}
@@ -38,6 +43,6 @@ html[data-visual=contraste] dialog{filter:brightness(1.22)}
     menu.addEventListener('keydown', (e) => { const l = [...menu.children], n = l.indexOf(document.activeElement); if (e.key === 'Escape') close(true); else if (e.key === 'ArrowDown' || e.key === 'ArrowUp') l[(n + (e.key === 'ArrowDown' ? 1 : l.length - 1)) % l.length].focus(); else return; e.preventDefault(); e.stopPropagation(); });
     document.body.append(menu); btn.setAttribute('aria-expanded', 'true'); document.addEventListener('pointerdown', away, true); (menu.querySelector('[aria-checked=true]') || menu.firstChild).focus();
   }
-  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 's936viBtn'; btn.title = 'Visuales: oscura, suave, clara o alto contraste'; btn.setAttribute('aria-label', 'Visuales'); btn.setAttribute('aria-expanded', 'false'); btn.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.500" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M10 2.500a7.500 7.500 0 0 1 0 15z" fill="currentColor"/></svg>'; btn.onclick = () => (menu ? close() : open());
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 's936viBtn'; btn.title = 'Visuales: oscura, océano, suave, cielo, desierto, clara o alto contraste'; btn.setAttribute('aria-label', 'Visuales'); btn.setAttribute('aria-expanded', 'false'); btn.innerHTML = '<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7.500" fill="none" stroke="currentColor" stroke-width="1.500"/><path d="M10 2.500a7.500 7.500 0 0 1 0 15z" fill="currentColor"/></svg>'; btn.onclick = () => (menu ? close() : open());
   document.body.append(btn); window.Studio936Visuales = { get, set };
 })();

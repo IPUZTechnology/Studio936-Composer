@@ -979,6 +979,33 @@ window.Studio936SuiteProChart = (() => {
     if (!preserveResume) _lastPracticeStartOptions = null;
   }
 
+  // ─── MANDOS: inicio, atrás y adelante ───
+  // Una sola posición para toda la canción: la usan el ▶ general, el de cada canal, el micrófono y las dos vistas.
+  const recordingNow = () => !!window.Studio936TrackRecorder?.isRecordingActive?.();
+  const songBars = () => _lastSongSectionBoundaries.reduce((n, b) => n + (Number(b.bars) || 0), 0);
+  function barOfStep(step) {
+    let at = 0; for (const b of _lastSongSectionBoundaries) { if (b.instanceKey === step.instance) return at + (Number(step.bar) || 0) + (Number(step.beat) || 0) / 4; at += Number(b.bars) || 0; }
+    return null;
+  }
+  // En la hoja por partes no hay línea: la posición la lleva el tiempo que suena.
+  function setSheetLine(bars) { _lineBars = Math.max(0, bars); _currentPendulumSongSec = _lineBars * 240 / getSongBpm(); }
+  function lightSheetLine() {
+    let left = Math.floor(_lineBars + .001); const part = _lastSongSectionBoundaries.find((b) => left < b.bars || ((left -= b.bars), false));
+    const step = part && collectChartRhythmSteps(getActiveChartPanel()).find((s) => s.instance === part.instanceKey && s.bar === left && !s.beat); if (step) setChartStepLight(step.el, "hit", step);
+  }
+  function lineTo(bars) {
+    if (recordingNow() || !_chartActive && !getActiveChartPanel()) return false;
+    const total = songBars(); bars = Math.max(0, total ? Math.min(total - 1, bars) : bars);
+    if (_chartContinuousViewOn) { window.dispatchEvent(new CustomEvent("studio936:line-to", { detail: { bars } })); return true; }
+    const again = _chartRhythmTimer && _songRun; if (_chartRhythmTimer) stopChartRhythmConsole({ stopAudio: true });
+    setSheetLine(bars); if (again) startChartRhythmConsole(getActiveChartPanel(), Object.assign({}, again)); else lightSheetLine();
+    return true;
+  }
+  // Atrás: primero al comienzo de este compás; si ya está ahí, al anterior.
+  function nudgeLine(way) { const at = Math.floor(_lineBars + .001); return lineTo(way > 0 ? at + 1 : _lineBars - at > .35 ? at : at - 1); }
+  // Los íconos del ▶ grande dicen la verdad, sin importar desde dónde se haya puesto a sonar.
+  ["start", "stop"].forEach((k) => window.addEventListener("studio936:chart-practice-" + k, () => { if (_chartActive) { setMainTransportChartState(k === "start"); setPlayIconChartState(k === "start"); } }));
+
   // Cambio 100: conversión de una digitación real ({frets:[...]} para
   // guitarra/ukelele/bajo, o {midis:[...]} para piano) a notas MIDI reales,
   // usando la misma tabla de afinación (FRETBOARD_CONFIG) que ya usa el
@@ -1268,7 +1295,7 @@ window.Studio936SuiteProChart = (() => {
     _chartRhythmIndex = 0;
     // En la vista lineal la canción arranca donde está la línea; al repetir, vuelve al inicio.
     let first = _chartRhythmSteps[0], fromHere = false;
-    if (fromLine && _chartContinuousViewOn && _lineBars >= .01) {
+    if (fromLine && _lineBars >= .01) {
       let left = Math.floor(_lineBars + .001); const part = _lastSongSectionBoundaries.find((b) => left < b.bars || ((left -= b.bars), false)), at = part ? _chartRhythmSteps.findIndex((s) => s.instance === part.instanceKey && s.bar === left && s.beat === 0) : -1;
       if (at > 0) { _chartRhythmIndex = at; first = _chartRhythmSteps[at]; fromHere = true; }
     }
@@ -1316,7 +1343,7 @@ window.Studio936SuiteProChart = (() => {
       // Play y Loop hacían exactamente lo mismo (repetir para siempre) —
       // no había ninguna diferencia real entre los dos botones.
       if (!_chartRhythmLoop && _chartRhythmIndex >= _chartRhythmSteps.length) {
-        stopChartRhythmConsole({});
+        stopChartRhythmConsole({}); if (_songRun && !_chartContinuousViewOn) setSheetLine(0);
         return;
       }
       // Al repetir, las grabaciones de los canales también vuelven a empezar.
@@ -1327,6 +1354,7 @@ window.Studio936SuiteProChart = (() => {
       const mode = normalizeRhythmMode(step.rhythm || "hit");
       setChartStepLight(step.el, mode, step);
 
+      if (_songRun && !_chartContinuousViewOn) { const at = barOfStep(step); if (at !== null) setSheetLine(at); }
       publishChartHarmonyStep(step, mode);
       emitChartPracticeStep(step, mode);
 
@@ -1865,9 +1893,6 @@ window.Studio936SuiteProChart = (() => {
   font-variant-numeric:tabular-nums;opacity:.75;
 }
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-cont-tempo-badge{font-size:.46rem}
-.s936-ch-cont-headerspacer.is-collapsed .s936-ch-cont-home{display:none}
-.s936-ch-cont-home{display:flex;align-items:center;justify-content:center;width:34px;height:20px;padding:0;border:1px solid rgba(255,255,255,.16);border-radius:6px;background:transparent;color:#bfe9df;font-size:11px;line-height:1;cursor:pointer}
-.s936-ch-cont-home:hover{background:rgba(255,255,255,.1)}
 .s936-ch-cont-rulerrow,.s936tr-lanetrack{cursor:pointer}
 .s936-ch-cont-playhead-where{position:absolute;top:-2px;left:16px;padding:3px 7px;border-radius:6px;background:#fff;color:#0b0f10;font:700 11px/1.1 Inter,system-ui,sans-serif;white-space:nowrap;pointer-events:none}
 .s936-ch-cont-cell{background:rgba(255,255,255,.05);border-radius:5px;
@@ -2137,6 +2162,16 @@ body.s936-chart-stage main.main,
 body.s936-chart-stage main{
   margin-top:0!important;
   padding-top:0!important;
+}
+/* La hoja cabe justo entre el encabezado y el borde: lo único que se mueve es ella por dentro,
+   así las partes y el cambio de vista nunca quedan tapados. */
+body.s936-chart-stage main.main,
+body.s936-chart-stage main{
+  display:flex!important;flex-direction:column!important;overflow:hidden!important;
+  min-height:0!important;padding-bottom:0!important;
+}
+body.s936-chart-stage main > #s936-chart-view-panel.s936-chart-main-panel{
+  flex:1 1 0!important;height:auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;
 }
 body.s936-chart-stage main .jump,
 body.s936-chart-stage main .jump-to-part,
@@ -8569,11 +8604,10 @@ body.s936-chart-stage main{
           if (window.Studio936TrackRecorder && window.Studio936TrackRecorder.isLanesCollapsed && window.Studio936TrackRecorder.isLanesCollapsed()) {
             rulerSpacer.classList.add("is-collapsed");
           }
-          // De lo global a lo fino: el tempo va arriba, los compases en cada parte. Aquí solo «volver al inicio».
+          // De lo global a lo fino: el tempo va arriba, los compases en cada parte. «Volver al inicio» está en los mandos de arriba.
           const tempoBadge = document.createElement("div");
           tempoBadge.className = "s936-ch-cont-tempo-badge";
-          const home = document.createElement("button"); home.type = "button"; home.className = "s936-ch-cont-home"; home.textContent = "⏮"; home.title = "Volver al inicio de la canción"; home.setAttribute("aria-label", home.title); home.onclick = (e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent("studio936:line-to", { detail: { bars: 0 } })); };
-          tempoBadge.prepend(home); rulerSpacer.appendChild(tempoBadge);
+          rulerSpacer.appendChild(tempoBadge);
           rulerRow.appendChild(rulerSpacer);
         }
         block.appendChild(rulerRow);
@@ -9006,7 +9040,7 @@ body.s936-chart-stage main{
       // TODO el rango de scroll, sin importar cuántas secciones/compases
       // tenga la canción.
       function syncStickyHeaderColumn() {
-        const x = Math.round(scroller.scrollLeft);
+        const x = scroller.scrollLeft; // sin redondear: si no, la columna tiembla
         const t = "translateX(" + x + "px)";
         scroller.querySelectorAll(".s936-ch-cont-headerspacer, .s936tr-lanelabel, .s936pg-labelspacer, .s936-lanes-collapse-rail").forEach((el) => {
           el.style.transform = t;
@@ -9070,6 +9104,7 @@ body.s936-chart-stage main{
       scroller.addEventListener("scroll", () => { if (scroller.isConnected) _contScroll = scroller.scrollLeft; if (!_contPlayheadRAF) placeLine(_currentPendulumSongSec); }, { passive: true });
       // Si está sonando, sigue desde ahí; si no, el próximo ▶ arranca ahí.
       function goTo(sec) {
+        if (recordingNow()) return;
         const again = _chartRhythmTimer && _songRun; if (again) stopChartRhythmConsole({ stopAudio: true });
         showLine(placeLine(sec)); placeLine(sec); if (again) startChartRhythmConsole(getActiveChartPanel(), Object.assign({}, _songRun));
       }
@@ -9169,7 +9204,11 @@ body.s936-chart-stage main{
             if (activeLyricEl) activeLyricEl.classList.add("active-word");
           }
           // La hoja corre pareja por debajo de la línea, que se mantiene en el centro de lo visible (sin contar la columna de canales).
-          const x = placeLine(posSec); scroller.scrollLeft = Math.max(0, x - colWidth() - Math.max(0, scroller.clientWidth - colWidth()) / 2); playhead.style.visibility = "";
+          // La hoja solo puede correrse en puntos enteros de la pantalla: la línea se clava a lo que de verdad corrió, para que no tiemble.
+          const x = placeLine(posSec), dpr = window.devicePixelRatio || 1, middle = Math.round((colWidth() + Math.max(0, scroller.clientWidth - colWidth()) / 2) * dpr) / dpr;
+          scroller.scrollLeft = Math.max(0, Math.round((x - middle) * dpr) / dpr); syncStickyHeaderColumn();
+          if (Math.abs(x - middle - scroller.scrollLeft) <= 1) playhead.style.transform = "translateX(" + (scroller.scrollLeft + middle) + "px)";
+          playhead.style.visibility = "";
           if (bar.chordCellEl !== activeBarEl) {
             activeBarEl = bar.chordCellEl;
           }
@@ -9741,7 +9780,7 @@ body.s936-chart-stage main{
     chartEl.style.isolation = "isolate";
     // Cambio 27: colocar el Chart al inicio del escenario main para eliminar
     // la banda visual vacía y subir los compases.
-    main.insertBefore(chartEl, main.firstChild);
+    main.insertBefore(chartEl, main.firstChild); main.scrollTop = 0;
 
     const edState = window.Studio936AppBridge?.getEditorState?.() || {};
     render({
@@ -10005,6 +10044,12 @@ body.s936-chart-stage main{
     // durante el play), en vez de siempre saltar al inicio de la
     // sección del selector de arriba.
     getCurrentPendulumSongSec: () => _currentPendulumSongSec,
+    mandos: {
+      bars: () => _lineBars, playing: () => !!_chartRhythmTimer, wholeSong: () => !!(_chartRhythmTimer && _songRun), to: lineTo, nudge: nudgeLine, active: () => _chartActive,
+      // Desde la línea, o desde el compás que se pida.
+      play(bars, opts) { if (bars != null) { if (_chartRhythmTimer) stopChartRhythmConsole({}); lineTo(bars); } return startChartRhythmConsole(getActiveChartPanel(), Object.assign({ scope: "song", fromLine: true, loop: false }, opts)); },
+      stop: () => stopChartRhythmConsole({})
+    },
     guide: guideApi
   };
 })();

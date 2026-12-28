@@ -430,6 +430,16 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Mandos «936 Studio», partes siempre a la vista y tres visuales nuevas (2026-12-28)
+
+- `js/mandos.js`: pletina con ⏮ inicio, ⏪ atrás un compás, Play, ⏩ adelante un compás y Grabar. Discos de vidrio con carretes que giran al sonar. Sostenido, corre; al soltar sigue sonando si venía sonando. Teclado: ← → Inicio y barra espaciadora. Solo sale en el Chart. Mientras se graba no se puede saltar.
+- Una sola posición para toda la canción (`Studio936SuiteProChart.mandos`): la usan el ▶ general, el ▶ de cada canal, el micrófono y las dos vistas. El ▶ de un canal suena solo él desde la línea (o desde su grabación más próxima) y el Play grande para todo.
+- La fila de partes y el cambio de vista ya no quedan tapados: dentro del Chart solo se mueve la hoja.
+- La línea no tiembla: se clava al punto entero que de verdad corrió la hoja, y la columna de canales va en el mismo cuadro.
+- Visuales nuevas: Océano, Cielo y Desierto (`js/visuales.js`).
+- En pantallas angostas el encabezado se recoge dentro del Chart; antes en el celular no quedaba espacio para la canción.
+- Sin probar: al oído, en un iPad o celular reales.
+
 ## Librería segura: nada se queda sin guardar (2026-12-28)
 
 - `js/nube.js` decide qué sube, qué baja y qué se conserva; `suite-pro-library.js` lo usa. De cada canción se recuerda la huella que quedó igual aquí y en la nube.
