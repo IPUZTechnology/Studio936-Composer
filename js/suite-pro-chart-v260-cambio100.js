@@ -134,6 +134,7 @@ window.Studio936SuiteProChart = (() => {
   // arrancando vacías -- listas para grabar algo propio ahí.
   function computeSectionInstanceKey(arrangement, arrIndex) {
     const item = arrangement[arrIndex];
+    if (item?._key) return item._key; // con partes escondidas, «Coro BIS» sigue siendo «Coro BIS»
     const type = item?.section || "";
     let occurrenceIndex = 0;
     for (let i = 0; i < arrIndex; i++) {
@@ -174,18 +175,12 @@ window.Studio936SuiteProChart = (() => {
   // popover de Zoom — ver dónde se llena, en renderContinuousTimelineView.
   let _lastFullArrangementForZoomPicker = [];
 
-  const FOCUS_KEY = "s936_chart_focus_section_v1";
-  let _focusSection = null;
 
+  // El filtro vive en js/secciones.js: es el mismo en bloques, en lineal y en el editor de la canción.
+  const keyed = (list) => list.map((p) => ({ key: p.key, section: p.section, label: p.label }));
   function readFocusSection() {
-    // Cambio 94: se quita el respaldo a localStorage — antes, si la app se
-    // recargaba, el Chart recuperaba el Zoom de la última sección usada
-    // (guardado de una visita anterior), aunque el dock ya mostrara la
-    // lista completa (Cambio 94 en structure.js). Ahora ambos son
-    // consistentes: cada recarga empieza sin ninguna sección enfocada:
-    // solo la variable en memoria de la sesión ACTUAL del navegador cuenta.
-    if (_focusSection && Array.isArray(_focusSection.sections) && _focusSection.sections.length) return _focusSection;
-    return null;
+    const all = keyed(_lastFullArrangementForZoomPicker), S = window.Studio936Secciones; if (!S || !S.some(all)) return null;
+    const on = S.pick(all); return { active: true, keys: on.map((p) => p.key), sections: on.map((p) => p.section), section: on[0].section, label: on[0].label, labels: on.map((p) => p.label) };
   }
 
   // Cambio 384: setFocusSection ahora acepta UNA sección (string, como
@@ -204,27 +199,15 @@ window.Studio936SuiteProChart = (() => {
       .map((s) => String(s || "").trim())
       .filter(Boolean);
     if (!list.length) return clearFocusSection();
-    _focusSection = {
-      active: true,
-      sections: list,
-      section: list[0], // compatibilidad hacia atrás (código viejo que lea .section)
-      label: info.label || "",
-      labels: info.labels || null,
-      at: Date.now()
-    };
-    try { localStorage.setItem(FOCUS_KEY, JSON.stringify(_focusSection)); } catch(_) {}
-    const panel = getActiveChartPanel?.();
-    if (panel) render({ container: panel, instrument: _chartInstrument });
+    window.Studio936Secciones?.set(_lastFullArrangementForZoomPicker.filter((p) => !list.includes(p.section)).map((p) => p.key));
     return true;
   }
 
-  function clearFocusSection() {
-    _focusSection = null;
-    try { localStorage.removeItem(FOCUS_KEY); } catch(_) {}
-    const panel = getActiveChartPanel?.();
-    if (panel) render({ container: panel, instrument: _chartInstrument });
-    return true;
-  }
+  function clearFocusSection() { window.Studio936Secciones?.set([]); return true; }
+  window.addEventListener("studio936:secciones", () => {
+    stopChartRhythmConsole({ stopAudio: true }); _lineBars = 0; _currentPendulumSongSec = 0; _contScroll = 0;
+    const panel = getActiveChartPanel?.(); if (panel) render({ container: panel, instrument: _chartInstrument });
+  });
 
   window.addEventListener("studio936:chart-focus-section", (ev) => {
     const detail = ev.detail || {};
@@ -1276,7 +1259,8 @@ window.Studio936SuiteProChart = (() => {
     if (instance) {
       _chartRhythmSteps = stepsOfInstance(container, instance, baseSteps, range).map(step => Object.assign({}, step, { practiceRange: "section" }));
     } else if (scope === "song") {
-      _chartRhythmSteps = expandSectionRepeatsInSteps(baseSteps).map(step => Object.assign({}, step, { practiceRange: "song" }));
+      const seen = fromLine && readFocusSection(), shown = seen ? baseSteps.filter((step) => seen.keys.includes(step.instance)) : baseSteps; // con partes escondidas, suenan las que se ven
+      _chartRhythmSteps = expandSectionRepeatsInSteps(shown.length ? shown : baseSteps).map(step => Object.assign({}, step, { practiceRange: "song" }));
     } else if (scope === "section") {
       const sectionKey = String(section || getCurrentChartSectionKey() || "");
       const filtered = baseSteps.filter(step => String(step.section || "") === sectionKey);
@@ -1761,7 +1745,7 @@ window.Studio936SuiteProChart = (() => {
   font-size:1.6rem;line-height:1;display:inline-flex;align-items:center;
   justify-content:center;width:50px;height:50px;border-radius:10px;flex-shrink:0;
 }
-.s936-ch-mini-sesion-channel-icon.is-chart{background:rgba(0,255,204,.14);border:1px solid rgba(0,255,204,.3)}
+.s936-ch-mini-sesion-channel-icon.is-chart{overflow:hidden;background:rgba(0,255,204,.14);border:1px solid rgba(0,255,204,.3)}
 .s936-ch-mini-sesion-channel-icon.is-lyric{background:rgba(55,138,221,.14);border:1px solid rgba(55,138,221,.35)}
 /* Cambio 439: nombre del canal ("Chart"/"Lyric") — mismo criterio visual
    que .s936tr-lanename en track-recorder.js (Cambio 367), para que esta
@@ -1811,7 +1795,7 @@ window.Studio936SuiteProChart = (() => {
    431. */
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-bar{padding:0 4px}
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-channel-icon{width:36px;height:36px}
-.s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-channel-icon svg{width:29px;height:29px}
+.s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-channel-icon svg{width:35px;height:35px}
 .s936-ch-cont-headerspacer.is-collapsed .s936-ch-mini-sesion-bar > *:not(.s936-ch-mini-sesion-channel-icon){
   display:none;
 }
@@ -8242,6 +8226,7 @@ body.s936-chart-stage main{
       arrangement = draftFallback?.arrangement || [];
     }
     arrangement = decorateArrangementWithStructureMeta(arrangement);
+    arrangement.forEach((item, i) => { item._key = computeSectionInstanceKey(arrangement, i); });
 
     // Cambio 386: se guarda la lista COMPLETA (sin filtrar) a nivel de
     // módulo — el popover de Zoom la necesita siempre entera, para poder
@@ -8250,7 +8235,7 @@ body.s936-chart-stage main{
     // filtro solo tenían las secciones visibles — no había forma de
     // volver a prender las apagadas.
     _lastFullArrangementForZoomPicker = arrangement.map((item) => ({
-      section: item.section,
+      section: item.section, key: item._key,
       label: item.label || item.section || "",
       type: item.type || item.section || ""
     }));
@@ -8259,8 +8244,8 @@ body.s936-chart-stage main{
     // el Chart filtra la hoja electrónica sin duplicar consola.
     // Cambio 384: ahora puede ser 1 o 2 secciones (.sections, array).
     const focus = readFocusSection();
-    if (focus?.sections?.length && Array.isArray(arrangement) && arrangement.length) {
-      arrangement = arrangement.filter((item) => item && focus.sections.includes(item.section));
+    if (focus) {
+      arrangement = arrangement.filter((item) => item && focus.keys.includes(item._key));
     }
 
     if (!edState || typeof edState !== "object") edState = {};
@@ -8398,6 +8383,7 @@ body.s936-chart-stage main{
     // intacto, sin usar, por si alguna de estas piezas hace falta de
     // nuevo más adelante.
     instWrap.style.marginLeft = "auto";
+    if (window.Studio936Secciones) { const strip = window.Studio936Secciones.bar(keyed(_lastFullArrangementForZoomPicker)); strip.scrollLeft = 0; head.append(strip); }
     head.append(instWrap);
     container.appendChild(head);
     // Owner: "los botones del DAW deberían estar siempre ahí metidos,
@@ -8471,14 +8457,12 @@ body.s936-chart-stage main{
     function openZoomSectionPicker(anchorEl, currentSectionKey) {
       document.getElementById("s936-ch-zoom-picker")?.remove();
 
-      const seen = new Set();
       const options = [];
-      _lastFullArrangementForZoomPicker.forEach(({ section, label, type }) => {
-        if (section && !seen.has(section)) {
-          seen.add(section);
+      _lastFullArrangementForZoomPicker.forEach(({ section, key, label, type }) => {
+        if (section) {
           const visualType = String(type || section || "").toLowerCase();
           options.push({
-            section,
+            section, key,
             label,
             color: SECTION_COLORS[visualType] || DEFAULT_SECTION_COLOR
           });
@@ -8491,7 +8475,7 @@ body.s936-chart-stage main{
       // encendidas (= sin filtro, se ve todo) salvo que ya haya un Zoom
       // aplicado antes, en cuyo caso refleja exactamente ese estado. Sin
       // límite de cuántas quedan prendidas.
-      let selected = focus?.sections?.length ? focus.sections.slice() : options.map((o) => o.section);
+      let selected = focus ? focus.keys.slice() : options.map((o) => o.key);
 
       const pop = document.createElement("div");
       pop.id = "s936-ch-zoom-picker";
@@ -8506,7 +8490,7 @@ body.s936-chart-stage main{
 
       const subtitle = document.createElement("div");
       subtitle.className = "s936-ch-zoom-picker-subtitle";
-      subtitle.textContent = "Apagá las que no querés ver";
+      subtitle.textContent = "Prende o apaga las que quieres ver";
       pop.appendChild(subtitle);
 
       // Cambio 414: mensaje inline, pegado a la caja del popover, en vez
@@ -8527,11 +8511,11 @@ body.s936-chart-stage main{
       // Cambio 416: reordenar arrastrando — se guarda acá el elemento
       // que se está arrastrando, para saber dónde soltarlo.
       let draggedChip = null;
-      options.forEach(({ section, label, color }) => {
+      options.forEach(({ section, key, label, color }) => {
         const chip = document.createElement("div");
         chip.className = "s936-ch-zoom-chip-wrap";
         chip.draggable = true;
-        chip.dataset.section = section;
+        chip.dataset.section = section; chip.dataset.key = key;
 
         chip.addEventListener("dragstart", (e) => {
           draggedChip = chip;
@@ -8558,28 +8542,28 @@ body.s936-chart-stage main{
           const newOrder = Array.from(chipsWrap.children).map((c) => c.dataset.section);
           try {
             window.dispatchEvent(new CustomEvent("studio936:reorder-sections-request", {
-              detail: { orderedSections: newOrder }
+              detail: { orderedSections: newOrder, orderedKeys: Array.from(chipsWrap.children).map((c) => c.dataset.key) }
             }));
           } catch(_) {}
         });
 
         const chipBtn = document.createElement("button");
         chipBtn.type = "button";
-        chipBtn.className = "s936-ch-zoom-chip" + (selected.includes(section) ? " is-selected" : "");
+        chipBtn.className = "s936-ch-zoom-chip" + (selected.includes(key) ? " is-selected" : "");
         chipBtn.textContent = label;
         chipBtn.style.setProperty("--chip-color", color);
         chipBtn.onclick = (e) => {
           e.stopPropagation();
-          const idx = selected.indexOf(section);
+          const idx = selected.indexOf(key);
           if (idx >= 0) selected.splice(idx, 1);
-          else selected.push(section);
+          else selected.push(key);
           // Cambio 416: antes esto indexaba por posición contra
           // options[i] — se rompía apenas se reordenaba con el arrastre
           // (el DOM ya no coincide con el orden original de options).
           // Ahora lee el section real de cada chip directo de su propio
           // dataset, sin depender del orden.
           chipsWrap.querySelectorAll(".s936-ch-zoom-chip-wrap").forEach((wrapEl) => {
-            wrapEl.querySelector(".s936-ch-zoom-chip").classList.toggle("is-selected", selected.includes(wrapEl.dataset.section));
+            wrapEl.querySelector(".s936-ch-zoom-chip").classList.toggle("is-selected", selected.includes(wrapEl.dataset.key));
           });
           inlineNotice.style.display = "none";
         };
@@ -8606,7 +8590,7 @@ body.s936-chart-stage main{
             e.stopPropagation();
             try {
               openComposeExpanded();
-              window.dispatchEvent(new CustomEvent("studio936:edit-section-request", { detail: { section } }));
+              window.dispatchEvent(new CustomEvent("studio936:edit-section-request", { detail: { section, key } }));
             } catch(_) {}
             menu.remove();
             pop.remove();
@@ -8619,7 +8603,7 @@ body.s936-chart-stage main{
           delItem.onclick = (e) => {
             e.stopPropagation();
             try {
-              window.dispatchEvent(new CustomEvent("studio936:delete-section-request", { detail: { section } }));
+              window.dispatchEvent(new CustomEvent("studio936:delete-section-request", { detail: { section, key } }));
             } catch(_) {}
             menu.remove();
             pop.remove();
@@ -8744,7 +8728,7 @@ body.s936-chart-stage main{
 
       const dragHint = document.createElement("div");
       dragHint.className = "s936-ch-zoom-picker-draghint";
-      dragHint.textContent = "Arrastrá los chips para reordenar la canción";
+      dragHint.textContent = "Arrastra las partes para cambiar el orden de la canción";
       pop.appendChild(dragHint);
 
       const actions = document.createElement("div");
@@ -8766,7 +8750,7 @@ body.s936-chart-stage main{
       };
 
       const clearBtn = mkActionBtn("👁", "Ver todas", "Mostrar todas las secciones", () => {
-        selected = options.map((o) => o.section);
+        selected = options.map((o) => o.key);
         chipsWrap.querySelectorAll(".s936-ch-zoom-chip").forEach((c) => c.classList.add("is-selected"));
       }, "ghost");
 
@@ -8777,16 +8761,8 @@ body.s936-chart-stage main{
       // todas + Aplicar, como pidió Val.
 
       const applyBtn = mkActionBtn("✓", "Aplicar", "Aplicar el filtro elegido", () => {
-        if (!selected.length) { showNotice("Dejá al menos 1 sección prendida."); return; }
-        // Cambio 386: si quedaron TODAS prendidas, es lo mismo que no
-        // filtrar nada — se limpia el foco en vez de guardar una lista
-        // igual a "todo", para no dejar un estado de zoom fantasma.
-        if (selected.length === options.length) {
-          clearFocusSection();
-        } else {
-          const labels = selected.map((s) => options.find((o) => o.section === s)?.label || s);
-          setFocusSection(selected, { labels });
-        }
+        if (!selected.length) { showNotice("Deja al menos una parte prendida."); return; }
+        window.Studio936Secciones?.set(options.map((o) => o.key).filter((k) => !selected.includes(k)));
         pop.remove();
       }, "primary");
       actions.append(clearBtn, applyBtn);
@@ -8920,7 +8896,7 @@ body.s936-chart-stage main{
       // que varían.
       const channelIcon = document.createElement("span");
       channelIcon.className = "s936-ch-mini-sesion-channel-icon is-chart";
-      channelIcon.innerHTML = '<svg viewBox="0 0 40 40" width="40" height="40" fill="none" aria-hidden="true"><defs><linearGradient id="s936chA" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#7dffe0"/><stop offset="1" stop-color="#00b894"/></linearGradient><linearGradient id="s936chB" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe9a3"/><stop offset="1" stop-color="#f0b93a"/></linearGradient></defs><rect x="6" y="7" width="28" height="27" rx="4" fill="#00ffcc" fill-opacity=".1"/><path d="M6 16h28M6 25h28M6 34h28" stroke="#7dffe0" stroke-opacity=".32" stroke-width="1.200"/><path d="M8 7v27M14 7v27M20 7v27M26 7v27M32 7v27" stroke="#d9fff5" stroke-opacity=".5" stroke-width="1.100"/><rect x="5" y="4.500" width="30" height="3.600" rx="1.800" fill="url(#s936chB)"/><rect x="11" y="9" width="24" height="6" rx="3" fill="url(#s936chA)"/><circle cx="20" cy="20.500" r="3.400" fill="url(#s936chA)"/><circle cx="8" cy="29.500" r="3.400" fill="url(#s936chA)"/><circle cx="26" cy="29.500" r="3.400" fill="url(#s936chA)"/></svg>'; // un acorde en su mapa
+      channelIcon.innerHTML = '<svg viewBox="0 0 48 48" width="48" height="48" fill="none" stroke-linecap="round" aria-hidden="true"><defs><linearGradient id="s936chW" x1="-6" x2="6" gradientUnits="userSpaceOnUse"><stop stop-color="#2a1810"/><stop offset=".45" stop-color="#5b3823"/><stop offset="1" stop-color="#23140c"/></linearGradient><linearGradient id="s936chH" x1="-5" y1="-16" x2="5" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#b67a45"/><stop offset="1" stop-color="#6e4225"/></linearGradient><linearGradient id="s936chG" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1bd"/><stop offset="1" stop-color="#c98f2b"/></linearGradient><radialGradient id="s936chD" cx=".35" cy=".3" r=".8"><stop stop-color="#effffb"/><stop offset=".4" stop-color="#3dffd6"/><stop offset="1" stop-color="#00b592"/></radialGradient></defs><g transform="translate(32.5 15.500) rotate(45) scale(.98)"><path d="M-4.600 0 -5.400 -13.500Q-3.200 -17 0 -14.800 3.200 -17 5.400 -13.500L4.600 0z" fill="url(#s936chH)"/><path d="M-4.9 -12.6 h-1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="-7.8" cy="-12.6" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M-4.9 -9.2 h-1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="-7.8" cy="-9.2" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M-4.9 -5.8 h-1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="-7.8" cy="-5.8" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M4.9 -12.6 h1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="7.8" cy="-12.6" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M4.9 -9.2 h1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="7.8" cy="-9.2" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M4.9 -5.8 h1.8" stroke="#e9c46a" stroke-width=".7"/><ellipse cx="7.8" cy="-5.8" rx="1.500" ry="1.150" fill="url(#s936chG)"/><path d="M-4.900 0H4.900L5.900 50H-5.900z" fill="url(#s936chW)"/><path d="M-5.2 9 H5.2" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.3 17.5 H5.3" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.5 25.5 H5.5" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.6 33 H5.6" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-5.7 40 H5.7" stroke="#e9dfc8" stroke-width=".55" stroke-opacity=".7"/><path d="M-2.6599999999999997 -9 -3.8 0 -4.446 48" stroke="#fff3d2" stroke-width="0.5" stroke-opacity=".7"/><path d="M-1.6099999999999999 -9 -2.3 0 -2.691 48" stroke="#fff3d2" stroke-width="0.45" stroke-opacity=".7"/><path d="M-0.5249999999999999 -9 -0.75 0 -0.8775 48" stroke="#fff3d2" stroke-width="0.4" stroke-opacity=".7"/><path d="M0.5249999999999999 -9 0.75 0 0.8775 48" stroke="#fff3d2" stroke-width="0.35" stroke-opacity=".7"/><path d="M1.6099999999999999 -9 2.3 0 2.691 48" stroke="#fff3d2" stroke-width="0.3" stroke-opacity=".7"/><path d="M2.6599999999999997 -9 3.8 0 4.446 48" stroke="#fff3d2" stroke-width="0.28" stroke-opacity=".7"/><path d="M-4.900 0H4.900" stroke="#fffaf0" stroke-width="1.300"/><g fill="url(#s936chD)"><circle cx="2.400" cy="5" r="1.750"/><circle cx="-.8" cy="13.500" r="1.750"/><circle cx="-4" cy="21.800" r="1.750"/></g></g></svg>'; // el cuello de una guitarra con un acorde puesto
       channelIcon.title = "Canal: Chart (acordes)";
       bar.appendChild(channelIcon);
 
@@ -8937,7 +8913,7 @@ body.s936-chart-stage main{
       guideSlot.style.display = "flex";
 
       const focus = readFocusSection();
-      const isFocused = !!(focus && focus.sections?.includes(sectionKey));
+      const isFocused = !!(focus && focus.keys);
 
       const mk = (symbol, title, onClick, extraClass) => {
         const b = document.createElement("button");

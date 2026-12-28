@@ -2024,11 +2024,17 @@ body.v25ux-clean #v18Suite #b25SuiteClose{
    Librería, etc.) que quiera un scroll bonito y consistente con el
    resto de la app debe agregar esta clase a su contenedor con scroll,
    en vez de inventar un estilo de scroll distinto cada vez. */
-.s936-thin-scroll{
-    scrollbar-width:thin;
-    scrollbar-color:rgba(0,255,204,.35) transparent;
-}
 .s936-thin-scroll::-webkit-scrollbar{ width:7px; height:7px; }
 .s936-thin-scroll::-webkit-scrollbar-track{ background:transparent; }
 .s936-thin-scroll::-webkit-scrollbar-thumb{ background:rgba(0,255,204,.28); border-radius:10px; }
 .s936-thin-scroll::-webkit-scrollbar-thumb:hover{ background:rgba(0,255,204,.5); }
+
+/* Barras de desplazamiento de todo el estudio: finas, sin fondo ni flechas, y se notan más al pasar el mouse. */
+html{color-scheme:dark}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track,::-webkit-scrollbar-corner{background:transparent}
+::-webkit-scrollbar-button{display:none}
+::-webkit-scrollbar-thumb{background:rgba(160,220,208,.24);background-clip:padding-box;border:3px solid transparent;border-radius:999px;min-height:40px}
+*:hover::-webkit-scrollbar-thumb{background-color:rgba(160,220,208,.38)}
+::-webkit-scrollbar-thumb:hover{background-color:rgba(125,255,224,.65);border-width:2px}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-color:rgba(160,220,208,.35) transparent}.s936-thin-scroll{scrollbar-width:thin}}

@@ -246,6 +246,8 @@
       .s936pg-meta-title input{width:200px;}
       .s936pg-meta-author input{width:140px;}
       .s936pg-meta-bpm-input{width:40px;font-weight:800;}
+      body:has(.s936pg-big-backdrop) .s936pg-toolbar{display:none;} /* el editor ya trae sus figuras, y la barra suelta tapaba su ✕ */
+      .s936pg-big-filter{display:flex;padding:6px 14px;min-width:0;flex-shrink:0;}
       .s936pg-big-title{color:#fff;font-weight:700;font-size:14px;}
       .s936pg-big-sub{color:#9ca3af;font-size:10px;margin-top:2px;}
       .s936pg-big-close{background:rgba(255,255,255,.08);color:#c5c6c7;border:none;border-radius:7px;width:28px;height:28px;font-size:14px;cursor:pointer;}
@@ -1474,12 +1476,18 @@ Return strictly valid JSON and nothing else.`;
       const scale = avail / (PX_PER_BAR * MEASURES_PER_ROW);
       return makeGeo(scale);
     }
+    // El mismo filtro del Chart: aquí también se trabaja solo la parte escogida.
+    const listed = () => parts.map((p, i) => ({ key: computeInstanceKeyForPart(parts, i), label: p.label || labelForType(p.section) }));
+    const seenKeys = () => { const l = listed(); return new Set((window.Studio936Secciones ? window.Studio936Secciones.pick(l) : l).map((p) => p.key)); };
+    const onFilter = () => { if (!document.body.contains(backdrop)) { window.removeEventListener('studio936:secciones', onFilter); return; } renderSectionsList(); mountAllSections(); scoreBody.scrollTop = 0; lyricsList.scrollTop = 0; };
+    window.addEventListener('studio936:secciones', onFilter);
     function mountAllSections() {
       const geo = computeRowGeo();
       scoreBody.innerHTML = '';
       if (!parts.length) return;
+      const seen = seenKeys();
       parts.forEach((part, idx) => {
-        const key = computeInstanceKeyForPart(parts, idx);
+        const key = computeInstanceKeyForPart(parts, idx); if (!seen.has(key)) return;
         const bars = Math.max(1, Number(part.bars) || 4);
         const sys = document.createElement('div');
         sys.className = 's936pg-score-system';
@@ -1629,13 +1637,13 @@ Return strictly valid JSON and nothing else.`;
       const moves = document.createElement('div');
       moves.className = 's936pg-sec-moves';
       const upBtn = document.createElement('button');
-      upBtn.type = 'button'; upBtn.textContent = '▲'; upBtn.disabled = idx === 0;
+      upBtn.type = 'button'; upBtn.textContent = '▲'; upBtn.disabled = idx === 0 || seenKeys().size < parts.length;
       upBtn.onclick = () => {
         [parts[idx - 1], parts[idx]] = [parts[idx], parts[idx - 1]];
         persistParts(); renderSectionsList(); mountAllSections();
       };
       const downBtn = document.createElement('button');
-      downBtn.type = 'button'; downBtn.textContent = '▼'; downBtn.disabled = idx === parts.length - 1;
+      downBtn.type = 'button'; downBtn.textContent = '▼'; downBtn.disabled = idx === parts.length - 1 || seenKeys().size < parts.length;
       downBtn.onclick = () => {
         [parts[idx + 1], parts[idx]] = [parts[idx], parts[idx + 1]];
         persistParts(); renderSectionsList(); mountAllSections();
@@ -1722,8 +1730,9 @@ Return strictly valid JSON and nothing else.`;
       return block;
     }
 
+    const filterRow = document.createElement('div'); filterRow.className = 's936pg-big-filter'; metaBar.after(filterRow);
     function renderSectionsList() {
-      lyricsList.innerHTML = '';
+      lyricsList.innerHTML = ''; filterRow.replaceChildren(); if (window.Studio936Secciones) filterRow.append(window.Studio936Secciones.bar(listed()));
       if (_undoRemove) {
         const { part, idx, removed } = _undoRemove;
         const bar = document.createElement('div');
@@ -1748,7 +1757,7 @@ Return strictly valid JSON and nothing else.`;
         lyricsList.appendChild(empty);
         return;
       }
-      parts.forEach((part, idx) => lyricsList.appendChild(buildSectionCard(part, idx)));
+      const seen = seenKeys(); parts.forEach((part, idx) => { if (seen.has(computeInstanceKeyForPart(parts, idx))) lyricsList.appendChild(buildSectionCard(part, idx)); });
     }
 
     // Owner: "+ Añadir Sección" -- mismo modal simple del prototipo

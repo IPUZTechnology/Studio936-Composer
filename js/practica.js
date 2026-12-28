@@ -211,6 +211,7 @@
     if (e.key === 'Escape') { e.preventDefault(); close(); } else if (e.code === 'Space') { e.preventDefault(); e.stopPropagation(); if (!e.repeat) play(); }
   };
   function open(instance) {
+    root.Studio936Secciones?.pause(true);
     if (ui || !chart()?.practice) return; styles(); part = instance || ''; before = { focus: document.activeElement }; menu = ''; chart().stopChartRhythmConsole({});
     const box = el('section', 's936pr'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Practicar');
     ui = { box, top: el('div', 's936pr-bar'), menu: el('div', 's936pr-menu'), parts: el('div', 's936pr-parts'), sheet: el('div', 's936pr-hoja'), play: el('div', 's936pr-play'), now: el('div', 's936pr-now'), next: el('div', 's936pr-next'), words: el('div', 's936pr-words'), count: el('div', 's936pr-count') }; ui.count.hidden = true;
@@ -220,6 +221,7 @@
     navigator.wakeLock?.request('screen').then((l) => { if (ui) lock = l; else l.release(); }).catch(() => {}); // que el iPad no se apague mientras tocas
   }
   function close() {
+    root.Studio936Secciones?.pause(false);
     if (!ui) return; stop(); engine().rate(1); engine().quiet({}); root.Studio936TrackRecorder?.setPractice?.(null);
     removeEventListener('studio936:chart-practice-step', onStep); removeEventListener('studio936:chart-practice-start', onStart); removeEventListener('studio936:chart-practice-stop', onStop); removeEventListener('keydown', onKey, true);
     timers.splice(0).forEach(clearTimeout); ui.box.remove(); ui = null; if (lock) lock.release().catch(() => {}); lock = null; if (before.focus?.isConnected) before.focus.focus();

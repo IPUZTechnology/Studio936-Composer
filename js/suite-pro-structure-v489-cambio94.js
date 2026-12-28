@@ -3853,6 +3853,8 @@ html, body{
       // Chart — abre el formulario real de edición (nombre/compases/tipo)
       // de esa sección puntual, reusando exactamente la misma lógica que
       // ya usa el botón ✎ de Arreglo de la Canción (state.editingIndex).
+      // Cuál de las repetidas es (Coro o Coro BIS), por su llave.
+      const partAt = (parts, d) => { let n = Number((/__occ(\d+)$/.exec(d?.key || "") || [])[1] || 0); return parts.findIndex(p => p.section === d?.section && n-- === 0); };
       window.addEventListener("studio936:edit-section-request", (ev) => {
         const section = ev?.detail?.section || "";
         const bridgeCtx = _lastRenderCtx;
@@ -3862,7 +3864,7 @@ html, body{
         }
         try {
           const parts = ensureDraft(bridgeCtx);
-          const idx = parts.findIndex(p => p.section === section);
+          const idx = partAt(parts, ev.detail);
           if (idx < 0) { alert("No se encontró esa sección en el arreglo actual."); return; }
           _editFromChartBridge = true; // Cambio 410: esconde "Marcas de navegación" en este open puntual
           state.editingIndex = idx;
@@ -3886,8 +3888,10 @@ html, body{
         try {
           let parts = ensureDraft(bridgeCtx);
           const snapBefore = snapVoz(parts);
+          // Por llave, para que también se pueda pasar «Coro BIS» antes de «Coro».
+          const wanted = (ev.detail.orderedKeys || []).map((key, i) => parts[partAt(parts, { key, section: orderedSections[i] })]);
           orderedSections.forEach((section, targetIndex) => {
-            const currentIndex = parts.findIndex(p => p.section === section);
+            const currentIndex = parts.findIndex((p, i) => i >= targetIndex && (wanted[targetIndex] ? p === wanted[targetIndex] : p.section === section));
             if (currentIndex < 0 || currentIndex === targetIndex) return;
             const [item] = parts.splice(currentIndex, 1);
             parts.splice(targetIndex, 0, item);
@@ -3910,7 +3914,7 @@ html, body{
         if (!section || !bridgeCtx) return;
         try {
           const parts = ensureDraft(bridgeCtx);
-          const idx = parts.findIndex(p => p.section === section);
+          const idx = partAt(parts, ev.detail);
           if (idx < 0) { alert("No se encontró esa sección en el arreglo actual."); return; }
           deleteFromArrangement(bridgeCtx, parts, idx);
         } catch (error) {
