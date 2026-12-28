@@ -673,7 +673,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       item('Cambiar nombre', () => { const next = window.prompt('Nombre de la toma:', s.take.label || ''); if (next && next.trim()) { updateTakeMeta(s.key, s.take.id, { label: next.trim() }); refreshTracks(); } });
     }
     if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
-    if (!at) { item('Grabar en este canal', () => recordHere(i.instrument)); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
+    if (!at) { item('Grabar en este canal', () => recordHere(i.instrument)); item('Escoger por dónde entra el sonido', () => { window.Studio936Entrada?.forget(); recordHere(i.instrument); }); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
     item('Deshacer', undoTracks, { off: !undoStack.length, keys: 'Ctrl Z' });
     sep();
     if (at) slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; }); // en el ⋮ no: ya está a la vista en el canal
@@ -1002,7 +1002,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (mediaStream?.active) return mediaStream;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('⚠️ Este navegador no permite grabar audio.'); return null; }
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: MIC });
+      const way = window.Studio936Entrada, info = laneInfo(currentInstrument);
+      mediaStream = way ? await way.open({ title: isVoice(currentInstrument) ? '¿Por dónde entra tu voz?' : '¿Por dónde entra «' + info.label + '»?', mute: { get: () => muteBackingWhileRec, set: (v) => { muteBackingWhileRec = v; } } }) : await navigator.mediaDevices.getUserMedia({ audio: MIC });
+      if (way && mediaStream) toast('Grabando por: ' + way.name(mediaStream));
       return mediaStream;
     } catch (e) { toast('⚠️ No se pudo acceder al micrófono/entrada de audio.'); return null; }
   }

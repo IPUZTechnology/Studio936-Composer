@@ -156,7 +156,8 @@
     const run = rec = { o, me, inst, chunks: [], timers: [], text: 'Abriendo el micrófono…', state: 'cuenta', info: T().laneInfo(inst) }; undo = ''; opened.add(me); redraw();
     try {
       if (!ctx || !navigator.mediaDevices?.getUserMedia) throw 0; ctx.resume();
-      run.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); // el instrumento, sin que el navegador lo «limpie»
+      run.stream = root.Studio936Entrada ? await root.Studio936Entrada.open({ title: '¿Por dónde entra «' + run.info.label + '»?' }) : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      if (!run.stream) { release(run); rec = null; redraw(); return; } // el instrumento, sin que el navegador lo «limpie»
       if (!tapReady) { const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })); tapReady = ctx.audioWorklet.addModule(url).catch((e) => { tapReady = null; throw e; }); } await tapReady;
       if (rec !== run) { run.stream.getTracks().forEach((t) => t.stop()); return; }
       run.src = ctx.createMediaStreamSource(run.stream); run.tap = new AudioWorkletNode(ctx, 's936-tap', { numberOfOutputs: 1 }); const hush = ctx.createGain(); hush.gain.value = 0; run.src.connect(run.tap); run.tap.connect(hush); hush.connect(ctx.destination); run.hush = hush;

@@ -513,7 +513,7 @@
     canvas._octave = octave;
     const drawClef = opts.drawClef !== false || !!octave;
     const barOffset = opts.barOffset || 0;
-    const dpr = window.devicePixelRatio || 1;
+    const dpr = opts.dpr || window.devicePixelRatio || 1;
     const w = opts.width || (geo.pxPerBar * totalBars);
     const h = opts.height || VOZ_ROW_HEIGHT;
     if (!w || !h) return;
@@ -1878,7 +1878,15 @@ Return strictly valid JSON and nothing else.`;
     ensureFiguresToolbar();
   }
 
+  // Para papel (js/hoja.js): el mismo pentagrama, en tinta negra y nítido al imprimir.
+  function paper(canvas, sectionKey, { from, bars, width, first, tone = 0 }) {
+    const geo = makeGeo(1), notes = getNotes(sectionKey); geo.pxPerBar = width / bars; canvas.style.width = width + 'px'; canvas.style.height = VOZ_ROW_HEIGHT + 'px';
+    drawPentagram(canvas, tone ? notes.map((n) => ({ ...n, midi: n.midi + tone })) : notes, bars, geo, { barOffset: from, width, height: VOZ_ROW_HEIGHT, dpr: 3, drawTimeSig: first });
+    const g = canvas.getContext('2d'), im = g.getImageData(0, 0, canvas.width, canvas.height), d = im.data; for (let i = 0; i < d.length; i += 4) if (d[i + 3]) { d[i] = 20; d[i + 1] = 24; d[i + 2] = 26; d[i + 3] = Math.min(255, 255 * 1.3 * Math.pow(d[i + 3] / 255, .6)); } g.putImageData(im, 0, 0);
+  }
+
   window.Studio936Pentagram = {
+    paper,
     renderSectionPentagram,
     renderSheetLine,
     mountControls: (host) => { ensureVozPanel(); host.append(_guide.sound, _vozPanelEl); _guide.paint(); },

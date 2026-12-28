@@ -34,13 +34,12 @@ body:not(.s936-chart-stage) :is(#s936deck,.s936deck)>.s936mando{display:none!imp
 /* El hueco de la botonera. */
 :is(#s936deck,.s936deck)::before{content:'';position:absolute;left:9px;right:9px;top:5px;height:calc(var(--k) + 5px);border-radius:16px;background:rgba(0,0,0,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08);pointer-events:none}
 /* Las figuras del estudio, en luz, grabadas dentro del vidrio de su tecla. */
-:is(#s936deck,.s936deck)>button>:is(img.s936luz,.s936mic){position:absolute!important;left:50%;top:44.5%;width:auto!important;height:calc(var(--k)*.6)!important;max-width:calc(var(--k)*.7)!important;object-fit:contain;transform:translate(-50%,-50%);transition:transform .09s ease-out;filter:drop-shadow(0 0 4px rgba(38,232,224,.3))!important;pointer-events:none}
+:is(#s936deck,.s936deck)>button>img.s936luz{position:absolute!important;left:50%;top:44.5%;width:auto!important;height:calc(var(--k)*.6)!important;max-width:calc(var(--k)*.7)!important;object-fit:contain;transform:translate(-50%,-50%);transition:transform .09s ease-out;filter:drop-shadow(0 0 4px rgba(38,232,224,.3))!important;pointer-events:none}
 :is(#s936deck,.s936deck)>#studioToggleBtn>img.s936luz{height:calc(var(--k)*.54)!important}
-:is(#s936deck,.s936deck)>#trackRecBtn>.s936mic{height:calc(var(--k)*.56)!important}
-:is(#s936deck,.s936deck)>button:active>:is(img.s936luz,.s936mic){transform:translate(-50%,calc(-50% + 4px))}
+:is(#s936deck,.s936deck)>button:active>img.s936luz{transform:translate(-50%,calc(-50% + 4px))}
 /* Encendida: la función abierta, el Play sonando (hundido y en pausa) y Grabar grabando. */
 :is(#s936deck,.s936deck)>button:is(.active,.btn-stop,.btn-song-active,.is-recording) :is(.lit,.halo,.glow){opacity:1}
-:is(#s936deck,.s936deck)>button.active>:is(img.s936luz,.s936mic){filter:brightness(.22)!important}
+:is(#s936deck,.s936deck)>button.active>img.s936luz{filter:brightness(.22)!important}
 #playBtn .stop{display:none}
 #playBtn:is(.btn-stop,.btn-song-active) .cap{transform:translateY(4px)}
 #playBtn:is(.btn-stop,.btn-song-active) .stop{display:inline}
@@ -73,9 +72,22 @@ html.s936-rolling .s936lcd .reel{animation-play-state:running}
   body:is(#s936deck,*) header .tempo-zone{justify-self:end}
 }
 @media (min-width:1051px) and (max-width:1300px){body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){gap:0!important;padding:8px 10px 0!important}.s936lcd{left:10px;right:10px}}
-/* El tempo, del mismo cuerpo. */
-body:is(#s936deck,*) header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;background:var(--pletina);box-shadow:var(--pletina-borde)}
-#metroBtn>img.s936luz{filter:drop-shadow(0 0 4px rgba(38,232,224,.35))}
+/* El tempo es la pieza gemela de la botonera: mismo cuerpo, misma altura y su pantallita, con el tema, el idioma y la ayuda. */
+body:is(#s936deck,*) header .tempo-zone{display:flex!important;flex-direction:column!important;align-items:stretch!important;justify-content:space-between!important;gap:5px!important;width:auto!important;margin:0!important;padding:7px 12px 8px!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
+body:is(#s936deck,*) header .tempo-zone .bpm-line{flex:1 1 auto;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:0!important;background:none;box-shadow:none}
+.s936util{flex:none;display:flex;align-items:stretch;height:28px;border-radius:8px;background:linear-gradient(180deg,rgba(2,14,17,.9),rgba(5,34,38,.84));box-shadow:inset 0 1px 3px rgba(0,0,0,.9),inset 0 0 0 1px rgba(38,232,224,.22)}
+body:is(#s936deck,*) .s936util>button{position:relative!important;inset:auto!important;z-index:auto!important;flex:none;display:flex!important;align-items:center;justify-content:center;gap:7px;width:auto!important;min-width:0!important;height:28px!important;min-height:0!important;margin:0!important;padding:0 11px!important;border:0!important;border-radius:8px!important;background:none!important;color:#7df5ee!important;font:700 12px/1 Inter,system-ui,sans-serif!important;letter-spacing:.03em!important;text-transform:none!important;box-shadow:none!important;transform:none!important;white-space:nowrap;cursor:pointer}
+body:is(#s936deck,*) .s936util>button::before{content:'';position:absolute;inset:-5px 0 -8px} /* se toca fácil aunque la pantallita sea delgada */
+body:is(#s936deck,*) .s936util>button+button{border-left:1px solid rgba(38,232,224,.2)!important;border-radius:0!important}body:is(#s936deck,*) .s936util>button:last-child{border-radius:0 8px 8px 0!important}
+body:is(#s936deck,*) header .bpm-line .preset-btn{display:flex!important;align-items:center;justify-content:center;flex:none;width:34px!important;min-width:0!important;height:26px!important;min-height:0!important;padding:0!important;border-radius:9px!important;font:700 11px/1 Inter,system-ui,sans-serif!important;letter-spacing:0!important}
+body:is(#s936deck,*) .s936util>button:hover{color:#fff!important;background:rgba(38,232,224,.14)!important}body:is(#s936deck,*) .s936util>button:focus-visible{outline:2px solid #26e8e0!important;outline-offset:-2px}
+body:is(#s936deck,*) .s936util>#s936viBtn{order:0;flex:1 1 auto;justify-content:flex-start}
+body:is(#s936deck,*) .s936util>#langBtn{order:1}body:is(#s936deck,*) .s936util>#helpBtn{order:2}
+.s936util>#s936viBtn .s936vi-ico{display:none}.s936util>#s936viBtn .s936vi-now{display:flex;align-items:center;gap:7px}
+.s936util .s936vi-now i{width:15px;height:15px;border-radius:50%;border:1px solid rgba(125,245,238,.7);box-sizing:border-box}
+.s936util .s936lang{display:flex;gap:7px}.s936util .s936lang b{font:inherit;opacity:.72}.s936util .s936lang b.is-on{opacity:1;color:#fff;box-shadow:0 2px 0 #26e8e0}
+@media (min-width:1051px){body:is(#s936deck,*) header .tempo-zone{align-self:stretch!important}}
+#metroBtn>img.s936luz{filter:none}
 /* En pantallas angostas, dentro del Chart, el encabezado se recoge para dejarle el espacio a la canción. */
 @media (max-width:1050px){
   body.s936-chart-stage{display:flex!important;flex-direction:column!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important}
@@ -92,7 +104,7 @@ body:is(#s936deck,*) header .tempo-zone .bpm-line{padding:7px 12px!important;bor
   body.s936-chart-stage:is(#s936deck,*) header .tempo-zone{width:auto!important}
 }
 /* Celular acostado: solo la pletina y la canción. */
-@media (max-width:1050px) and (max-height:500px){body.s936-chart-stage:is(#s936deck,*) header .song-center,body.s936-chart-stage:is(#s936deck,*) header .tempo-zone{display:none!important}}
+@media (max-width:1050px) and (max-height:500px){body.s936-chart-stage:is(#s936deck,*) header .song-center,body.s936-chart-stage:is(#s936deck,*) header .tempo-zone.tempo-zone{display:none!important}}
 /* Las partes y el cambio de vista van primero; las figuras bajan a su renglón. */
 @media (max-width:900px){
   body.s936-chart-stage .s936-ch-head{flex-wrap:wrap!important;row-gap:6px!important}
@@ -131,17 +143,35 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   put('s936Next', '<path d="M1 -7v14l10 -7zM-10.500 -7v14l10 -7z"/>');
   put('playBtn', '<path class="go" d="M-5.500 -8.500v17l14 -8.500z"/><path class="stop" d="M-6.500 -7.500h4v15h-4zM2.500 -7.500h4v15h-4z"/>');
   $('mainRecBtn')?.querySelector('.rec-ico')?.remove(); put('mainRecBtn', '<circle r="7.500" fill="#ff5148" stroke="#ffd0ca" stroke-width="1.200"/>', 'rec');
-  // Las figuras diseñadas para el estudio, las mismas, en luz de vidrio (docs/icon/vidrio).
-  const light = (id, file) => { const img = $(id)?.querySelector('img'); if (img) { img.src = 'docs/icon/vidrio/' + file + '.png'; img.className = 's936luz'; } };
+  // Las figuras diseñadas para el estudio, las mismas, con sus propios colores (docs/icon/teclas).
+  const light = (id, file) => { const img = $(id)?.querySelector('img'); if (img) { img.src = 'docs/icon/teclas/' + file + '.png'; img.className = 's936luz'; } };
   Object.entries({ composeToggleBtn: 'componer', studioToggleBtn: 'studio', tableroBtn: 'chart', supraconsoleBtn: 'consola', libraryBtn: 'libreria' }).forEach(([id, f]) => { put(id); light(id, f); });
   light('metroBtn', 'metronomo');
   // El piano grande lo agrega app.js después: recibe su tecla y su sello apenas llega.
   const piano = () => { if ($('pianoZoomBtn') && !$('pianoZoomBtn').querySelector('.s936key')) { put('pianoZoomBtn'); light('pianoZoomBtn', 'piano'); } };
   new MutationObserver(piano).observe(document.querySelector('.s936deck'), { childList: true }); piano();
-  if ($('trackRecBtn')) {
-    $('trackRecBtn').textContent = ''; put('trackRecBtn').setAttribute('aria-label', 'Pistas por sección');
-    $('trackRecBtn').insertAdjacentHTML('beforeend', '<svg class="s936mic" viewBox="0 0 30 44" aria-hidden="true"><defs><linearGradient id="s936mic-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecfffd"/><stop offset=".45" stop-color="#46e2da"/><stop offset="1" stop-color="#169696"/></linearGradient></defs><g fill="none" stroke="url(#s936mic-g)" stroke-width="2.200" stroke-linecap="round"><path d="M4 17v4a11 11 0 0 0 22 0v-4M15 32.500V41M8.500 41.500h13"/></g><rect x="8" y="2" width="14" height="25" rx="7" fill="url(#s936mic-g)"/><path d="M8.500 11h13M8.500 15h13M8.500 19h13M12 3.500v22M18 3.500v22" stroke="#06363b" stroke-width=".9" opacity=".6"/></svg>');
+
+  // Visuales, idioma y ayuda se juntan arriba; el de idioma y el de visuales llegan después.
+  const util = document.createElement('div'); util.className = 's936util'; document.querySelector('header .tempo-zone')?.append(util);
+  // El idioma muestra los dos y prende el que está en uso; el texto del botón (a cuál pasa) lo sigue escribiendo i18n.js.
+  const langs = document.createElement('span'); langs.className = 's936lang'; langs.setAttribute('aria-hidden', 'true'); ['ES', 'EN'].forEach((x) => { const t = document.createElement('b'); t.textContent = x; langs.append(t); });
+  function words() {
+    const l = $('langBtn'), h = $('helpBtn'), en = document.documentElement.lang === 'en';
+    if (l && !l.contains(langs)) l.replaceChildren(langs);
+    [...langs.children].forEach((t) => t.classList.toggle('is-on', (t.textContent === 'EN') === en));
+    window.Studio936Visuales?.show();
+    l?.setAttribute('aria-label', en ? 'Cambiar a español' : 'Switch to English');
+    const say = en ? '? Help' : '? Ayuda'; if (h && h.textContent !== say) { h.textContent = say; h.setAttribute('aria-label', en ? 'Help' : 'Ayuda'); }
   }
+  const seen = new WeakSet();
+  const gather = () => { ['s936viBtn', 'langBtn', 'helpBtn'].forEach((id) => {
+    const b = $(id); if (!b || !util.isConnected || b.closest('.s936pr')) return;
+    if (b.parentNode !== util) util.append(b);
+    if (seen.has(b)) return; seen.add(b); b.removeAttribute('data-tip'); // el nombre ya se lee
+    if (id === 'helpBtn' && !b.onclick) window.Studio936Help?.bindHelp({ els: { helpBtn: b, closeHelpBtn: $('closeHelpBtn'), helpModal: $('helpModal') } }); // está después de app.js en la página: nadie lo conectaba
+    if (id !== 's936viBtn') new MutationObserver(words).observe(b, { childList: true });
+  }); words(); };
+  gather(); addEventListener('load', gather); document.addEventListener('DOMContentLoaded', gather); setTimeout(gather, 1500);
 
   // La pantalla. Al señalar una tecla dice qué hace; si no, por dónde va la canción.
   const reel = (x) => `<g transform="translate(${x} 13)"><circle r="10.500" fill="none" stroke="#5fe9e1" stroke-width="2"/><g class="reel" fill="#5fe9e1"><circle r="3"/>${[0, 120, 240].map((a) => `<path d="M-1.800 -8.500h3.600v7h-3.600z" transform="rotate(${a})"/>`).join('')}</g></g>`;

@@ -430,6 +430,13 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Tempo gemelo, teclas a color, hoja para imprimir y por dónde entra el sonido (2026-12-28)
+- **Teclas con sus colores originales** (piano de madera, consola de cobre, etc.): `docs/icon/teclas/`. Se quitó el botón viejo del micrófono; lo útil que tenía (callar los músicos, copia en carpeta) pasó a la ventana de grabar.
+- **El tempo es la pieza gemela de la botonera:** misma altura y una pantallita con la visual puesta, el idioma y la ayuda (`js/mandos.js`). La ayuda no abría en la versión publicada (nadie conectaba el botón): corregido.
+- **La hoja para imprimir**, dentro de Exportar (`js/hoja.js`): letra con acordes o partitura de la melodía; imprime en blanco con cualquier visual y sirve para PDF.
+- **Por dónde entra el sonido** (`js/entrada.js`): la primera toma pregunta (Flow 8 primero, o el micrófono), muestra el nivel y lo recuerda; vuelve a preguntar si el aparato se desconecta. Se cambia en ⋮. Los pedales del Owner entran por el Flow 8 y quedan grabados con su efecto.
+- Por probar con aparatos reales: Flow 8 y pedales. Sigue: efectos por canal (guitarras y voces), primero con vista previa.
+
 ## El micrófono se suelta al terminar de grabar (2026-12-28)
 
 - El Owner reportó que el estudio le dañaba el sonido del computador. Se encontró que el grabador de canales y el de la suite abrían el micrófono y no lo soltaban hasta cerrar la página, y lo pedían con cancelación de eco, que en muchos equipos pasa todo el sonido a calidad de llamada.
