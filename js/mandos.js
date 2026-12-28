@@ -7,45 +7,46 @@
   const $ = (id) => document.getElementById(id), api = () => window.Studio936SuiteProChart?.mandos, rec = () => window.Studio936TrackRecorder;
   const css = document.createElement('style');
   css.textContent = `
+/* Todas las teclas miden lo mismo (--k). El «#s936deck» no existe: le da más peso a estas reglas que a las viejas de .btn, que encogían las teclas. */
 /* El cuerpo es luz y sombra sobre el color que haya detrás: por eso siempre es del tema. */
 html{--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 45%,rgba(255,255,255,.02));
   --pletina-borde:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.09),0 5px 14px rgba(0,0,0,.34)}
 /* Estas tres se dan vuelta enteras: la luz de arriba se pinta al revés. */
 html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]){--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.1) 48%,rgba(255,255,255,.1));
   --pletina-borde:inset 0 1px 0 #000,inset 0 0 0 1px rgba(255,255,255,.13),0 5px 14px rgba(255,255,255,.16)}
-body header .transport.s936deck{position:relative;display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;justify-self:center;gap:4px!important;width:auto!important;max-width:100%;height:102px;margin:0!important;padding:8px 14px 0!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
-.s936deck>*{flex-shrink:0!important}
-.s936deck>button{position:relative!important;display:block!important;width:58px!important;min-width:58px!important;max-width:none!important;height:60px!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;transform:none!important;filter:none!important;animation:none!important;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
-.s936deck>#playBtn{padding:0!important}
-.s936deck>#playBtn::before{display:none!important}
-body:not(.s936-chart-stage) .s936deck>.s936mando{display:none!important}
-.s936deck>:is(#s936ToStart,#supraconsoleBtn){margin-left:13px!important}
-.s936deck>:is(#s936ToStart,#supraconsoleBtn)::after{content:'';position:absolute;left:-9px;top:8px;bottom:8px;width:1px;background:rgba(255,255,255,.17);box-shadow:-1px 0 0 rgba(0,0,0,.45)}
-.s936deck svg.s936key{pointer-events:none;display:block;width:100%;height:60px;overflow:visible;margin:0;border:0;background:none}
-.s936deck .cap{transition:transform .09s ease-out}
-.s936deck .glow{opacity:.35;transition:opacity .15s}
-.s936deck :is(.lit,.halo){opacity:0;transition:opacity .15s}
-.s936deck>button:hover .glow{opacity:.95}
-.s936deck>button:is(:active,.is-down) .glow{opacity:1}
-.s936deck>button:is(:active,.is-down) .cap{transform:translateY(4px)}
-.s936deck>button:disabled{opacity:.35!important;cursor:default}
-.s936deck>button:focus-visible{outline:2px solid #26e8e0!important;outline-offset:0}
+body header .transport:is(#s936deck,.s936deck){position:relative;display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;justify-self:center;gap:4px!important;width:auto!important;max-width:100%;--k:64px;height:calc(var(--k) + 42px);margin:0!important;padding:8px 14px 0!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
+:is(#s936deck,.s936deck)>*{flex-shrink:0!important}
+:is(#s936deck,.s936deck)>button{position:relative!important;display:block!important;width:var(--k)!important;min-width:var(--k)!important;max-width:none!important;height:var(--k)!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;transform:none!important;filter:none!important;animation:none!important;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+:is(#s936deck,.s936deck)>#playBtn{padding:0!important}
+:is(#s936deck,.s936deck)>#playBtn::before{display:none!important}
+body:not(.s936-chart-stage) :is(#s936deck,.s936deck)>.s936mando{display:none!important}
+:is(#s936deck,.s936deck)>:is(#s936ToStart,#supraconsoleBtn){margin-left:13px!important}
+:is(#s936deck,.s936deck)>:is(#s936ToStart,#supraconsoleBtn)::after{content:'';position:absolute;left:-9px;top:8px;bottom:8px;width:1px;background:rgba(255,255,255,.17);box-shadow:-1px 0 0 rgba(0,0,0,.45)}
+:is(#s936deck,.s936deck) svg.s936key{pointer-events:none;display:block;width:100%;height:100%;overflow:visible;margin:0;border:0;background:none}
+:is(#s936deck,.s936deck) .cap{transition:transform .09s ease-out}
+:is(#s936deck,.s936deck) .glow{opacity:.35;transition:opacity .15s}
+:is(#s936deck,.s936deck) :is(.lit,.halo){opacity:0;transition:opacity .15s}
+:is(#s936deck,.s936deck)>button:hover .glow{opacity:.95}
+:is(#s936deck,.s936deck)>button:is(:active,.is-down) .glow{opacity:1}
+:is(#s936deck,.s936deck)>button:is(:active,.is-down) .cap{transform:translateY(4px)}
+:is(#s936deck,.s936deck)>button:disabled{opacity:.35!important;cursor:default}
+:is(#s936deck,.s936deck)>button:focus-visible{outline:2px solid #26e8e0!important;outline-offset:0}
 /* El hueco de la botonera. */
-.s936deck::before{content:'';position:absolute;left:9px;right:9px;top:5px;height:65px;border-radius:16px;background:rgba(0,0,0,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08);pointer-events:none}
+:is(#s936deck,.s936deck)::before{content:'';position:absolute;left:9px;right:9px;top:5px;height:calc(var(--k) + 5px);border-radius:16px;background:rgba(0,0,0,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08);pointer-events:none}
 /* Las figuras del estudio, en luz, grabadas dentro del vidrio de su tecla. */
-.s936deck>button>:is(img.s936luz,.s936mic){position:absolute!important;left:50%;top:26.700px;width:auto!important;height:35px!important;max-width:44px!important;object-fit:contain;transform:translate(-50%,-50%);transition:transform .09s ease-out;filter:drop-shadow(0 0 4px rgba(38,232,224,.3))!important;pointer-events:none}
-.s936deck>#studioToggleBtn>img.s936luz{height:31px!important}
-.s936deck>#trackRecBtn>.s936mic{height:32px!important}
-.s936deck>button:active>:is(img.s936luz,.s936mic){transform:translate(-50%,calc(-50% + 4px))}
+:is(#s936deck,.s936deck)>button>:is(img.s936luz,.s936mic){position:absolute!important;left:50%;top:44.5%;width:auto!important;height:calc(var(--k)*.6)!important;max-width:calc(var(--k)*.7)!important;object-fit:contain;transform:translate(-50%,-50%);transition:transform .09s ease-out;filter:drop-shadow(0 0 4px rgba(38,232,224,.3))!important;pointer-events:none}
+:is(#s936deck,.s936deck)>#studioToggleBtn>img.s936luz{height:calc(var(--k)*.54)!important}
+:is(#s936deck,.s936deck)>#trackRecBtn>.s936mic{height:calc(var(--k)*.56)!important}
+:is(#s936deck,.s936deck)>button:active>:is(img.s936luz,.s936mic){transform:translate(-50%,calc(-50% + 4px))}
 /* Encendida: la función abierta, el Play sonando (hundido y en pausa) y Grabar grabando. */
-.s936deck>button:is(.active,.btn-stop,.btn-song-active,.is-recording) :is(.lit,.halo,.glow){opacity:1}
-.s936deck>button.active>:is(img.s936luz,.s936mic){filter:brightness(.22)!important}
+:is(#s936deck,.s936deck)>button:is(.active,.btn-stop,.btn-song-active,.is-recording) :is(.lit,.halo,.glow){opacity:1}
+:is(#s936deck,.s936deck)>button.active>:is(img.s936luz,.s936mic){filter:brightness(.22)!important}
 #playBtn .stop{display:none}
 #playBtn:is(.btn-stop,.btn-song-active) .cap{transform:translateY(4px)}
 #playBtn:is(.btn-stop,.btn-song-active) .stop{display:inline}
 #playBtn:is(.btn-stop,.btn-song-active) .go{display:none}
 #playBtn:is(.btn-stop,.btn-song-active) .ico{fill:#04282b;stroke:#04282b}
-.s936deck>#mainRecBtn.is-recording .halo{animation:s936rec 1.1s ease-in-out infinite}
+:is(#s936deck,.s936deck)>#mainRecBtn.is-recording .halo{animation:s936rec 1.1s ease-in-out infinite}
 @keyframes s936rec{50%{opacity:.25}}
 /* La pantalla: qué suena, dónde va y qué hace cada tecla. */
 .s936lcd{position:absolute;left:14px;right:14px;bottom:8px;display:flex;align-items:center;gap:10px;height:21px;padding:0 9px;border-radius:7px;background:linear-gradient(180deg,rgba(2,14,17,.9),rgba(5,34,38,.84));box-shadow:inset 0 1px 3px rgba(0,0,0,.9),inset 0 0 0 1px rgba(38,232,224,.22);font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;color:#7df5ee;pointer-events:none;white-space:nowrap}
@@ -56,8 +57,8 @@ body:not(.s936-chart-stage) .s936deck>.s936mando{display:none!important}
 .s936lcd svg{flex:none;width:32px;height:14px}
 .s936lcd .reel{animation:s936reel 4s linear infinite paused}
 html.s936-rolling .s936lcd .reel{animation-play-state:running}
-.s936deck:has(.is-down) .s936lcd .reel{animation-duration:.5s;animation-play-state:running}
-.s936deck:has(#s936Back.is-down) .s936lcd .reel{animation-direction:reverse}
+:is(#s936deck,.s936deck):has(.is-down) .s936lcd .reel{animation-duration:.5s;animation-play-state:running}
+:is(#s936deck,.s936deck):has(#s936Back.is-down) .s936lcd .reel{animation-direction:reverse}
 @keyframes s936reel{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.s936lcd .reel,.s936deck .halo{animation:none!important}}
 /* La grabadora en todo el centro, con la canción debajo; el logo y el tempo a los lados. */
@@ -68,7 +69,7 @@ html.s936-rolling .s936lcd .reel{animation-play-state:running}
   body header .song-row select{flex:1 1 0;min-width:0!important;width:auto!important}
   body header .tempo-zone{justify-self:end}
 }
-@media (min-width:1051px) and (max-width:1300px){body header .transport.s936deck{gap:0!important;padding:8px 10px 0!important}.s936deck>button{width:53px!important;min-width:53px!important}.s936lcd{left:10px;right:10px}}
+@media (min-width:1051px) and (max-width:1300px){body header .transport:is(#s936deck,.s936deck){--k:54px;gap:0!important;padding:8px 10px 0!important}.s936lcd{left:10px;right:10px}}
 /* El tempo, del mismo cuerpo. */
 body header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;background:var(--pletina);box-shadow:var(--pletina-borde)}
 #metroBtn>img.s936luz{filter:drop-shadow(0 0 4px rgba(38,232,224,.35))}
@@ -83,7 +84,7 @@ body header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;
   body.s936-chart-stage header .song-title-input{width:100%!important;max-width:none!important;text-align:center;margin:0!important;padding:2px 0!important}
   body.s936-chart-stage header .song-row{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none;margin:0!important}
   body.s936-chart-stage header .song-row select{flex:1 0 128px!important;width:auto!important;min-width:0!important}
-  body.s936-chart-stage header .transport.s936deck{flex:0 1 auto}
+  body.s936-chart-stage header .transport:is(#s936deck,.s936deck){flex:0 1 auto}
   body.s936-chart-stage header .tempo-zone{width:auto!important}
 }
 /* Celular acostado: solo la pletina y la canción. */
@@ -97,11 +98,11 @@ body header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;
 }
 /* Celular: primero los mandos; lo demás, corriendo la barra. */
 @media (max-width:760px){
-  body header .transport.s936deck{overflow-x:auto!important;height:auto;padding:8px 10px 6px!important}
-  .s936deck>.s936lcd,.s936deck::before{display:none}
-  body.s936-chart-stage .s936deck>:is(.s936mando,#playBtn,#mainRecBtn){order:-1}
-  body.s936-chart-stage .s936deck>#s936ToStart{margin-left:0!important}
-  body.s936-chart-stage .s936deck>#s936ToStart::after{display:none}
+  body header .transport:is(#s936deck,.s936deck){overflow-x:auto!important;height:auto;padding:8px 10px 6px!important}
+  :is(#s936deck,.s936deck)>.s936lcd,.s936deck::before{display:none}
+  body.s936-chart-stage :is(#s936deck,.s936deck)>:is(.s936mando,#playBtn,#mainRecBtn){order:-1}
+  body.s936-chart-stage :is(#s936deck,.s936deck)>#s936ToStart{margin-left:0!important}
+  body.s936-chart-stage :is(#s936deck,.s936deck)>#s936ToStart::after{display:none}
 }`;
   document.head.append(css);
 
@@ -130,6 +131,9 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   const light = (id, file) => { const img = $(id)?.querySelector('img'); if (img) { img.src = 'docs/icon/vidrio/' + file + '.png'; img.className = 's936luz'; } };
   Object.entries({ composeToggleBtn: 'componer', studioToggleBtn: 'studio', tableroBtn: 'chart', supraconsoleBtn: 'consola', libraryBtn: 'libreria' }).forEach(([id, f]) => { put(id); light(id, f); });
   light('metroBtn', 'metronomo');
+  // El piano grande lo agrega app.js después: recibe su tecla y su sello apenas llega.
+  const piano = () => { if ($('pianoZoomBtn') && !$('pianoZoomBtn').querySelector('.s936key')) { put('pianoZoomBtn'); light('pianoZoomBtn', 'piano'); } };
+  new MutationObserver(piano).observe(document.querySelector('.s936deck'), { childList: true }); piano();
   if ($('trackRecBtn')) {
     $('trackRecBtn').textContent = ''; put('trackRecBtn').setAttribute('aria-label', 'Pistas por sección');
     $('trackRecBtn').insertAdjacentHTML('beforeend', '<svg class="s936mic" viewBox="0 0 30 44" aria-hidden="true"><defs><linearGradient id="s936mic-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecfffd"/><stop offset=".45" stop-color="#46e2da"/><stop offset="1" stop-color="#169696"/></linearGradient></defs><g fill="none" stroke="url(#s936mic-g)" stroke-width="2.200" stroke-linecap="round"><path d="M4 17v4a11 11 0 0 0 22 0v-4M15 32.500V41M8.500 41.500h13"/></g><rect x="8" y="2" width="14" height="25" rx="7" fill="url(#s936mic-g)"/><path d="M8.500 11h13M8.500 15h13M8.500 19h13M12 3.500v22M18 3.500v22" stroke="#06363b" stroke-width=".9" opacity=".6"/></svg>');
