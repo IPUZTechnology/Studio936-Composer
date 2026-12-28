@@ -216,7 +216,7 @@
         const icons = Core ? Core.dict[lang].icons : null;
         const composeTip = el('composeToggleBtn'); if(composeTip) composeTip.setAttribute('data-tip', icons ? icons.compose : (lang==='en'?'Compose':'Componer'));
         const studioTip = el('studioToggleBtn'); if(studioTip) studioTip.setAttribute('data-tip', icons ? icons.studio : 'Studio 936');
-        const tableroTip = el('tableroBtn'); if(tableroTip) tableroTip.setAttribute('data-tip', icons ? icons.chart : (lang==='en'?'Play-Score':'Tocar-Partitura'));
+        const tableroTip = el('tableroBtn'); if(tableroTip) tableroTip.setAttribute('data-tip', icons ? icons.chart : (lang==='en'?'Chart & Practice':'Chart y Practicar'));
         const mixerTip = el('channelMixerBtn'); if(mixerTip) mixerTip.setAttribute('data-tip', icons ? icons.mixer : (lang==='en'?'Mixer':'Mezclador'));
         const libraryTip = el('libraryBtn'); if(libraryTip) libraryTip.setAttribute('data-tip', icons ? icons.library : (lang==='en'?'Library':'Librería'));
         // Cambio 160: la opción "Canción completa" del selector de sección

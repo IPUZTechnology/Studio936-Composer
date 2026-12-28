@@ -1860,7 +1860,7 @@ Return strictly valid JSON and nothing else.`;
   }
 
   // Hoja por secciones: la melodía de los compases de un renglón, alineada con sus acordes.
-  function renderSheetLine(row, sectionKey, { from, bars, cols }) {
+  function renderSheetLine(row, sectionKey, { from, bars, cols, tone = 0 }) {
     installStyles();
     const wrap = document.createElement('div'), canvas = document.createElement('canvas'), geo = makeGeo(1);
     wrap.className = 's936-ch-sheetline'; canvas.style.height = VOZ_ROW_HEIGHT + 'px';
@@ -1869,7 +1869,7 @@ Return strictly valid JSON and nothing else.`;
     const redraw = () => {
       const width = wrap.clientWidth; if (!width) return;
       geo.pxPerBar = width / cols; canvas.style.width = geo.pxPerBar * bars + 'px';
-      drawPentagram(canvas, getNotes(sectionKey), bars, geo, { sectionKey, barOffset: from, width: geo.pxPerBar * bars, height: VOZ_ROW_HEIGHT });
+      const notes = getNotes(sectionKey); drawPentagram(canvas, tone ? notes.map((n) => ({ ...n, midi: n.midi + tone })) : notes, bars, geo, { sectionKey, barOffset: from, width: geo.pxPerBar * bars, height: VOZ_ROW_HEIGHT });
     };
     attachClickHandler(canvas, sectionKey, bars, redraw, geo, from);
     attachSyllableEditor(canvas, sectionKey, bars, redraw, geo, from);

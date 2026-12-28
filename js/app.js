@@ -870,6 +870,7 @@ function renderMainStringSurface(index=chordIdx,force=false){
     return true;
 }
 let lastMainDrumRenderKey = '';
+let practiceStyle = ''; // el estilo que se está practicando; vacío, el de la canción
 function defaultDrumPattern(sectionKey=currentSectionKey()){
     const key = String(sectionKey || currentSectionKey() || 'intro');
     const stored = project.drumPatterns?.[key];
@@ -877,9 +878,9 @@ function defaultDrumPattern(sectionKey=currentSectionKey()){
         return DrumPatterns.normalize(stored || {}, {
             sectionKey:key,
             style:'auto',
-            songStyle:project.style || 'funk',
+            songStyle:practiceStyle || project.style || 'funk',
             // Si no se eligió otra, los ritmos electrónicos traen batería electrónica.
-            kit:['trance','eurotrance','electro','house','techno','dnb','dubstep','deephouse','dembow'].includes(project.style) ? 'electronic' : 'studio',
+            kit:['trance','eurotrance','electro','house','techno','dnb','dubstep','deephouse','dembow'].includes(practiceStyle || project.style) ? 'electronic' : 'studio',
             bpm:project.bpm || 95,
             bars:Math.max(1,Math.min(4,(project.sections?.[key] || []).reduce((sum,item)=>sum+(Number(item?.bars)||1),0) || 1))
         });
@@ -1152,6 +1153,8 @@ let tableroEnabled = false;
 function toggleTablero(){
     const Chart = window.Studio936SuiteProChart;
     if(!Chart){ flashStatus('El Tablero no está disponible todavía (Chart no cargó).'); return; }
+    // Un solo botón: primero el Chart y, con el Chart abierto, Practicar. Con la batería sigue saliendo su superficie de golpes.
+    if(tableroEnabled && project.instrument !== 'drums' && window.Studio936Practica){ window.Studio936Practica.open(); return; }
     tableroEnabled = !tableroEnabled;
     if(els.tableroBtn){
         // Cambio 158: el tooltip bilingüe ("Tocar-Partitura"/"Play-Score")
@@ -1165,6 +1168,7 @@ function toggleTablero(){
         flashStatus('Tablero activo — el instrumento sigue siendo el mismo, solo cambia la vista.');
     } else {
         try { Chart.unmountFromRightPanel(); } catch(error){ console.warn('Studio936 Tablero: no se pudo desmontar.', error); }
+        if(project.instrument === 'drums') setTimeout(() => renderMainDrumSurface(true), 0); // si se abrió con otro instrumento, quedaba el escenario vacío
         flashStatus('Tablero desactivado.');
     }
 }
@@ -3499,7 +3503,7 @@ function installStudio936AppBridge(){
         setChannelVolume,
         setChannelPan,
         playLiveNote,
-        playNoteTo, setChartLevel,
+        playNoteTo, setChartLevel, setPracticeStyle: (v) => { practiceStyle = v; },
         connectOut,
         getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),

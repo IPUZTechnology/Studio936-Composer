@@ -430,6 +430,15 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Una sola Práctica, en el botón del Chart (2026-12-28)
+
+- El botón del Chart (arriba) abre el Chart y, con el Chart abierto, abre Practicar. «← Volver» regresa al Chart. Se quitaron los botones «Practicar» sueltos. Si en el Chart se ve una sola parte, se practica esa. Con la batería sigue saliendo su superficie de golpes (y ya no queda vacía si el Chart se abrió con otro instrumento).
+- Se unieron las dos prácticas: el instrumento completo (piano de 4 octavas o diapasón) se ilumina con el acorde de ahora, muestra en borde el que sigue y, en las teclas, en amarillo la nota que se canta; debajo, la letra tipo karaoke. Las teclas y los trastes también se tocan. En «Qué ver» se puede volver al acorde de cerca.
+- Estilo y tono (−6 a +6) solo para practicar: se cambian en el motor (`practice.tone`, `practice.style`) y la canción no se toca. Las digitaciones guardadas se corren con el tono; con cuerdas al aire se usa la del acorde nuevo. En otro tono, de lo grabado solo suena la batería.
+- Los mapas chicos del ukelele y el bajo ya dicen sus cuerdas (salían las de la guitarra).
+- Pendiente encontrado: la «Clave» de arriba no mueve los acordes puestos por tiempo en el Chart ni la melodía, y falla con «Canción completa».
+- Ideas del dueño: traer un MP3 y separar sus instrumentos en canales; pedales por canal; editor de notas; director musical con IA.
+
 ## Vista por secciones sin repetidos (2026-12-28)
 
 - Un solo control por bloque: cerrado, los dibujos de lo que suena ahí; abierto, los canales con su nombre y un «+» debajo. Antes salían los íconos arriba, el «+» al lado y otra vez los canales. Bloque vacío: solo el «+».

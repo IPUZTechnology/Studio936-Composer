@@ -61,7 +61,7 @@
         metroOn: 'Metrónomo ON 🔊', metroOff: 'Metrónomo OFF'
       },
       icons: {
-        compose: 'Componer', studio: 'Studio 936', chart: 'Tocar-Partitura',
+        compose: 'Componer', studio: 'Studio 936', chart: 'Chart y Practicar',
         mixer: 'Mezclador', library: 'Librería', pianoZoom: 'Tocar Piano'
       },
       play: {
@@ -103,7 +103,7 @@
         metroOn: 'Metronome ON 🔊', metroOff: 'Metronome OFF'
       },
       icons: {
-        compose: 'Compose', studio: 'Studio 936', chart: 'Play-Score',
+        compose: 'Compose', studio: 'Studio 936', chart: 'Chart & Practice',
         mixer: 'Mixer', library: 'Library', pianoZoom: 'Play Piano'
       },
       play: {

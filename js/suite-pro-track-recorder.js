@@ -1773,9 +1773,10 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const turn = run.turn = {}; stopSources(); startGuide(run);
     // Una grabación no se puede tocar más lenta: en práctica lenta solo suenan los músicos y la guía.
     if ((chartApi().practice?.rate() || 1) < 1) return;
+    const moved = !!chartApi().practice?.tone?.(); // en otro tono, de lo grabado solo sirve la batería
     run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
       const instrument = takeInstrument(take), mark = markOf(span.key);
-      if ((run.only && instrument !== run.only) || instrument === skipped) return;
+      if ((run.only && instrument !== run.only) || instrument === skipped || (moved && instrument !== 'bateria')) return;
       getTakeBuffer(take).then(buffer => {
         if (!buffer || playRun !== run || run.turn !== turn) return;
         const out = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, span.key, instrument).panner;
@@ -1921,8 +1922,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   let guideTimer = 0, guidePlaying = [];
   function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
   function guideNotes(spans) {
-    const beat = barSec() / 4, P = window.Studio936Pentagram;
-    return !P ? [] : spans.flatMap(s => P.getNotes(s.key).map(n => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
+    const beat = barSec() / 4, P = window.Studio936Pentagram, tone = chartApi().practice?.tone?.() || 0;
+    return !P ? [] : spans.flatMap(s => P.getNotes(s.key).map(n => ({ midi: n.midi + tone, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
   }
   // Cada nota se pide al reloj de audio un poco antes: sirve cambiar de instrumento o de volumen mientras suena.
   function startGuide(run) {

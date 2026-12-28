@@ -604,6 +604,18 @@ window.Studio936SuiteProChart = (() => {
 
   // La práctica puede ir más lenta sin cambiar la velocidad de la canción.
   let _practiceRate = 1;
+  // Practicar en otro tono o en otro estilo: solo mientras se practica. La canción no se toca.
+  let _practiceTone = 0, _practiceStyle = "";
+  const TONE_NAMES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"], TONE_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+  const tonedName = (name) => !_practiceTone ? name : String(name || "").replace(/^([A-G])([#b♯♭]?)|\/([A-G])([#b♯♭]?)$/g, (m, a, x, b, y) => (b ? "/" : "") + TONE_NAMES[(TONE_PC[a || b] + (/[#♯]/.test(x || y || "") ? 1 : /[b♭]/.test(x || y || "") ? -1 : 0) + _practiceTone + 24) % 12]);
+  const tonedSteps = (steps) => _practiceTone ? steps.map((s) => Object.assign({}, s, { chord: tonedName(s.chord) })) : steps;
+  // La digitación guardada se corre con el tono. Si lleva cuerdas al aire o se sale del diapasón, se usa la del acorde nuevo.
+  function tonedVoicing(section, bar, beat, inst) {
+    const v = getBeatVoicing(section, bar, beat, inst); if (!v || !_practiceTone) return v;
+    if (Array.isArray(v.midis) && inst === "piano") return Object.assign({}, v, { midis: v.midis.map((m) => Number(m) + _practiceTone) });
+    const mute = (f) => f === null || f === undefined || String(f).toUpperCase() === "X"; if (!Array.isArray(v.frets) || Number(v.capo)) return null;
+    const frets = v.frets.map((f) => mute(f) ? f : Number(f) + _practiceTone); return v.frets.every((f, i) => mute(f) || (Number(f) > 0 && frets[i] > 0 && frets[i] <= 14)) ? Object.assign({}, v, { frets }) : null;
+  }
   function getCurrentChartBpm() { return getSongBpm() * _practiceRate; }
   function getSongBpm() {
     const valid = value => {
@@ -794,6 +806,7 @@ window.Studio936SuiteProChart = (() => {
   }
 
   function getCurrentChartStyle() {
+    if (_practiceStyle) return _practiceStyle;
     try {
       const bridgeStyle = window.Studio936AppBridge?.getStyle?.();
       if (bridgeStyle) return String(bridgeStyle);
@@ -835,7 +848,7 @@ window.Studio936SuiteProChart = (() => {
     let started = false;
 
     tryBridgeCall(["setBpm"], bpm);
-    if (style) tryBridgeCall(["setStyle"], style);
+    if (style && !_practiceStyle) tryBridgeCall(["setStyle"], style);
 
     // Cambio 16: no arrancamos el groove Main viejo si no acepta armonía del Chart,
     // porque tocaría la progresión antigua. Primero usamos el AudioEngine + RhythmEngine
@@ -1005,7 +1018,7 @@ window.Studio936SuiteProChart = (() => {
 
   function chordToChartMidis(chordName, step) {
     const inst = getMainSelectedChartInstrument();
-    const real = realChartChordMidis(chordName, step?.section, step?.bar, step?.beat, inst);
+    const real = _practiceTone ? chordVoicingToMidis(tonedVoicing(step?.section, step?.bar, step?.beat, inst), inst) || realChartChordMidis(chordName, undefined, undefined, undefined, inst) : realChartChordMidis(chordName, step?.section, step?.bar, step?.beat, inst);
     if (real && real.length) return real;
     // Fallback: apilado genérico de clases de altura (comportamiento anterior).
     return chordNameToPreviewMidis(chordName);
@@ -1254,6 +1267,7 @@ window.Studio936SuiteProChart = (() => {
       _chartRhythmSteps = applyPracticeNavigationToSteps(baseSteps);
     }
     if (!_chartRhythmSteps.length) return false;
+    _chartRhythmSteps = tonedSteps(_chartRhythmSteps);
 
     _chartRhythmPulse = !!withPulse;
     _chartRhythmIndex = 0;
@@ -6268,7 +6282,7 @@ body.s936-chart-stage main{
     // columna colapsaba a 0px de alto y el % de "top" no tenía sobre qué
     // calcularse). Aquí, wrap ya tiene una altura real fija, así que el
     // mismo % que usan los puntos y las líneas funciona bien.
-    const stringNamesReversed = [...FRETBOARD_CONFIG.guitar.strings].reverse();
+    const own = FRETBOARD_CONFIG[normalizeChartInstrumentId(_chartInstrument || "guitar")], stringNamesReversed = [...(own?.strings.length === strings ? own : FRETBOARD_CONFIG.guitar).strings].reverse(); // cada instrumento con sus cuerdas: el ukelele salía con las de la guitarra
     for (let s = 0; s < strings; s++) {
       const el = document.createElement("div");
       el.className = "s936-ch-fs";
@@ -8415,9 +8429,7 @@ body.s936-chart-stage main{
       melody.classList.toggle("is-on", sheetMelody); melody.setAttribute("aria-pressed", String(sheetMelody));
       const group = document.createElement("div"); group.className = "s936-ch-sheet-group"; group.appendChild(melody);
       if (sheetMelody) try { window.Studio936Pentagram?.mountControls?.(group); } catch(_) {}
-      const practice = sheetButton("Practicar", "Practicar: solo tu instrumento y la letra", () => window.Studio936Practica?.open());
-      practice.classList.add("is-main");
-      bar.append(chart, group, practice);
+      bar.append(chart, group);
       return bar;
     }
     function buildSectionPlay(sectionKey, instance, label) {
@@ -8430,9 +8442,7 @@ body.s936-chart-stage main{
       };
       const play = sheetButton("▶", "Tocar " + label, go(false)), loop = sheetButton("↻", "Repetir " + label, go(true));
       play.dataset.sheetPlay = "▶"; loop.dataset.sheetPlay = "↻";
-      const practice = sheetButton("Practicar", "Practicar " + label + ": solo tu instrumento y la letra", () => window.Studio936Practica?.open(instance));
-      practice.classList.add("is-main");
-      box.append(play, loop, practice);
+      box.append(play, loop);
       return box;
     }
 
@@ -9922,7 +9932,9 @@ body.s936-chart-stage main{
       return before;
     },
     restore(before) { GUIDE_STORES.forEach((key, i) => { const all = readJson(key); if (before.was[i]) all[before.section] = before.was[i]; else delete all[before.section]; try { localStorage.setItem(key, JSON.stringify(all)); } catch(_) {} }); },
-    saved: (section, bar, beat) => getBeatVoicing(section, bar, beat, guideInst()),
+    saved: (section, bar, beat) => tonedVoicing(section, bar, beat, guideInst()),
+    // Los trastes de un acorde en el instrumento de cuerdas. En los de teclas, nada.
+    shape(name, voicing) { const inst = guideInst(), c = FRETBOARD_CONFIG[inst]; if (!c || inst === "piano") return null; return { open: c.open, strings: c.strings, frets: (voicing || calcFretVoicing(name, inst))?.frets || [] }; },
     sound: () => { const id = getMainInstrumentSelect()?.value; return id && id !== "drums" ? id : guideInst(); },
     midis(name, voicing) { const inst = guideInst(); return (voicing && chordVoicingToMidis(voicing, inst)) || realChartChordMidis(name, undefined, undefined, undefined, inst) || chordNameToPreviewMidis(name); },
     draw(name, voicing) { return guideInst() === "piano" ? miniPiano(voicing, name) : miniFret(voicing || calcFretVoicing(name, guideInst())); },
@@ -9980,9 +9992,11 @@ body.s936-chart-stage main{
     getCurrentChartBpm,
     // Para el modo de práctica (js/practica.js).
     practice: {
-      steps: (instance) => { const panel = getActiveChartPanel(); return instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel)); },
+      steps: (instance) => { const panel = getActiveChartPanel(); return tonedSteps(instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel))); },
       start: (instance, loop, range) => startChartRhythmConsole(getActiveChartPanel(), instance ? { scope: "section", instance, loop, range, sourceLabel: "Práctica" } : { scope: "song", loop, sourceLabel: "Práctica" }),
       rate(v) { if (v) _practiceRate = Math.max(.3, Math.min(1, v)); return _practiceRate; },
+      tone(v) { if (v !== undefined) _practiceTone = Math.max(-6, Math.min(6, Math.round(v) || 0)); return _practiceTone; },
+      style(v) { if (v !== undefined) { _practiceStyle = String(v || ""); window.Studio936AppBridge?.setPracticeStyle?.(_practiceStyle); } return _practiceStyle; },
       // Qué se calla: tú (tu instrumento), banda (los demás músicos), bateria.
       quiet(v) { if (v) { _quiet = Object.assign({}, v); window.Studio936Orquesta?.hush(_quiet); } return Object.assign({}, _quiet); },
       lyric: lyricForBar
