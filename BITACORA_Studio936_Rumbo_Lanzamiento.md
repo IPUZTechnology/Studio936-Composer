@@ -430,6 +430,12 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## El micrófono se suelta al terminar de grabar (2026-12-28)
+
+- El Owner reportó que el estudio le dañaba el sonido del computador. Se encontró que el grabador de canales y el de la suite abrían el micrófono y no lo soltaban hasta cerrar la página, y lo pedían con cancelación de eco, que en muchos equipos pasa todo el sonido a calidad de llamada.
+- Ahora se abre para la toma, sin procesar, y se suelta al parar. Grabando con parlantes, la música puede colarse en la toma: hay que usar audífonos, mejor de cable.
+- Por confirmar con el Owner si era la causa de lo que oyó: al abrir, el estudio no toca el micrófono ni cambia la salida.
+
 ## Exportar la canción, y las teclas que se descuadraban (2026-12-28)
 
 - `js/exportar.js` (botón «Exportar» en el Chart, «Exportar canción» en Guardar / compartir): la canción completa en WAV de 24 bits, cada canal por separado en un ZIP (todos del mismo largo y desde el compás 1), el MIDI de todos los músicos con letra y partes, y el proyecto en un archivo `.s936` con las grabaciones y sus originales. El proyecto se abre desde ahí o con 📂 en la Librería, y entra siempre como canción nueva.

@@ -817,9 +817,9 @@
 
   async function requestMic(ctx) {
     if (!navigator.mediaDevices?.getUserMedia) return toast("Este navegador no permite grabación de micrófono.");
-    if (stream) return toast("Micrófono ya está activo.");
+    if (stream?.active) return toast("Micrófono ya está activo.");
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       toast("Micrófono habilitado.");
       render(ctx, ctx.clearContent());
     } catch (error) {
@@ -828,7 +828,7 @@
   }
 
   async function startAudioRecording(ctx) {
-    if (!stream) await requestMic(ctx);
+    if (!stream?.active) await requestMic(ctx);
     if (!stream) return;
     if (!window.MediaRecorder) return toast("MediaRecorder no disponible en este navegador.");
     if (mediaRecorder && mediaRecorder.state === "recording") return;
@@ -845,6 +845,7 @@
       if (event.data && event.data.size) chunks.push(event.data);
     };
     mediaRecorder.onstop = () => {
+      stream?.getTracks().forEach((t) => t.stop()); stream = null; // abierto, el equipo entero puede quedar sonando a llamada
       currentBlob = new Blob(chunks, { type: currentMime || "audio/webm" });
       currentBlobUrl = URL.createObjectURL(currentBlob);
       stopTimer();

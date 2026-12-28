@@ -992,11 +992,17 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     writeMetaStore(store);
   }
 
-  async function ensureMic() {
-    if (mediaStream) return mediaStream;
+  // El micrófono se abre para la toma y se suelta al terminar: abierto, muchos equipos (y los audífonos Bluetooth)
+  // pasan TODO su sonido a calidad de llamada. Sin cancelación de eco, por lo mismo y para no dañar la voz ni el instrumento.
+  const MIC = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+  let micAsked = null;
+  function releaseMic() { mediaStream?.getTracks().forEach((t) => t.stop()); mediaStream = null; }
+  function ensureMic() { return micAsked = micAsked || openMic().finally(() => { micAsked = null; }); }
+  async function openMic() {
+    if (mediaStream?.active) return mediaStream;
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { toast('⚠️ Este navegador no permite grabar audio.'); return null; }
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: MIC });
       return mediaStream;
     } catch (e) { toast('⚠️ No se pudo acceder al micrófono/entrada de audio.'); return null; }
   }
@@ -1153,12 +1159,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
 
   async function startRecording() {
     const stream = await ensureMic();
-    if (!stream) return;
+    if (!stream || isRecordingActiveNow()) return;
     recordedChunks = [];
     let mimeType = '';
     try { if (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm'; } catch (_) {}
     try { mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream); }
-    catch (e) { toast('⚠️ Este navegador no permite grabar con MediaRecorder.'); return; }
+    catch (e) { toast('⚠️ Este navegador no permite grabar con MediaRecorder.'); releaseMic(); return; }
     mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data); };
     const ctx = getMainAudioCtx();
     recordAnchorCtxTime = ctx ? ctx.currentTime : null;
@@ -1232,6 +1238,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       mediaRecorder.onstop = () => {
         stopRecordTimer();
         stopLiveWaveform();
+        releaseMic();
         const mimeType = mediaRecorder.mimeType || 'audio/webm';
         const blob = new Blob(recordedChunks, { type: mimeType });
         resolve(blob);
