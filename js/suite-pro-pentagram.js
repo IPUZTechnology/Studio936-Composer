@@ -1793,7 +1793,7 @@ Return strictly valid JSON and nothing else.`;
         name.textContent = 'Letra y melodía';
         // La misma barra se muda a la fila nueva en cada redibujo (así no se corta una grabación).
         ensureVozPanel();
-        const top = document.createElement('div'); top.className = 's936pg-lane-top'; top.append(name, _guide.sound);
+        const top = document.createElement('div'); top.className = 's936pg-lane-top'; top.append(name);
         col.append(top, _vozPanelEl, _guide.volume);
         _guide.paint();
         spacer.append(iconBtn, col);
@@ -1889,7 +1889,7 @@ Return strictly valid JSON and nothing else.`;
     paper,
     renderSectionPentagram,
     renderSheetLine,
-    mountControls: (host) => { ensureVozPanel(); host.append(_guide.sound, _vozPanelEl); _guide.paint(); },
+    mountControls: (host) => { ensureVozPanel(); host.append(_vozPanelEl); _guide.paint(); },
     getNotes,
     setNotes,
     calculateChordForNotes,

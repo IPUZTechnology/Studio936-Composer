@@ -430,6 +430,10 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Canales con cuatro botones (2026-12-28)
+- Todos los canales llevan **cuatro botones que llenan el ancho de la barra de volumen**: escuchar, silencio, lo propio del canal (grabar, cantar u orquesta) y ⋮. «Solo» y «con qué instrumento suena» la melodía pasaron a ⋮. Si un canal está en solo, su botón aparece prendido para quitarlo de un clic.
+- Pedidos del Owner por decidir: **autotune** («Afinar», como un pedal más de la voz, en la clave de la canción, de Natural a Robot) y **editar nota por nota** el MIDI de un canal.
+
 ## Pedales para guitarras y voces (2026-12-28)
 - **Una pedalera por canal** (`js/pedales.js`), en Guitarra y en cada Voz: se abre desde ⋮ (el Owner pidió no cargar el canal con otro botón); una luz en ⋮ avisa que hay pedales puestos. Guitarra: wah, compresor, saturación, chorus, trémolo, eco y reverb. Voz: limpiar graves, compresor, chorus, eco y reverb.
 - **Sonidos listos:** Limpia, **Funk, Funk wah** (pedido del Owner), Balada, Blues, Rock y Cañón; Natural, Cálida, Íntima, Grande y Cañón. **«Guardar el mío»** guarda los propios en este equipo (aún no en la nube).
