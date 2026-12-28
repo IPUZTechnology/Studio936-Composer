@@ -1,14 +1,15 @@
-// Los pedales de cada canal grabado: guitarras y voces. La toma original nunca cambia: el efecto se pone al tocar y al exportar.
+// Los pedales y efectos de cada canal grabado. La toma original nunca cambia: el efecto se pone al tocar y al exportar.
 // Primero lo que se puede probar sin sonido (pruebas/pedales.prueba.js), después el sonido y al final la pedalera.
 (function (root) {
   'use strict';
   // ── Qué pedales hay ── Cada perilla va de 0 a 1. show(v) es lo que se lee; las de pasos (n) caen siempre en uno.
   const FIGS = [[.25, '♬', 'semicorchea'], [1 / 3, '♪³', 'tresillo'], [.5, '♪', 'corchea'], [.75, '♪.', 'corchea con puntillo'], [1, '♩', 'negra'], [1.5, '♩.', 'negra con puntillo']];
   const ROOMS = [[.5, 'Cuarto'], [1.3, 'Sala'], [2.3, 'Teatro'], [4, 'Catedral']];
-  const step = (v, n) => Math.round(v * (n - 1)), fig = (v) => FIGS[step(v, FIGS.length)], room = (v) => ROOMS[step(v, ROOMS.length)], times = (v) => 1 + step(v, 8), word = (...w) => (v) => w[Math.min(w.length - 1, Math.floor(v * w.length))], num = (v) => String(Math.round(v * 100));
+  const step = (v, n) => Math.round(v * (n - 1)), fig = (v) => FIGS[step(v, FIGS.length)], room = (v) => ROOMS[step(v, ROOMS.length)], times = (v) => 1 + step(v, 8), word = (...w) => (v) => w[Math.min(w.length - 1, Math.floor(v * w.length))], num = (v) => String(Math.round(v * 100)), db = (v) => Math.round((v - .5) * 24);
   const FIG = { n: FIGS.length, show: (v) => fig(v)[1], say: (v) => fig(v)[2], fig: true };
   const PEDALS = {
     graves: { name: 'Limpiar graves', color: '#6a7278', tip: 'Quita golpes, aire y retumbe por debajo de la voz', knobs: [{ name: 'Desde', show: (v) => Math.round(60 + v * 180) + ' Hz' }] },
+    tono: { name: 'Tono', color: '#3f7d3a', tip: 'Sube o baja los graves, los medios y los agudos', knobs: ['Graves', 'Medios', 'Agudos'].map((name) => ({ name, show: (v) => { const d = db(v); return (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d); }, say: (v) => db(v) + ' decibeles' })) },
     wah: { name: 'Wah', color: '#b58a12', tip: 'Se abre según la fuerza con que tocas: el sonido del funk', knobs: [{ name: 'Toque', show: word('Duro', 'Medio', 'Suave', 'Roce') }, { name: 'Abre', show: num }] },
     comp: { name: 'Compresor', color: '#557c94', tip: 'Empareja lo suave con lo fuerte', knobs: [{ name: 'Empareja', show: word('Poco', 'Medio', 'Firme', 'Mucho') }] },
     sat: { name: 'Saturación', color: '#c0682a', tip: 'Calienta y rompe el sonido, como un amplificador', knobs: [{ name: 'Fuerza', show: word('Tibia', 'Suave', 'Media', 'Fuerte') }, { name: 'Brillo', show: num }] },
@@ -20,12 +21,15 @@
   const F = { tr: 1 / 5, co: 2 / 5, cp: 3 / 5, ne: 4 / 5 }, R = [0, 1 / 3, 2 / 3, 1], N = (n) => (n - 1) / 7;
   // En cada sonido listo: el pedal que aparece está pisado; el que no, apagado.
   const BOARDS = {
-    guitarra: { pedals: ['wah', 'comp', 'sat', 'chorus', 'trem', 'eco', 'reverb'], base: { wah: [.5, .6], comp: [.35], sat: [.35, .55], chorus: [.25, .4], trem: [F.co, .5], eco: [F.cp, N(3), .3], reverb: [R[1], .25] },
+    guitarra: { pedals: ['wah', 'comp', 'sat', 'tono', 'chorus', 'trem', 'eco', 'reverb'], base: { tono: [.5, .5, .5], wah: [.5, .6], comp: [.35], sat: [.35, .55], chorus: [.25, .4], trem: [F.co, .5], eco: [F.cp, N(3), .3], reverb: [R[1], .25] },
       presets: { Limpia: { comp: [.35], reverb: [R[1], .25] }, Funk: { comp: [.8], sat: [.08, .85], chorus: [.12, .22], reverb: [R[0], .16] }, 'Funk wah': { wah: [.6, .7], comp: [.7], sat: [.15, .75], reverb: [R[0], .14] }, Balada: { comp: [.4], chorus: [.25, .4], eco: [F.ne, N(3), .22], reverb: [R[2], .38] }, Blues: { comp: [.3], sat: [.35, .5], reverb: [R[1], .28] }, Rock: { comp: [.45], sat: [.75, .6], eco: [F.cp, N(2), .15], reverb: [R[1], .2] }, 'Cañón': { comp: [.65], chorus: [.2, .35], eco: [F.cp, N(5), .4], reverb: [R[3], .5] } } },
-    voz: { pedals: ['graves', 'comp', 'chorus', 'eco', 'reverb'], base: { graves: [.22], comp: [.45], chorus: [.25, .2], eco: [F.ne, N(3), .2], reverb: [R[1], .25] },
+    voz: { pedals: ['graves', 'comp', 'tono', 'chorus', 'eco', 'reverb'], base: { tono: [.5, .5, .5], graves: [.22], comp: [.45], chorus: [.25, .2], eco: [F.ne, N(3), .2], reverb: [R[1], .25] },
       presets: { Natural: { graves: [.22], comp: [.35], reverb: [R[1], .14] }, 'Cálida': { graves: [.12], comp: [.55], chorus: [.15, .16], reverb: [R[1], .26] }, 'Íntima': { graves: [.17], comp: [.75], reverb: [R[0], .22] }, Grande: { graves: [.3], comp: [.6], eco: [F.ne, N(3), .2], reverb: [R[2], .4] }, 'Cañón': { graves: [.35], comp: [.5], eco: [F.cp, N(5), .4], reverb: [R[3], .5] } } },
+    // Los demás canales: teclados, vientos, cuerdas, bajo y batería.
+    otro: { pedals: ['comp', 'tono', 'chorus', 'eco', 'reverb'], base: { tono: [.5, .5, .5], comp: [.35], chorus: [.2, .3], eco: [F.ne, N(3), .2], reverb: [R[1], .25] },
+      presets: { Natural: { comp: [.25], reverb: [R[1], .14] }, Brillante: { comp: [.35], tono: [.42, .5, .71], reverb: [R[1], .16] }, 'Cálido': { comp: [.35], tono: [.62, .5, .33], reverb: [R[1], .2] }, Ancho: { chorus: [.2, .4], reverb: [R[2], .25] }, Grande: { comp: [.3], eco: [F.ne, N(3), .18], reverb: [R[2], .42] } } },
   };
-  const boardOf = (id) => (/^voz\d*$/.test(id || '') ? 'voz' : id === 'guitarra' ? 'guitarra' : null);
+  const boardOf = (id) => (/^voz\d*$/.test(id || '') ? 'voz' : id === 'guitarra' ? 'guitarra' : id && !['guia', 'chart', '*'].includes(id) ? 'otro' : null);
   const unit = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
   // Lo guardado puede venir de otra versión o de un archivo: queda completo y dentro de sus límites.
   function clean(board, fx) {
@@ -59,6 +63,10 @@
   // Cada pedal: { in, out, set(perillas, bpm, put), sync? }. put(param, valor) mueve sin chasquidos.
   const BUILD = {
     graves(ctx) { const a = ctx.createBiquadFilter(); a.type = 'highpass'; a.Q.value = .7; return { in: a, out: a, set: ([v], _, put) => put(a.frequency, 60 + v * 180) }; },
+    tono(ctx) {
+      const [a, b, c] = [['lowshelf', 180], ['peaking', 1100], ['highshelf', 4200]].map(([t, f]) => { const q = ctx.createBiquadFilter(); q.type = t; q.frequency.value = f; q.Q.value = .7; return q; }); a.connect(b); b.connect(c);
+      return { in: a, out: c, set: (k, _, put) => [a, b, c].forEach((q, i) => put(q.gain, (k[i] - .5) * 24)) };
+    },
     // Sigue el volumen de lo que se toca y con eso abre el filtro.
     wah(ctx) {
       const i = ctx.createGain(), o = ctx.createGain(), bp = ctx.createBiquadFilter(), dry = ctx.createGain(), wet = ctx.createGain(), abs = ctx.createWaveShaper(), slow = ctx.createBiquadFilter(), feel = ctx.createGain(), cap = ctx.createWaveShaper(), range = ctx.createGain();
@@ -113,6 +121,7 @@
       sync: (t) => Object.values(units).forEach((u) => u.sync && u.sync(t)),
     };
   }
+  const kindOf = (board) => (board === 'guitarra' ? 'Pedales' : 'Efectos');
   const T = () => root.Studio936TrackRecorder, bpmNow = () => 240 / T().barSeconds();
   // Los sonidos que cada quien arma y guarda, en este equipo.
   const MINE = 's936_pedales_mios_v1', mine = (board) => { try { const l = JSON.parse(localStorage.getItem(MINE) || '{}')[board]; return Array.isArray(l) ? l.filter((m) => m && typeof m.name === 'string').slice(0, 24) : []; } catch (_) { return []; } };
@@ -178,12 +187,12 @@
   }
   function open(id) {
     const board = boardOf(id); if (!board) return; const again = ui && ui.id === id; close(); if (again) return;
-    const B = BOARDS[board]; let fx = clean(board, fxOf(id)); const box = el('section', 's936pd'), name = T().laneInfo(id).label; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Pedales de ' + name);
+    const B = BOARDS[board]; let fx = clean(board, fxOf(id)); const box = el('section', 's936pd'), name = T().laneInfo(id).label, kind = kindOf(board), many = kind.toLowerCase(); box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', kind + ' de ' + name);
     const save = () => { T().setLaneFx(id, fx); refresh(id); paint(); };
-    const head = el('div', 's936pd-top'), title = el('div'), set = el('div', 's936pd-set'), act = el('div', 's936pd-do'), has = T().hasTakes(id); title.append(el('h2', '', 'Pedales · ' + name), el('p', '', has ? 'Tu grabación original queda intacta' : 'Graba algo en este canal y lo oyes con sus pedales')); set.setAttribute('role', 'radiogroup'); set.setAttribute('aria-label', 'Sonidos listos');
+    const head = el('div', 's936pd-top'), title = el('div'), set = el('div', 's936pd-set'), act = el('div', 's936pd-do'), has = T().hasTakes(id); title.append(el('h2', '', kind + ' · ' + name), el('p', '', has ? 'Tu grabación original queda intacta' : 'Graba algo en este canal y lo oyes con sus ' + many)); set.setAttribute('role', 'radiogroup'); set.setAttribute('aria-label', 'Sonidos listos');
     const mark = () => { [...set.children].forEach((b) => b.setAttribute('aria-checked', String(b.dataset.set === (fx.preset || (active(fx) ? '' : 'no'))))); drop.hidden = !fx.preset || !mine(board).some((m) => m.name === fx.preset); };
-    const choices = () => { set.replaceChildren(); [['no', 'Sin pedales'], ...Object.keys(B.presets).map((n) => [n, n]), ...mine(board).map((m) => [m.name, '★ ' + m.name, m])].forEach(([k, label, own]) => { const b = el('button', '', label); b.dataset.set = k; b.setAttribute('role', 'radio'); b.onclick = () => { if (k === 'no') { fx.preset = ''; Object.values(fx.pedals).forEach((p) => { p.on = false; }); } else fx = own ? { ...clean(board, own), preset: k } : preset(board, k); hush(false); save(); fill(); }; set.append(b); }); mark(); };
-    const play = el('button', 'is-play'), glyph = el('span', '', T().listening() === id ? '■' : '▶'), raw = el('button', '', 'Oír sin pedales'), bye = el('button', '', 'Cerrar'); glyph.dataset.only = id; play.append(glyph, ' Escuchar'); play.disabled = !has; play.onclick = () => T().hearLane(id, glyph);
+    const choices = () => { set.replaceChildren(); [['no', 'Sin ' + many], ...Object.keys(B.presets).map((n) => [n, n]), ...mine(board).map((m) => [m.name, '★ ' + m.name, m])].forEach(([k, label, own]) => { const b = el('button', '', label); b.dataset.set = k; b.setAttribute('role', 'radio'); b.onclick = () => { if (k === 'no') { fx.preset = ''; Object.values(fx.pedals).forEach((p) => { p.on = false; }); } else fx = own ? { ...clean(board, own), preset: k } : preset(board, k); hush(false); save(); fill(); }; set.append(b); }); mark(); };
+    const play = el('button', 'is-play'), glyph = el('span', '', T().listening() === id ? '■' : '▶'), raw = el('button', '', 'Oír sin ' + many), bye = el('button', '', 'Cerrar'); glyph.dataset.only = id; play.append(glyph, ' Escuchar'); play.disabled = !has; play.onclick = () => T().hearLane(id, glyph);
     const hush = (on) => { dry = on ? id : ''; raw.setAttribute('aria-pressed', String(on)); refresh(id); }; raw.setAttribute('aria-pressed', 'false'); raw.onclick = () => hush(dry !== id); bye.onclick = close;
     // Guardar lo que está puesto con un nombre propio; borrar, solo los propios.
     const store = el('button', '', 'Guardar el mío'), drop = el('button', '', 'Borrar este');
@@ -211,9 +220,8 @@
     if (page) { ui.page = page; ui.pad = page.style.paddingBottom; ui.top = page.scrollTop; page.style.paddingBottom = box.offsetHeight + 16 + 'px'; const over = lane.getBoundingClientRect().bottom - (innerHeight - box.offsetHeight) + 10; if (over > 0) page.scrollTop += over; }
     (set.querySelector('[aria-checked=true]') || set.firstChild).focus({ preventScroll: true });
   }
-  // Los pedales viven en ⋮. Si hay alguno pisado, ⋮ lleva una luz.
+  // Si hay alguno pisado, el botón del canal lleva una luz.
   function light(b, id) { if (boardOf(id)) { b.dataset.pedal = id; b.classList.toggle('has-pedals', active(fxOf(id))); } }
-  const label = (id) => { const fx = fxOf(id); return active(fx) ? 'Pedales · ' + (fx.preset || 'a tu gusto') : 'Pedales: eco, reverb, chorus…'; };
   { const s = el('style'); s.id = 's936pdCss'; s.textContent = CSS; document.head.append(s); }
-  root.Studio936Pedales = { boardOf, active, tail: (id, fx, bpm) => (boardOf(id) && active(fx) ? tail(boardOf(id), fx, bpm) : 0), tap, begin, refresh, offline, open, close, light, label, changed: () => { close(); refresh(); paint(); }, preset: (id, name) => preset(boardOf(id), name) };
+  root.Studio936Pedales = { boardOf, active, tail: (id, fx, bpm) => (boardOf(id) && active(fx) ? tail(boardOf(id), fx, bpm) : 0), tap, begin, refresh, offline, open, close, light, changed: () => { close(); refresh(); paint(); }, preset: (id, name) => preset(boardOf(id), name) };
 })(typeof window !== 'undefined' ? window : globalThis);

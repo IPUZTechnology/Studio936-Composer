@@ -8528,7 +8528,7 @@ body.s936-chart-stage main{
 
       const panel = () => getActiveChartPanel() || container;
       const tools = window.Studio936TrackRecorder?.buildChartControls?.({
-        start: () => startChartRhythmConsole(panel(), { scope: "song", fromLine: true, loop: false, sourceLabel: "Acordes" }), stop: () => stopChartRhythmConsole({}), orchestra: () => window.Studio936Orquesta?.open(),
+        orchestra: () => window.Studio936Orquesta?.open(),
         menu: [
           ["Practicar " + sectionLabel, () => startChartSectionPractice(panel(), sectionKey, { withPulse: false, sourceLabel: "Sección", loop: false })],
           ["Repetir " + sectionLabel, () => startChartSectionPractice(panel(), sectionKey, { withPulse: false, sourceLabel: "Loop sección", loop: true })]

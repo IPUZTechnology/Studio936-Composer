@@ -557,7 +557,6 @@
     takes.forEach(take => visibleClips(take).forEach(clip => { const b = buildClipBox(track, i, take, clip); track.appendChild(b); right = Math.max(right, parseFloat(b.style.left) + parseFloat(b.style.width)); }));
     if (i.max > 0) { track.style.setProperty('width', i.max + 'px', 'important'); track.style.flexShrink = '0'; }
     else if (!empty) { track.style.width = right + 'px'; track.style.flexShrink = '0'; }
-    if (track._filled) track._filled(takes);
   }
 
   function buildClipBox(track, i, take, clip) {
@@ -673,9 +672,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       item('Cambiar nombre', () => { const next = window.prompt('Nombre de la toma:', s.take.label || ''); if (next && next.trim()) { updateTakeMeta(s.key, s.take.id, { label: next.trim() }); refreshTracks(); } });
     }
     if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
-    if (!at && window.Studio936Pedales?.boardOf(i.instrument)) { item(window.Studio936Pedales.label(i.instrument), () => window.Studio936Pedales.open(i.instrument)); }
-    { const b = !at && [...document.querySelectorAll('.s936tr-lanerow')].find(r => r.contains(track))?.querySelector('.is-solobtn'); if (b) { soloItem(item, state.solo, b); sep(); } }
-    if (!at) { item('Grabar en este canal', () => recordHere(i.instrument)); item('Escoger por dónde entra el sonido', () => { window.Studio936Entrada?.forget(); recordHere(i.instrument); }); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
+    if (!at) { if (!isVoice(i.instrument)) item('Escoger por dónde entra el sonido', () => chooseInput(i.instrument)); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
     item('Deshacer', undoTracks, { off: !undoStack.length, keys: 'Ctrl Z' });
     sep();
     if (at) slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; }); // en el ⋮ no: ya está a la vista en el canal
@@ -1563,16 +1560,15 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-lane-line{display:flex;align-items:center;gap:6px;min-width:0;}
       .s936tr-lanename{flex:1;min-width:0;font-size:.78rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
       .s936tr-lanebtn-lg:disabled{opacity:.35;cursor:default;}
-      /* Cuatro botones que llenan el mismo ancho del volumen. En la vista por secciones van en línea, con su tamaño de siempre. */
-      :is(.s936tr-lane-col,.s936-lane-col,.s936pg-lane-col) .s936tr-lanebtn-lg,.s936tr-lanemore-wrap{flex:1 1 0;width:auto;min-width:0;} .s936tr-lane-line>.s936tr-lanemore-wrap{display:flex;flex-basis:2px;} .s936tr-lane-line:nth-child(2),.s936-lane-line:nth-child(2),.s936pg-lane-col .s936pg-oido{width:169px;box-sizing:border-box;} .s936tr-lanebtn-lg{box-sizing:border-box;} .s936-ch-sheet-tools .s936-lane-line:nth-child(2){width:auto;} .s936-ch-sheet-tools .s936-lane-col .s936tr-lanebtn-lg{flex:none;width:29px;}
-      .s936tr-lanebtn-lg.is-solobtn:not(.is-active){display:none;}
+      /* Cinco botones que llenan el mismo ancho del volumen. En la vista por secciones van en línea, con su tamaño de siempre. */
+      :is(.s936tr-lane-col,.s936-lane-col,.s936pg-lane-col) .s936tr-lanebtn-lg,.s936tr-lanemore-wrap{flex:1 1 0;width:auto;min-width:0;} .s936tr-lane-line>.s936tr-lanemore-wrap{display:flex;flex-basis:2px;} .s936tr-lane-line:nth-child(2),.s936-lane-line:nth-child(2),.s936pg-lane-col .s936pg-oido{width:163px;box-sizing:border-box;} .s936tr-lanebtn-lg{box-sizing:border-box;} .s936-ch-sheet-tools .s936-lane-line:nth-child(2){width:auto;} .s936-ch-sheet-tools .s936-lane-col .s936tr-lanebtn-lg{flex:none;width:29px;}
       .s936tr-lanebtn-lg.is-cantalo{color:#7dffe0;border-color:rgba(0,255,204,.45);background:rgba(0,255,204,.12);}
       .s936tr-lanebtn-lg.is-cantalo:hover{background:rgba(0,255,204,.26);}
       .s936-cols-min .s936tr-lanelabel{width:56px;padding:0 4px;} .s936-cols-min .s936tr-lanelabel>*:not(.s936tr-laneicon){display:none!important;} .s936-cols-min .s936tr-laneicon{width:40px;height:40px;font-size:1.15rem;} .s936-cols-min .s936tr-laneadd{width:56px;}
       .s936tr-laneicon{display:flex;align-items:center;justify-content:center;width:58px;height:58px;cursor:default;font-size:1.6rem;flex-shrink:0;border-radius:14px;overflow:hidden;}
       .s936tr-lanebtn-lg{width:29px;height:29px;padding:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:rgba(255,255,255,.75);font-size:15px;line-height:1;}
-      .s936tr-lanebtn-lg.is-rec{color:#ff7a70;border-color:rgba(255,106,96,.4);background:rgba(255,106,96,.1);} .s936tr-lanebtn-lg.is-rec:hover{background:rgba(255,106,96,.24);}
-      .s936tr-vol{--c:#5be8c9;-webkit-appearance:none;appearance:none;display:block;width:169px;height:14px;margin:0;background:none;cursor:pointer;touch-action:pan-y;}
+      .s936tr-lanebtn-lg.is-solobtn:focus-visible,.s936tr-lanebtn-lg:focus-visible{outline:2px solid #26e8e0;outline-offset:1px;}
+      .s936tr-vol{--c:#5be8c9;-webkit-appearance:none;appearance:none;display:block;width:163px;height:14px;margin:0;background:none;cursor:pointer;touch-action:pan-y;}
       .s936tr-vol::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--c) var(--v,80%),rgba(255,255,255,.16) var(--v,80%));}
       .s936tr-vol::-moz-range-track{height:4px;border-radius:2px;background:linear-gradient(to right,var(--c) var(--v,80%),rgba(255,255,255,.16) var(--v,80%));}
       .s936tr-vol::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-4px;border-radius:50%;background:#f2fffb;}
@@ -1992,26 +1988,24 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     guideTimer = setInterval(step, 90); step();
   }
   window.addEventListener('studio936:guide-changed', () => { if (playRun) startGuide(playRun); });
-  // «Solo» vive en ⋮. Mientras está puesto, su botón sale prendido en el canal, para verlo y quitarlo de un clic.
-  const soloItem = (item, on, b) => item(on ? 'Quitar el solo' : 'Solo este canal (calla los demás)', () => b.click());
   // Los botones de la fila, iguales a los de cualquier canal. Se arman una vez y viajan con la fila.
   function buildGuideControls(actions) {
     const mk = laneBtn;
     const menu = (from, fill) => { const was = document.querySelector('.s936tr-clipmenu'); document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove()); if (was && was._from === from) return; const m = el('div', 's936tr-clipmenu'); fill(fillMenu(m, GUIA)); m._from = from; const r = from.getBoundingClientRect(); m._open(r.left, r.bottom + 4); };
-    const play = mk('', 'Escuchar la melodía', b => toggleLanePreview(GUIA, b)), sounds = b => menu(b, ({ item }) => GUIA_INST.forEach(([id, icon, name]) => item(icon + ' ' + name, () => { setGuideInstrument(id); toast('La melodía suena con ' + name + '.'); }, { keys: guideState().inst === id ? '✓' : '' })));
+    const inst = mk('is-sound', 'Con qué suena', b => menu(b, ({ item }) => GUIA_INST.forEach(([id, icon, name]) => item(icon + ' ' + name, () => { setGuideInstrument(id); toast('La melodía suena con ' + name + '.'); }, { keys: guideState().inst === id ? '✓' : '' }))));
     const mute = mk('', '', () => { setGuide({ muted: !guideState().muted }); paint(); }), sing = mk('is-cantalo', 'Cantarla o tocarla, y queda escrita aquí', b => menu(b, ({ item }) => { item('🎹 Tocarla en mi teclado (USB o Flow 8)', actions.play); item('🎤 Cantarla (Cántalo)', actions.sing); }));
-    const solo = mk('is-solo is-solobtn', '', () => { const s = guideState(); setGuide(s.solo ? { solo: false } : { solo: true, muted: false }); paint(); }); solo.textContent = '🎧';
-    sing.innerHTML = CANTALO_SVG; play.textContent = only === GUIA ? '■' : '▶'; play.dataset.only = GUIA; play.classList.toggle('is-active', only === GUIA); play.classList.toggle('is-solo', only === GUIA);
+    const solo = mk('is-solo is-solobtn', '', () => { const s = guideState(); setGuide({ solo: !s.solo }); paint(); }); solo.textContent = '🎧';
+    sing.innerHTML = CANTALO_SVG;
     const more = mk('', 'Editor grande, acordes sugeridos y más', b => menu(b, ({ item, sep, slide }) => {
-      const s = guideState(); soloItem(item, s.solo, solo); item('Suena con: ' + (GUIA_INST.find(q => q[0] === s.inst) || GUIA_INST[0])[2], () => setTimeout(() => sounds(b), 0)); item('Abrir el editor grande', actions.editor); item('Acordes sugeridos', () => window.Studio936Acordes?.open()); sep();
+      const s = guideState(); item('Abrir el editor grande', actions.editor); item('Acordes sugeridos', () => window.Studio936Acordes?.open()); sep();
       if (b.closest('.s936-ch-sheet-tools')) slide('Volumen', 0, 1, s.volume != null ? s.volume : 0.8, v => setGuide({ volume: v })); slide('L / R', -1, 1, s.pan || 0, v => setGuide({ pan: v }));
       sep(); actions.ai.forEach(([label, run]) => item(label, run));
     })); more.textContent = '⋮';
-    function paint() { const s = guideState(); mute.textContent = s.muted ? '🔇' : '🔊'; mute.title = s.muted ? 'En la canción está en silencio. Clic para que suene.' : 'Suena con la canción. Clic para silenciarla.'; mute.setAttribute('aria-label', mute.title); mute.classList.toggle('is-active', s.muted); solo.classList.toggle('is-active', !!s.solo); solo.title = s.solo ? 'Quitar solo de la melodía' : 'Solo la melodía'; solo.setAttribute('aria-label', solo.title); play.disabled = !songMarks().some(m => window.Studio936Pentagram.getNotes(m.key).length); }
+    function paint() { const s = guideState(), now = GUIA_INST.find(q => q[0] === s.inst) || GUIA_INST[0]; inst.textContent = now[1]; inst.title = 'Suena con ' + now[2] + '. Clic para cambiar.'; inst.setAttribute('aria-label', inst.title); mute.textContent = s.muted ? '🔇' : '🔊'; mute.title = s.muted ? 'En la canción está en silencio. Clic para que suene.' : 'Suena con la canción. Clic para silenciarla.'; mute.setAttribute('aria-label', mute.title); mute.classList.toggle('is-active', s.muted); solo.classList.toggle('is-active', !!s.solo); solo.title = s.solo ? 'Quitar solo de la melodía' : 'Solo la melodía'; solo.setAttribute('aria-label', solo.title); }
     window.addEventListener('studio936:guide-changed', paint);
-    return { items: [play, solo, mute, sing, more], volume: volumeLine(GUIA, 'la melodía', '#5eead4'), paint };
+    return { items: [mute, solo, sing, inst, more], volume: volumeLine(GUIA, 'la melodía', '#5eead4'), paint };
   }
-  // ── Todos los canales llevan lo mismo y en el mismo orden: escuchar, solo, silencio, lo propio del canal y ⋮; debajo, su volumen ──
+  // ── Todos los canales llevan lo mismo y en el mismo orden: silencio, solo, los dos propios del canal y ⋮; debajo, su volumen ──
   const laneBtn = (cls, label, run) => { const b = el('button', 's936tr-lanebtn-lg' + (cls ? ' ' + cls : '')); b.type = 'button'; b.title = label; b.setAttribute('aria-label', label); b.onclick = (e) => { e.stopPropagation(); run(b); }; return b; };
   function volumeLine(id, name, color) {
     const n = document.createElement('input'), fill = () => n.style.setProperty('--v', Math.round(n.value * 100) + '%'), st = getLaneState('', id);
@@ -2019,27 +2013,29 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     n.oninput = () => { if (id === GUIA) setGuide({ volume: Number(n.value) }); else getLaneState('', id).volume = Number(n.value); refreshLivePlaybackGains(''); paintLaneState(id); }; n._fill = fill; n.onclick = n.onpointerdown = (e) => e.stopPropagation();
     return n;
   }
-  const recordHere = (id) => { selectLane(id); window.Studio936RecordHub?.toggleFromButton?.(); };
-  const REC_SVG = '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.700"/><circle cx="12" cy="12" r="5" fill="currentColor"/></svg>';
+  // Deja escogida la entrada (Flow 8, micrófono…) sin empezar a grabar.
+  const chooseInput = async (id) => { selectLane(id); const way = window.Studio936Entrada, s = await way?.ask({ title: '¿Por dónde entra el sonido?', go: 'Usar esta' }); if (!s) return; toast('Vas a grabar por: ' + way.name(s)); s.getTracks().forEach(t => t.stop()); };
+  const IDEAS_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500c0-2.500-3-3.700-3-7.500a6 6 0 0 1 12 0c0 3.800-3 5-3 7.500zM10 21h4"/></svg>';
+  const JACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M10 6h4v3h-4zM8.500 9h7v7.500h-7zM12 16.500V19a2.500 2.500 0 0 0 5 0"/></svg>';
+  const FX_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"><path d="M6 3v7M6 16v5M12 3v3M12 12v9M18 3v10M18 19v2"/><circle cx="6" cy="13" r="2.600"/><circle cx="12" cy="9" r="2.600"/><circle cx="18" cy="16" r="2.600"/></svg>';
   // El Chart: su silencio, solo, volumen y lado viven en la misma mezcla y se guardan con la canción.
   const CHART = 'chart', chartState = () => getLaneState('', CHART);
   let lastChart = '';
   function chartAudible() {
     const s = chartState(); if (practiceMix) return true; if (only) return only === CHART;
-    return Object.values(laneMuteSolo['*'] || {}).some(q => q.solo) ? !!s.solo && !s.muted : !s.muted && (s.volume ?? 0.8) > 0.02;
+    return Object.values(laneMuteSolo['*'] || {}).some(q => q.solo) ? !!s.solo : !s.muted && (s.volume ?? 0.8) > 0.02;
   }
   window.addEventListener('studio936:chart-practice-start', () => { lastChart = ''; refreshLivePlaybackGains(''); });
-  function buildChartControls({ start, stop, orchestra, menu }) {
-    const play = laneBtn('s936tr-chartplay', 'Escuchar solo los acordes', () => { if (only === CHART) { stop(); return; } if (chartApi().mandos?.wholeSong() || start()) setOnly(CHART); }); play.dataset.only = CHART;
+  function buildChartControls({ orchestra, menu }) {
     const solo = laneBtn('is-solo is-solobtn', '', () => { const s = chartState(); s.solo = !s.solo; paint(); refreshLivePlaybackGains(''); }), mute = laneBtn('', '', () => { const s = chartState(); s.muted = !s.muted; paint(); refreshLivePlaybackGains(''); });
-    const band = laneBtn('', 'Orquesta: los músicos que acompañan', orchestra), more = laneBtn('', 'Más opciones de Chart', (b) => {
+    const band = laneBtn('', 'Orquesta: los músicos que acompañan', orchestra), ideas = laneBtn('', 'Acordes sugeridos para la melodía', () => window.Studio936Acordes?.open()), more = laneBtn('', 'Más opciones de Chart', (b) => {
       const was = document.querySelector('.s936tr-clipmenu'); document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove()); if (was && was._from === b) return;
-      const s = chartState(), m = el('div', 's936tr-clipmenu'), { item, sep, slide } = fillMenu(m, CHART); soloItem(item, s.solo, solo); menu.forEach(([label, run]) => item(label, run)); sep(); if (b.closest('.s936-ch-sheet-tools')) slide('Volumen', 0, 1, s.volume ?? 0.8, v => { s.volume = v; }); slide('L / R', -1, 1, s.pan || 0, v => { s.pan = v; });
+      const s = chartState(), m = el('div', 's936tr-clipmenu'), { item, sep, slide } = fillMenu(m, CHART); menu.forEach(([label, run]) => item(label, run)); sep(); if (b.closest('.s936-ch-sheet-tools')) slide('Volumen', 0, 1, s.volume ?? 0.8, v => { s.volume = v; }); slide('L / R', -1, 1, s.pan || 0, v => { s.pan = v; });
       m._from = b; const r = b.getBoundingClientRect(); m._open(r.left, r.bottom + 4);
     });
     function paint() { const s = chartState(); solo.classList.toggle('is-active', s.solo); mute.classList.toggle('is-active', s.muted); mute.textContent = s.muted ? '🔇' : '🔊'; [[solo, s.solo ? 'Quitar solo de Chart' : 'Solo Chart'], [mute, s.muted ? 'Activar Chart' : 'Silenciar Chart']].forEach(([b, t]) => { b.title = t; b.setAttribute('aria-label', t); }); }
-    play.textContent = only === CHART ? '■' : '▶'; if (only === CHART) play.classList.add('is-active', 'is-solo'); solo.textContent = '🎧'; band.textContent = '🎻'; more.textContent = '⋮'; paint();
-    return { items: [play, solo, mute, band, more], volume: volumeLine(CHART, 'Chart', '#5be8c9') };
+    solo.textContent = '🎧'; band.textContent = '🎻'; ideas.innerHTML = IDEAS_SVG; more.textContent = '⋮'; paint();
+    return { items: [mute, solo, band, ideas, more], volume: volumeLine(CHART, 'Chart', '#5be8c9') };
   }
   // Practicar: qué canales suenan mientras se practica, sin tocar la mezcla de la canción. null = la de siempre.
   let practiceMix = null, skipped = null;
@@ -2048,7 +2044,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const state = getLaneState(sectionKey, instrumentId);
     if (only && !practiceMix) return only === instrumentId ? (state.volume != null ? state.volume : 0.8) : 0;
     if (practiceMix) return practiceMix[instrumentId] ? (state.volume != null ? state.volume : 0.8) : 0;
-    const locallyAudible = !state.muted ? (state.volume != null ? state.volume : 0.8) : 0;
+    const locallyAudible = state.solo || !state.muted ? /* solo suena aunque esté en silencio; al quitarlo vuelve como estaba */ (state.volume != null ? state.volume : 0.8) : 0;
     const sectionStates = laneMuteSolo['*'] || {};
     const anySolo = Object.values(sectionStates).some(s => s.solo);
     if (anySolo) return state.solo ? locallyAudible : 0;
@@ -2103,10 +2099,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     row.classList.toggle('is-selected', currentInstrument === instrumentId);
     row.style.cursor = 'pointer';
     row.addEventListener('click', (e) => {
-      if (e.target.closest('button')) return;
-      currentInstrument = instrumentId;
-      selectLane(instrumentId);
-      toast('🎙️ Canal "' + info.label + '" seleccionado.');
+      if (e.target.closest('button,input')) return; // silencio, solo o volumen no cambian en qué canal se graba
+      const was = currentInstrument; selectLane(instrumentId);
+      if (was !== instrumentId) toast('El botón rojo de arriba graba en «' + info.label + '».');
     });
     const label = document.createElement('div');
     label.className = 's936tr-lanelabel';
@@ -2162,14 +2157,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     moreBtn.type = 'button';
     moreBtn.className = 's936tr-lanebtn-lg';
     moreBtn.textContent = '⋮';
-    moreBtn.title = 'Grabar, traer, izquierda/derecha y más';
-    const playRow = document.createElement('button');
-    playRow.type = 'button';
-    playRow.className = 's936tr-lanebtn-lg';
-    playRow.textContent = only === instrumentId ? '■' : '▶'; playRow.dataset.only = instrumentId; if (only === instrumentId) playRow.classList.add('is-active', 'is-solo');
-    playRow.title = 'Escuchar este canal';
-    track._filled = (mine) => { playRow.disabled = !hasTakes(instrumentId, sectionKey, mine); };
-    playRow.onclick = (e) => { e.stopPropagation(); toggleLanePreview(instrumentId, playRow); };
+    moreBtn.title = 'Entrada de sonido, traer, izquierda/derecha y más';
     // Cántalo tiene un solo lugar: la cabecera del canal, esté vacío o ya grabado.
     let singBtn = null;
     if (canSing(instrumentId)) {
@@ -2181,16 +2169,17 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       singBtn.title = 'Cántalo: hazlo con la boca y queda aquí con sonido de ' + info.label;
       singBtn.onclick = (e) => { e.stopPropagation(); openCantalo(); };
     }
-    // La voz no se canta con otro sonido: ahí va su botón de grabar.
-    else { singBtn = laneBtn('is-rec', 'Grabar en ' + info.label, () => recordHere(instrumentId)); singBtn.innerHTML = REC_SVG; }
-    window.Studio936Pedales?.light(moreBtn, instrumentId);
+    const fxBtn = laneBtn('is-fx', (instrumentId === 'guitarra' ? 'Pedales de ' : 'Efectos de ') + info.label + ': agudos, compresor, eco, reverb…', () => window.Studio936Pedales?.open(instrumentId)); fxBtn.innerHTML = FX_SVG;
+    window.Studio936Pedales?.light(fxBtn, instrumentId);
+    // La voz no se canta con otro sonido: en ese lugar va por dónde entra (Flow 8, micrófono…).
+    const jack = isVoice(instrumentId) ? laneBtn('', 'Por dónde entra tu voz: Flow 8, micrófono…', () => chooseInput(instrumentId)) : null; if (jack) jack.innerHTML = JACK_SVG;
     moreWrap.append(moreBtn);
     moreBtn.onclick = (e) => { e.stopPropagation(); const r = moreBtn.getBoundingClientRect(), was = document.querySelector('.s936tr-clipmenu'); if (was && was._from === moreBtn) { was._close(); return; } openTrackMenu(r.left, r.bottom + 4, track)._from = moreBtn; };
     const line = (...items) => { const d = document.createElement('div'); d.className = 's936tr-lane-line'; d.append(...items.filter(Boolean)); return d; };
     const col = document.createElement('div');
     col.className = 's936tr-lane-col';
-    col.append(line(nameSpan), line(playRow, soloBtn, muteBtn, singBtn, moreWrap), volumeLine(instrumentId, info.label, color));
-    [playRow, soloBtn, muteBtn, moreBtn].forEach(b => b.setAttribute('aria-label', b.title));
+    col.append(line(nameSpan), line(muteBtn, soloBtn, singBtn, fxBtn, jack, moreWrap), volumeLine(instrumentId, info.label, color));
+    [soloBtn, muteBtn, moreBtn].forEach(b => b.setAttribute('aria-label', b.title));
     label.append(iconSpan, col);
     row.append(label, track);
     fillTrack(track);
@@ -2306,6 +2295,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
 
   window.Studio936TrackRecorder = {
     songLanes, songAudio, keepAudio,
+    recordTarget: () => infoOf(currentInstrument).label,
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,

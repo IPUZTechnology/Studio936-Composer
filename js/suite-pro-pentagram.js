@@ -210,7 +210,7 @@
       .s936pg-lane-icon{display:flex;align-items:center;justify-content:center;width:58px;height:58px;flex-shrink:0;border-radius:14px;background:transparent;border:1px solid rgba(94,234,212,.6);overflow:hidden;cursor:pointer;padding:0;}
       .s936pg-lane-icon:hover{background:rgba(94,234,212,.22);}
       .s936pg-lane-col{display:flex;flex-direction:column;justify-content:center;gap:5px;flex:1;min-width:0;}
-      .s936pg-lane-top{display:flex;align-items:center;gap:6px;width:169px;min-width:0;}
+      .s936pg-lane-top{display:flex;align-items:center;gap:6px;width:163px;min-width:0;}
       .s936pg-lane-name{white-space:nowrap;font-size:.78rem;font-weight:700;color:#5eead4;}
       .s936pg-wrap{position:relative;background:#0a0b10;border-top:1px solid rgba(255,255,255,.06);}
       .s936pg-canvas{display:block;height:120px;cursor:crosshair;}

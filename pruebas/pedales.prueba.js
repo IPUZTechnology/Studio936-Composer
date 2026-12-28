@@ -1,6 +1,6 @@
 // node pruebas/pedales.prueba.js
 const assert = require('assert'), P = require('../js/pedales.js');
-assert.deepStrictEqual(['voz', 'voz3', 'guitarra', 'piano', 'bateria', undefined].map(P.boardOf), ['voz', 'voz', 'guitarra', null, null, null]);
+assert.deepStrictEqual(['voz', 'voz3', 'guitarra', 'piano', 'bateria', 'guia', 'chart', undefined].map(P.boardOf), ['voz', 'voz', 'guitarra', 'otro', 'otro', null, null, null]);
 // Lo guardado con basura queda completo y dentro de sus límites.
 const c = P.clean('guitarra', { preset: 'Nada', pedals: { eco: { on: 'sí', k: [9, NaN] }, reverb: { on: true, k: [-3, .4] }, otro: { on: true } } });
 assert.strictEqual(c.preset, 'Nada'); assert.strictEqual(P.clean('voz', { preset: 7 }).preset, ''); assert.strictEqual(c.pedals.eco.on, false); assert.strictEqual(c.pedals.eco.k[0], 1); assert.strictEqual(c.pedals.eco.k.length, 3); assert.deepStrictEqual(c.pedals.reverb, { on: true, k: [0, .4] }); assert.ok(!c.pedals.otro);

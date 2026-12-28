@@ -430,9 +430,12 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
-## Canales con cuatro botones (2026-12-28)
-- Todos los canales llevan **cuatro botones que llenan el ancho de la barra de volumen**: escuchar, silencio, lo propio del canal (grabar, cantar u orquesta) y ⋮. «Solo» y «con qué instrumento suena» la melodía pasaron a ⋮. Si un canal está en solo, su botón aparece prendido para quitarlo de un clic.
-- Pedidos del Owner por decidir: **autotune** («Afinar», como un pedal más de la voz, en la clave de la canción, de Natural a Robot) y **editar nota por nota** el MIDI de un canal.
+## Un solo grabar, un solo play y cinco botones por canal (2026-12-28)
+- **Se graba solo desde el botón rojo de arriba**, en el canal escogido y desde donde está la línea. La pantalla de la consola dice en qué canal va a entrar. Salieron el grabar del canal y el del menú.
+- **Se oye solo desde el play de arriba.** Para oír un canal solo: sus audífonos y play.
+- **Cinco botones por canal, contando ⋮**, del ancho del volumen, cada canal con lo suyo. Voz: silencio, solo, efectos, por dónde entra. Instrumentos: silencio, solo, cantarlo, efectos. Letra y melodía: silencio, solo, cantarla o tocarla, con qué suena. Chart: silencio, solo, orquesta, acordes sugeridos.
+- **Efectos en todos los canales grabados** (`js/pedales.js`, tablero «otro»), y un pedal nuevo, **Tono**: graves, medios y agudos, de −12 a +12 dB.
+- Pedidos del Owner por hacer: **autotune** («Afinar», de Natural a Robot, en la clave de la canción) y **editar nota por nota** el MIDI de un canal.
 
 ## Pedales para guitarras y voces (2026-12-28)
 - **Una pedalera por canal** (`js/pedales.js`), en Guitarra y en cada Voz: se abre desde ⋮ (el Owner pidió no cargar el canal con otro botón); una luz en ⋮ avisa que hay pedales puestos. Guitarra: wah, compresor, saturación, chorus, trémolo, eco y reverb. Voz: limpiar graves, compresor, chorus, eco y reverb.

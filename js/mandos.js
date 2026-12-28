@@ -52,6 +52,7 @@ body:not(.s936-chart-stage) :is(#s936deck,.s936deck)>.s936mando{display:none!imp
 .s936lcd>span{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px}
 .s936lcd b{font:inherit;font-size:9px;letter-spacing:.24em}
 .s936lcd>.s936lcd-mid{flex:1.700 1 0;display:block;overflow:hidden;text-overflow:ellipsis;text-align:center;line-height:1.500;text-shadow:0 0 7px rgba(38,232,224,.4)}
+.s936lcd-mid i{font-style:normal}.s936lcd-mid em{font-style:normal;color:#ffa79f;margin-left:12px;text-shadow:0 0 7px rgba(255,81,72,.5)}.s936lcd-mid em::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#ff5148;box-shadow:0 0 6px #ff5148}
 .s936lcd>.s936lcd-time{justify-content:flex-end;font-variant-numeric:tabular-nums}
 .s936lcd svg{flex:none;width:32px;height:14px}
 .s936lcd .reel{animation:s936reel 4s linear infinite paused}
@@ -177,10 +178,13 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   const reel = (x) => `<g transform="translate(${x} 13)"><circle r="10.500" fill="none" stroke="#5fe9e1" stroke-width="2"/><g class="reel" fill="#5fe9e1"><circle r="3"/>${[0, 120, 240].map((a) => `<path d="M-1.800 -8.500h3.600v7h-3.600z" transform="rotate(${a})"/>`).join('')}</g></g>`;
   const lcd = document.createElement('div'), deck = document.querySelector('.s936deck'), min = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
   lcd.className = 's936lcd'; lcd.setAttribute('aria-hidden', 'true');
-  lcd.innerHTML = `<span><svg viewBox="0 0 60 26">${reel(13)}${reel(47)}<path d="M13 24.500h34" stroke="#5fe9e1" stroke-width="1.500"/></svg><b>936 STUDIO</b></span><span class="s936lcd-mid"></span><span class="s936lcd-time"></span>`;
-  deck?.append(lcd); const mid = lcd.querySelector('.s936lcd-mid'), clock = lcd.querySelector('.s936lcd-time');
+  lcd.innerHTML = `<span><svg viewBox="0 0 60 26">${reel(13)}${reel(47)}<path d="M13 24.500h34" stroke="#5fe9e1" stroke-width="1.500"/></svg><b>936 STUDIO</b></span><span class="s936lcd-mid"><i></i><em></em></span><span class="s936lcd-time"></span>`;
+  deck?.append(lcd); const mid = lcd.querySelector('.s936lcd-mid i'), into = lcd.querySelector('.s936lcd-mid em'), clock = lcd.querySelector('.s936lcd-time');
   let over = null;
   function screen() {
+    // En qué canal entra lo que se grabe: el que está escogido.
+    const lane = api()?.active() ? rec()?.recordTarget?.() || '' : '', red = $('mainRecBtn'), say = lane ? 'Grabar en ' + lane : 'Grabar';
+    if (red && red.dataset.tip !== say) { red.dataset.tip = say; red.setAttribute('aria-label', say); } if (into.textContent !== lane) into.textContent = lane; into.hidden = !lane || !!over;
     const at = api()?.active() ? api().place() : null, text = over?.dataset.tip || (at ? at.label + ' · compás ' + at.bar : ''), time = at ? min(at.sec) + ' / ' + min(at.total) : ($('bpmDisplay')?.textContent || '') + ' BPM';
     if (mid.textContent !== text) mid.textContent = text; if (clock.textContent !== time) clock.textContent = time;
   }
