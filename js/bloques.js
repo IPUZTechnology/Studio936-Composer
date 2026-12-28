@@ -45,6 +45,7 @@
 .s936bl-end{display:flex;gap:6px;margin-left:auto}
 .s936bl-pick{display:flex;flex-wrap:wrap;gap:6px;padding:10px;border-radius:12px;background:#11171a}
 .s936bl-pick .s936bl-b{height:40px}
+.s936bl-pick .is-file{border-color:rgba(0,255,204,.45);color:#7dffe0}
 .s936bl-lane{display:flex;flex-direction:column;gap:5px}
 .s936bl-head{display:flex;align-items:center;gap:6px}
 .s936bl-name{display:flex;align-items:center;gap:7px;min-width:0;font:700 13px/1.2 Inter,system-ui,sans-serif;color:#e8f4f2}
@@ -106,7 +107,7 @@
       const pick = el('div', 's936bl-pick'); T().listInstruments().forEach((i) => {
         let inst = i.id; if (inst === 'voz') { let n = 1; while (lanes.includes(inst)) inst = 'voz' + ++n; } if (lanes.includes(inst)) return; const info = T().laneInfo(inst);
         pick.append(button(info.icon + ' ' + info.label, 'Poner ' + info.label + ' en este bloque', () => { put(o, inst); choosing.delete(me); opened.add(me); undo = ''; draw(box); }));
-      }); box.append(pick); requestAnimationFrame(() => pick.scrollIntoView({ block: 'nearest' }));
+      }); if (root.Studio936Traer) pick.append(button('📂 Traer archivo', 'Traer un audio o un MIDI desde este compás', () => { choosing.delete(me); draw(box); root.Studio936Traer.open({ key: o.key, bar: o.from }); }, 'is-file')); box.append(pick); requestAnimationFrame(() => pick.scrollIntoView({ block: 'nearest' }));
     }
     if (open) lanes.forEach((x) => box.append(lane(o, x, parts[x] || [])));
   }

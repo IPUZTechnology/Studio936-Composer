@@ -145,7 +145,7 @@
       const s = document.createElement('script');
       s.src = src;
       s.onload = () => resolve();
-      s.onerror = () => reject(new Error('No se pudo cargar ' + src));
+      s.onerror = () => { s.remove(); reject(new Error('No se pudo cargar ' + src)); };
       document.body.appendChild(s);
     });
   }
@@ -164,6 +164,8 @@
         }
       }).catch(err => {
         console.warn('Studio936 SampleEngine: no se pudo cargar WebAudioFontPlayer — se sigue usando el sintetizador de siempre', err);
+        // Sin esto la fila quedaba esperando para siempre: se avisa a los que esperan y la próxima vez se intenta de nuevo.
+        playerLoadStarted = false; playerReadyCallbacks.splice(0).forEach(cb => cb(null));
       });
     }
     return new Promise(resolve => {
@@ -264,12 +266,24 @@
   // — esta llamada en particular, si el sample no está listo YA, avisa
   // con return false para que app.js use el sintetizador de respaldo
   // en este golpe puntual, sin esperar).
+  // Al preparar un audio sin que suene (js/traer.js), el eco se queda en ese mismo audio.
+  const roomFor = (ctx, destination) => (global.OfflineAudioContext && ctx instanceof global.OfflineAudioContext ? destination : global.__studio936MasterBus || ctx.destination);
+  // Trae un instrumento completo y avisa cuando de verdad puede sonar. false: no cargó.
+  async function load(ctx, instrumentId) {
+    if (loadedInstruments[instrumentId] === 'failed') delete loadedInstruments[instrumentId]; // pudo ser la señal: se intenta otra vez
+    const limit = new Promise((ok) => setTimeout(() => ok(null), 20000)), real = realGuitar(instrumentId);
+    if (!await Promise.race([ensureInstrumentLoaded(ctx, instrumentId).then(() => true), limit])) return false;
+    if (real && realGuitar(instrumentId)) { await global.Studio936Guitarras.load(ctx, real, true).catch(() => {}); return hasSample(instrumentId); }
+    if (made(instrumentId) || !hasSample(instrumentId)) return hasSample(instrumentId);
+    for (let i = 0; i < 60 && !loadedInstruments[instrumentId].zones.every((z) => z.buffer); i++) await new Promise((ok) => setTimeout(ok, 50));
+    return loadedInstruments[instrumentId].zones.some((z) => z.buffer);
+  }
   function playSampledNote(ctx, destination, instrumentId, midi, duration, volume, time) {
     const synth = made(instrumentId);
-    if (synth) return !!global.Studio936Sintes.play(ctx, destination, synth, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume, roomOut: global.__studio936MasterBus || ctx.destination });
+    if (synth) return !!global.Studio936Sintes.play(ctx, destination, synth, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume, roomOut: roomFor(ctx, destination) });
     warmUp(ctx, instrumentId);
     const real = realGuitar(instrumentId);
-    if (real) return !!global.Studio936Guitarras.play(ctx, destination, real, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume: volume * 0.95, roomOut: global.__studio936MasterBus || ctx.destination });
+    if (real) return !!global.Studio936Guitarras.play(ctx, destination, real, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume: volume * 0.95, roomOut: roomFor(ctx, destination) });
     if (!hasSample(instrumentId) || !player) return false;
     try {
       player.queueWaveTable(ctx, destination, loadedInstruments[instrumentId], time, midi, duration, volume);
@@ -289,6 +303,7 @@
 
   global.Studio936SampleEngine = {
     warmUp,
+    load,
     hasSample,
     hasDrumKit,
     // Los instrumentos que todavía vienen de afuera, para guardarlos en la aplicación instalada (js/instalar.js).

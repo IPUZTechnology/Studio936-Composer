@@ -430,6 +430,16 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Traer archivo: audio y MIDI a los canales (2026-12-28)
+
+- `js/traer.js`. Se abre en el «+» de los canales (vista lineal) y en el «+» de cada bloque. Varios archivos a la vez.
+- Audio (WAV, MP3, M4A): entra tal cual, conserva su velocidad. MIDI: cada pista escoge canal y sonido de la aplicación, o se escribe en Letra y melodía; se acomoda a la velocidad de la canción.
+- Se escoge la parte y el compás donde empieza; se reparte solo por las partes que siguen. Avisa si reemplaza algo, si no cabe o si el compás no es 4/4. Deshacer devuelve todo.
+- Las tomas suben a la nube al guardar la canción, no antes.
+- Un proyecto de GarageBand o Logic no se puede abrir: se exporta cada pista como audio.
+- Arreglo: si la primera carga de los sonidos de afuera (violín, trompeta, saxo, chelo) fallaba, la fila quedaba trabada hasta recargar; ahora se vuelve a intentar.
+- Pruebas: `pruebas/traer.prueba.js`.
+
 ## Melodía con la letra puesta, línea de tiempo y barra de canales (2026-12-28)
 
 - Tocar la melodía con la letra a la vista (`js/letra.js`, `js/teclado-guia.js`): la letra de la parte va en sílabas y cada nota se lleva la que sigue, paso a paso o a tiempo. «Alargar» (una sílaba en varias notas), «Juntar» (dos sílabas en una nota), saltar tocando una sílaba, y copiar a la parte repetida (Coro → Coro BIS). Canción de prueba: «Despertar de un Sueño».

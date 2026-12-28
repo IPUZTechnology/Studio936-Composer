@@ -733,6 +733,21 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       done(t);
     } }).catch(fail));
   }
+  // Traer archivos (js/traer.js): varias tomas que entran juntas y se deshacen de una vez. Suben a la nube al guardar la canción.
+  function beginImport() {
+    const before = tracksState(); let any = false; recordAnchorCtxTime = null;
+    return {
+      async add(instrument, p, buffer, from, name) {
+        const { spb, at } = songScale(p.key), store = readMetaStore(); cutFrom(store, p.key, instrument, p.from, p.bars); writeMetaStore(store); any = true;
+        const piece = sliceAudioBuffer(getMainAudioCtx(), buffer, from, from + p.bars * spb); let loud = false;
+        for (let c = 0; c < piece.numberOfChannels && !loud; c++) loud = piece.getChannelData(c).some(v => v > .001 || v < -.001);
+        if (!loud) return;
+        const take = await saveOneSegmentTake(p.key, audioBufferToWavBlob(piece), at + p.from * spb, piece.duration, name, null, 0, 1, { instrument, bar: p.from, later: true, onSaved: () => {} });
+        if (!(readMetaStore()[p.key] || []).some(t => t.id === take.id && t.savedLocal)) throw new Error('No se guardó');
+      },
+      end() { if (any) { pushUndo(before); try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { edited: true } })); } catch (_) {} } return any; }
+    };
+  }
   const laneInfo = (id) => ({ id, label: infoOf(id).label, icon: LANE_ICONS[kindOf(id)] || LANE_ICONS.otro, color: LANE_COLORS[kindOf(id)] || LANE_COLORS.otro, voice: isVoice(id), sing: canSing(id) });
   const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument);
   function lanesOfSong() {
@@ -1286,6 +1301,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (savedLocal) updateTakeMeta(sectionKey, id, { savedLocal: true });
     if (opts && opts.onSaved) opts.onSaved(take);
     else try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument } })); } catch (_) {}
+    if (opts && opts.later) return take;
     const cloudResult = await startUpload(id, sectionKey, take.instrument, take.label, blob, durationSec);
     if (cloudResult.ok) {
       updateTakeMeta(sectionKey, id, { savedToCloud: true, cloudTrackId: cloudResult.cloudTrackId, cloudFileUrl: cloudResult.cloudFileUrl });
@@ -2109,6 +2125,10 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       };
       picker.appendChild(b);
     });
+    if (window.Studio936Traer) {
+      const f = document.createElement('button'); f.type = 'button'; f.title = 'Traer archivo: audio o MIDI'; f.setAttribute('aria-label', 'Traer archivo'); f.textContent = '📂';
+      f.onclick = (e) => { e.stopPropagation(); picker.style.display = 'none'; window.Studio936Traer.open({ key: sectionKey }); }; picker.appendChild(f);
+    }
     addBtn.onclick = (e) => { e.stopPropagation(); picker.style.display = picker.style.display === 'none' ? 'flex' : 'none'; };
     wrap.append(addBtn, picker);
     return wrap;
@@ -2188,7 +2208,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     buildGuideControls, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
+    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
   };
