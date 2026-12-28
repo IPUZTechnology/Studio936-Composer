@@ -430,6 +430,15 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Panel de batería, primera entrega (2026-12-28)
+- El tercer botón del canal Batería abre el panel (`js/tambores.js`). Se empieza **con la boca** (el mismo Cántalo: sus golpes vuelven al panel), con un **ritmo listo** (18 géneros, 52 ritmos, `js/ritmos.js`) o **tocando** los tambores con el dedo, el teclado del computador o uno MIDI.
+- Se afina en una cuadrícula: una fila por tambor, tres fuerzas, 1, 2 o 4 compases, vaivén, redoble al final y platillo al empezar. Se cambia de batería (acústica, rock, suave, electrónica) sin perder el ritmo. Percusión: conga, tumba, bongó, campana, claves, maraca, güiro, pandereta y palmas.
+- Se oye sola o con la canción, y se pone en esa parte, en las parecidas o en toda la canción. Queda como una toma normal, con su ritmo adentro (`take.drums`) para volver a abrirla, y con el original de la boca. Deshacer la quita de una vez.
+- Donde hay una batería del panel, la automática se calla: al tocar y al exportar. En práctica lenta vuelve la automática, porque lo grabado no suena lento.
+- Práctica: el tono dice su nombre (F# +1), no solo cuántos medios tonos se movió.
+- Sigue: «Créala», «Mejórala», «Otra» y pedirla con palabras.
+- Pruebas: `node pruebas/ritmos.prueba.js`. Sin probar: al oído, iPad físico, teclado MIDI real, boca real dentro del panel.
+
 ## Un solo grabar, un solo play y cinco botones por canal (2026-12-28)
 - **Se graba solo desde el botón rojo de arriba**, en el canal escogido y desde donde está la línea. La pantalla de la consola dice en qué canal va a entrar. Salieron el grabar del canal y el del menú.
 - **Se oye solo desde el play de arriba.** Para oír un canal solo: sus audífonos y play.

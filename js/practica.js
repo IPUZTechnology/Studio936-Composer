@@ -44,6 +44,12 @@
   function songText(section) {
     try { return (root.Studio936AppBridge?.getEditorState?.()?.lyrics || JSON.parse(localStorage.getItem('studio936ComposerV25SongStructure') || '{}').lyrics || {})[section] || ''; } catch (_) { return ''; }
   }
+  // En qué tono se está practicando, por su nombre: el de la canción más lo que se haya subido o bajado.
+  const KEYS = [['C', 'Do'], ['C#', 'Do sostenido'], ['D', 'Re'], ['D#', 'Re sostenido'], ['E', 'Mi'], ['F', 'Fa'], ['F#', 'Fa sostenido'], ['G', 'Sol'], ['G#', 'Sol sostenido'], ['A', 'La'], ['A#', 'La sostenido'], ['B', 'Si']];
+  function keyName(tone) {
+    const at = KEYS.findIndex((k) => k[0] === document.getElementById('s936KeySelect')?.value), move = (tone > 0 ? '+' : '−') + Math.abs(tone); if (at < 0) return el('span', 's936pr-tono', !tone ? 'Tono original' : 'Tono ' + move);
+    const k = KEYS[(at + tone + 12) % 12], s = el('span', 's936pr-tono'); s.append(el('b', '', k[0]), el('small', '', !tone ? 'original' : move)); s.title = 'Estás en ' + k[1] + (tone ? '. La canción es en ' + KEYS[at][1] + '.' : ', el tono de la canción.'); return s;
+  }
   const parts = () => { try { return root.Studio936Pentagram.parts(); } catch (_) { return []; } };
   function load() { const looks = new Map(), look = (s) => { const id = [s.section, s.bar, s.beat, s.chord].join(); if (!looks.has(id)) looks.set(id, s.chord ? JSON.stringify(guide().voicing({ ...s, name: s.chord })) || '' : ''); return looks.get(id); }; song = score(engine().steps(part).map((s) => ({ ...s, look: look(s) })), // el mismo acorde en otra posición es otro mapa
       (k) => root.Studio936Pentagram?.getNotes(k), engine().lyric, songText); song.tune = tune(song.steps, (k) => root.Studio936Pentagram?.getNotes(k), engine().tone()); board = null; at = -1; }
@@ -131,7 +137,7 @@
 .s936pr-clave span{display:flex;align-items:center;gap:7px}
 .s936pr-clave i{width:12px;height:12px;border-radius:50%;background:#00ffcc}
 .s936pr-clave .es-sigue i{background:none;border:2px solid #00ffcc99}.s936pr-clave .es-canta i{background:#ffd23f}
-.s936pr-tono{min-width:104px;text-align:center;font-weight:700;color:#dbe9e6}
+.s936pr-tono{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:104px;white-space:nowrap;font-weight:700;color:#dbe9e6}.s936pr-tono b{font-size:19px;color:#26e8e0}.s936pr-tono small{font-size:12px;color:#9fb5b1}
 .s936pr-field{display:flex;align-items:center;gap:7px;color:#9fb3af;font-size:13px}
 .s936pr-beats{display:flex;gap:8px;height:10px}
 .s936pr-beats i{flex:1;border-radius:5px;background:rgba(255,255,255,.12)}
@@ -162,7 +168,7 @@
 .s936pr-count{position:absolute;inset:0;z-index:9;display:flex;align-items:center;justify-content:center;font-size:34vh;font-weight:800;color:#ffe066;background:rgba(7,9,11,.72);pointer-events:none}
 .s936pr-count[hidden]{display:none}
 @media (max-width:1420px){.s936pr-field span{display:none}.s936pr-seg .s936pr-field{padding:0}.s936pr-bar{gap:10px 8px}.s936pr-seg .s936pr-btn{padding:0 10px}.s936pr-set select{max-width:150px}}
-@media (max-width:1240px){.s936pr-set select{max-width:122px;padding:0 6px!important}.s936pr-seg .s936pr-btn{padding:0 7px}.s936pr-bpm{padding-left:4px}.s936pr-btn.is-main{min-width:98px}.s936pr-bar>.s936pr-btn{padding:0 10px}.s936pr-tono{min-width:98px}}
+@media (max-width:1240px){.s936pr-set select{max-width:122px;padding:0 6px!important}.s936pr-seg .s936pr-btn{padding:0 7px}.s936pr-bpm{padding-left:4px}.s936pr-btn.is-main{min-width:98px}.s936pr-bar>.s936pr-btn{padding:0 10px}.s936pr-tono{min-width:88px}}
 @media (max-width:760px){.s936pr-seg .s936pr-field{flex:1}.s936pr-btn.is-main{flex:1}.s936pr:not(.completo) .s936pr-play{flex-direction:column}.s936pr-now,.s936pr-next{flex:0 0 auto}.s936pr-next .s936pr-map{display:none}.s936pr-seg .s936pr-btn{padding:0 10px}.s936pr-push{margin-left:0}.s936pr-keys .s936-ch-pw b{font-size:10px}.s936pr-play{gap:12px}}`;
     document.head.append(s);
   }
@@ -319,7 +325,7 @@
       pick('↻ Repetir', 'Repetir esta parte sin parar', prefs.loop, () => { prefs.loop = !prefs.loop; save(); again(); }),
       seg(...SPEEDS.map((v) => pick(Math.round(v * 100) + '%', 'Velocidad: ' + Math.round(bpm * v), prefs.rate === v, () => again(() => { prefs.rate = v; engine().rate(v); save(); }))), el('span', 's936pr-bpm', Math.round(bpm * prefs.rate) + ' BPM')),
       group(...[['ver', 'Qué ver'], ['suena', 'Qué suena']].map(([k, t]) => { const b = button(t.slice(4).replace(/^./, (x) => x.toUpperCase()) + (menu === k ? ' ▴' : ' ▾'), t, () => { menu = menu === k ? '' : k; controls(); }, menu === k ? 'is-on' : ''); b.setAttribute('aria-expanded', String(menu === k)); return b; })));
-    top.lastElementChild.classList.add('s936pr-push'); if (looks) top.append(looks); ui.set.replaceChildren(seg(field('Instrumento', inst)), seg(field('Estilo', style)), seg(button('−', 'Bajar el tono medio paso', () => shift(-1)), el('span', 's936pr-tono', !tone ? 'Tono original' : 'Tono ' + (tone > 0 ? '+' : '−') + Math.abs(tone)), button('+', 'Subir el tono medio paso', () => shift(1)))); top.lastElementChild.before(ui.set);
+    top.lastElementChild.classList.add('s936pr-push'); if (looks) top.append(looks); ui.set.replaceChildren(seg(field('Instrumento', inst)), seg(field('Estilo', style)), seg(button('−', 'Bajar el tono medio paso', () => shift(-1)), keyName(tone), button('+', 'Subir el tono medio paso', () => shift(1)))); top.lastElementChild.before(ui.set);
     ui.menu.hidden = !menu; ui.menu.replaceChildren();
     if (menu === 'ver') ui.menu.append(...SEE.map(([k, t]) => pick((sees(k) ? '✓ ' : '') + t, 'Ver: ' + t, sees(k), () => { prefs.see[k] = !sees(k); save(); view(); board = null; ui.words.dataset.line = '?'; paint(); controls(); })));
     if (menu === 'suena') {

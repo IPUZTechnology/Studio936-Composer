@@ -671,7 +671,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       if (s.take.original) { item('Oír mi original', () => playOriginal(s.take)); item('Bajar mi original', () => downloadOriginal(s.take)); }
       item('Cambiar nombre', () => { const next = window.prompt('Nombre de la toma:', s.take.label || ''); if (next && next.trim()) { updateTakeMeta(s.key, s.take.id, { label: next.trim() }); refreshTracks(); } });
     }
-    if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
+    if (at && panelOf(i.instrument)) item(s && s.take.drums ? 'Cambiar esta batería' : 'Hacer la batería de esta parte', () => { selectLane(i.instrument); window.Studio936Tambores.open({ key: i.key, take: s && s.take.drums ? s.take : null }); });
+    else if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
     if (!at) { if (!isVoice(i.instrument)) item('Escoger por dónde entra el sonido', () => chooseInput(i.instrument)); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
     item('Deshacer', undoTracks, { off: !undoStack.length, keys: 'Ctrl Z' });
     sep();
@@ -749,6 +750,29 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       end() { if (any) { pushUndo(before); try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { edited: true } })); } catch (_) {} } return any; }
     };
   }
+  // El panel de batería (js/tambores.js): una toma por parte, con su ritmo adentro para volver a abrirla. Todo se deshace de una vez.
+  // items: [{ key, bars, buffer }]. original: lo que se hizo con la boca, ya guardado.
+  async function addDrums(items, pattern, name, original) {
+    if (isRecordingActiveNow()) throw new Error('Canal no disponible');
+    const before = tracksState(); recordAnchorCtxTime = null;
+    for (const p of items) {
+      const take = await saveOneSegmentTake(p.key, audioBufferToWavBlob(p.buffer), songScale(p.key).at, p.buffer.duration, name, null, 0, 1, { instrument: 'bateria', bar: 0, original: original || undefined, drums: pattern, later: true, onSaved: () => {} });
+      if (!(readMetaStore()[p.key] || []).some(t => t.id === take.id && (t.savedLocal || t.savedToDisk))) { dropQuiet(p.key, take); throw new Error('No se guardó'); }
+      const store = readMetaStore(); cutFrom(store, p.key, 'bateria', 0, p.bars, take.id); writeMetaStore(store);
+    }
+    covered.at = 0; pushUndo(before); selectLane('bateria');
+    try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey: items[0].key, instrument: 'bateria' } })); } catch (_) {}
+  }
+  function dropQuiet(key, take) { const store = readMetaStore(); store[key] = (store[key] || []).filter(t => t.id !== take.id); writeMetaStore(store); }
+  const drumTakes = (key) => listTakesForSection(key).filter(t => t.drums && takeInstrument(t) === 'bateria' && visibleClips(t).length);
+  // ¿Aquí ya suena una batería del panel? Entonces la automática se calla. pos: compás con decimales dentro de la parte.
+  const covered = { at: 0, map: {} };
+  function hasDrums(key, pos) {
+    if ((chartApi().practice?.rate() || 1) < 1) return false; // en práctica lenta lo grabado no suena
+    if (Date.now() - covered.at > 250) { covered.at = Date.now(); covered.map = {}; }
+    const l = covered.map[key] = covered.map[key] || drumTakes(key).flatMap(t => { const { spb, at } = songScale(key); return visibleClips(t).map(c => { const a = clipPos(t, c, spb, at) / spb; return [a, a + (c.endSec - c.startSec) / spb]; }); });
+    return l.some(([a, b]) => pos >= a - .01 && pos < b - .01);
+  }
   // ── Exportar (js/exportar.js) ── Cada canal con lo suyo, puesto en el tiempo y con el volumen, el lado y los silencios de la mezcla.
   // spans: las partes en orden, { key, at, dur }. Quien arma el audio pide cada grabación con getTakeBuffer.
   function songLanes(spans) {
@@ -769,6 +793,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   const keepAudio = async (id, blob) => !!(await loadLocalAudio(id)) || saveLocalAudio(id, blob);
 
   const laneInfo = (id) => ({ id, label: infoOf(id).label, icon: LANE_ICONS[kindOf(id)] || LANE_ICONS.otro, color: LANE_COLORS[kindOf(id)] || LANE_COLORS.otro, voice: isVoice(id), sing: canSing(id) });
+  const panelOf = (instrument) => instrument === 'bateria' && !!window.Studio936Tambores;
   const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument);
   function lanesOfSong() {
     const on = new Set();
@@ -1324,6 +1349,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       groupTotal: groupTotal || 1
     };
     if (opts && opts.original) take.original = opts.original;
+    if (opts && opts.drums) take.drums = opts.drums;
     saveTakeMeta(sectionKey, take);
     objectUrlsById[id] = URL.createObjectURL(blob);
     const savedLocal = await saveLocalAudio(id, blob);
@@ -1965,6 +1991,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function setGuide(patch) { laneMuteSolo['*'][GUIA] = Object.assign({}, guideState(), patch); refreshLivePlaybackGains(''); if (patch.inst) { window.Studio936AppBridge?.warmInstrument?.(patch.inst); if (playRun) startGuide(playRun); } }
   // Un solo instrumento para la melodía: lo cambian la fila, el editor grande y el teclado.
   function setGuideInstrument(id) { setGuide({ inst: id, muted: false }); window.dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: {} })); document.querySelectorAll('.s936pg-big-inst').forEach(s => { s.value = id; }); }
+  const DRUMS_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="11" rx="8.500" ry="3.200"/><path d="M3.500 11v7c0 1.800 3.800 3.200 8.500 3.200s8.500-1.400 8.500-3.200v-7M7.500 14v6.300M16.500 14v6.300M10.500 10 4.500 2.800M13.500 10l6-7.200"/></svg>';
   const CANTALO_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4.500" width="6.500" height="11" rx="3.250"/><path d="M3 12.500a6.250 6.250 0 0 0 12.500 0M9.250 18.750V22"/><path d="M18.500 1.500l1.100 3.100 3.100 1.100-3.100 1.100-1.100 3.100-1.100-3.100-3.100-1.100 3.100-1.100z" fill="currentColor" stroke="none"/></svg>';
   let guideTimer = 0, guidePlaying = [];
   function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
@@ -2133,7 +2160,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     // de onda, sus propias agarraderas de recorte y su propio menú de
     // clic derecho. "track" ya no es una toma, es el CARRIL donde viven
     // todas las de este canal.
-    const openCantalo = () => { selectLane(instrumentId); window.Studio936Cantalo.open({ lane: instrumentId, key: sectionKey }); };
+    const openCantalo = () => { selectLane(instrumentId); if (panelOf(instrumentId)) { window.Studio936Tambores.open({ key: sectionKey || getCurrentSectionKey() }); return; } window.Studio936Cantalo.open({ lane: instrumentId, key: sectionKey }); };
     track._fill = () => fillTrack(track);
     track.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); selectLane(instrumentId); openTrackMenu(e.clientX, e.clientY, track, { pos: (e.clientX - track.getBoundingClientRect().left) / trackInfo(track).px }); });
     const soloBtn = document.createElement('button');
@@ -2164,9 +2191,10 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       singBtn = document.createElement('button');
       singBtn.type = 'button';
       singBtn.className = 's936tr-lanebtn-lg is-cantalo';
-      singBtn.innerHTML = CANTALO_SVG;
-      singBtn.setAttribute('aria-label', 'Cántalo');
-      singBtn.title = 'Cántalo: hazlo con la boca y queda aquí con sonido de ' + info.label;
+      const panel = panelOf(instrumentId); // la batería abre su panel; ahí adentro está Cántalo
+      singBtn.innerHTML = panel ? DRUMS_SVG : CANTALO_SVG;
+      singBtn.setAttribute('aria-label', panel ? 'Hacer la batería' : 'Cántalo');
+      singBtn.title = panel ? 'Hacer la batería: con la boca, con un ritmo listo o tocando los tambores' : 'Cántalo: hazlo con la boca y queda aquí con sonido de ' + info.label;
       singBtn.onclick = (e) => { e.stopPropagation(); openCantalo(); };
     }
     const fxBtn = laneBtn('is-fx', (instrumentId === 'guitarra' ? 'Pedales de ' : 'Efectos de ') + info.label + ': agudos, compresor, eco, reverb…', () => window.Studio936Pedales?.open(instrumentId)); fxBtn.innerHTML = FX_SVG;
@@ -2302,7 +2330,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
+    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, addDrums, hasDrums, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
   };

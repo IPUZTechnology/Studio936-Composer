@@ -459,6 +459,8 @@ window.Studio936SuiteProChart = (() => {
   // sección y estilo) para un paso de dieciseisavo (0-15) dentro del
   // groove de práctica del Chart. Antes de este cambio, el Chart no
   // tocaba percusión en absoluto.
+  // Donde ya hay una batería hecha en el panel, la automática no suena encima.
+  const ownDrums = (step, step16) => !!window.Studio936TrackRecorder?.hasDrums?.(step?.instance || step?.section, (Number(step?.bar) || 0) + step16 / 16);
   function playEngineDrumStep(sectionKey, step16, offset = 0) {
     const bridge = window.Studio936AppBridge;
     if (!hasMainAudioEngine() || typeof bridge?.scheduleDrumStep !== "function") return false;
@@ -569,7 +571,7 @@ window.Studio936SuiteProChart = (() => {
       for (let sub = 0; sub < 4; sub += 1) {
         const step16 = beatIndex * 4 + sub, offset = sub * sixteenth;
         const late = orq.step({ style: styleName, bpm, step: step16, bar: Number(step?.bar) || 0, section: step?.section, chord: chordName, next: span.next, left: span.left - sub, since: span.since + sub, notes: chordMidis, when: mainEngineWhen(offset), first: span.first });
-        if (!orq.silent("drums") && !_quiet.bateria) playEngineDrumStep(step?.section, step16, offset + late);
+        if (!orq.silent("drums") && !_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset + late);
         if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
       }
       return true;
@@ -578,7 +580,7 @@ window.Studio936SuiteProChart = (() => {
     for (let sub = 0; sub < 4; sub += 1) {
       const step16 = beatIndex * 4 + sub;
       const offset = sub * sixteenth;
-      if (!_quiet.bateria) playEngineDrumStep(step?.section, step16, offset);
+      if (!_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset);
       if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
       if (_quiet.tu) continue; // sin orquesta, tu instrumento hace el bajo y los acordes
       if (Array.isArray(rhythm.bass) && rhythm.bass.includes(step16)) {

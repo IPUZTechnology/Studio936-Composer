@@ -69,6 +69,11 @@ function Deck({ m }) {
 
 function ToLane({ m }) {
   const { ui, song, t } = m, l = m.lanes.find((k) => k.id === ui.lane);
+  // Desde el panel de batería no se escoge canal ni compás: los golpes vuelven al panel y allá se afinan.
+  if (ui.panel && m.c.golpes) return <section id="to">
+    <b id="stitle">{song.title}</b><span className="fld">Hazla con la boca y llévala a la cuadrícula para afinarla.</span>
+    <button type="button" id="deliver" disabled={!t.notes.length || !!t.demo || m.rec} onClick={act.deliver}>Llevar al panel de batería</button>
+  </section>;
   return <section id="to">
     <b id="stitle">{song.title}</b>
     <label className="fld">Sección <select id="ssec" value={ui.sec} onChange={(e) => act.section(e.target.value)}>{song.sections.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.bars} compases)</option>)}</select></label>

@@ -956,7 +956,7 @@ function playDrumNoise(volume,when,decay,filterType='highpass',frequency=4200){
 function playSongDrumLane(laneId,velocity,pattern,when){
     const kit = String(pattern?.kit || 'studio');
     if(outside && (outside.drum || outside.skip?.('drums'))){ outside.drum?.(laneId, Number(velocity) || .7, when, pattern?.percussionVoice); return; }
-    const v = Math.max(.01,Math.min(1,Number(velocity)||.7)) * (Number(project.grooveVol || 7) / 7) * .72 * channelMix.drums.vol;
+    const v = Math.max(.01,Math.min(1,Number(velocity)||.7)) * (outside?.raw ? .72 : (Number(project.grooveVol || 7) / 7) * .72 * channelMix.drums.vol); // raw: el panel de batería la quiere sin la mezcla
     // Primero la batería grabada; si no ha cargado, este golpe suena con el sintetizador de abajo.
     const sampleEngine = window.Studio936SampleEngine;
     if (sampleEngine) {
@@ -3474,7 +3474,7 @@ function installStudio936AppBridge(){
         getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),
         stopLiveNote,
-        scheduleDrumStep,
+        scheduleDrumStep, playDrum: playSongDrumLane,
         saveBassLine,
         saveLeadLine,
         saveDrumPattern,

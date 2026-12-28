@@ -246,6 +246,7 @@ function nextSpot() {
 const inLane = () => { const l = T().lane; return !!(l && l.take && l.id === ui.lane && l.key === ui.sec); };
 // Al entrar desde un canal se abre su propia pista de Cántalo, con ese instrumento ya elegido.
 function goLane(w) {
+  ui.panel = !!(w && w.panel);
   if (!w || !LANE[w.lane]) return; let i = S.tracks.findIndex((t) => t.lane && t.lane.id === w.lane && t.lane.key === w.key);
   if (i >= 0 && w.bar != null) i = -1;
   if (i < 0) { const t = blank(w.lane === 'guia' && GUIA[HOME.guide()] || LANE[w.lane]); t.lane = { id: w.lane, key: w.key }; S.tracks = S.tracks.filter((q) => !q.demo); S.tracks.push(t); i = S.tracks.length - 1; }
@@ -256,6 +257,7 @@ function goLane(w) {
 async function deliver() {
   const t = T(), p = part(), id = ui.lane; if (!p || !t.notes.length || rec || busy) return; if (playing) stop();
   if (id === 'guia') { act.send(); return; }
+  if (ui.panel && C().golpes) { const k = takes.get(t.take); if (playing) stop(); HOME.toPanel({ notes: t.notes.map((q) => ({ beat: q.beat, midi: q.midi, vel: q.vel })), original: k ? { audio: k.buf, source: k.src, recordedAt: k.at } : null }); return; }
   busy = ui.delivering = true; emit();
   try {
     const spb = 60 / S.bpm, room = Math.max(1, p.bars - ui.at) * 4 * spb, ns = t.notes.filter((q) => q.beat * spb < room - .02), end = Math.min(room, Math.max(...ns.map((q) => (q.beat + q.dur) * spb)) + 1.2), lv = 1 - t.amount / 100 * .55, tk = takes.get(t.take), real = t.sound === 'real' && tk && t.raw.bpm === S.bpm;

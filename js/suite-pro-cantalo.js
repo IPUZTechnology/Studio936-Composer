@@ -46,12 +46,12 @@
   }
   // where: { lane, key } cuando se entra desde un canal.
   function open(where) {
-    wanted = where || null;
+    wanted = where || null; if (where && where.panel) dock(false);
     if (!box) {
       box = document.createElement('div'); box.id = 's936Cantalo';
       box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex;border-top:1px solid #333';
       frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
-      frame.src = 'cantalo/index.html?estudio=1&v=9'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      frame.src = 'cantalo/index.html?estudio=1&v=10'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
       box.appendChild(frame); document.body.appendChild(box);
     } else { box.style.display = 'flex'; dock(abajo); tell('abrir'); }
     try { frame.focus(); } catch (_) {}
@@ -70,5 +70,7 @@
     if (main) { main.style.overflowY = abajo && box.style.display !== 'none' ? 'auto' : ''; if (!main.style.overflowY) main.scrollTop = 0; else if (row) main.scrollTop += row.getBoundingClientRect().top - main.getBoundingClientRect().top - 60; }
   }
 
-  window.Studio936Cantalo = { open, close, dock, free: (lane, key) => TR().freeBar(key, lane), where: (key, id) => TR().takeBar(key, id), drop: (key, id) => TR().dropTake(key, id), song, voz, setVoz, deliver, ai, lanes: () => [{ id: 'guia', label: 'Letra y melodía' }, ...TR().listInstruments()], guide: () => TR().guideInstrument(), want: () => { const w = wanted; wanted = null; return w; } };
+  // Con la batería hecha desde su panel (js/tambores.js), los golpes vuelven allá en vez de ir al canal.
+  const toPanel = (o) => { close(); window.Studio936Tambores.receive(o); };
+  window.Studio936Cantalo = { toPanel, open, close, dock, free: (lane, key) => TR().freeBar(key, lane), where: (key, id) => TR().takeBar(key, id), drop: (key, id) => TR().dropTake(key, id), song, voz, setVoz, deliver, ai, lanes: () => [{ id: 'guia', label: 'Letra y melodía' }, ...TR().listInstruments()], guide: () => TR().guideInstrument(), want: () => { const w = wanted; wanted = null; return w; } };
 })();
