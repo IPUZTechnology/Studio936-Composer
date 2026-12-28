@@ -1517,6 +1517,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-lanebtn-lg:disabled{opacity:.35;cursor:default;}
       .s936tr-lanebtn-lg.is-cantalo{color:#7dffe0;border-color:rgba(0,255,204,.45);background:rgba(0,255,204,.12);}
       .s936tr-lanebtn-lg.is-cantalo:hover{background:rgba(0,255,204,.26);}
+      .s936-cols-min .s936tr-lanelabel{width:56px;padding:0 4px;} .s936-cols-min .s936tr-lanelabel>*:not(.s936tr-laneicon){display:none!important;} .s936-cols-min .s936tr-laneicon{width:36px;height:36px;font-size:1.15rem;} .s936-cols-min .s936tr-laneadd{width:56px;}
       .s936tr-laneicon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;cursor:default;font-size:1.6rem;flex-shrink:0;border-radius:10px;}
       .s936tr-lanebtn-lg{width:29px;height:29px;padding:0;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);border-radius:6px;display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer;color:rgba(255,255,255,.75);font-size:15px;line-height:1;}
       .s936tr-lanebtn-lg:hover{background:rgba(255,255,255,.1);}
@@ -1707,7 +1708,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function setLanesCollapsed(collapsed) {
     collapsed = !!collapsed;
     if (collapsed === lanesCollapsed) return;
-    lanesCollapsed = collapsed;
+    lanesCollapsed = collapsed; document.documentElement.classList.toggle('s936-cols-min', collapsed); // todos los canales a la vez
     document.querySelectorAll('.s936tr-lanewrap').forEach(w => { w.classList.toggle('is-collapsed', lanesCollapsed); });
     window.dispatchEvent(new CustomEvent('studio936:lanes-collapse-changed', { detail: { collapsed: lanesCollapsed } }));
   }
@@ -1784,9 +1785,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.addEventListener('studio936:chart-practice-start', (ev) => {
     const detail = ev?.detail || {};
     startSyncedPlayback(detail);
-    startPlayhead(detail.section || getCurrentSectionKey());
+    stopPlayhead();
   });
-  window.addEventListener('studio936:chart-practice-loop', () => { if (playRun && playRun.detail) startSyncedPlayback(playRun.detail); });
+  window.addEventListener('studio936:chart-practice-loop', () => { if (playRun && playRun.detail) startSyncedPlayback(playRun.detail.again || playRun.detail); });
   window.addEventListener('studio936:chart-practice-stop', () => { stopSyncedPlayback(); stopPlayhead(); });
 
   // Cambio 514: al elegir una sección distinta arriba (sin darle Play),
@@ -1828,7 +1829,6 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // mismo que ya usa el motor de audio para arrancar las tomas
   // grabadas) — no un mecanismo aparte que se pueda desincronizar.
   let playheadRafId = null;
-  let playheadStartAt = null;
   let playheadSectionKey = null;
 
   function ensurePlayheadStyle() {
@@ -1844,72 +1844,22 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     document.head.appendChild(style);
   }
 
-  function getSectionSecondsPerBar() {
-    try {
-      const bpm = Number(window.Studio936AppBridge?.getEditorState?.()?.bpm) || 95;
-      return 4 * (60 / bpm);
-    } catch (_) { return 4 * (60 / 95); }
-  }
-
-  function startPlayhead(sectionKey) {
-    stopPlayhead();
-    const ctx = getPlaybackAudioCtx();
-    if (!ctx) return;
-    const firstBar = document.querySelector('.s936-ch-bar[data-section="' + sectionKey + '"][data-bar="0"]');
-    if (!firstBar) return; // sección no visible en pantalla ahora mismo — nada que animar
-    const sectionEl = firstBar.closest('.s936-ch-sec');
-    if (!sectionEl) return;
-    ensurePlayheadStyle();
-    if (getComputedStyle(sectionEl).position === 'static') sectionEl.style.position = 'relative';
-    let line = sectionEl.querySelector('.s936-playhead');
-    if (!line) {
-      line = document.createElement('div');
-      line.className = 's936-playhead';
-      sectionEl.appendChild(line);
-    }
-    line.style.display = 'block';
-    playheadSectionKey = sectionKey;
-    playheadStartAt = ctx.currentTime + 0.12; // mismo colchón que usa el motor de audio real al arrancar
-    const secondsPerBar = getSectionSecondsPerBar();
-
-    function tick() {
-      const elapsed = ctx.currentTime - playheadStartAt;
-      if (elapsed < 0) { playheadRafId = requestAnimationFrame(tick); return; }
-      const barIndex = Math.floor(elapsed / secondsPerBar);
-      const fracInBar = (elapsed % secondsPerBar) / secondsPerBar;
-      const barEl = document.querySelector('.s936-ch-bar[data-section="' + sectionKey + '"][data-bar="' + barIndex + '"]');
-      if (barEl && sectionEl.isConnected) {
-        const barRect = barEl.getBoundingClientRect();
-        const secRect = sectionEl.getBoundingClientRect();
-        const leftPx = (barRect.left - secRect.left) + barRect.width * fracInBar;
-        line.style.left = leftPx + 'px';
-      } else if (!barEl) {
-        // Cambio 509: antes esto simplemente apagaba la línea para
-        // siempre (por eso "solo funcionaba en la primera sección" —
-        // en Canción completa, al pasar a la sección 2, no había
-        // ningún aviso de que la sección cambió). Ahora, antes de
-        // rendirse, pregunta cuál es la sección REAL que está sonando
-        // ahora — si cambió, la línea se reubica sola ahí.
-        try {
-          const realNow = window.Studio936AppBridge?.getCurrentSectionKeyReal?.();
-          if (realNow && realNow !== sectionKey) {
-            startPlayhead(realNow);
-            return;
-          }
-        } catch (_) {}
-        line.style.display = 'none';
-        return;
-      }
-      playheadRafId = requestAnimationFrame(tick);
-    }
-    playheadRafId = requestAnimationFrame(tick);
-  }
+  // La mueve cada tiempo que suena: sabe la parte (Coro o Coro 2), el compás y el renglón exactos.
+  window.addEventListener('studio936:chart-practice-step', (e) => {
+    const d = e.detail || {}, sec = document.querySelector('.s936-ch-sec[data-instance="' + CSS.escape(d.instance || d.section || '') + '"]'), bar = sec && sec.querySelector('.s936-ch-bar[data-bar="' + d.bar + '"]'), row = bar && bar.closest('.s936-ch-row');
+    if (!row) { stopPlayhead(); return; }
+    ensurePlayheadStyle(); if (getComputedStyle(sec).position === 'static') sec.style.position = 'relative';
+    document.querySelectorAll('.s936-ch-sec .s936-playhead').forEach(l => { if (l.parentNode !== sec) l.remove(); });
+    let line = sec.querySelector('.s936-playhead'); if (!line) { line = document.createElement('div'); line.className = 's936-playhead'; sec.appendChild(line); }
+    const S = sec.getBoundingClientRect(), R = row.getBoundingClientRect(), B = bar.getBoundingClientRect(), t0 = performance.now(), beat = 60000 / (Number(d.bpm) || 95);
+    line.style.transition = 'none'; line.style.top = R.top - S.top + 'px'; line.style.height = R.height + 'px'; line.style.bottom = 'auto'; line.style.display = 'block'; playheadSectionKey = d.instance || d.section;
+    cancelAnimationFrame(playheadRafId); const move = () => { const f = Math.min(1, (performance.now() - t0) / beat); line.style.left = B.left - S.left + B.width * (d.beat + f) / 4 + 'px'; playheadRafId = f < 1 ? requestAnimationFrame(move) : null; }; move();
+  });
 
   function stopPlayhead() {
     if (playheadRafId) { cancelAnimationFrame(playheadRafId); playheadRafId = null; }
     if (playheadSectionKey) {
-      const line = document.querySelector('.s936-ch-sec .s936-playhead');
-      if (line) line.style.display = 'none';
+      document.querySelectorAll('.s936-ch-sec .s936-playhead').forEach(l => { l.style.display = 'none'; });
     }
     playheadSectionKey = null;
   }

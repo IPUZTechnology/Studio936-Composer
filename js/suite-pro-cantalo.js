@@ -10,6 +10,7 @@
     let parts = [];
     try { const raw = JSON.parse(localStorage.getItem(STRUCTURE_KEY) || '{}'); parts = (raw.draft && Array.isArray(raw.draft.parts)) ? raw.draft.parts : []; } catch (_) {}
     const seen = {};
+    if (!parts.length) return window.Studio936Pentagram.parts().map((p) => ({ ...p, notes: voz(p.key).length })); // canción que no ha pasado por Estructura
     return parts.filter((p) => p && p.section).map((p) => {
       const n = seen[p.section] = (seen[p.section] || 0) + 1;            // misma llave que usa Voz
       const key = n === 1 ? p.section : p.section + '__occ' + (n - 1);

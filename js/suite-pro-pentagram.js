@@ -132,6 +132,11 @@
   // del Chart). El editor grande solo AGREGA/QUITA/REORDENA entradas de esa
   // misma lista -- el Chart la vuelve a leer tal cual, sin tocar cómo la
   // dibuja.
+  // Las partes de la canción con su llave. Una canción que nunca pasó por Estructura las toma de lo que muestra el Chart.
+  function songParts() {
+    const parts = readStructureParts(); if (parts.length) return parts.map((p, i) => ({ key: computeInstanceKeyForPart(parts, i), label: p.label || labelForType(p.section), bars: Math.max(1, Number(p.bars) || 4) }));
+    return (window.Studio936SuiteProChart?.getSongSectionBoundaries?.() || []).map((b) => ({ key: b.instanceKey || b.section, label: b.label || labelForType(b.section), bars: b.bars || 4 }));
+  }
   function readStructureParts() {
     try {
       const raw = JSON.parse(localStorage.getItem(STRUCTURE_DRAFT_KEY) || '{}');
@@ -201,6 +206,7 @@
     style.textContent = `
       .s936pg-lanerow{display:flex;gap:3px;}
       .s936pg-labelspacer{width:248px;flex-shrink:0;box-sizing:border-box;background:#121212;border-radius:5px;display:flex;align-items:center;gap:10px;padding:0 10px 0 8px;position:relative;z-index:7;}
+      .s936-cols-min .s936pg-labelspacer{width:56px;padding:0 4px;} .s936-cols-min .s936pg-lane-col{display:none;} .s936-cols-min .s936pg-lane-icon{width:36px;height:36px;} .s936-cols-min .s936pg-lane-icon svg{width:22px;height:22px;}
       .s936pg-lane-icon{display:flex;align-items:center;justify-content:center;width:50px;height:50px;flex-shrink:0;border-radius:10px;background:rgba(94,234,212,.12);border:1px solid rgba(94,234,212,.35);cursor:pointer;padding:0;}
       .s936pg-lane-icon:hover{background:rgba(94,234,212,.22);}
       .s936pg-lane-icon svg{width:30px;height:30px;}
@@ -350,6 +356,9 @@
     };
   }
   const DEFAULT_GEO = makeGeo(1);
+  // Clave de sol de Bravura (Steinberg, licencia SIL OFL 1.1): igual en todos los equipos. 360 = un espacio del pentagrama; el 0 va en la línea de sol.
+  let _clef = null;
+  const clef = () => _clef || (_clef = new Path2D('M541 -598C539 -615 541 -616 550 -625C706 -770 824 -953 824 -1174C824 -1299 789 -1423 730 -1509C708 -1541 671 -1581 655 -1581C635 -1581 590 -1544 562 -1512C455 -1394 420 -1214 420 -1064C420 -981 431 -887 441 -828C444 -811 445 -808 428 -793C220 -622 0 -416 0 -125C0 125 171 363 524 363C557 363 595 360 624 354C639 351 642 350 645 367C662 464 684 589 684 657C684 870 540 896 455 896C377 896 340 873 340 854C340 844 353 840 386 829C431 816 482 778 482 694C482 615 432 547 344 547C248 547 190 624 190 713C190 806 246 948 464 948C560 948 747 904 747 660C747 577 721 441 706 351C703 334 704 336 724 327C870 269 966 147 966 -16C966 -200 831 -363 619 -363C582 -363 582 -363 577 -389ZM677 -1358C724 -1358 763 -1319 763 -1240C763 -1080 626 -950 513 -851C503 -842 497 -844 494 -863C488 -900 485 -949 485 -995C485 -1220 589 -1358 677 -1358ZM520 -377C524 -350 524 -351 498 -343C372 -300 289 -186 289 -63C289 66 357 158 455 192C467 196 484 200 494 200C505 200 511 193 511 184C511 174 500 170 490 166C429 140 386 78 386 12C386 -71 442 -132 530 -157C553 -163 556 -161 559 -145L631 284C634 300 632 300 611 304C588 308 559 311 530 311C278 311 115 171 115 -29C115 -114 130 -228 249 -363C336 -459 402 -513 469 -567C484 -579 487 -577 490 -562ZM619 -148C616 -166 618 -170 635 -168C752 -158 848 -60 848 66C848 157 793 230 713 271C696 279 693 279 690 262Z'));
 
   // Dónde va la cabeza de la nota (nunca fuera del dibujo).
   function noteStep(note, geo) { return Math.max(LOW_STEP, Math.min(HIGH_STEP + 2, getMidiYOffset(note.midi + (geo.octave || 0)))); }
@@ -526,9 +535,8 @@
     // en vez de UN SOLO canal continuo con las secciones ya marcadas arriba
     // (el "● VERSO 1" que ya pinta Chart en Vista Continua).
     if (drawClef) {
-      g.fillStyle = 'rgba(255,255,255,.85)'; g.font = Math.round(26 * geo.scale) + 'px serif'; g.textAlign = 'left';
-      g.fillText('𝄞', 2, bottomLineY + 4);
-      if (octave) { g.font = 'bold ' + Math.round(10 * geo.scale) + 'px serif'; g.fillText('8', 7 * geo.scale, bottomLineY + 14 * geo.scale); }
+      g.save(); g.fillStyle = 'rgba(255,255,255,.92)'; g.translate(3 * geo.scale, bottomLineY - geo.lineGap); g.scale(geo.lineGap / 360, geo.lineGap / 360); g.fill(clef()); g.restore();
+      if (octave) { g.fillStyle = 'rgba(255,255,255,.85)'; g.textAlign = 'left'; g.font = 'bold ' + Math.round(10 * geo.scale) + 'px serif'; g.fillText('8', 9 * geo.scale, bottomLineY + 23 * geo.scale); }
       leftMargin = 26 * geo.scale;
     }
     // Owner: "tal como está ahí abajo" (Val) -- el prototipo pone el
@@ -979,7 +987,7 @@ Return strictly valid JSON and nothing else.`;
     };
     _guide = window.Studio936TrackRecorder.buildGuideControls({
       play: () => window.Studio936Teclado.open(),
-      sing: () => { const parts = readStructureParts(); if (parts.length) window.Studio936Cantalo.open({ lane: 'guia', key: computeInstanceKeyForPart(parts, 0) }); else openBigEditor(null, 0, null); },
+      sing: () => { const parts = songParts(); if (parts.length) window.Studio936Cantalo.open({ lane: 'guia', key: parts[0].key }); else openBigEditor(null, 0, null); },
       editor: () => openBigEditor(null, 0, null),
       ai: [['Subir una canción y sacar letra y secciones (usa IA)', () => upload.click()], ['Llave de la IA (Gemini)', openApiKeyPrompt]]
     });
@@ -1935,7 +1943,7 @@ Return strictly valid JSON and nothing else.`;
     setNotes,
     calculateChordForNotes,
     playNote,
-    parts: () => { const parts = readStructureParts(); return parts.map((p, i) => ({ key: computeInstanceKeyForPart(parts, i), label: p.label || labelForType(p.section), bars: Math.max(1, Number(p.bars) || 4) })); },
+    parts: songParts,
     transcribeAudioWithAI,
     openBigEditor,
     snapshotStructure,

@@ -430,6 +430,15 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
+## Melodía con la letra puesta, línea de tiempo y barra de canales (2026-12-28)
+
+- Tocar la melodía con la letra a la vista (`js/letra.js`, `js/teclado-guia.js`): la letra de la parte va en sílabas y cada nota se lleva la que sigue, paso a paso o a tiempo. «Alargar» (una sílaba en varias notas), «Juntar» (dos sílabas en una nota), saltar tocando una sílaba, y copiar a la parte repetida (Coro → Coro BIS). Canción de prueba: «Despertar de un Sueño».
+- El piano, Cántalo y Practicar encuentran las partes de una canción que nunca pasó por Estructura (antes salían vacías).
+- La línea de tiempo se devolvía al inicio desde la segunda parte de la canción (medía dentro de cada parte y no en toda la hoja). Ahora muestra parte y compás, se pone con un toque en la regla o en un canal, no se pierde al redibujar ni al colapsar, y ▶ arranca donde está. ⏮ vuelve al inicio.
+- La barra de canales se colapsa completa: Chart, Letra y melodía, y todos los instrumentos.
+- Clave de sol de Bravura (Steinberg, SIL OFL 1.1) dibujada en SVG; el Chart lleva un acorde en su mapa.
+- Pruebas: `pruebas/letra.prueba.js`.
+
 ## Bloques de 4 compases y Practicar a tu gusto (2026-12-28)
 
 - Componer de a 4 compases en la vista por secciones (`js/bloques.js`): bajo cada bloque, una línea con los íconos de lo que suena ahí y un «+». Los instrumentos empiezan escondidos. Grabar cuenta 1-2-3-4, suena lo que ya hay y para sola; «Cantarlo» abre Cántalo en ese compás; ▶ y ↻ tocan solo el bloque; quitar trae «Deshacer».
