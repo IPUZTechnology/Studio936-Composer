@@ -10045,6 +10045,11 @@ body.s936-chart-stage main{
     // sección del selector de arriba.
     getCurrentPendulumSongSec: () => _currentPendulumSongSec,
     mandos: {
+      // Dónde va la canción, para la pantalla: parte, compás dentro de la parte y segundos.
+      place() {
+        const all = _lastSongSectionBoundaries, bar = 240 / getSongBpm(); let left = Math.floor(_lineBars + .001);
+        const part = all.find((b) => left < b.bars || ((left -= b.bars), false)); return part ? { label: part.label, bar: left + 1, sec: _lineBars * bar, total: songBars() * bar } : null;
+      },
       bars: () => _lineBars, playing: () => !!_chartRhythmTimer, wholeSong: () => !!(_chartRhythmTimer && _songRun), to: lineTo, nudge: nudgeLine, active: () => _chartActive,
       // Desde la línea, o desde el compás que se pida.
       play(bars, opts) { if (bars != null) { if (_chartRhythmTimer) stopChartRhythmConsole({}); lineTo(bars); } return startChartRhythmConsole(getActiveChartPanel(), Object.assign({ scope: "song", fromLine: true, loop: false }, opts)); },

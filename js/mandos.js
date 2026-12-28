@@ -1,40 +1,77 @@
-// Mandos principales: ⏮ inicio, ⏪ atrás y ⏩ adelante, al lado del ▶. Mueven la misma línea que
-// usan el ▶ general, el de cada canal y el micrófono (suite-pro-chart…: mandos).
-// Se ven como una pletina: cuerpo de grabadora antigua y discos de vidrio iluminado, como el Play,
-// con los carretes de la cinta adentro. Giran cuando suena, y rápido cuando se devuelve o adelanta.
+// La barra principal es una grabadora digital del color del tema: teclas de vidrio iluminado, todas iguales,
+// y una pantalla con los carretes, la parte y el tiempo. Trae ⏮ inicio, ⏪ atrás y ⏩ adelante, que mueven la
+// misma línea que usan el ▶ general, el de cada canal y el micrófono (suite-pro-chart…: mandos).
 // Teclado: ← y → un compás, Inicio al principio, barra espaciadora tocar o parar.
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id), api = () => window.Studio936SuiteProChart?.mandos, rec = () => window.Studio936TrackRecorder;
   const css = document.createElement('style');
   css.textContent = `
-.s936deck{display:contents}
+/* El cuerpo es luz y sombra sobre el color que haya detrás: por eso siempre es del tema. */
+html{--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(255,255,255,.15),rgba(255,255,255,.05) 45%,rgba(255,255,255,.02));
+  --pletina-borde:inset 0 1px 0 rgba(255,255,255,.24),inset 0 0 0 1px rgba(255,255,255,.09),0 5px 14px rgba(0,0,0,.34)}
+/* Estas tres se dan vuelta enteras: la luz de arriba se pinta al revés. */
+html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]){--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.1) 48%,rgba(255,255,255,.1));
+  --pletina-borde:inset 0 1px 0 #000,inset 0 0 0 1px rgba(255,255,255,.13),0 5px 14px rgba(255,255,255,.16)}
+body header .transport.s936deck{position:relative;display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;justify-self:center;gap:4px!important;width:auto!important;max-width:100%;height:102px;margin:0!important;padding:8px 14px 0!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
 .s936deck>*{flex-shrink:0!important}
-.s936mando{display:none!important}
-body.s936-chart-stage .s936deck{position:relative;display:flex;align-items:center;gap:2px;height:78px;padding:0 14px 0 12px;border-radius:20px;
-  background:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,transparent 1px 3px),linear-gradient(180deg,#262b33 0%,#151920 46%,#0d1015 100%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.2),inset 0 -1px 0 rgba(0,0,0,.7),inset 0 0 0 1px rgba(255,255,255,.07),0 6px 16px rgba(0,0,0,.38)}
-.s936deck-name{display:none}
-body.s936-chart-stage .s936deck-name{display:block;position:absolute;left:19px;bottom:6px;font:700 9px/1 Inter,system-ui,sans-serif;letter-spacing:.3em;color:#9db4b3;text-shadow:0 -1px 0 #000;pointer-events:none;white-space:nowrap}
-body.s936-chart-stage .s936deck .s936mando{display:flex!important;align-items:center;justify-content:center;width:58px!important;min-width:58px!important;height:52px!important;margin:-9px 0 0;padding:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;transform:none!important;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
-body.s936-chart-stage .s936deck #playBtn{margin:-2px 0 0!important;padding:0!important;gap:0!important;width:104px!important;min-width:104px!important;display:flex!important;align-items:center;justify-content:center}
-body.s936-chart-stage .s936deck #playBtn img{flex:none;max-width:none!important}
-body.s936-chart-stage .s936deck #playBtn::before{inset:6px 16px;filter:blur(12px)}
-body.s936-chart-stage .s936deck #mainRecBtn{margin-top:-6px}
-.s936mando svg{width:58px;height:46px;overflow:visible}
-.s936mando .cap{transition:transform .09s ease-out}
-.s936mando .glow{opacity:.5;transition:opacity .15s}
-.s936mando:hover .glow{opacity:.95}
-.s936mando:active .cap,.s936mando.is-down .cap{transform:translateY(3.500px)}
-.s936mando:active .glow,.s936mando.is-down .glow{opacity:1}
-.s936mando:disabled{opacity:.35!important;cursor:default}
-.s936mando:focus-visible{outline:2px solid #26e8e0;outline-offset:-2px}
-.s936mando .reel{animation:s936reel 5s linear infinite paused}
-html.s936-rolling .s936mando .reel{animation-play-state:running}
-.s936mando.is-down .reel{animation-duration:.55s;animation-play-state:running!important}
-#s936Back.is-down .reel{animation-direction:reverse}
+.s936deck>button{position:relative!important;display:block!important;width:58px!important;min-width:58px!important;max-width:none!important;height:60px!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;transform:none!important;filter:none!important;animation:none!important;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
+.s936deck>#playBtn{padding:0!important}
+.s936deck>#playBtn::before{display:none!important}
+body:not(.s936-chart-stage) .s936deck>.s936mando{display:none!important}
+.s936deck>:is(#s936ToStart,#supraconsoleBtn){margin-left:13px!important}
+.s936deck>:is(#s936ToStart,#supraconsoleBtn)::after{content:'';position:absolute;left:-9px;top:8px;bottom:8px;width:1px;background:rgba(255,255,255,.17);box-shadow:-1px 0 0 rgba(0,0,0,.45)}
+.s936deck svg.s936key{pointer-events:none;display:block;width:100%;height:60px;overflow:visible;margin:0;border:0;background:none}
+.s936deck .cap{transition:transform .09s ease-out}
+.s936deck .glow{opacity:.35;transition:opacity .15s}
+.s936deck :is(.lit,.halo){opacity:0;transition:opacity .15s}
+.s936deck>button:hover .glow{opacity:.95}
+.s936deck>button:is(:active,.is-down) .glow{opacity:1}
+.s936deck>button:is(:active,.is-down) .cap{transform:translateY(4px)}
+.s936deck>button:disabled{opacity:.35!important;cursor:default}
+.s936deck>button:focus-visible{outline:2px solid #26e8e0!important;outline-offset:0}
+/* El hueco de la botonera. */
+.s936deck::before{content:'';position:absolute;left:9px;right:9px;top:5px;height:65px;border-radius:16px;background:rgba(0,0,0,.2);box-shadow:inset 0 2px 5px rgba(0,0,0,.45),inset 0 -1px 0 rgba(255,255,255,.08);pointer-events:none}
+/* Las figuras del estudio, en luz, grabadas dentro del vidrio de su tecla. */
+.s936deck>button>:is(img.s936luz,.s936mic){position:absolute!important;left:50%;top:26.700px;width:auto!important;height:35px!important;max-width:44px!important;object-fit:contain;transform:translate(-50%,-50%);transition:transform .09s ease-out;filter:drop-shadow(0 0 4px rgba(38,232,224,.3))!important;pointer-events:none}
+.s936deck>#studioToggleBtn>img.s936luz{height:31px!important}
+.s936deck>#trackRecBtn>.s936mic{height:32px!important}
+.s936deck>button:active>:is(img.s936luz,.s936mic){transform:translate(-50%,calc(-50% + 4px))}
+/* Encendida: la función abierta, el Play sonando (hundido y en pausa) y Grabar grabando. */
+.s936deck>button:is(.active,.btn-stop,.btn-song-active,.is-recording) :is(.lit,.halo,.glow){opacity:1}
+.s936deck>button.active>:is(img.s936luz,.s936mic){filter:brightness(.22)!important}
+#playBtn .stop{display:none}
+#playBtn:is(.btn-stop,.btn-song-active) .cap{transform:translateY(4px)}
+#playBtn:is(.btn-stop,.btn-song-active) .stop{display:inline}
+#playBtn:is(.btn-stop,.btn-song-active) .go{display:none}
+#playBtn:is(.btn-stop,.btn-song-active) .ico{fill:#04282b;stroke:#04282b}
+.s936deck>#mainRecBtn.is-recording .halo{animation:s936rec 1.1s ease-in-out infinite}
+@keyframes s936rec{50%{opacity:.25}}
+/* La pantalla: qué suena, dónde va y qué hace cada tecla. */
+.s936lcd{position:absolute;left:14px;right:14px;bottom:8px;display:flex;align-items:center;gap:10px;height:21px;padding:0 9px;border-radius:7px;background:linear-gradient(180deg,rgba(2,14,17,.9),rgba(5,34,38,.84));box-shadow:inset 0 1px 3px rgba(0,0,0,.9),inset 0 0 0 1px rgba(38,232,224,.22);font:700 11px/1 Inter,system-ui,sans-serif;letter-spacing:.04em;color:#7df5ee;pointer-events:none;white-space:nowrap}
+.s936lcd>span{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:7px}
+.s936lcd b{font:inherit;font-size:9px;letter-spacing:.24em}
+.s936lcd>.s936lcd-mid{flex:1.700 1 0;display:block;overflow:hidden;text-overflow:ellipsis;text-align:center;line-height:1.500;text-shadow:0 0 7px rgba(38,232,224,.4)}
+.s936lcd>.s936lcd-time{justify-content:flex-end;font-variant-numeric:tabular-nums}
+.s936lcd svg{flex:none;width:32px;height:14px}
+.s936lcd .reel{animation:s936reel 4s linear infinite paused}
+html.s936-rolling .s936lcd .reel{animation-play-state:running}
+.s936deck:has(.is-down) .s936lcd .reel{animation-duration:.5s;animation-play-state:running}
+.s936deck:has(#s936Back.is-down) .s936lcd .reel{animation-direction:reverse}
 @keyframes s936reel{to{transform:rotate(360deg)}}
-@media (prefers-reduced-motion:reduce){.s936mando .reel{animation:none}}
+@media (prefers-reduced-motion:reduce){.s936lcd .reel,.s936deck .halo{animation:none!important}}
+/* La grabadora en todo el centro, con la canción debajo; el logo y el tempo a los lados. */
+@media (min-width:1051px){
+  body header{grid-template-columns:minmax(150px,1fr) auto minmax(max-content,1fr)!important}
+  body header .song-center{grid-column:2/3!important;width:0;min-width:max(100%,620px);align-items:center}
+  body header .song-row{width:100%;justify-content:center;flex-wrap:nowrap!important}
+  body header .song-row select{flex:1 1 0;min-width:0!important;width:auto!important}
+  body header .tempo-zone{justify-self:end}
+}
+@media (min-width:1051px) and (max-width:1300px){body header .transport.s936deck{gap:0!important;padding:8px 10px 0!important}.s936deck>button{width:53px!important;min-width:53px!important}.s936lcd{left:10px;right:10px}}
+/* El tempo, del mismo cuerpo. */
+body header .tempo-zone .bpm-line{padding:7px 12px!important;border-radius:18px;background:var(--pletina);box-shadow:var(--pletina-borde)}
+#metroBtn>img.s936luz{filter:drop-shadow(0 0 4px rgba(38,232,224,.35))}
 /* En pantallas angostas, dentro del Chart, el encabezado se recoge para dejarle el espacio a la canción. */
 @media (max-width:1050px){
   body.s936-chart-stage{display:flex!important;flex-direction:column!important;height:100vh!important;height:100dvh!important;min-height:0!important;overflow:hidden!important}
@@ -46,8 +83,7 @@ html.s936-rolling .s936mando .reel{animation-play-state:running}
   body.s936-chart-stage header .song-title-input{width:100%!important;max-width:none!important;text-align:center;margin:0!important;padding:2px 0!important}
   body.s936-chart-stage header .song-row{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none;margin:0!important}
   body.s936-chart-stage header .song-row select{flex:1 0 128px!important;width:auto!important;min-width:0!important}
-  body.s936-chart-stage header .transport{flex:0 1 auto;width:auto!important;max-width:100%}
-  body.s936-chart-stage header .transport .btn{width:auto}
+  body.s936-chart-stage header .transport.s936deck{flex:0 1 auto}
   body.s936-chart-stage header .tempo-zone{width:auto!important}
 }
 /* Celular acostado: solo la pletina y la canción. */
@@ -59,29 +95,62 @@ html.s936-rolling .s936mando .reel{animation-play-state:running}
   body.s936-chart-stage .s936-ch-head .s936-ch-inst-wrap{flex:none!important;margin-left:auto!important}
   body.s936-chart-stage .s936-ch-head .s936pg-toolbar{order:2;max-width:100%;overflow-x:auto;scrollbar-width:none}
 }
+/* Celular: primero los mandos; lo demás, corriendo la barra. */
 @media (max-width:760px){
-  body.s936-chart-stage header .s936deck{order:-1;padding:0 6px;gap:0}
-  body.s936-chart-stage header .s936deck .s936mando{width:50px!important;min-width:50px!important}
-  body.s936-chart-stage header .s936mando svg{width:50px}
-  body.s936-chart-stage header .s936deck #playBtn{width:92px!important;min-width:92px!important}
+  body header .transport.s936deck{overflow-x:auto!important;height:auto;padding:8px 10px 6px!important}
+  .s936deck>.s936lcd,.s936deck::before{display:none}
+  body.s936-chart-stage .s936deck>:is(.s936mando,#playBtn,#mainRecBtn){order:-1}
+  body.s936-chart-stage .s936deck>#s936ToStart{margin-left:0!important}
+  body.s936-chart-stage .s936deck>#s936ToStart::after{display:none}
 }`;
   document.head.append(css);
 
-  // Un disco de vidrio con aro de luz, visto en la misma perspectiva del Play.
-  const spoke = [0, 60, 120, 180, 240, 300].map((a) => `<path d="M-2.600 -23.500h5.200l-1 5.500h-3.200z" transform="rotate(${a})"/>`).join('');
-  const disc = (id, icon, reel) => `<svg viewBox="0 0 64 50" aria-hidden="true"><defs>
-<linearGradient id="${id}s" x1="0" x2="1"><stop offset="0" stop-color="#0d6f74"/><stop offset=".5" stop-color="#1fd6d0"/><stop offset="1" stop-color="#0b5a60"/></linearGradient>
-<radialGradient id="${id}g" cx=".5" cy=".9" r=".9"><stop offset="0" stop-color="#12474c"/><stop offset=".6" stop-color="#0a1c21"/><stop offset="1" stop-color="#05090c"/></radialGradient></defs>
-<ellipse cx="32" cy="33" rx="30.500" ry="16" fill="#05080a"/><ellipse cx="32" cy="32" rx="30" ry="15.500" fill="none" stroke="#3a4a50" stroke-width="1"/>
-<ellipse class="glow" cx="32" cy="32.500" rx="28.500" ry="14.500" fill="none" stroke="#26e8e0" stroke-width="1.600"/>
-<g class="cap"><path d="M6 22v6.500a26 14.500 0 0 0 52 0V22z" fill="url(#${id}s)"/><ellipse cx="32" cy="22" rx="26" ry="15" fill="#8ffaf3"/><ellipse cx="32" cy="22" rx="24.300" ry="13.600" fill="url(#${id}g)"/>
-${reel ? `<g transform="translate(32 22) scale(1 .56)"><g class="reel" fill="#4fd6d0" opacity=".75">${spoke}</g></g>` : '<ellipse cx="32" cy="22" rx="20.500" ry="11.200" fill="none" stroke="#4fd6d0" stroke-width=".9" opacity=".45"/>'}
-<path d="M11.500 17.500a21.500 11 0 0 1 41 0a30 13 0 0 0-41 0z" fill="#fff" opacity=".13"/>
-<g transform="translate(32 22) scale(.92 .74)" fill="#d8fffc" stroke="#d8fffc" stroke-width="1.800" stroke-linejoin="round" stroke-linecap="round">${icon}</g></g></svg>`;
-  const ICON = { s936ToStart: ['<path d="M-7 -7.500v15" stroke-width="3"/><path d="M8 -7.500v15l-11 -7.500z"/>'], s936Back: ['<path d="M-1 -7v14l-10 -7zM10.500 -7v14l-10 -7z"/>', 1], s936Next: ['<path d="M1 -7v14l10 -7zM-10.500 -7v14l10 -7z"/>', 1] };
-  Object.entries(ICON).forEach(([id, [icon, reel]]) => { const b = $(id); if (b) b.innerHTML = disc(id, icon, reel); });
-  const name = document.createElement('span'); name.className = 's936deck-name'; name.setAttribute('aria-hidden', 'true'); name.textContent = '936 STUDIO';
-  document.querySelector('.s936deck')?.append(name);
+  // Una tecla de vidrio con aro de luz. `icon` va grabado adentro; las figuras del estudio son su propia imagen.
+  const HUES = { luz: ['#0b5a60', '#1fd6d0', '#8ffaf3', '#26e8e0', '#12474c', '#0a1c21', '#d2fffc', '#2ce0d6'], rec: ['#6a0f1a', '#ff5a52', '#ffc2bb', '#ff6a60', '#4c1218', '#210a0e', '#ffd9d4', '#ff4b43'] };
+  function put(id, icon, hue) {
+    const btn = $(id); if (!btn) return null; const h = HUES[hue || 'luz'], g = (n) => `url(#${id}-${n})`;
+    btn.insertAdjacentHTML('afterbegin', `<svg class="s936key" viewBox="0 0 60 60" aria-hidden="true"><defs>
+<linearGradient id="${id}-s" x1="0" x2="1"><stop offset="0" stop-color="${h[0]}"/><stop offset=".5" stop-color="${h[1]}"/><stop offset="1" stop-color="${h[0]}"/></linearGradient>
+<radialGradient id="${id}-g" cx=".5" cy="1" r="1"><stop offset="0" stop-color="${h[4]}"/><stop offset=".6" stop-color="${h[5]}"/><stop offset="1" stop-color="#05090c"/></radialGradient>
+<radialGradient id="${id}-l" cx=".5" cy=".45" r=".7"><stop offset="0" stop-color="${h[6]}"/><stop offset="1" stop-color="${h[7]}"/></radialGradient>
+<radialGradient id="${id}-h"><stop offset=".5" stop-color="${h[3]}" stop-opacity=".6"/><stop offset="1" stop-color="${h[3]}" stop-opacity="0"/></radialGradient></defs>
+<ellipse class="halo" cx="30" cy="31" rx="42" ry="39" fill="${g('h')}"/><rect x="2.500" y="9" width="55" height="49.500" rx="16.500" fill="#05080a" opacity=".6"/>
+<rect class="glow" x="3" y="9" width="54" height="49" rx="16" fill="none" stroke="${h[3]}" stroke-width="1.400"/><rect x="4" y="10" width="52" height="47" rx="14.500" fill="${g('s')}"/>
+<g class="cap"><rect x="4" y="3.500" width="52" height="46.500" rx="14.500" fill="${h[2]}"/><rect x="5.200" y="4.700" width="49.600" height="44.100" rx="13.300" fill="${g('g')}"/><rect class="lit" x="5.200" y="4.700" width="49.600" height="44.100" rx="13.300" fill="${g('l')}"/>
+<path d="M8 17v-1.500A8.500 8.500 0 0 1 16.500 7h27A8.500 8.500 0 0 1 52 15.500V17C40 21.500 20 21.500 8 17z" fill="#fff" opacity=".09"/>
+${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8fffc" stroke="#d8fffc" stroke-width="1.700" stroke-linejoin="round" stroke-linecap="round">${icon}</g>` : ''}</g></svg>`);
+    return btn;
+  }
+  put('s936ToStart', '<path d="M-6.500 -7v14" stroke-width="2.600"/><path d="M7.500 -7v14l-10.500 -7z"/>');
+  put('s936Back', '<path d="M-1 -7v14l-10 -7zM10.500 -7v14l-10 -7z"/>');
+  put('s936Next', '<path d="M1 -7v14l10 -7zM-10.500 -7v14l10 -7z"/>');
+  put('playBtn', '<path class="go" d="M-5.500 -8.500v17l14 -8.500z"/><path class="stop" d="M-6.500 -7.500h4v15h-4zM2.500 -7.500h4v15h-4z"/>');
+  $('mainRecBtn')?.querySelector('.rec-ico')?.remove(); put('mainRecBtn', '<circle r="7.500" fill="#ff5148" stroke="#ffd0ca" stroke-width="1.200"/>', 'rec');
+  // Las figuras diseñadas para el estudio, las mismas, en luz de vidrio (docs/icon/vidrio).
+  const light = (id, file) => { const img = $(id)?.querySelector('img'); if (img) { img.src = 'docs/icon/vidrio/' + file + '.png'; img.className = 's936luz'; } };
+  Object.entries({ composeToggleBtn: 'componer', studioToggleBtn: 'studio', tableroBtn: 'chart', supraconsoleBtn: 'consola', libraryBtn: 'libreria' }).forEach(([id, f]) => { put(id); light(id, f); });
+  light('metroBtn', 'metronomo');
+  if ($('trackRecBtn')) {
+    $('trackRecBtn').textContent = ''; put('trackRecBtn').setAttribute('aria-label', 'Pistas por sección');
+    $('trackRecBtn').insertAdjacentHTML('beforeend', '<svg class="s936mic" viewBox="0 0 30 44" aria-hidden="true"><defs><linearGradient id="s936mic-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecfffd"/><stop offset=".45" stop-color="#46e2da"/><stop offset="1" stop-color="#169696"/></linearGradient></defs><g fill="none" stroke="url(#s936mic-g)" stroke-width="2.200" stroke-linecap="round"><path d="M4 17v4a11 11 0 0 0 22 0v-4M15 32.500V41M8.500 41.500h13"/></g><rect x="8" y="2" width="14" height="25" rx="7" fill="url(#s936mic-g)"/><path d="M8.500 11h13M8.500 15h13M8.500 19h13M12 3.500v22M18 3.500v22" stroke="#06363b" stroke-width=".9" opacity=".6"/></svg>');
+  }
+
+  // La pantalla. Al señalar una tecla dice qué hace; si no, por dónde va la canción.
+  const reel = (x) => `<g transform="translate(${x} 13)"><circle r="10.500" fill="none" stroke="#5fe9e1" stroke-width="2"/><g class="reel" fill="#5fe9e1"><circle r="3"/>${[0, 120, 240].map((a) => `<path d="M-1.800 -8.500h3.600v7h-3.600z" transform="rotate(${a})"/>`).join('')}</g></g>`;
+  const lcd = document.createElement('div'), deck = document.querySelector('.s936deck'), min = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0');
+  lcd.className = 's936lcd'; lcd.setAttribute('aria-hidden', 'true');
+  lcd.innerHTML = `<span><svg viewBox="0 0 60 26">${reel(13)}${reel(47)}<path d="M13 24.500h34" stroke="#5fe9e1" stroke-width="1.500"/></svg><b>936 STUDIO</b></span><span class="s936lcd-mid"></span><span class="s936lcd-time"></span>`;
+  deck?.append(lcd); const mid = lcd.querySelector('.s936lcd-mid'), clock = lcd.querySelector('.s936lcd-time');
+  let over = null;
+  function screen() {
+    const at = api()?.active() ? api().place() : null, text = over?.dataset.tip || (at ? at.label + ' · compás ' + at.bar : ''), time = at ? min(at.sec) + ' / ' + min(at.total) : ($('bpmDisplay')?.textContent || '') + ' BPM';
+    if (mid.textContent !== text) mid.textContent = text; if (clock.textContent !== time) clock.textContent = time;
+  }
+  deck?.addEventListener('pointerover', (e) => { over = e.pointerType === 'touch' ? null : e.target.closest('button'); screen(); });
+  deck?.addEventListener('pointerleave', () => { over = null; screen(); });
+  deck?.addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { over = e.target; screen(); } });
+  deck?.addEventListener('focusout', () => { over = null; screen(); });
+  setInterval(() => { if (!document.hidden) screen(); }, 200); screen();
   // Los carretes giran mientras suena, venga el play de donde venga.
   const roll = () => document.documentElement.classList.toggle('s936-rolling', !!api()?.playing());
   ['start', 'stop'].forEach((k) => window.addEventListener('studio936:chart-practice-' + k, () => setTimeout(roll, 0)));

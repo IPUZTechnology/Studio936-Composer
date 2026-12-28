@@ -45,7 +45,7 @@
 
   function showTip(target){
     const text = target.getAttribute('data-tip');
-    if(!text) return;
+    if(!text || target.closest('.s936deck')) return; // en la grabadora el nombre sale en su pantalla
     const el = ensureTipEl();
     el.textContent = text;
     const rect = target.getBoundingClientRect();

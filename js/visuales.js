@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   const KEY = 's936_visual_v1', LIST = [['oscura', 'Oscura', '#0a0c10', '#00ffcc', '#e8f4f2'], ['oceano', 'Océano', 'linear-gradient(160deg,#0a2f4d,#06485a)', '#00ffcc', '#e8f4f2'], ['suave', 'Suave', '#23292f', '#5ccdb6', '#d3dcda'], ['cielo', 'Cielo', 'linear-gradient(180deg,#b9dcf7,#eaf5fd)', '#00856b', '#17201e'], ['desierto', 'Desierto', 'linear-gradient(180deg,#f6c9a4,#fbeed9)', '#00856b', '#17201e'], ['clara', 'Clara', '#f5f7f6', '#00856b', '#17201e'], ['contraste', 'Alto contraste', '#000000', '#00ffcc', '#ffffff']];
-  const css = document.createElement('style'), KEEP = 'img,video,.s936deck,#piano,.s936-ch-piano-mini,.s936-ch-fret-mini,.s936vi-keep,.s936tr-clipbox,.s936bl-clip,iframe:not([title="Cántalo"])';
+  const css = document.createElement('style'), KEEP = 'img:not(.s936luz),video,#piano,.s936-ch-piano-mini,.s936-ch-fret-mini,.s936vi-keep,.s936tr-clipbox,.s936bl-clip,iframe:not([title="Cántalo"])';
   css.textContent = `
 html[data-visual=suave]{filter:brightness(1.12) contrast(.8) saturate(.86);background:#1b2024}
 html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]){filter:invert(.955) hue-rotate(180deg);background:#fff}

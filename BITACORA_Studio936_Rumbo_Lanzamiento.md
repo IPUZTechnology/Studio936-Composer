@@ -430,9 +430,11 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 ---
 
 
-## Mandos «936 Studio», partes siempre a la vista y tres visuales nuevas (2026-12-28)
+## Grabadora «936 Studio», partes siempre a la vista y tres visuales nuevas (2026-12-28)
 
-- `js/mandos.js`: pletina con ⏮ inicio, ⏪ atrás un compás, Play, ⏩ adelante un compás y Grabar. Discos de vidrio con carretes que giran al sonar. Sostenido, corre; al soltar sigue sonando si venía sonando. Teclado: ← → Inicio y barra espaciadora. Solo sale en el Chart. Mientras se graba no se puede saltar.
+- `js/mandos.js`: la barra principal es una grabadora digital: teclas de vidrio todas iguales, el dibujo siempre dentro de la tecla, y una pantalla con carretes que giran, la parte, el compás y el tiempo. Al señalar una tecla, la pantalla dice qué hace. Está en todo el estudio; ⏮ inicio, ⏪ atrás y ⏩ adelante (un compás) salen en el Chart. Sostenido, corre; al soltar sigue sonando si venía sonando. Teclado: ← → Inicio y barra espaciadora. Mientras se graba no se puede saltar.
+- El cuerpo de la grabadora y del tempo es luz y sombra sobre el fondo: toma solo el color de cada visual. El Play es verde azulado como los demás; sonando queda hundido, encendido y en pausa.
+- Las figuras diseñadas para el estudio son las mismas, pasadas a luz de vidrio (`docs/icon/vidrio/`). Las originales siguen en `docs/icon/`.
 - Una sola posición para toda la canción (`Studio936SuiteProChart.mandos`): la usan el ▶ general, el ▶ de cada canal, el micrófono y las dos vistas. El ▶ de un canal suena solo él desde la línea (o desde su grabación más próxima) y el Play grande para todo.
 - La fila de partes y el cambio de vista ya no quedan tapados: dentro del Chart solo se mueve la hoja.
 - La línea no tiembla: se clava al punto entero que de verdad corrió la hoja, y la columna de canales va en el mismo cuadro.
