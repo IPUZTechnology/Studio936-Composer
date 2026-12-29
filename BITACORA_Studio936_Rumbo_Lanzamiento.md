@@ -626,6 +626,7 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Voz original, de guía o sin voz; volumen por instrumento; tono (con su nombre) y velocidad, cada uno sin alterar el otro; repetir frase; pantalla completa. Todos los canales salen de un solo reloj (`motor-worklet.js`).
 - Letra: `POST /api/ai/letra` del servidor (Whisper en Cloudflare Workers AI) devuelve cada palabra con su tiempo. Se corrige frase por frase, o se pega la letra buena y toma esos tiempos. Sin cuenta o sin internet, se pega y se marca a toque.
 - El servidor no guarda el audio. La canción y su letra quedan solo en el equipo (IndexedDB), no en la nube.
+- Después de la primera prueba del dueño: al marcar a toque se ve que la canción suena, con su onda para adelantar hasta la voz; y a una canción completa se le pueden traer sus canales sin perder la letra.
 - No separa instrumentos: los canales se traen de Moises u otro. El motor propio queda para después.
 - Prueba: `node pruebas/karaoke-mp3.prueba.mjs`. Sin probar: el servidor real, una voz en español, iPad físico.
 

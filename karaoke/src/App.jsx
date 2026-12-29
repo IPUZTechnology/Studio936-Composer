@@ -21,7 +21,7 @@ function Home({ m }) {
       <Art id="voz" /><h1>Karaoke desde tu canción</h1><p>Trae un MP3 y sale la letra, palabra por palabra, con la música.</p>
       <button type="button" className="big" onClick={() => pick.current.click()}><Ico n="up" />Traer la canción</button><small>o suéltala aquí</small>
       <input ref={pick} type="file" multiple hidden accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.aif,.aiff,.zip" onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) act.bring(f); }} />
-      <div className="two"><p><b>Con la canción completa</b>La letra corre sobre la grabación tal como es.</p><p><b>Con los canales separados</b>Trae juntos la voz, la guitarra, el piano… o su .zip. Así apagas la voz, o el instrumento que vas a tocar tú.</p></div>
+      <div className="two"><p><b>Con la canción completa</b>La letra corre sobre la grabación tal como es.</p><p><b>Con los canales separados</b>Selecciona todos los archivos a la vez: la voz, la guitarra, la batería… o su .zip. Así apagas la voz, o el instrumento que vas a tocar tú.</p></div>
       {m.hears && m.hears !== 'si' && <p className="note">{WHY[m.hears]}</p>}
       <small>Usa música tuya o que tengas permiso de usar. Queda guardada solo en este equipo.</small>
     </div>
@@ -43,12 +43,12 @@ function Stage({ m }) {
 }
 function Empty({ m }) { return <div className="empty"><h2>Todavía no tiene letra</h2>{m.hears === 'si' ? <button type="button" className="big" onClick={() => act.listen()}>Sacar la letra de la voz</button> : <p>{WHY[m.hears]}</p>}<button type="button" onClick={() => act.view('corregir')}>Pegar la letra</button></div>; }
 
-function Line({ m }) {
-  const bar = useRef(null), dot = useRef(null), now = useRef(null), W = m.wave.length, down = useRef(false), at = (e) => { const b = bar.current.getBoundingClientRect(); act.seek((e.clientX - b.left) / b.width * m.dur); };
+function Line({ m, go = act.seek }) {
+  const bar = useRef(null), dot = useRef(null), now = useRef(null), W = m.wave.length, down = useRef(false), at = (e) => { const b = bar.current.getBoundingClientRect(); go((e.clientX - b.left) / b.width * m.dur); };
   useFrame(() => { const t = position(), p = m.dur ? t / m.dur * 100 : 0; bar.current.style.setProperty('--p', p + '%'); const s = clock(t); if (now.current.textContent !== s) { now.current.textContent = s; bar.current.setAttribute('aria-valuenow', Math.round(t)); bar.current.setAttribute('aria-valuetext', s); } }, [m.dur]);
   const d = m.wave.map((v, i) => { const h = Math.max(1, v * 19); return 'M' + (i + .5) + ' ' + (20 - h) + 'V' + (20 + h); }).join('');
   return <div className="line"><span ref={now} className="t">0:00</span>
-    <div ref={bar} className="wave" role="slider" tabIndex={0} aria-label="Por dónde va la canción" aria-valuemin={0} aria-valuemax={Math.round(m.dur)} aria-valuenow={0} onKeyDown={(e) => { const s = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); act.seek(position() + s); } }}
+    <div ref={bar} className="wave" role="slider" tabIndex={0} aria-label="Por dónde va la canción" aria-valuemin={0} aria-valuemax={Math.round(m.dur)} aria-valuenow={0} onKeyDown={(e) => { const s = { ArrowLeft: -5, ArrowRight: 5 }[e.key]; if (s) { e.preventDefault(); e.stopPropagation(); go(position() + s); } }}
       onPointerDown={(e) => { down.current = true; e.currentTarget.setPointerCapture(e.pointerId); at(e); }} onPointerMove={(e) => down.current && at(e)} onPointerUp={() => { down.current = false; }} onPointerCancel={() => { down.current = false; }}>
       <svg viewBox={'0 0 ' + (W || 1) + ' 40'} preserveAspectRatio="none" aria-hidden="true"><path d={d} /></svg><svg className="sung" viewBox={'0 0 ' + (W || 1) + ' 40'} preserveAspectRatio="none" aria-hidden="true"><path d={d} /></svg><i ref={dot} />
     </div><span className="t">{clock(m.dur)}</span></div>;
@@ -67,9 +67,11 @@ function Tune({ m }) {
     <div className="grp" role="group" aria-label="Velocidad"><span>Velocidad</span>{[.5, .75, .9, 1].map((s) => <Btn key={s} on={(song.speed || 1) === s} onClick={() => act.speed(s)}>{s * 100}%</Btn>)}</div>
   </div>;
 }
+// Con la canción completa no hay qué apagar: se dice por qué y se piden los canales ahí mismo.
+function Channels({ m }) { const r = useRef(null); return <div className="nochan"><p>Esta es la canción completa, por eso no hay canales. Si tienes los de Moises, tráelos todos juntos: la letra se conserva.</p><button type="button" disabled={!!m.busy} onClick={() => r.current.click()}><Ico n="up" />Traer los canales</button><input ref={r} type="file" multiple hidden accept="audio/*,.mp3,.wav,.m4a,.aac,.flac,.ogg,.aif,.aiff,.zip" onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) act.bring(f, m.song); }} /></div>; }
 // La voz principal ya tiene sus tres botones arriba; aquí van los instrumentos y los coros.
 function Mixer({ m }) {
-  if (m.stems.length < 2) return null; const iv = m.stems.findIndex((s) => s.role === 'voz');
+  if (m.stems.length < 2) return <Channels m={m} />; const iv = m.stems.findIndex((s) => s.role === 'voz');
   return <div className="mix" role="group" aria-label="Los canales">{m.stems.map((s, i) => { if (i === iv) return null; const v = m.song.vols[i] || { v: 1, off: false }, on = !v.off && v.v > 0; return <div key={i} className={'ch' + (on ? ' on' : '')}>
     <button type="button" className="who" aria-pressed={on} title={(on ? 'Apagar ' : 'Encender ') + s.label + '. Doble clic: solo este canal'} onClick={() => act.mute(i)} onDoubleClick={() => act.only(i)}><Art id={s.art} /><span>{s.label}</span></button>
     <input type="range" min="0" max="1" step="0.05" value={v.off ? 0 : v.v} aria-label={'Volumen: ' + s.label} onChange={(e) => act.vol(i, +e.target.value)} /></div>; })}</div>;
@@ -94,8 +96,10 @@ function Fix({ m }) {
 }
 function Tap({ m }) {
   const { rows, marks } = m.tap, k = marks.length;
-  return <div className="tap" role="dialog" aria-label="Marcar a toque"><span>{k} de {rows.length}</span><p className="was">{k ? rows[k - 1].join(' ') : 'Toca cuando empiece esta frase:'}</p><p className="cur">{k < rows.length ? rows[k].join(' ') : 'Terminaste'}</p><p className="nx">{rows[k + 1]?.join(' ') || ''}</p>
-    <button type="button" id="hit" onPointerDown={(e) => { e.preventDefault(); act.tap(); }}>Empieza ahora<small>o la barra espaciadora</small></button><div><button type="button" disabled={!k} onClick={act.tapBack}>Repetir la última</button><button type="button" onClick={act.tapEnd}>{k ? 'Guardar hasta aquí' : 'Cancelar'}</button></div></div>;
+  return <div className="tap" role="dialog" aria-label="Marcar a toque"><h2>{m.on ? 'La canción está sonando' : 'La canción está en pausa'}</h2><p className="how">Cuando oigas que empieza la frase grande, pulsa el botón amarillo. Si la voz tarda en entrar, adelanta tocando la onda.</p>
+    <div className="deck"><button type="button" id="tplay" className={m.on ? 'on' : ''} aria-label={m.on ? 'Pausa' : 'Tocar'} onClick={act.toggle}><Ico n={m.on ? 'pause' : 'play'} /></button><Line m={m} go={act.tapSeek} /></div>
+    <span>Frase {Math.min(k + 1, rows.length)} de {rows.length}</span><p className="was">{k ? rows[k - 1].join(' ') : ''}</p><p className="cur">{k < rows.length ? rows[k].join(' ') : 'Terminaste'}</p><p className="nx">{rows[k + 1]?.join(' ') || ''}</p>
+    <button type="button" id="hit" onPointerDown={(e) => { e.preventDefault(); act.tap(); }}>{m.on ? 'Empieza ahora' : 'Tocar la canción'}<small>o la barra espaciadora</small></button><div><button type="button" disabled={!k} onClick={act.tapBack}>Repetir la última</button><button type="button" onClick={act.tapEnd}>{k ? 'Guardar hasta aquí' : 'Cancelar'}</button></div></div>;
 }
 const Busy = ({ b }) => <div className="busy" role="status"><b>{b.what}{b.total > 1 ? ' · ' + b.done + ' de ' + b.total : '…'}</b><div><i style={{ width: Math.max(4, b.done / b.total * 100) + '%' }} /></div><button type="button" onClick={act.cancel}>Cancelar</button></div>;
 

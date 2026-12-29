@@ -75,17 +75,20 @@ const lineNow = () => { const t = position() + .12; let n = -1; m.song.lines.for
 export const act = {
   async start() { host.Studio936KaraokeMp3?.hush?.(); await refresh(); act.check(); },
   async check() { const s = await IA()?.state?.(true).catch(() => null); put({ hears: !s ? 'fuera' : s.tasks?.includes('letra') ? 'si' : s.reason || 'sin_plan' }); },
-  async bring(input) {
+  // base: la canción que ya está abierta, cuando se le traen sus canales. Conserva su letra.
+  async bring(input, base) {
     const mine = ++turn; try {
       tell(''); put({ busy: { what: 'Mirando los archivos', done: 0, total: 1 } }); let files = []; for (const f of input) { if (/\.zip$/i.test(f.name)) { try { files.push(...await unzip(f)); } catch (_) { throw { says: 'No pude abrir ese .zip. Descomprímelo y trae los archivos.' }; } } else if (isAudio(f.name) || /^audio\//.test(f.type)) files.push(f); }
       if (!files.length) throw { says: 'Ahí no hay audio. Trae un MP3, WAV o M4A, o el .zip con los canales.' }; if (files.length > 16) throw { says: 'Son demasiados archivos. Trae los canales de una sola canción.' };
-      const list = files.map((f) => ({ name: f.name, role: files.length > 1 ? roleOf(f.name) : 'mezcla', blob: f })), info = files.map((f) => infoOf(f.name)), id = crypto.randomUUID(), pick = (k) => info.map((x) => x[k]).find(Boolean) || null;
+      const list = files.map((f) => ({ name: f.name, role: files.length > 1 ? roleOf(f.name) : 'mezcla', blob: f })), info = files.map((f) => infoOf(f.name));
+      if (base) { if (list.length < 2 && list[0].role === 'mezcla') list[0].role = roleOf(list[0].name); if (list.every((f) => f.role === 'mezcla')) throw { says: 'Ese archivo no parece un canal. Trae los de Moises: la voz, la guitarra, la batería…' }; if (!list.some((f) => f.role === 'mezcla')) { const old = base.stems.findIndex((s) => s.role === 'mezcla'), blob = old < 0 || !base.id ? null : await run(['audio'], 'readonly', (t) => t.objectStore('audio').get(base.id + '/' + old)); if (blob) list.push({ name: 'La canción', role: 'mezcla', blob }); } }
+      const id = crypto.randomUUID(), pick = (k) => info.map((x) => x[k]).find(Boolean) || null;
       if (list.filter((f) => f.role === 'mezcla').length > 1) throw { says: 'Hay varios archivos que no reconozco. Ponles el nombre de su instrumento, por ejemplo «Voz» o «Bajo».' };
-      await load(list, mine); navigator.storage?.persist?.().catch(() => {}); const used = list.filter((f, i) => { const p = plan(list.map((x) => x.role)); return p.use.includes(i) || p.rest === i; });
-      const song = { id, title: pick('title') || 'Mi canción', dur: m.dur, bpm: pick('bpm'), key: pick('key'), used: Date.now(), stems: used.map((f) => ({ role: f.role })), vols: {}, tone: 0, speed: 1, lang: '', sheet: '', heard: [], lines: [] };
+      await load(list, mine); const same = base && Math.abs(base.dur - m.dur) < 2; navigator.storage?.persist?.().catch(() => {}); const used = list.filter((f, i) => { const p = plan(list.map((x) => x.role)); return p.use.includes(i) || p.rest === i; });
+      const song = { id, title: pick('title') || 'Mi canción', dur: m.dur, bpm: pick('bpm'), key: pick('key'), used: Date.now(), stems: used.map((f) => ({ role: f.role })), vols: {}, tone: 0, speed: 1, lang: '', sheet: '', heard: [], lines: [], ...(same ? { title: base.title, lang: base.lang, sheet: base.sheet, heard: base.heard, lines: base.lines } : {}) };
       put({ busy: { what: 'Guardando', done: 1, total: 1 } }); let kept = true; try { await run(['songs', 'audio'], 'readwrite', (t) => { t.objectStore('songs').put(song); used.forEach((f, i) => t.objectStore('audio').put(f.blob, id + '/' + i)); }); } catch (_) { kept = false; }
-      if (mine !== turn) return; put({ song: kept ? song : { ...song, id: '' }, undo: [], view: 'cantar' }); sound(); refresh(); if (!kept) tell('No hay espacio para guardarla en este equipo. Puedes cantarla, pero al cerrar se pierde.', true);
-      if (m.hears === null) await act.check(); if (m.hears === 'si') await lyrics(''); put({ busy: null }); if (m.song.lines.length) tell('Lista. Si oyes una palabra mal, entra a «Corregir la letra».');
+      if (kept && same && base.id) await act.drop(base.id); if (mine !== turn) return; put({ song: kept ? song : { ...song, id: '' }, undo: [], view: 'cantar' }); sound(); refresh(); if (!kept) tell('No hay espacio para guardarla en este equipo. Puedes cantarla, pero al cerrar se pierde.', true);
+      if (m.hears === null) await act.check(); if (m.hears === 'si' && !m.song.lines.length) await lyrics(''); put({ busy: null }); if (m.song.lines.length) tell('Lista. Si oyes una palabra mal, entra a «Corregir la letra».');
     } catch (e) { if (mine === turn) failed(e); }
   },
   async open(id) {
@@ -110,7 +113,9 @@ export const act = {
   // La letra buena: se le ponen los tiempos de lo que se oyó. Si no se ha oído nada, se marca a toque.
   paste(text) { const rows = L.sheet(text); if (!rows.length) return tell('Pega la letra de la canción, una frase por renglón.', true); if (!m.song.heard.length) { edit({ sheet: text }); return act.tapStart(rows); } const r = L.align(rows, m.song.heard); if (r.sure < .3) return tell('Esa letra se parece muy poco a lo que se canta. Revisa que sea de esta canción.', true); keep(); edit({ sheet: text, lines: r.lines }); tell('Tu letra quedó con los tiempos de la voz. Coincidió el ' + Math.round(r.sure * 100) + ' %.'); return true; },
   tapStart(rows) { const r = rows || m.song.lines.map((l) => l.words.map((w) => w.t)); if (!r.length) return tell('Primero pega la letra.', true); act.loop(-1); put({ tap: { rows: r, marks: [] } }); seek(0); play(true); return true; },
-  tap() { const t = m.tap; if (!t || !m.on || t.marks.length >= t.rows.length) return; put({ tap: { ...t, marks: [...t.marks, Math.max(0, position() - .08)] } }); if (m.tap.marks.length === t.rows.length) setTimeout(act.tapEnd, 900); },
+  // Adelantar o devolver la canción mientras se marca: lo marcado de ahí en adelante se vuelve a marcar.
+  tapSeek(s) { put({ tap: { ...m.tap, marks: m.tap.marks.filter((x) => x < s) } }); seek(s); },
+  tap() { const t = m.tap; if (!t) return; if (!m.on) return play(true); if ( t.marks.length >= t.rows.length) return; put({ tap: { ...t, marks: [...t.marks, Math.max(0, position() - .08)] } }); if (m.tap.marks.length === t.rows.length) setTimeout(act.tapEnd, 900); },
   tapBack() { const t = m.tap; if (!t.marks.length) return; const at = t.marks[t.marks.length - 1]; put({ tap: { ...t, marks: t.marks.slice(0, -1) } }); seek(Math.max(0, at - 3)); },
   tapEnd() { const t = m.tap; if (!t) return; put({ tap: null }); play(false); if (!t.marks.length) return; const old = m.song.lines.slice(t.marks.length); keep(); edit({ lines: L.order([...t.marks.map((a, i) => L.tapped(t.rows[i], a, t.marks[i + 1] ?? m.dur)), ...old.filter((l) => l.words[0].a > t.marks[t.marks.length - 1])]) }); seek(Math.max(0, t.marks[0] - 1)); tell(t.marks.length < t.rows.length ? 'Marcaste ' + t.marks.length + ' de ' + t.rows.length + ' frases.' : 'Listas las ' + t.rows.length + ' frases.'); },
   undo() { const l = m.undo[m.undo.length - 1]; if (!l) return; put({ undo: m.undo.slice(0, -1) }); edit({ lines: l }); },
