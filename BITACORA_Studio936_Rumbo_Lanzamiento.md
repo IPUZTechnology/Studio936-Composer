@@ -618,6 +618,14 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
+### Tus capas: grabar encima del loop (29 dic 2026)
+
+- En la entrada, con Repetir prendido y una o varias secciones escogidas, ● graba una **capa** (`js/capas.js`): cuenta o espera la próxima vuelta, graba una vuelta, para sola y queda sonando. «Seguir sumando» graba una capa en cada vuelta; las vueltas calladas no quedan.
+- Graba lo que se toca en pantalla o en el teclado conectado (sin pasar por el micrófono), o lo que entra por micrófono, cable o Flow 8. Corrige el retraso del equipo; si aún queda corrido, − y + lo ajustan de a 10 ms.
+- Cada capa tiene volumen, silencio, quitar y Deshacer. Se guardan en el equipo y viajan con la canción en ese equipo; el audio de las capas no sube a la nube hasta que pasan a los canales.
+- «Pasar a los canales» las deja en su instrumento, encima de lo que ya había; cada voz va a su propio canal. A otra velocidad u otro tono quedan en gris y no suenan.
+- Prueba: `node pruebas/capas.prueba.js`. Sin probar: con micrófono, Flow 8 y teclado de verdad.
+
 ### La entrada: tocar y cantar (29 dic 2026)
 
 - Al llegar, el estudio abre en la entrada (`js/practica.js`, `js/karaoke.js`): la letra viene acercándose suave, palabra por palabra, con cada acorde encima, y debajo el instrumento grande. El botón del Chart va y vuelve entre la entrada y el Chart, que queda montado debajo. Se quitó la práctica que tapaba toda la pantalla.
@@ -628,7 +636,7 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - Parada la canción, el instrumento se toca libre (pantalla o teclado conectado) y dice qué acorde es.
 - Los textos «Intro instrumental…» son notas para el músico y ya no salen como letra: ahí mandan los acordes.
 - Corregido: Escape quitaba el Chart; al oír un canal solo se colaba el primer tiempo de los demás; cuatro micrófonos viejos abrían en modo llamada.
-- Prueba: `node pruebas/karaoke.prueba.js`. Sin probar: al oído, teclado MIDI de verdad, iPad físico. Sigue: capas de loop («Tus capas»).
+- Prueba: `node pruebas/karaoke.prueba.js`. Sin probar: al oído, teclado MIDI de verdad, iPad físico.
 
 ### Mejoras en Voz (27 dic 2026)
 

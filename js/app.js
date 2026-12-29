@@ -101,6 +101,9 @@ function masterA(){ return clamp(Number(project.tuningHz)||440,390,470); }
 function midiFreq(m){ return masterA() * Math.pow(2,(m-69)/12); }
 // La Melodía guía suena con cualquier instrumento, pero por su propia salida (volumen, solo y L/R de su fila).
 let outOverride = null;
+// Mientras se graba una capa (js/capas.js), lo que se toca en vivo pasa también por ese nodo.
+let liveTap = null;
+function tapLive(node){ if(liveTap){ try { liveTap.disconnect(); } catch(_) {} liveTap = null; } if(node){ liveTap = audioCtx.createGain(); liveTap.connect(window.__studio936MasterBus || audioCtx.destination); liveTap.connect(node); } }
 function playNoteTo(dest, instrumentId, midi, dur, when, volume){
     resumeAudio();
     const g = audioCtx.createGain(); g.connect(dest || window.__studio936MasterBus || audioCtx.destination);
@@ -2656,7 +2659,8 @@ function installStudio936AppBridge(){
             const midi = Number(midiNumber);
             if(!Number.isFinite(midi)) return false;
             const vol = Math.max(.08, Math.min(1, Number(velocity01) || .7)) * .5;
-            playNote(midi, 1.6, vol, 'triangle', audioCtx.currentTime);
+            outOverride = liveTap;
+            try { playNote(midi, 1.6, vol, 'triangle', audioCtx.currentTime); } finally { outOverride = null; }
             liveKeyOn(midi);
             return true;
         }, false);
@@ -3481,7 +3485,7 @@ function installStudio936AppBridge(){
         setChannelVolume,
         setChannelPan,
         playLiveNote,
-        playNoteTo, setChartLevel, setPracticeStyle: (v) => { practiceStyle = v; },
+        playNoteTo, tapLive, liveOut: () => liveTap, setChartLevel, setPracticeStyle: (v) => { practiceStyle = v; },
         connectOut,
         getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),

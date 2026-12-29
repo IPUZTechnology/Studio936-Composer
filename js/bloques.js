@@ -148,6 +148,12 @@
   // ── Grabar esos compases ──
   const TAP = "registerProcessor('s936-tap', class extends AudioWorkletProcessor{process(i){const x=i[0][0];if(x)this.port.postMessage({t:currentTime,x:x.slice()});return true}})";
   let tapReady = null;
+  // Oye un nodo muestra por muestra, en el reloj de audio. Devuelve cómo dejar de oírlo. También lo usan las capas (js/capas.js).
+  async function listen(ctx, node, got) {
+    if (!tapReady) { const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })); tapReady = ctx.audioWorklet.addModule(url).catch((e) => { tapReady = null; throw e; }); } await tapReady;
+    const tap = new AudioWorkletNode(ctx, 's936-tap', { numberOfOutputs: 1 }), hush = ctx.createGain(); hush.gain.value = 0; node.connect(tap); tap.connect(hush); hush.connect(ctx.destination); tap.port.onmessage = (e) => got(e.data);
+    return () => { tap.port.onmessage = null; [tap, hush].forEach((n) => { try { n.disconnect(); } catch (_) {} }); };
+  }
   function tick(ctx, when, strong) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = strong ? 1500 : 1000; g.gain.setValueAtTime(.22, when); g.gain.exponentialRampToValueAtTime(.001, when + .07); o.connect(g); g.connect(root.__studio936MasterBus || ctx.destination); o.start(when); o.stop(when + .08); }
   const say = (t) => { if (rec) { rec.text = t; if (rec.say) rec.say.textContent = t; } };
   async function record(o, inst) {
@@ -158,10 +164,8 @@
       if (!ctx || !navigator.mediaDevices?.getUserMedia) throw 0; ctx.resume();
       run.stream = root.Studio936Entrada ? await root.Studio936Entrada.open({ title: '¿Por dónde entra «' + run.info.label + '»?' }) : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
       if (!run.stream) { release(run); rec = null; redraw(); return; } // el instrumento, sin que el navegador lo «limpie»
-      if (!tapReady) { const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })); tapReady = ctx.audioWorklet.addModule(url).catch((e) => { tapReady = null; throw e; }); } await tapReady;
-      if (rec !== run) { run.stream.getTracks().forEach((t) => t.stop()); return; }
-      run.src = ctx.createMediaStreamSource(run.stream); run.tap = new AudioWorkletNode(ctx, 's936-tap', { numberOfOutputs: 1 }); const hush = ctx.createGain(); hush.gain.value = 0; run.src.connect(run.tap); run.tap.connect(hush); hush.connect(ctx.destination); run.hush = hush;
-      run.tap.port.onmessage = (e) => { if (rec === run) run.chunks.push(e.data); };
+      run.src = ctx.createMediaStreamSource(run.stream); run.off = await listen(ctx, run.src, (c) => { if (rec === run) run.chunks.push(c); });
+      if (rec !== run) { run.off(); run.stream.getTracks().forEach((t) => t.stop()); return; }
     } catch (e) { release(run); rec = null; redraw(); alertBox(o, 'No se pudo abrir el micrófono. Dale permiso al navegador y prueba otra vez.'); return; }
     const beat = 60 / chart().getCurrentChartBpm(), t0 = ctx.currentTime + .1; run.beat = beat; run.seconds = o.bars * 4 * beat;
     for (let i = 0; i < COUNT; i++) { tick(ctx, t0 + i * beat, !i); run.timers.push(setTimeout(() => say('Prepárate: ' + (i + 1)), (i * beat + .1) * 1000)); }
@@ -175,7 +179,7 @@
       run.meter = setInterval(() => { const t = ctx.currentTime - run.at; say('Grabando: compás ' + Math.min(o.bars, Math.floor(Math.max(0, t) / beat / 4) + 1) + ' de ' + o.bars); if (run.live) run.live.style.width = Math.min(1, Math.max(0, t) / run.seconds) * o.bars / o.cols * 100 + '%'; if (t >= run.seconds + run.late + .06) finish(); }, 60);
     }, (COUNT * beat + .1 - .03) * 1000));
   }
-  function release(run) { run.timers.forEach(clearTimeout); clearInterval(run.meter); T().skipLane(null); [run.src, run.tap, run.hush].forEach((n) => { try { n && n.disconnect(); } catch (_) {} }); run.stream?.getTracks().forEach((t) => t.stop()); }
+  function release(run) { run.timers.forEach(clearTimeout); clearInterval(run.meter); T().skipLane(null); run.off?.(); try { run.src?.disconnect(); } catch (_) {} run.stream?.getTracks().forEach((t) => t.stop()); }
   // Para sola al llegar al final; si se para antes, queda lo que se alcanzó a tocar. En el conteo, se cancela.
   async function finish() {
     const run = rec; if (!run || run.state === 'guarda') return; const { o, inst } = run, ctx = root.__studio936AudioCtx, was = run.state; run.state = 'guarda';
@@ -190,5 +194,5 @@
   document.addEventListener('keydown', (e) => { if (rec && e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(); } }, true);
 
   // Al mover o quitar partes, lo puesto en cada bloque se va con su parte.
-  root.Studio936Bloques = { mount, track, remap: (fn) => write(fn(read())), recording: () => !!rec };
+  root.Studio936Bloques = { listen, trim, mount, track, remap: (fn) => write(fn(read())), recording: () => !!rec };
 })(typeof window !== 'undefined' ? window : globalThis);

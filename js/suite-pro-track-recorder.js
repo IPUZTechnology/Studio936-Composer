@@ -739,8 +739,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function beginImport() {
     const before = tracksState(); let any = false; recordAnchorCtxTime = null;
     return {
-      async add(instrument, p, buffer, from, name) {
-        const { spb, at } = songScale(p.key), store = readMetaStore(); cutFrom(store, p.key, instrument, p.from, p.bars); writeMetaStore(store); any = true;
+      async add(instrument, p, buffer, from, name, over) { // over: encima de lo que ya hay, sin quitarlo
+        const { spb, at } = songScale(p.key), store = readMetaStore(); if (!over) { cutFrom(store, p.key, instrument, p.from, p.bars); writeMetaStore(store); } any = true;
         const piece = sliceAudioBuffer(getMainAudioCtx(), buffer, from, from + p.bars * spb); let loud = false;
         for (let c = 0; c < piece.numberOfChannels && !loud; c++) loud = piece.getChannelData(c).some(v => v > .001 || v < -.001);
         if (!loud) return;
@@ -931,11 +931,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function readTrash() { try { return JSON.parse(localStorage.getItem(TRASH_KEY) || '[]') || []; } catch (_) { return []; } }
   function writeTrash(list) { try { localStorage.setItem(TRASH_KEY, JSON.stringify(list)); } catch (_) {} }
   const takeIdsIn = (takes) => Object.values(takes || {}).flat().flatMap((t) => !t ? [] : t.original ? [t.id, t.original.id] : [t.id]);
+  const readCapas = () => { try { return JSON.parse(localStorage.getItem('s936_capas_v1')); } catch (_) { return null; } };
   function emptyTrash(projects) {
     const used = new Set(takeIdsIn(readMetaStore()));
     undoStack.forEach(u => takeIdsIn(u.before.takes).forEach(id => used.add(id)));   // «Deshacer» todavía puede traerlas
     if (_clipClipboard) used.add(_clipClipboard.take.id);
     projects.forEach((p) => takeIdsIn(p && p.canales && p.canales.takes).forEach((id) => used.add(id)));
+    [readCapas(), ...projects.map((p) => p && p.capas)].forEach((l) => Array.isArray(l) && l.forEach((c) => used.add(c.id))); // las capas de la entrada (js/capas.js)
     const user = getCurrentUser();
     writeTrash(readTrash().filter((t) => {
       if (used.has(t.id) || (t.cloudTrackId && !user)) return true;
@@ -2322,7 +2324,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.addEventListener('studio936:prepare-section-instrument-rec', () => { currentInstrument = 'guitarra'; openPanel(); });
 
   window.Studio936TrackRecorder = {
-    songLanes, songAudio, keepAudio,
+    songLanes, songAudio, keepAudio, wav: audioBufferToWavBlob, nextVoice, forgetAudio: (id) => trashTake({ id }),
     recordTarget: () => infoOf(currentInstrument).label,
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,

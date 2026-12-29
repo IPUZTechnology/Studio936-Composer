@@ -100,7 +100,7 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
 
   // ── Tocar ──
   function flash(id) { if (!S) return; S.box.querySelectorAll('[data-hit="' + id + '"]').forEach((n) => { n.classList.remove('is-hit'); void n.getBoundingClientRect(); n.classList.add('is-hit'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('is-hit'), 170); }); }
-  function out() { const c = ctx(); if (!S) return window.__studio936MasterBus || c.destination; if (S.out && S.out.context === c) return S.out; S.out = c.createGain(); S.out.gain.value = .85; S.out.connect(window.__studio936MasterBus || c.destination); return S.out; }
+  function out() { const c = ctx(); if (!S) return window.Studio936AppBridge?.liveOut?.() || window.__studio936MasterBus || c.destination; if (S.out && S.out.context === c) return S.out; S.out = c.createGain(); S.out.gain.value = .85; S.out.connect(window.__studio936MasterBus || c.destination); return S.out; }
   // Un golpe a mano. Con «Grabar golpes» y sonando, también queda escrito donde cayó.
   function strike(id, vel) {
     const c = ctx(); if (!c || !S) return; c.resume(); vel = vel || .85; const now = c.currentTime; hit(c, out(), id, vel, now, S.p.kit); flash(id);
