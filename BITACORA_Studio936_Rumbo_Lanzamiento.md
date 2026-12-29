@@ -842,3 +842,4 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - `js/oido-notas.js` limpia ecos y pone cada nota en su compás; `js/partitura.js` la escribe en su clave (guitarra en sol con 8, bajo en fa, piano a dos pentagramas); `js/tablatura.js` (`hands`) busca la posición de la mano.
 - Medido con guitarras, bajo y piano de notas conocidas: halla el 84% y el 95% de lo que escribe es correcto; en arpegios y punteos, casi todo. En acordes rasgueados se le escapan notas dobladas. No se ha medido con distorsión.
 - Pendiente: corregir a mano una nota de la guitarra.
+- Arreglo (29 dic): la página decía «No pude oír este canal» porque el modelo quedó fuera del repositorio (`.gitignore` excluye `*.onnx`). Ya entra, y `pruebas/publicado.prueba.js` revisa que todo archivo que la aplicación pide esté en el repositorio. Todo instrumento grabado abre en lo que toca, directo en el mástil, y el aviso trae «Intentar otra vez».

@@ -69,8 +69,8 @@
   const parts = () => { try { return root.Studio936Pentagram.parts(); } catch (_) { return []; } }, bounds = () => chart().getSongSectionBoundaries();
   const face = () => prefs.face || ($('instrumentSelect')?.value === 'drums' ? 'bateria' : ''), map = () => sees('completo') && face() !== 'voz';
   // El instrumento escogido manda: la voz muestra la voz; la guitarra, lo que toca la guitarra grabada (js/oido-notas.js). Sin canal propio, la voz.
-  // En el mástil o las teclas van los acordes, lo que toca, o la voz. La guitarra lead y el bajo grabado abren en lo que tocan.
-  const N = () => root.Studio936OidoNotas, inst = () => $('instrumentSelect')?.value || 'piano', own = () => (face() ? null : N().laneOf(inst())), plays = () => (face() === 'bateria' ? 'acordes' : prefs.toca[inst()] || (inst() === 'lead' || (inst() === 'bass' && own()) ? 'suyo' : 'acordes'));
+  // En el mástil o las teclas van los acordes, lo que toca, o la voz. Si el instrumento está grabado, abre en lo que toca.
+  const N = () => root.Studio936OidoNotas, inst = () => $('instrumentSelect')?.value || 'piano', own = () => (face() ? null : N().laneOf(inst())), plays = () => (face() === 'bateria' ? 'acordes' : prefs.toca[inst()] || (inst() === 'lead' || own() ? 'suyo' : 'acordes'));
   const neck = () => (face() ? null : guide().shape('C', null)), source = () => (face() || plays() === 'voz' ? null : own());
   const EMPTY = { groups: [], got: [] };
   // La línea que se sigue, por golpes: [{ at, end, midis }], y dónde va cada nota en las cuerdas.
@@ -263,7 +263,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
       h.dataset.at = id; inks = []; h.replaceChildren(); const four = el('div', 's936pr-cuatro'); for (let b = 0; b < 4; b++) { const d = el('i'); if (b >= bars) d.style.visibility = 'hidden'; four.append(d); }
       // Los golpes de estos compases, en su figura; la tablatura va en los mismos lugares.
       const near = l.groups.map((g, i) => ({ ...g, i })).filter((g) => g.instance === step.instance && g.bar + (l.lane && g.beat > 3.86 ? 1 : 0) >= from && g.bar < from + bars), own = l.lane && root.Studio936Partitura.rhythm(near.map((g) => ({ bar: g.bar - from, beat: g.beat, midis: g.midis, ids: [g.i] }))).filter((g) => g.bar < bars).map((g) => ({ ...g, id: g.ids[0] }));
-      if (wait) h.append(el('div', 's936pr-note', wait)); else if (l.lane && (staff() || hasTab())) h.append(el('div', 's936pr-quien', 'Lo que toca: ' + l.lane.label));
+      if (wait) { const n = el('div', 's936pr-note'); n.append(el('span', '', wait)); if (N().state(l.lane.id)?.error) n.append(button('Intentar otra vez', 'Volver a oír este canal', () => { N().retry(l.lane.id); song.line = null; h.dataset.at = ''; paint(); }, 's936pr-more')); h.append(n); } else if (l.lane && (staff() || hasTab())) h.append(el('div', 's936pr-quien', 'Lo que toca: ' + l.lane.label));
       if (staff() && !l.lane) root.Studio936Pentagram?.renderSheetLine(h, step.instance, { from, bars, cols: 4, tone: engine().tone() });
       if (staff() && l.all && l.lane) { const d = root.Studio936Partitura.draw(l.lane.kind, own, bars); inks.push(d); h.append(d); }
       if (hasTab()) {

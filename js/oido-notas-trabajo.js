@@ -1,7 +1,7 @@
 // Oye las notas de un canal, aparte, para que la pantalla no se trabe. Entra { x, kind }: el canal en mono a 22050 y qué instrumento es.
 // Salen { step } (0 a 1) y al final { notes: [{ a, b, midi, v }] } en segundos.
 import * as ort from '../vendor/ort/ort.webgpu.min.mjs';
-import './oido-notas.js';
+import './oido-notas.js?v=2';
 
 const { read, RANGE, WIN, STEP, EDGE, FRAMES, KEYS } = globalThis.Studio936OidoNotas;
 onmessage = async ({ data: d }) => {

@@ -73,9 +73,9 @@
     try {
       const had = await store('readonly', (o) => o.get(s.sign)).catch(() => null); let l = had?.notes;
       if (!l) {
-        const T = root.Studio936TrackRecorder, hits = []; for (const h of s.hits) { const buffer = await T.getTakeBuffer(h.take); if (buffer) hits.push({ ...h, buffer }); } if (!hits.length) throw new Error('sin audio');
+        const T = root.Studio936TrackRecorder, hits = []; for (const h of s.hits) { const buffer = await T.getTakeBuffer(h.take); const cut = Math.max(0, -h.at), dur = buffer ? Math.min(h.dur, buffer.duration - h.from) - cut : 0; if (dur > .05) hits.push({ ...h, buffer, at: h.at + cut, from: h.from + cut, dur }); } if (!hits.length) throw new Error('sin audio');
         const total = Math.max(...hits.map((h) => h.at + h.dur)), x = await root.Studio936Oido.flat(hits, total, RATE);
-        l = await new Promise((ok, no) => { const w = new Worker('js/oido-notas-trabajo.js?v=1', { type: 'module' }), end = (f, v) => { w.terminate(); f(v); }; w.onerror = (e) => end(no, new Error(e.message || 'notas')); w.onmessage = ({ data: d }) => { if (d.notes) end(ok, d.notes); else if (d.error) end(no, new Error(d.error)); else { me.step = d.step; if (mine()) tell(lane.id); } }; w.postMessage({ x, kind: lane.kind }, [x.buffer]); });
+        l = await new Promise((ok, no) => { const w = new Worker('js/oido-notas-trabajo.js?v=2', { type: 'module' }), end = (f, v) => { w.terminate(); f(v); }; w.onerror = (e) => end(no, new Error(e.message || 'notas')); w.onmessage = ({ data: d }) => { if (d.notes) end(ok, d.notes); else if (d.error) end(no, new Error(d.error)); else { me.step = d.step; if (mine()) tell(lane.id); } }; w.postMessage({ x, kind: lane.kind }, [x.buffer]); });
         await store('readwrite', (o) => o.put({ id: s.sign, notes: l, used: Date.now() })).catch(() => {}); // sin espacio, se vuelve a oír la próxima vez
       }
       done.set(s.sign, l); if (mine()) going.delete(lane.id); tell(lane.id);
