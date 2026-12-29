@@ -17,7 +17,7 @@ const NOTES = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭'
 export function see(kind, item) {
   const title = item.title || item.name || 'Sin nombre', p = (kind === 'compositions' && item.project) || {}, x = { kind, id: item.id, item, title, album: M.getAlbum(item.albumId), when: item.updated || item.used || item.addedAt || 0 };
   const audio = kind === 'compositions' ? M.store.audios.find((a) => a.id === item.previewAudioId) : kind === 'audios' ? item : null;
-  x.sub = kind === 'karaokes' ? item.artist || '' : kind === 'youtube' ? 'YouTube' : kind === 'radio' ? item.country || 'En vivo' : item.author || ''; x.audio = audio; x.dur = (audio && audio.dur) || (kind === 'karaokes' && item.dur) || 0; x.bpm = Math.round(Number(p.bpm || item.bpm) || 0);
+  x.sub = kind === 'karaokes' ? [item.artist, item.lines?.length ? '' : 'Sin letra'].filter(Boolean).join(' · ') : kind === 'youtube' ? 'YouTube' : kind === 'radio' ? item.country || 'En vivo' : item.author || ''; x.audio = audio; x.dur = (audio && audio.dur) || (kind === 'karaokes' && item.dur) || 0; x.bpm = Math.round(Number(p.bpm || item.bpm) || 0);
   x.key = p.clave && Number.isFinite(p.clave.root) ? NOTES[p.clave.root % 12] + (p.clave.minor ? ' menor' : ' mayor') : item.key && kind !== 'compositions' ? keyName(item.key, 0) : '';
   x.parts = audio && audio.parts && audio.made === item.id ? audio.parts : null;
   const own = M.face(item.id), album = !own && x.album && M.face(x.album.id); x.face = own || album || (item.cover && kind !== 'radio' ? { url: item.cover } : null) || (kind === 'youtube' && M.thumb(item.url) ? { url: M.thumb(item.url), far: true } : null) || (x.album && x.album.cover ? { url: x.album.cover } : null);

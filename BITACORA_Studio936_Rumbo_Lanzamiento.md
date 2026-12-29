@@ -618,11 +618,21 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
-### Maqueta: Librería, player y consola DJ (29 dic 2026) — por aprobar
+### Librería nueva y reproductor (29 dic 2026) — construidos en la rama, por publicar
 
-- `maquetas/libreria/` (React y flex; `sh armar.sh <carpeta>`). No suena ni toca la app: es para aprobar el diseño.
-- Idea: se sube la canción una vez a la Librería y de ahí va a cantar, al DAW, a la consola o a separarse en instrumentos.
-- La separación automática necesita contratar un motor; sin decidir. Mientras tanto, canales de Moises.
+Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad. La consola de DJ de la maqueta va después, con su propio sí.
+
+- **Pantalla nueva** en React y flex (`libreria/`, se compila con `npm run build`). El motor sigue en `js/suite-pro-library.js`: mismo guardado, misma nube, misma cuenta. Lo que ya había guardado se abre igual.
+- **Portadas vivas:** 16 dibujos animados × 12 colores, hechos por el programa (`libreria/src/portadas.mjs`). Cada canción tiene la suya; se cambia, o se pone foto o video propio.
+- **Reproductor** chico, de barra y en grande: la pantalla se baña con los colores de la canción, letra en vivo en los karaokes, un volumen por instrumento, cola, créditos y las secciones de la canción sobre la onda.
+- **Una composición ya se puede escuchar en la Librería:** «Escuchar» le hace su audio con el estudio, o se le pone un MP3 propio.
+- **Los MP3 quedan guardados en el equipo** (`s936_library_media`). Antes solo quedaba el nombre y se perdían al cerrar; los viejos piden su archivo una vez.
+- **Álbumes** con canciones numeradas que se ordenan. Buscar mira en toda la música a la vez.
+- **Si el estudio empieza a sonar, la Librería se calla,** y al revés.
+- Sirve con los temas del estudio: el fondo y los botones cambian, las portadas conservan sus colores.
+- **De paso:** Escape en los filtros de Escenario ya no cierra la Librería, y la práctica ya no se cae con un acorde sin dibujo en guitarra.
+- **Límite conocido:** hacer el audio de una canción completa tarda; en el equipo de prueba, más de un minuto para una de 4:30. Muestra el avance. Los audios, las portadas propias y los karaokes viven solo en ese equipo, no en la nube.
+- **Pruebas:** `pruebas/portadas.prueba.mjs`.
 
 ### Karaokes en la Librería y en el DAW (29 dic 2026)
 
