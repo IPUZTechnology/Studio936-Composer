@@ -1,0 +1,4 @@
+
+# Los modelos de separar canales no se suben nunca: su licencia es solo para investigar.
+*.onnx
+*.th

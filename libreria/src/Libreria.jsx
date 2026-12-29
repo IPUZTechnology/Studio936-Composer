@@ -13,6 +13,7 @@ export function menuOf(x, app) {
   if (kind === 'compositions') out.push(['daw', 'Abrir en el estudio', () => app.edit(x)]);
   if (again) out.push(['kara', 'Cantar', () => M.singKaraoke(id)], ['daw', 'Abrir en el DAW', () => M.karaokeToDaw(id)], ['letra', 'Corregir la letra', () => M.singKaraoke(id, 'corregir')]);
   if (kind === 'audios') out.push(['daw', 'Abrir en el DAW', () => M.audioToDaw(id)], ['kara', 'Hacer su karaoke', () => M.audioToKaraoke(id)]);
+  if (M.canSplit && (kind === 'audios' || (again && item.stems.length === 1 && item.stems[0].role === 'mezcla'))) out.push(['separar', 'Separar canales', () => (again ? M.singKaraoke(id, 'cantar', true) : M.audioToKaraoke(id, true))]);
   if (again || x.audio) out.push(['dj', 'Llevar a la consola', () => app.dj(x)]);
   if (kind !== 'radio') out.push(['cola', M.queue.some((n) => n.kind === kind && n.id === id) ? 'Quitar de la cola' : 'Que suene después', () => M.enqueue(kind, id)]);
   if (kind === 'compositions') out.push(['audio', x.audio ? 'Cambiar su audio' : 'Ponerle audio', () => M.ask({ type: 'sound', id })]);
@@ -25,7 +26,7 @@ export function menuOf(x, app) {
   out.push(['basura', kind === 'compositions' ? 'Borrar' : 'Quitar', () => M.remove(kind, id), true]); return out;
 }
 // Las acciones que se usan más quedan a la mano sobre la portada; todas están en los tres puntos.
-const QUICK = { compositions: ['daw', 'cola', 'paleta'], audios: ['kara', 'dj', 'cola'], karaokes: ['kara', 'daw', 'dj'], youtube: ['cola', 'fuera'], radio: ['paleta'] };
+const QUICK = { compositions: ['daw', 'cola', 'paleta'], get audios() { return M.canSplit ? ['separar', 'kara', 'dj'] : ['kara', 'dj', 'cola']; }, karaokes: ['kara', 'daw', 'dj'], youtube: ['cola', 'fuera'], radio: ['paleta'] };
 const Dots = ({ x, app }) => <button type="button" className="l-dots" aria-label={'Más opciones: ' + x.title} aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); app.menu({ list: menuOf(x, app), right: r.right, top: r.bottom + 4, up: r.top - 4 }); }}><Ico n="puntos" /></button>;
 const facts = (x) => [x.sub, x.key, x.bpm > 0 && x.bpm + ' bpm', x.dur > 0 && clock(x.dur)].filter(Boolean).join(' · ') || KINDS[x.kind][1];
 const PLAY = 'M8 5v14l11-7z', PAUSE = 'M7 5h4v14H7zM13 5h4v14h-4z';

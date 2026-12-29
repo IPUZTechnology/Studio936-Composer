@@ -82,7 +82,7 @@
         } catch(_) {
             currentUser = null;
         }
-        bump();
+        bump(); lookSplit();
         if(currentUser) s936SyncCompositionsOnLogin();
     }
 
@@ -95,7 +95,7 @@
         });
         const data = await resp.json().catch(() => ({}));
         if(!resp.ok) throw new Error(data.message || 'Correo o contraseña incorrectos.');
-        currentUser = data.user;
+        currentUser = data.user; lookSplit();
         bump();
         s936SyncCompositionsOnLogin();
         return data;
@@ -110,7 +110,7 @@
         });
         const data = await resp.json().catch(() => ({}));
         if(!resp.ok) throw new Error(data.message || 'No se pudo crear la cuenta.');
-        currentUser = data.user;
+        currentUser = data.user; lookSplit();
         bump();
         s936SyncCompositionsOnLogin();
         return data;
@@ -120,7 +120,7 @@
         try {
             await fetch(S936_API_BASE + '/api/auth/sign-out', { method: 'POST', credentials: 'include' });
         } catch(_) { /* si falla la petición, igual cerramos sesión localmente */ }
-        currentUser = null; lastSync = 0; cloudFailed = false;
+        currentUser = null; lastSync = 0; cloudFailed = false; lookSplit();
         bump();
     }
 
@@ -1307,7 +1307,9 @@
         try { karaokeList = await window.Studio936KaraokeDaw.songs(); } catch(e) { console.warn('karaokes', e); karaokeList = karaokeList || []; }
         bump();
     }
-    function singKaraoke(id, view){ silence(); if(stems) stems.unload(); if(now && now.kind === 'karaokes'){ now = null; status = 'idle'; } window.Studio936KaraokeMp3.open({ id, view }); }
+    // Separar canales: solo sale si la cuenta lo tiene (js/separar.js). Pasa en la pantalla del karaoke.
+    let canSplit = false; async function lookSplit(){ const s = await window.Studio936Separar?.state().catch(() => null); if(!!s?.allowed !== canSplit){ canSplit = !canSplit; bump(); } }
+    function singKaraoke(id, view, split){ silence(); if(stems) stems.unload(); if(now && now.kind === 'karaokes'){ now = null; status = 'idle'; } window.Studio936KaraokeMp3.open({ id, view, split }); }
     async function karaokeToDaw(id){
         const song = find('karaokes', id); if(karaokeBusy || !song) return;
         silence();
@@ -1329,10 +1331,10 @@
         } catch(e) { if(!e?.says) console.warn('audioToDaw', e); await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.'); } finally { karaokeBusy = null; bump(); }
     }
     // De un audio a un karaoke: es la misma pantalla de traer, con el archivo ya puesto.
-    async function audioToKaraoke(id){
+    async function audioToKaraoke(id, split){
         const item = store.audios.find((x) => x.id === id), url = item && await audioUrl(id); if(!url) return ask({ type:'lost', id });
         const blob = await (await fetch(url)).blob(), ext = (/\.\w+$/.exec(item.fileName || '') || ['.mp3'])[0]; silence();
-        window.Studio936KaraokeMp3.open({ files:[new File([blob], item.title + ext, { type:blob.type })] });
+        window.Studio936KaraokeMp3.open({ files:[new File([blob], item.title + ext, { type:blob.type })], split });
     }
 
     // ---------------------------------------------------------------
@@ -1852,7 +1854,7 @@
     function show(){ build(); if(paint && !painted){ painted = true; paint(document.getElementById(PANEL_ID)); } box.classList.toggle('is-open', isOpen && !mini); box.classList.toggle('is-mini', mini); bump(); }
     function open(to){
         if(to && to.tab){ tab = to.tab; searchQuery = ''; }
-        const was = isOpen && !mini; isOpen = true; mini = false; show(); loadKaraokes(); if(!was) s936CheckSession();
+        const was = isOpen && !mini; isOpen = true; mini = false; show(); loadKaraokes(); lookSplit(); if(!was) s936CheckSession();
     }
     function close(){
         closeAnyOpenMenu(); stopStageSpotlightTimer(); dialog = null;
@@ -1878,7 +1880,7 @@
         motor: {
             mount(f){ paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
             subscribe: (f) => { watchers.add(f); return () => watchers.delete(f); }, version: () => version, bump,
-            get store(){ return store; }, get karaokes(){ return karaokeList; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
+            get store(){ return store; }, get karaokes(){ return karaokeList; }, get canSplit(){ return canSplit; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
             get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
             go(t){ tab = t; searchQuery = ''; if(t !== 'genres') stopStageSpotlightTimer(); bump(); }, search(q){ searchQuery = q; bump(); }, setView(v){ viewMode = v; localStorage.setItem(VIEW_MODE_KEY, v); bump(); }, ask, shut: () => ask(null), setAgain(v){ again = v; bump(); },
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
