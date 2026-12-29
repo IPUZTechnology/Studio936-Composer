@@ -100,7 +100,7 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
 
   // ── Tocar ──
   function flash(id) { if (!S) return; S.box.querySelectorAll('[data-hit="' + id + '"]').forEach((n) => { n.classList.remove('is-hit'); void n.getBoundingClientRect(); n.classList.add('is-hit'); clearTimeout(n._t); n._t = setTimeout(() => n.classList.remove('is-hit'), 170); }); }
-  function out() { const c = ctx(); if (S.out && S.out.context === c) return S.out; S.out = c.createGain(); S.out.gain.value = .85; S.out.connect(window.__studio936MasterBus || c.destination); return S.out; }
+  function out() { const c = ctx(); if (!S) return window.__studio936MasterBus || c.destination; if (S.out && S.out.context === c) return S.out; S.out = c.createGain(); S.out.gain.value = .85; S.out.connect(window.__studio936MasterBus || c.destination); return S.out; }
   // Un golpe a mano. Con «Grabar golpes» y sonando, también queda escrito donde cayó.
   function strike(id, vel) {
     const c = ctx(); if (!c || !S) return; c.resume(); vel = vel || .85; const now = c.currentTime; hit(c, out(), id, vel, now, S.p.kit); flash(id);
@@ -262,5 +262,11 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
     box.append(top, mid, bar, ui.grid); document.body.append(box); addEventListener('keydown', key, true); draw(); paintPlay(); say(from || 'Toca los tambores, hazla con la boca o escoge un ritmo.'); if (S.set) { S.p = S.set[S.key]; draw(); } ui.play.focus({ preventScroll: true }); if (ctx()) load(S.p.kit).catch(() => {}); midiOn();
   }
   function close() { if (!S) return; stop(); const was = S; removeEventListener('keydown', key, true); removeEventListener('pointerup', was.up); removeEventListener('pointercancel', was.up); midi?.inputs.forEach((i) => i.removeEventListener('midimessage', onMidi)); was.box.remove(); try { was.out?.disconnect(); } catch (_) {} S = null; was.was?.isConnected && was.was.focus({ preventScroll: true }); }
-  window.Studio936Tambores = { open, close, isOpen: () => !!S, receive, render, pattern: () => S && copy(S.p) };
+  // La misma batería, suelta, para tocarla en la entrada (js/practica.js).
+  function kit() {
+    if (!document.getElementById('s936tbCss')) { const s = el('style'); s.id = 's936tbCss'; s.textContent = CSS; document.head.append(s); }
+    const box = el('div'); box.innerHTML = KITART(); const k = box.firstElementChild, play = (n) => { const c = ctx(), id = n?.dataset.hit; if (!c || !id) return; c.resume(); hit(c, out(), id, .85, c.currentTime, window.Studio936AppBridge?.drumKit?.() || 'studio'); n.classList.remove('is-hit'); void n.getBoundingClientRect(); n.classList.add('is-hit'); setTimeout(() => n.classList.remove('is-hit'), 170); };
+    k.querySelectorAll('.tb-key').forEach((n) => n.remove()); k.addEventListener('pointerdown', (e) => { const n = e.target.closest('[data-hit]'); if (n) { e.preventDefault(); play(n); } }); k.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); play(e.target.closest('[data-hit]')); } }); return k;
+  }
+  window.Studio936Tambores = { kit, open, close, isOpen: () => !!S, receive, render, pattern: () => S && copy(S.p) };
 })();

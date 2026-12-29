@@ -3331,6 +3331,7 @@ function normalizeNoteName(value) {
 
   function close() {
     const panel = byId(PANEL_ID);
+    if (!state.open && !panel?.classList.contains("is-open")) return; // Escape sin estar abierta no debe quitar el Chart
     state.open = false;
     if (panel) panel.classList.remove("is-open");
     // Cambio 371: ver comentario en clearChartDockFlex() — sin esta
@@ -3344,6 +3345,8 @@ function normalizeNoteName(value) {
       try { window.Studio936AppBridge?.setInstrument?.(_instrumentBeforeSuitePro); } catch(_) {}
       _instrumentBeforeSuitePro = null;
     }
+    // Al cerrar se vuelve a donde se estaba: la entrada o el Chart.
+    window.s936Home?.();
     // Cambio 356: ocultar la barra de íconos junto con el panel.
     const rail = document.getElementById("s936HoverRail");
     if (rail) rail.style.display = "none";

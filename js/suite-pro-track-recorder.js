@@ -1869,7 +1869,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const at = mandos.bars(), here = times.some(t => at >= Math.floor(t[0] + 0.001) && at < t[1] - 0.05), next = times.map(t => t[0]).filter(t => t >= at).sort((a, b) => a - b)[0];
       const from = here ? null : Math.floor((next ?? Math.min(...times.map(t => t[0]))) + 0.001);
       if (here && mandos.wholeSong()) { setOnly(instrument); return; } // ya venía sonando la canción: sigue sin cortarse
-      if (mandos.play(from, { sourceLabel: 'Canal' })) { setOnly(instrument); return; }
+      if (mandos.playing()) mandos.stop(); setOnly(instrument); if (mandos.play(from, { sourceLabel: 'Canal' })) { setOnly(instrument); return; } setOnly(null); // primero queda solo, para que no se cuele el primer tiempo de los demás
     }
     const same = playRun && playRun.only === instrument;
     stopSyncedPlayback(); if (same) return;
@@ -2070,7 +2070,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function computeRealGain(sectionKey, instrumentId) {
     const state = getLaneState(sectionKey, instrumentId);
     if (only && !practiceMix) return only === instrumentId ? (state.volume != null ? state.volume : 0.8) : 0;
-    if (practiceMix) return practiceMix[instrumentId] ? (state.volume != null ? state.volume : 0.8) : 0;
+    if (practiceMix) return practiceMix[instrumentId] ? Number(practiceMix[instrumentId]) * (state.volume != null ? state.volume : 0.8) : 0;
     const locallyAudible = state.solo || !state.muted ? /* solo suena aunque esté en silencio; al quitarlo vuelve como estaba */ (state.volume != null ? state.volume : 0.8) : 0;
     const sectionStates = laneMuteSolo['*'] || {};
     const anySolo = Object.values(sectionStates).some(s => s.solo);

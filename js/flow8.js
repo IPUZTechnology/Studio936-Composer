@@ -51,7 +51,7 @@
     try{
       if(navigator.mediaDevices.getUserMedia){
         try{
-          const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
           stream.getTracks().forEach(t => t.stop());
         }catch(e){}
       }

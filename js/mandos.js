@@ -14,7 +14,7 @@ html{--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,tran
 /* Estas tres se dan vuelta enteras: la luz de arriba se pinta al revés. */
 html:is([data-visual=clara],[data-visual=cielo],[data-visual=desierto]){--pletina:repeating-linear-gradient(90deg,rgba(255,255,255,.03) 0 1px,transparent 1px 3px),linear-gradient(180deg,rgba(0,0,0,.75),rgba(0,0,0,.1) 48%,rgba(255,255,255,.1));
   --pletina-borde:inset 0 1px 0 #000,inset 0 0 0 1px rgba(255,255,255,.13),0 5px 14px rgba(255,255,255,.16)}
-body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){position:relative;display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;justify-self:center;gap:4px!important;width:auto!important;max-width:100%;--k:clamp(42px,calc((100vw - 560px)/12.6),64px);height:calc(var(--k) + 42px);margin:0!important;padding:8px 14px 0!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
+body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){position:relative;display:flex!important;flex-wrap:nowrap!important;align-items:flex-start!important;justify-content:flex-start!important;justify-self:center;gap:4px!important;width:auto!important;max-width:100%;--k:clamp(42px,calc((100vw - 560px)/13.700),64px);height:calc(var(--k) + 42px);margin:0!important;padding:8px 14px 0!important;border-radius:20px;background:var(--pletina);box-shadow:var(--pletina-borde)}
 :is(#s936deck,.s936deck)>*{flex-shrink:0!important}
 :is(#s936deck,.s936deck)>button{position:relative!important;display:block!important;width:var(--k)!important;min-width:var(--k)!important;max-width:none!important;height:var(--k)!important;min-height:0!important;margin:0;padding:0!important;border:0!important;border-radius:16px!important;background:none!important;box-shadow:none!important;transform:none!important;filter:none!important;animation:none!important;transition:none!important;touch-action:manipulation;-webkit-touch-callout:none;user-select:none}
 :is(#s936deck,.s936deck)>#playBtn{padding:0!important}
@@ -40,6 +40,7 @@ body:not(.s936-chart-stage) :is(#s936deck,.s936deck)>.s936mando{display:none!imp
 /* Encendida: la función abierta, el Play sonando (hundido y en pausa) y Grabar grabando. */
 :is(#s936deck,.s936deck)>button:is(.active,.btn-stop,.btn-song-active,.is-recording) :is(.lit,.halo,.glow){opacity:1}
 :is(#s936deck,.s936deck)>button.active>img.s936luz{filter:brightness(.22)!important}
+#s936Loop.active .ico{stroke:#04282b;fill:none}
 #playBtn .stop{display:none}
 #playBtn:is(.btn-stop,.btn-song-active) .cap{transform:translateY(4px)}
 #playBtn:is(.btn-stop,.btn-song-active) .stop{display:inline}
@@ -100,7 +101,7 @@ body:is(#s936deck,*) .s936util>#langBtn{order:1}body:is(#s936deck,*) .s936util>#
   body.s936-chart-stage:is(#s936deck,*) header .song-title-input{width:100%!important;max-width:none!important;text-align:center;margin:0!important;padding:2px 0!important}
   body.s936-chart-stage:is(#s936deck,*) header .song-row{display:flex!important;flex-wrap:nowrap!important;gap:6px!important;overflow-x:auto;scrollbar-width:none;margin:0!important}
   body.s936-chart-stage:is(#s936deck,*) header .song-row select{flex:1 0 128px!important;width:auto!important;min-width:0!important}
-  body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){--k:clamp(50px,calc((100vw - 120px)/12),64px)}
+  body:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){--k:clamp(50px,calc((100vw - 120px)/13.100),64px)}
   body.s936-chart-stage:is(#s936deck,*) header .transport:is(#s936deck,.s936deck){flex:0 1 auto}
   body.s936-chart-stage:is(#s936deck,*) header .tempo-zone{width:auto!important}
 }
@@ -142,6 +143,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   put('s936ToStart', '<path d="M-6.500 -7v14" stroke-width="2.600"/><path d="M7.500 -7v14l-10.500 -7z"/>');
   put('s936Back', '<path d="M-1 -7v14l-10 -7zM10.500 -7v14l-10 -7z"/>');
   put('s936Next', '<path d="M1 -7v14l10 -7zM-10.500 -7v14l10 -7z"/>');
+  put('s936Loop', '<path fill="none" stroke-width="2.200" d="M-9 -.500v-2a4 4 0 0 1 4 -4H7.500M4.500 -10l3.500 3.500l-3.500 3.500M9 .500v2a4 4 0 0 1 -4 4H-7.500M-4.500 10l-3.500 -3.500l3.500 -3.500"/>');
   put('playBtn', '<path class="go" d="M-5.500 -8.500v17l14 -8.500z"/><path class="stop" d="M-6.500 -7.500h4v15h-4zM2.500 -7.500h4v15h-4z"/>');
   $('mainRecBtn')?.querySelector('.rec-ico')?.remove(); put('mainRecBtn', '<circle r="7.500" fill="#ff5148" stroke="#ffd0ca" stroke-width="1.200"/>', 'rec');
   // Las figuras diseñadas para el estudio, las mismas, con sus propios colores (docs/icon/teclas).
@@ -200,7 +202,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   // Un toque: un compás. Sostenido: corre en silencio y, al soltar, sigue sonando si venía sonando.
   function hold(btn, way) {
     if (!btn) return; let wait = 0, run = 0, resume = false, alone = null;
-    const end = () => { clearTimeout(wait); btn.classList.remove('is-down'); if (run) { clearInterval(run); if (resume && api().play(null, { loop: !alone, sourceLabel: 'Canción completa' }) && alone) rec()?.listen(alone); } wait = 0; setTimeout(() => { run = 0; }, 0); };
+    const end = () => { clearTimeout(wait); btn.classList.remove('is-down'); if (run) { clearInterval(run); const P = window.Studio936Practica; if (resume && (P?.isOpen() ? P.resume() : api().play(null, { loop: !alone && (P?.loop() ?? true), sourceLabel: 'Canción completa' })) && alone) rec()?.listen(alone); } wait = 0; setTimeout(() => { run = 0; }, 0); };
     btn.addEventListener('pointerdown', (e) => {
       if (e.button || btn.disabled) return;
       wait = setTimeout(() => { btn.classList.add('is-down'); resume = api().wholeSong(); alone = rec()?.listening(); if (api().playing()) api().stop(); api().nudge(way); run = setInterval(() => api().nudge(way), 130); }, 380);
@@ -213,10 +215,10 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   $('s936ToStart')?.addEventListener('click', () => api()?.to(0));
 
   // Mientras se graba no se puede saltar: la toma quedaría corrida.
-  const lock = (on) => ['s936ToStart', 's936Back', 's936Next'].forEach((id) => { const b = $(id); if (b) b.disabled = !!on; });
+  const lock = (on) => ['s936ToStart', 's936Back', 's936Next', 's936Loop'].forEach((id) => { const b = $(id); if (b) b.disabled = !!on; });
   window.Studio936RecordHub?.onChange?.(lock);
 
-  const BUSY = '.s936pr,.s936tk,.s936pg-big-backdrop,.s936-ch-pop,#s936LibraryPanelOverlay.is-open,[role=dialog]';
+  const BUSY = '.s936tk,.s936pg-big-backdrop,.s936-ch-pop,#s936LibraryPanelOverlay.is-open,[role=dialog]';
   const shown = (n) => n.getClientRects().length > 0;
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !api()?.active()) return;

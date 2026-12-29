@@ -577,6 +577,7 @@ window.Studio936SuiteProChart = (() => {
       return true;
     }
 
+    const mine = _quiet.vol?.tu ?? 1;
     for (let sub = 0; sub < 4; sub += 1) {
       const step16 = beatIndex * 4 + sub;
       const offset = sub * sixteenth;
@@ -585,30 +586,30 @@ window.Studio936SuiteProChart = (() => {
       if (_quiet.tu) continue; // sin orquesta, tu instrumento hace el bajo y los acordes
       if (Array.isArray(rhythm.bass) && rhythm.bass.includes(step16)) {
         const bass = bassPatternMidi(rootBass, chordMidis, step16, styleName);
-        playEngineNote(bass, 0.29, normalizedMode === "hold" ? 0.40 : 0.46, "sine", offset);
+        playEngineNote(bass, 0.29, mine * (normalizedMode === "hold" ? 0.40 : 0.46), "sine", offset);
         if (step16 === 0 || styleName === "rock" || styleName === "ballad") {
-          playEngineNote(Math.max(24, bass - 12), 0.16, normalizedMode === "hold" ? 0.50 : 0.62, "sine", offset);
+          playEngineNote(Math.max(24, bass - 12), 0.16, mine * (normalizedMode === "hold" ? 0.50 : 0.62), "sine", offset);
         }
       }
       if (rhythm.arp) {
         const arpSteps = styleName === "ballad" ? [0,2,4,6,8,10,12,14] : [0,3,6,8,11,14];
         if (arpSteps.includes(step16)) {
           const m = chordMidis[(Math.floor(step16 / 2) + Number(step?.bar || 0)) % chordMidis.length];
-          playEngineNote(m, 0.12, normalizedMode === "hold" ? 0.46 : 0.54, "triangle", offset);
+          playEngineNote(m, 0.12, mine * (normalizedMode === "hold" ? 0.46 : 0.54), "triangle", offset);
         }
       }
       if (Array.isArray(rhythm.chord) && rhythm.chord.includes(step16)) {
-        playEngineChord(chordMidis, 0.13, normalizedMode === "hold" ? 0.29 : 0.36, offset);
+        playEngineChord(chordMidis, 0.13, mine * (normalizedMode === "hold" ? 0.29 : 0.36), offset);
       }
       if (Array.isArray(rhythm.ghost) && rhythm.ghost.includes(step16)) {
-        playEngineChord(thinChartChord(chordMidis), 0.055, 0.18, offset);
+        playEngineChord(thinChartChord(chordMidis), 0.055, mine * 0.18, offset);
       }
     }
 
     // Si el estilo no dispara nada justo en ese beat, deja respirar el acorde para que no parezca mudo.
     const hasAny = [rhythm.bass, rhythm.chord, rhythm.ghost].some(list => Array.isArray(list) && list.some(v => v >= beatIndex * 4 && v < beatIndex * 4 + 4));
     if (!hasAny && !_quiet.tu && normalizedMode === "hold") {
-      playEngineChord(chordMidis, Math.min(0.55, 60 / bpm * 0.85), 0.23, 0);
+      playEngineChord(chordMidis, Math.min(0.55, 60 / bpm * 0.85), mine * 0.23, 0);
     }
     return true;
   }
@@ -1279,8 +1280,9 @@ window.Studio936SuiteProChart = (() => {
     return range ? list.filter((s) => s.bar >= range.from && s.bar < range.from + range.bars) : expandSectionRepeatsInSteps(list);
   }
 
-  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", range = null, sourceLabel = "", loop = true, fromLine = false } = {}) {
-    _songRun = fromLine ? { withPulse, scope, sourceLabel, loop, fromLine } : null;
+  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", range = null, sourceLabel = "", loop = true, fromLine = false, zone = null } = {}) {
+    // zone: las partes seguidas que se repiten (el botón de repetir de la entrada).
+    _songRun = fromLine ? { withPulse, scope, sourceLabel, loop, fromLine, zone } : null;
     _chartRhythmLoop = !!loop;
     stopChartRhythmConsole({ stopAudio: true, stopBridge: true });
     // Cambio 101: el Chart y el Main son dos relojes de reproducción
@@ -1295,7 +1297,7 @@ window.Studio936SuiteProChart = (() => {
     if (instance) {
       _chartRhythmSteps = stepsOfInstance(container, instance, baseSteps, range).map(step => Object.assign({}, step, { practiceRange: "section" }));
     } else if (scope === "song") {
-      const seen = fromLine && readFocusSection(), shown = seen ? baseSteps.filter((step) => seen.keys.includes(step.instance)) : baseSteps; // con partes escondidas, suenan las que se ven
+      const seen = zone?.length ? { keys: zone } : fromLine && readFocusSection(), shown = seen ? baseSteps.filter((step) => seen.keys.includes(step.instance)) : baseSteps; // con partes escondidas, suenan las que se ven
       _chartRhythmSteps = expandSectionRepeatsInSteps(shown.length ? shown : baseSteps).map(step => Object.assign({}, step, { practiceRange: "song" }));
     } else if (scope === "section") {
       const sectionKey = String(section || getCurrentChartSectionKey() || "");
@@ -1324,10 +1326,10 @@ window.Studio936SuiteProChart = (() => {
           withPulse: _chartRhythmPulse,
           centralStarted: !!bridgeState.started,
           version: VERSION,
-          section: instance || (fromHere ? first.instance : first?.section) || "",
+          section: instance || (fromHere || zone?.length ? first.instance : first?.section) || "",
           bar: first?.bar || 0,
-          scope: fromHere ? "auto" : scope || "auto",
-          again: fromHere ? { scope: "song", section: _chartRhythmSteps[0].section, bar: 0 } : undefined,
+          scope: fromHere || zone?.length ? "auto" : scope || "auto",
+          again: zone?.length ? { scope: "auto", section: _chartRhythmSteps[0].instance, bar: 0 } : fromHere ? { scope: "song", section: _chartRhythmSteps[0].section, bar: 0 } : undefined,
           sourceLabel: sourceLabel || ""
         }
       }));
@@ -9664,6 +9666,7 @@ body.s936-chart-stage main{
         withPulse: false,
         scope: "song",
         fromLine: true,
+        loop: window.Studio936Practica?.loop?.() ?? true,
         sourceLabel: "Canción completa"
       });
       setMainTransportChartState(!!ok);
@@ -10056,13 +10059,15 @@ body.s936-chart-stage main{
     // Para el modo de práctica (js/practica.js).
     songExport,
     practice: {
-      steps: (instance) => { const panel = getActiveChartPanel(); return tonedSteps(instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel))); },
+      steps: (instance) => { const panel = getActiveChartPanel(); if (Array.isArray(instance)) return tonedSteps(expandSectionRepeatsInSteps(collectChartRhythmSteps(panel).filter((s) => instance.includes(s.instance)))); return tonedSteps(instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel))); },
       start: (instance, loop, range) => startChartRhythmConsole(getActiveChartPanel(), instance ? { scope: "section", instance, loop, range, sourceLabel: "Práctica" } : { scope: "song", loop, sourceLabel: "Práctica" }),
+      // Desde donde está la línea, la canción o una zona de partes seguidas.
+      play: (zone, loop, withPulse) => startChartRhythmConsole(getActiveChartPanel(), { scope: "song", fromLine: true, zone: zone?.length ? zone : null, loop: !!loop, withPulse: !!withPulse, sourceLabel: "Práctica" }),
       rate(v) { if (v) _practiceRate = Math.max(.3, Math.min(1, v)); return _practiceRate; },
       tone(v) { if (v !== undefined) _practiceTone = Math.max(-6, Math.min(6, Math.round(v) || 0)); return _practiceTone; },
       style(v) { if (v !== undefined) { _practiceStyle = String(v || ""); window.Studio936AppBridge?.setPracticeStyle?.(_practiceStyle); } return _practiceStyle; },
       // Qué se calla: tú (tu instrumento), banda (los demás músicos), bateria.
-      quiet(v) { if (v) { _quiet = Object.assign({}, v); window.Studio936Orquesta?.hush(_quiet); } return Object.assign({}, _quiet); },
+      quiet(v) { if (v) { _quiet = Object.assign({}, v); window.Studio936Orquesta?.hush(_quiet); window.Studio936AppBridge?.setPracticeDrums?.(_quiet.vol?.bateria ?? 1); } return Object.assign({}, _quiet); },
       lyric: lyricForBar
     },
     // Owner: "posiciono el péndulo y no graba a partir de ahí" --

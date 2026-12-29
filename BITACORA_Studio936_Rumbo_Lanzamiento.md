@@ -618,6 +618,18 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
+### La entrada: tocar y cantar (29 dic 2026)
+
+- Al llegar, el estudio abre en la entrada (`js/practica.js`, `js/karaoke.js`): la letra viene acercándose suave, palabra por palabra, con cada acorde encima, y debajo el instrumento grande. El botón del Chart va y vuelve entre la entrada y el Chart, que queda montado debajo. Se quitó la práctica que tapaba toda la pantalla.
+- Mandan los botones maestros de arriba. Nuevo **Repetir**: prendido, tocar una o varias secciones seguidas las repite; apagado, tocar una sección va hasta ella. Antes el Chart siempre repetía.
+- Una sola velocidad, la del metrónomo: 50%, 75% y 100%. Practicar lento o en otro tono no cambia la canción; «Dejar así» sí la pasa al tono nuevo.
+- Los instrumentos se recogen al tocar (o quedan siempre abiertos o recogidos). Batería usa el dibujo del panel de tambores y Voz muestra letra y partitura.
+- «Ver y oír» es una subbarra: qué se ve, y qué suena con su volumen, solo para practicar.
+- Parada la canción, el instrumento se toca libre (pantalla o teclado conectado) y dice qué acorde es.
+- Los textos «Intro instrumental…» son notas para el músico y ya no salen como letra: ahí mandan los acordes.
+- Corregido: Escape quitaba el Chart; al oír un canal solo se colaba el primer tiempo de los demás; cuatro micrófonos viejos abrían en modo llamada.
+- Prueba: `node pruebas/karaoke.prueba.js`. Sin probar: al oído, teclado MIDI de verdad, iPad físico. Sigue: capas de loop («Tus capas»).
+
 ### Mejoras en Voz (27 dic 2026)
 
 - La primera nota ya no queda encima de la clave ni del 4/4; el clic usa el mismo corrimiento y el compás 2 sigue cuadrado con el Chart.

@@ -774,7 +774,7 @@
     try {
       let stream = null;
       try {
-        stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
+        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false });
       } catch (permissionError) {
         // Some browsers still enumerate partial info without permission.
       }
@@ -802,7 +802,7 @@
     try {
       const constraints = state.selectedAudioInputId
         ? { audio: { deviceId: { exact: state.selectedAudioInputId } }, video: false }
-        : { audio: true, video: false };
+        : { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false };
       audioStream = await navigator.mediaDevices.getUserMedia(constraints);
       audioContext = new (window.AudioContext || window.webkitAudioContext)();
       const source = audioContext.createMediaStreamSource(audioStream);

@@ -133,8 +133,8 @@
   // El mezclador de siempre también manda: su bajo, sus acordes y su batería.
   const channel = { bajo: 'bass', perc: 'drums', drums: 'drums' };
   // Practicar: qué se calla sin tocar la mezcla de la canción.
-  let quiet = {}; const hushed = (role) => !!quiet[role === 'tu' ? 'tu' : role === 'drums' || role === 'perc' ? 'bateria' : 'banda'];
-  function gainOf(style, role, mix) { if (hushed(role)) return 0; const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : LEVEL[role] * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
+  let quiet = {}; const who = (role) => role === 'tu' ? 'tu' : role === 'drums' || role === 'perc' ? 'bateria' : 'banda', hushed = (role) => !!quiet[who(role)];
+  function gainOf(style, role, mix) { if (hushed(role)) return 0; const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : (quiet.vol?.[who(role)] ?? 1) * LEVEL[role] * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
   function strip(style, role) {
     if (strips[role]) return strips[role].g; const c = ctx(), g = c.createGain(), p = c.createStereoPanner(); p.pan.value = PAN[role] || 0; g.gain.value = gainOf(style, role, bridge().getChannelMix()); g.connect(p);
     if (!pump) { pump = c.createGain(); bridge().connectOut(pump, 'music'); } if (role === 'perc' || role === 'bajo') bridge().connectOut(p, 'music'); else p.connect(pump);

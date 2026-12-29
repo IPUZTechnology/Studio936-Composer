@@ -953,16 +953,18 @@ function playDrumNoise(volume,when,decay,filterType='highpass',frequency=4200){
         source.stop(when + decay + .04);
     }catch(_){}
 }
+let practiceDrums = 1; // el volumen de la batería solo mientras se practica
 function playSongDrumLane(laneId,velocity,pattern,when){
+    if(!outside) window.dispatchEvent(new CustomEvent('studio936:drum-hit', { detail:{ lane:String(laneId), in:when - audioCtx.currentTime } }));
     const kit = String(pattern?.kit || 'studio');
     if(outside && (outside.drum || outside.skip?.('drums'))){ outside.drum?.(laneId, Number(velocity) || .7, when, pattern?.percussionVoice); return; }
-    const v = Math.max(.01,Math.min(1,Number(velocity)||.7)) * (outside?.raw ? .72 : (Number(project.grooveVol || 7) / 7) * .72 * channelMix.drums.vol); // raw: el panel de batería la quiere sin la mezcla
+    const v = Math.max(.01,Math.min(1,Number(velocity)||.7)) * (outside ? 1 : practiceDrums) * (outside?.raw ? .72 : (Number(project.grooveVol || 7) / 7) * .72 * channelMix.drums.vol); // raw: el panel de batería la quiere sin la mezcla
     // Primero la batería grabada; si no ha cargado, este golpe suena con el sintetizador de abajo.
     const sampleEngine = window.Studio936SampleEngine;
     if (sampleEngine) {
         const outGain = audioCtx.createGain();
         connectOut(outGain, 'drums');
-        if (sampleEngine.playSampledDrum(audioCtx, outGain, laneId, { kit, voice: pattern?.percussionVoice, vel: Number(velocity) || .7, volume: Number(project.grooveVol || 7) / 7 * channelMix.drums.vol, when, roomOut: window.__studio936MasterBus || audioCtx.destination })) return;
+        if (sampleEngine.playSampledDrum(audioCtx, outGain, laneId, { kit, voice: pattern?.percussionVoice, vel: Number(velocity) || .7, volume: Number(project.grooveVol || 7) / 7 * channelMix.drums.vol * practiceDrums, when, roomOut: window.__studio936MasterBus || audioCtx.destination })) return;
     }
     switch(String(laneId)){
         case 'kick':
@@ -1161,11 +1163,18 @@ function toggleChordHold(){
 // Suite Pro para esto — no se inventó nada nuevo, solo se le dio un acceso
 // directo desde el Main sin tener que abrir Suite Pro.
 let tableroEnabled = false;
+// Deja el Chart montado y, si se estaba en la entrada, la abre encima.
+window.s936Home = () => {
+    const Chart = window.Studio936SuiteProChart, P = window.Studio936Practica, back = !P || P.isOpen() || P.was();
+    if(!Chart) return;
+    if(!Chart.isActive()){ tableroEnabled = false; if(P?.isOpen()) P.close(); toggleTablero(); }
+    if(back) P?.open();
+};
 function toggleTablero(){
     const Chart = window.Studio936SuiteProChart;
     if(!Chart){ flashStatus('El Tablero no está disponible todavía (Chart no cargó).'); return; }
-    // Un solo botón: primero el Chart y, con el Chart abierto, Practicar. Con la batería sigue saliendo su superficie de golpes.
-    if(tableroEnabled && project.instrument !== 'drums' && window.Studio936Practica){ window.Studio936Practica.open(); return; }
+    // Un solo botón: primero el Chart y, con el Chart abierto, Practicar. Otra vez, el Chart.
+    if(tableroEnabled && window.Studio936Practica){ const P = window.Studio936Practica; if(P.isOpen()) P.close(); else P.open(); return; }
     tableroEnabled = !tableroEnabled;
     if(els.tableroBtn){
         // Cambio 158: el tooltip bilingüe ("Tocar-Partitura"/"Play-Score")
@@ -1491,12 +1500,15 @@ function clearKeys(){ Object.values(keyMap).forEach(k=>k.classList.remove('activ
 // un teclado MIDI físico — se enciende al presionar la tecla real y se
 // apaga al soltarla (a diferencia de flashKeys, que usa un temporizador
 // fijo pensado para la reproducción programada del groove).
+const tellLive = (midi, on) => window.dispatchEvent(new CustomEvent('studio936:live-note', { detail:{ midi, on } }));
 function liveKeyOn(midi){
+    tellLive(midi, true);
     const stringLive = stringInstrumentId(project.instrument);
     if(!stringLive){ if(keyMap[midi]) keyMap[midi].classList.add('active-chord'); }
     else { flashFretboard([midi],'active-chord',60000); }
 }
 function liveKeyOff(midi){
+    tellLive(midi, false);
     const stringLive = stringInstrumentId(project.instrument);
     if(!stringLive){ if(keyMap[midi]) keyMap[midi].classList.remove('active-chord'); }
     else { clearFretboardActive(); }
@@ -3474,7 +3486,7 @@ function installStudio936AppBridge(){
         getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),
         stopLiveNote,
-        scheduleDrumStep, playDrum: playSongDrumLane,
+        scheduleDrumStep, playDrum: playSongDrumLane, setPracticeDrums(v){ practiceDrums = Math.max(0, Math.min(1, Number(v))); },
         saveBassLine,
         saveLeadLine,
         saveDrumPattern,
@@ -3739,7 +3751,7 @@ Post-MIDI Recovery App Inventory
     if(!navigator.mediaDevices?.enumerateDevices){ status.textContent=T('unsupported'); status.className='v19-status warn'; return; }
     try{
       if(navigator.mediaDevices.getUserMedia){
-        try{ const s=await navigator.mediaDevices.getUserMedia({audio:true}); s.getTracks().forEach(t=>t.stop()); }catch(e){}
+        try{ const s=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}); s.getTracks().forEach(t=>t.stop()); }catch(e){}
       }
       const devices=await navigator.mediaDevices.enumerateDevices();
       const outs=devices.filter(d=>d.kind==='audiooutput');
