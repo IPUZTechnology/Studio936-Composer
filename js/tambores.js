@@ -14,10 +14,10 @@
     if (kit === 'electronic' && R.KIT.includes(id) && id !== 'aro') { bridge().onOtherAudio?.({ ctx: c, chart: dest, bus: dest, raw: true }, () => bridge().playDrum(id, vel, { kit }, when)); return true; }
     return !!B()?.hit(c, dest, id, { vel, when, kit: kit === 'electronic' ? 'studio' : kit, roomOut: dest });
   }
-  const load = (kit) => (ctx() && B() ? B().loadKit(ctx(), kit === 'electronic' ? 'studio' : kit) : Promise.resolve());
-  // El ritmo convertido en audio, del largo exacto de la parte.
-  async function render(p, bars) {
-    await load(p.kit); const step = 60 / bpm() / 4, rate = ctx().sampleRate, off = new OfflineAudioContext(2, Math.round(bars * 16 * step * rate), rate), out = off.createGain(); out.connect(off.destination);
+  const load = (kit, c = ctx()) => (c && B() ? B().loadKit(c, kit === 'electronic' ? 'studio' : kit) : Promise.resolve());
+  // El ritmo convertido en audio, del largo exacto de la parte. La consola de DJ lo pide a su tempo y en su propio audio.
+  async function render(p, bars, tempo = bpm(), c = ctx()) {
+    await load(p.kit, c); const step = 60 / tempo / 4, rate = c.sampleRate, off = new OfflineAudioContext(2, Math.round(bars * 16 * step * rate), rate), out = off.createGain(); out.connect(off.destination);
     R.expand(p, bars).forEach((h) => hit(off, out, h.id, h.vel, h.at * step, p.kit)); const b = await off.startRendering(); let top = 0;
     for (let k = 0; k < 2; k++) for (const v of b.getChannelData(k)) top = Math.max(top, Math.abs(v)); if (top < 1e-4) throw new Error('muda');
     if (top > .94) for (let k = 0; k < 2; k++) { const x = b.getChannelData(k); for (let i = 0; i < x.length; i++) x[i] *= .94 / top; } return b;

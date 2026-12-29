@@ -4,7 +4,7 @@ import { RATE, split, curve, leftover } from '../../karaoke/src/canales.mjs';
 import { plan } from '../../karaoke/src/archivos.mjs';
 
 let base = null; const open = () => base || (base = new Promise((ok, no) => { const r = indexedDB.open('s936_karaoke', 1); r.onupgradeneeded = () => { r.result.createObjectStore('songs', { keyPath: 'id' }); r.result.createObjectStore('audio'); }; r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); }));
-const file = async (key) => { const t = (await open()).transaction('audio', 'readonly'), q = t.objectStore('audio').get(key); return new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); }); };
+export const file = async (key) => { const t = (await open()).transaction('audio', 'readonly'), q = t.objectStore('audio').get(key); return new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = () => no(t.error); }); };
 
 export function reproductor() {
   let ctx = null, node = null, out = null, analyser = null, last = { at: 0, t: 0, on: false }, dur = 0, loaded = null, order = [], playing = false, sleep = 0, say = () => {};

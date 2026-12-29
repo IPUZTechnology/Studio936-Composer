@@ -12,7 +12,8 @@ export function menuOf(x, app) {
   const { kind, id, item } = x, again = kind === 'karaokes', out = [];
   if (kind === 'compositions') out.push(['daw', 'Abrir en el estudio', () => app.edit(x)]);
   if (again) out.push(['kara', 'Cantar', () => M.singKaraoke(id)], ['daw', 'Abrir en el DAW', () => M.karaokeToDaw(id)], ['letra', 'Corregir la letra', () => M.singKaraoke(id, 'corregir')]);
-  if (kind === 'audios') out.push(['kara', 'Hacer su karaoke', () => M.audioToKaraoke(id)]);
+  if (kind === 'audios') out.push(['daw', 'Abrir en el DAW', () => M.audioToDaw(id)], ['kara', 'Hacer su karaoke', () => M.audioToKaraoke(id)]);
+  if (again || x.audio) out.push(['dj', 'Llevar a la consola', () => app.dj(x)]);
   if (kind !== 'radio') out.push(['cola', M.queue.some((n) => n.kind === kind && n.id === id) ? 'Quitar de la cola' : 'Que suene después', () => M.enqueue(kind, id)]);
   if (kind === 'compositions') out.push(['audio', x.audio ? 'Cambiar su audio' : 'Ponerle audio', () => M.ask({ type: 'sound', id })]);
   if (kind === 'youtube') out.push(['fuera', 'Abrir en YouTube', () => window.open(item.url, '_blank', 'noopener')]);
@@ -24,7 +25,7 @@ export function menuOf(x, app) {
   out.push(['basura', kind === 'compositions' ? 'Borrar' : 'Quitar', () => M.remove(kind, id), true]); return out;
 }
 // Las acciones que se usan más quedan a la mano sobre la portada; todas están en los tres puntos.
-const QUICK = { compositions: ['daw', 'cola', 'paleta'], audios: ['kara', 'cola', 'paleta'], karaokes: ['kara', 'daw', 'cola'], youtube: ['cola', 'fuera'], radio: ['paleta'] };
+const QUICK = { compositions: ['daw', 'cola', 'paleta'], audios: ['kara', 'dj', 'cola'], karaokes: ['kara', 'daw', 'dj'], youtube: ['cola', 'fuera'], radio: ['paleta'] };
 const Dots = ({ x, app }) => <button type="button" className="l-dots" aria-label={'Más opciones: ' + x.title} aria-haspopup="menu" onClick={(e) => { e.stopPropagation(); const r = e.currentTarget.getBoundingClientRect(); app.menu({ list: menuOf(x, app), right: r.right, top: r.bottom + 4, up: r.top - 4 }); }}><Ico n="puntos" /></button>;
 const facts = (x) => [x.sub, x.key, x.bpm > 0 && x.bpm + ' bpm', x.dur > 0 && clock(x.dur)].filter(Boolean).join(' · ') || KINDS[x.kind][1];
 const PLAY = 'M8 5v14l11-7z', PAUSE = 'M7 5h4v14H7zM13 5h4v14h-4z';
@@ -97,11 +98,11 @@ function Bar({ app }) {
   if (!M.now) return null; const x = see(M.now.kind, M.find(M.now.kind, M.now.id) || {}); return <BarOf x={x} app={app} />;
 }
 function BarOf({ x, app }) {
-  const k = useColors(x), acts = menuOf(x, app).filter((m) => ['kara', 'daw'].includes(m[0])), live = x.kind === 'radio';
+  const k = useColors(x), acts = menuOf(x, app).filter((m) => ['kara', 'daw', 'dj'].includes(m[0])), live = x.kind === 'radio';
   return <div className="l-bar" role="region" aria-label="Sonando" style={bath(k)}><button type="button" className="l-what" aria-label="Ver el reproductor en grande" onClick={() => app.big(true)}><Cover x={x} live /><span><strong>{x.title}</strong><i>{M.status === 'error' ? M.why : M.status === 'loading' ? 'Cargando…' : x.sub || KINDS[x.kind][1]}</i></span></button>
     <div className="l-keys"><Key icon="inicio" label="Anterior" size={46} onClick={() => M.step(-1)} /><Play size={60} /><Key icon="fin" label="Siguiente" size={46} onClick={() => M.step(1)} /></div>
     {live ? <div className="l-line is-live"><b />En vivo</div> : <div className="l-line"><Clock /><Wave wave={M.waveOf(x.kind, x.id)} /><Clock total /></div>}
-    <div className="l-acts2">{acts.map(([n, t, f]) => <button type="button" key={n} data-tip={t} aria-label={t} onClick={f}><Ico n={n} /><span>{{ kara: 'Cantar', daw: 'Estudio' }[n]}</span></button>)}<button type="button" data-tip="Ver en grande" aria-label="Ver en grande" onClick={() => app.big(true)}><Ico n="abrir" /><span>Grande</span></button></div><Volume /></div>;
+    <div className="l-acts2">{acts.map(([n, t, f]) => <button type="button" key={n} data-tip={t} aria-label={t} onClick={f}><Ico n={n} /><span>{{ kara: 'Cantar', daw: 'Estudio', dj: 'Consola' }[n]}</span></button>)}<button type="button" data-tip="Ver en grande" aria-label="Ver en grande" onClick={() => app.big(true)}><Ico n="abrir" /><span>Grande</span></button></div><Volume /></div>;
 }
 
 export function Library({ app }) {
@@ -110,6 +111,7 @@ export function Library({ app }) {
   return <div className={'l-lib' + (M.now ? ' has-bar' : '')}>
     <nav className="l-side" aria-label="Librería"><div className="l-brand"><img src="docs/Studio_936_logo.png" alt="Studio 9:36" /><span>Librería</span></div>
       {MENU.map(([k, t, i]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} aria-label={t} className={tab === k ? 'is-on' : ''} onClick={() => { app.album(null); M.go(k); }}><Ico n={i} /><span>{t}</span>{!['recent', 'genres'].includes(k) && n(k) > 0 && <b>{n(k)}</b>}</button>)}
+      <button type="button" className="l-desk" aria-label="Consola DJ" onClick={() => app.dj({})}><Ico n="dj" /><span>Consola DJ</span></button>
       <button type="button" className="l-cloud" aria-label="Mi cuenta" onClick={() => M.ask({ type: 'account' })}><Ico n={cloud.user ? (cloud.kind === 'aqui' ? 'equipo' : 'nube') : 'persona'} /><span><strong>{cloud.user ? cloud.user.name || 'Mi cuenta' : 'Entrar a mi cuenta'}</strong>{cloud.text}</span></button></nav>
     <div className="l-body" role="main"><div className="l-top"><button type="button" className="l-back" onClick={() => (album ? app.album(null) : app.leave())}><Ico n="volver" />{album ? 'Volver · Álbumes' : 'Volver · Estudio'}</button>
       <label className="l-find"><Ico n="buscar" /><input value={query} onChange={(e) => { app.album(null); M.search(e.target.value); }} placeholder={tab === 'recent' ? 'Busca en toda tu música' : 'Busca aquí'} aria-label="Buscar" />{query && <button type="button" aria-label="Borrar la búsqueda" onClick={() => M.search('')}><Ico n="cerrar" /></button>}</label>

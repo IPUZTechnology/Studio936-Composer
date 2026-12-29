@@ -3,7 +3,7 @@
 (function (root) {
   const N = 2048, H = 1024, S = 512, WIN = new Float32Array(N); for (let i = 0; i < N; i++) WIN[i] = .5 - .5 * Math.cos(2 * Math.PI * i / N);
   class Player {
-    constructor() { this.stems = []; this.len = 0; this.pos = 0; this.speed = 1; this.tone = 1; this.loop = null; this.on = false; this.fade = 0; this.clear(); }
+    constructor() { this.stems = []; this.len = 0; this.pos = 0; this.speed = 1; this.tone = 1; this.loop = null; this.on = false; this.fade = 0; this.reach = S; this.near = 0; this.clear(); }
     add(ch) { this.stems.push({ ch, g: 1, to: 1 }); this.len = Math.max(this.len, ch[0].length); }
     clear() { this.out = [new Float32Array(H * 8), new Float32Array(H * 8)]; this.have = 0; this.read = 0; this.tail = [new Float32Array(H), new Float32Array(H)]; this.prev = -1; this.fade = 0; }
     seek(p) { this.pos = Math.max(0, Math.min(this.len, p)); this.clear(); }
@@ -13,11 +13,12 @@
     // Suma de los canales, cada uno a su volumen, desde la muestra p.
     mix(p, n, L, R) { L.fill(0, 0, n); R.fill(0, 0, n); for (const s of this.stems) { const g = s.g / 32768; if (g < 1e-6) continue; const a = s.ch[0], b = s.ch[1] || a, z = Math.min(n, a.length - p); for (let i = Math.max(0, -p); i < z; i++) { L[i] += a[p + i] * g; R[i] += b[p + i] * g; } } }
     // Un grano más: se busca cerca de donde toca el pedazo que mejor empalma con lo que ya salió.
+    // reach: cuánto se puede correr un pedazo; near: cuánto se prefiere el lugar exacto (la consola de DJ, para no perder el pulso).
     grain() {
-      const T = this.tmp || (this.tmp = [new Float32Array(N + 2 * S), new Float32Array(N + 2 * S), new Float32Array(H), new Float32Array(H)]), base = Math.round(this.pos); let d = 0; this.mix(base - S, N + 2 * S, T[0], T[1]);
+      const S = this.reach, T = this.tmp || (this.tmp = [new Float32Array(N + 2 * S), new Float32Array(N + 2 * S), new Float32Array(H), new Float32Array(H)]), base = Math.round(this.pos); let d = 0; this.mix(base - S, N + 2 * S, T[0], T[1]);
       if (this.prev >= 0) {
-        this.mix(this.prev + H, H, T[2], T[3]); const score = (o, step) => { let x = 0, e = 1e-9; for (let i = 0; i < H; i += step) { const c = T[0][o + i] + T[1][o + i]; x += c * (T[2][i] + T[3][i]); e += c * c; } return x / Math.sqrt(e); };
-        let best = -Infinity, at = S; for (let o = 0; o <= 2 * S; o += 6) { const v = score(o, 6); if (v > best) { best = v; at = o; } } best = -Infinity; let fine = at; for (let o = Math.max(0, at - 6); o <= Math.min(2 * S, at + 6); o++) { const v = score(o, 3); if (v > best) { best = v; fine = o; } } d = fine - S;
+        this.mix(this.prev + H, H, T[2], T[3]); const score = (o, step) => { let x = 0, e = 1e-9; for (let i = 0; i < H; i += step) { const c = T[0][o + i] + T[1][o + i]; x += c * (T[2][i] + T[3][i]); e += c * c; } return x / Math.sqrt(e) * (x > 0 ? 1 - this.near * Math.abs(o - S) / S : 1); };
+        let at = S, best = score(S, 6); for (let o = 0; o <= 2 * S; o += 6) { const v = score(o, 6); if (v > best) { best = v; at = o; } } best = score(at, 3); let fine = at; for (let o = Math.max(0, at - 6); o <= Math.min(2 * S, at + 6); o++) { const v = score(o, 3); if (v > best) { best = v; fine = o; } } d = fine - S;
       }
       const used = Math.floor(this.read); if (used) { for (const o of this.out) o.copyWithin(0, used, this.have); this.have -= used; this.read -= used; }
       for (let c = 0; c < 2; c++) { const src = T[c], o = this.out[c], t = this.tail[c], q = S + d; for (let i = 0; i < H; i++) { o[this.have + i] = t[i] + src[q + i] * (this.prev < 0 ? 1 : WIN[i]); t[i] = src[q + H + i] * WIN[H + i]; } }

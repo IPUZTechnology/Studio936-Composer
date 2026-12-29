@@ -13,8 +13,9 @@
   }
   // Qué tan de acuerdo están los golpes con un pulso, y en qué momento cae.
   function agree(o, bpm) { const w = 2 * Math.PI * bpm / 60 / FPS; let re = 0, im = 0, all = 1e-9; for (let i = 0; i < o.length; i++) if (o[i]) { re += o[i] * Math.cos(w * i); im += o[i] * Math.sin(w * i); all += o[i]; } return { force: Math.hypot(re, im) / all, at: ((Math.atan2(im, re) / (2 * Math.PI) + 1) % 1) * 60 / bpm }; }
+  // sure: ese tempo es exacto (lo puso la consola de DJ) y solo falta dónde cae el «uno».
   // hint: el tempo que trae el nombre del archivo (entero). Devuelve el tempo fino y el segundo del primer «uno».
-  function pulse(all, low, hint) {
+  function pulse(all, low, hint, sure) {
     let mid = hint; const fold = (b) => { while (b < 60) b *= 2; while (b > 160) b /= 2; return b; };
     if (!mid) { // sin pista: lo que más se repite, con preferencia por lo que se camina cómodo
       const mean = all.reduce((a, b) => a + b, 0) / all.length; let best = 0; const max = Math.min(all.length, Math.round(FPS * 150)), from = Math.max(0, Math.floor((all.length - max) / 2));
@@ -22,9 +23,9 @@
       if (!mid) return null;
     }
     mid = fold(mid); let top = { force: 0, bpm: mid, at: 0 }; const look = (a, b, d) => { for (let bpm = a; bpm <= b; bpm += d) { const g = agree(all, bpm); if (g.force > top.force) top = { ...g, bpm }; } };
-    look(mid - 1.2, mid + 1.2, .04); look(top.bpm - .04, top.bpm + .04, .005); if (top.force < .06) top = { ...agree(all, mid), bpm: mid };
+    if (sure) top = { ...agree(all, mid), bpm: mid }; else { look(mid - 1.2, mid + 1.2, .04); look(top.bpm - .04, top.bpm + .04, .005); if (top.force < .06) top = { ...agree(all, mid), bpm: mid }; }
     // De a tres (6/8, 3/4): el DAW cuenta de a cuatro. Con otro tempo, cada compás suyo dura justo lo que dura uno de la canción.
-    const accent = (d) => agree(all, top.bpm / d).force + agree(low, top.bpm / d).force, three = accent(3) + accent(1.5), four = accent(2) + accent(4), waltz = three > four * 1.25;
+    const accent = (d) => agree(all, top.bpm / d).force + agree(low, top.bpm / d).force, three = accent(3) + accent(1.5), four = accent(2) + accent(4), waltz = !sure && three > four * 1.25;
     if (waltz) { const bpm = top.bpm * (top.bpm * 2 / 3 >= 60 ? 2 / 3 : 4 / 3); top = { ...agree(all, bpm), bpm }; }
     const beat = 60 / top.bpm, sums = [0, 0, 0, 0]; for (let t = top.at, k = 0; t * FPS < low.length; t += beat, k++) { const c = Math.round(t * FPS); let v = 0; for (let j = c - 4; j <= c + 5; j++) v = Math.max(v, low[j] || 0); sums[k % 4] += v; }
     return { bpm: Math.round(top.bpm * 1000) / 1000, one: top.at + sums.indexOf(Math.max(...sums)) * beat, force: top.force, waltz };
@@ -74,14 +75,15 @@
   }
 
   // Arma la canción. tell(texto, 0 a 1). No abre nada ni toca lo que se está componiendo.
-  async function build(id, tell) {
-    const s = await song(id); if (!s) throw { says: 'Ese karaoke ya no está en este equipo.' };
-    const blobs = await Promise.all(s.stems.map((_, i) => run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + i)))); if (blobs.some((b) => !b)) throw { says: 'El audio de este karaoke ya no está en este equipo.' };
-    let list = s.stems.map((x, i) => ({ role: x.role, blob: blobs[i], key: 'karaoke_' + id + '_' + i })); const whole = list.find((x) => x.role === 'mezcla');
+  // whole: un audio suelto { title, author, blob, bpm, key } (un MP3 o la mezcla de la consola): entra completo, en un solo canal.
+  async function build(id, tell, whole1) {
+    const s = whole1 ? { title: whole1.title, artist: whole1.author, bpm: whole1.bpm, key: whole1.key, lines: [], stems: [{ role: 'mezcla' }] } : await song(id); if (!s) throw { says: 'Ese karaoke ya no está en este equipo.' };
+    const blobs = whole1 ? [whole1.blob] : await Promise.all(s.stems.map((_, i) => run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + i)))); if (blobs.some((b) => !b)) throw { says: 'El audio de este karaoke ya no está en este equipo.' };
+    let list = s.stems.map((x, i) => ({ role: x.role, blob: blobs[i], key: (whole1 ? 'audio_' : 'karaoke_') + id + '_' + i })); const whole = list.find((x) => x.role === 'mezcla');
     if (whole && list.length > 1) { list = list.filter((x) => x !== whole); tell('Sacando lo demás', .05); const r = await rest(whole.blob, list.map((x) => x.blob)); if (r) list.push({ role: list.length > 1 ? 'otros' : 'musica', blob: r, key: whole.key + '_resta' }); }
     let all = null, low = null, dur = 0; const first = list.some((x) => x.role === 'bateria') ? ['bateria'] : null, deep = first ? ['bateria', 'bajo'] : null, add = (to, x) => { if (!to) return x.slice(); const [big, sm] = to.length >= x.length ? [to, x] : [x.slice(), to]; for (let i = 0; i < sm.length; i++) big[i] += sm[i]; return big; };
     for (const [i, x] of list.entries()) { tell('Oyendo ' + NAME[x.role].toLowerCase(), .1 + .6 * i / list.length); const b = await decode(x.blob, RATE), m = mono(b); dur = Math.max(dur, b.duration); x.dur = b.duration; x.loud = []; for (let k = 0; k < m.length; k += RATE / 5) { let p = 0; for (let j = Math.floor(k); j < Math.min(m.length, k + RATE / 5); j++) p = Math.max(p, Math.abs(m[j])); x.loud.push(p); } if (!first || first.includes(x.role)) all = add(all, m); if (!deep || deep.includes(x.role)) low = add(low, m); await new Promise((r) => setTimeout(r)); }
-    tell('Cuadrando los compases', .75); const p = pulse(onsets(all), onsets(low, true), s.bpm) || { bpm: 95, one: 0 }, bar = 240 / p.bpm, one = p.one % bar, lead = one < .02 ? 0 : bar - one, now = Date.now();
+    tell('Cuadrando los compases', .75); const p = pulse(onsets(all), onsets(low, true), s.bpm, whole1?.sure) || { bpm: 95, one: 0 }, bar = 240 / p.bpm, one = p.one % bar, lead = one < .02 ? 0 : bar - one, now = Date.now();
     const cut = parts(s.lines || [], Math.ceil((lead + dur) / bar - .02), bar, lead), own = lanes(list.map((x) => x.role)), store = {}, mix = {};
     list.forEach((x, i) => { if (own[i].name !== NAME[LANE[x.role]]) mix[own[i].id] = { muted: false, solo: false, pan: 0, volume: .8, name: own[i].name }; takes(cut, x, own[i], x.key, x.dur, bar, lead, (a, b) => x.loud.slice(Math.floor(a * 5), Math.ceil(b * 5)).some((v) => v > .004), now).forEach(([k, t]) => (store[k] = store[k] || []).push(t)); });
     for (const [i, x] of list.entries()) { tell('Poniendo cada canal en su lugar', .8 + .2 * i / list.length); if (!await root.Studio936TrackRecorder.keepAudio(x.key, x.blob)) throw { says: 'No hay espacio en este equipo para llevarla al DAW.' }; }
@@ -92,8 +94,8 @@
   }
   let busy = false;
   // El camino completo, desde la Librería o desde el karaoke: pregunta por lo que está abierto, la arma y la abre.
-  async function open(id, tell) {
-    if (busy) return false; busy = true; try { const L = root.Studio936Library; if (!await L.beforeNewSong((await song(id))?.title || 'El karaoke')) return false; const b = await build(id, tell || (() => {})), made = await L.addFromFile({ title: b.title, author: b.author, project: b.project }); root.Studio936KaraokeMp3?.close(); root.Studio936Practica?.close(); if (!await L.openComposition(made.id, true)) throw { says: 'Quedó guardada en Composiciones, pero no se pudo abrir. Ábrela desde ahí.' }; return { ...b, title: made.title }; } finally { busy = false; }
+  async function open(id, tell, whole1) {
+    if (busy) return false; busy = true; try { const L = root.Studio936Library; if (!await L.beforeNewSong((whole1 || await song(id))?.title || 'El karaoke')) return false; const b = await build(id, tell || (() => {}), whole1), made = await L.addFromFile({ title: b.title, author: b.author, project: b.project }); root.Studio936KaraokeMp3?.close(); root.Studio936Practica?.close(); if (!await L.openComposition(made.id, true)) throw { says: 'Quedó guardada en Composiciones, pero no se pudo abrir. Ábrela desde ahí.' }; return { ...b, title: made.title }; } finally { busy = false; }
   }
   root.Studio936KaraokeDaw = { open, build, songs, song, change, drop, pulse, onsets, parts, lanes, takes };
 })(typeof window !== 'undefined' ? window : globalThis);

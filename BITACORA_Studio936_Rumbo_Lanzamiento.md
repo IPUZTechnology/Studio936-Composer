@@ -618,6 +618,22 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
+### Consola de DJ (29 dic 2026) — construida, sin publicar
+
+Aprobada en la maqueta (`maquetas/libreria/Consola.jsx`) y construida dentro de la Librería. Se entra por «Consola DJ» en el menú, o con «Llevar a la consola» en cualquier canción con audio.
+
+- **Dos platos** con su carátula girando, la onda por graves, medios y agudos, y la canción completa para ir a cualquier parte. El disco se agarra con el dedo o el ratón y suena para los dos lados.
+- **Tempo:** busca solo el pulso de cada canción; «Igualar tempo» pone los dos platos juntos y los mantiene. Si contó mal, se corrige tocando el número del tempo, y queda guardado.
+- **Repetir** 1, 2, 4 u 8 compases y **cuatro puntos para saltar** por canción, siempre a tiempo.
+- **Los karaokes traen sus canales:** se apaga y se prende la voz, la batería, el bajo, la guitarra y lo demás en cada plato. Un MP3 suelto entra en una sola pista: la separación automática sigue pendiente de decidir el motor pago.
+- **Mezclador:** agudos, medios, graves, filtro, volumen y paso de A a B. Las canciones entran con un volumen parecido.
+- **Ritmos:** los mismos de la batería del estudio, a tiempo con lo que suena. **Efectos** con el dedo: filtro, eco, reverb, distorsión, reversa y corte; a un plato o a todo.
+- **Grabar mezcla** la guarda en Audios (hasta una hora) y **Mezcla al DAW** la abre en un canal con su tempo. Cualquier MP3 también se puede abrir ya en el DAW.
+- **MIDI:** «Unir controles» junta una perilla o tecla del aparato con una de la pantalla. También hay teclas del computador (Q, W, E y 1 a 4; P, O, I y 7 a 0).
+- **Por dentro:** los dos platos y el ritmo salen de un solo reloj (`libreria/consola-worklet.js`); `mesa.js` conecta y `Consola.jsx` muestra. Prueba: `pruebas/consola.prueba.mjs` (igualadas, se separan menos de 3 ms en 30 s).
+- **Falta probar en aparatos de verdad:** iPad y un controlador MIDI real (aquí se probó con uno simulado). **Idea, sin decidir:** oír un plato en audífonos antes de soltarlo; necesita una segunda salida de sonido.
+- **De paso:** se quitó un archivo ajeno de 6,7 MB (`fonttools…whl`) que había entrado por error en la publicación anterior.
+
 ### Librería nueva y reproductor (29 dic 2026) — publicados
 
 Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad. La consola de DJ de la maqueta va después, con su propio sí.

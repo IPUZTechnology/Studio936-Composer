@@ -857,6 +857,10 @@
         } catch(e) { console.warn('audio de la canción', e); await s936Alert(e?.message === 'vacia' || e?.message === 'muda' ? 'Esta canción todavía no tiene nada que suene. Ponle acordes o graba un canal.' : 'No pude hacer el audio. Prueba otra vez.'); }
         job = null; bump();
     }
+    // Un audio hecho aquí mismo (la mezcla de la consola de DJ): queda en Audios.
+    async function addAudio({ title, author, blob, dur, bpm, mix }){
+        const id = uid('a'), item = { id, title, author:author || '', fileName:title + '.wav', genre:'', playlists:[], addedAt:Date.now(), dur, bpm, mix }; const kept = await keepAudio(id, blob); store.audios.unshift(item); saveStore(); bump(); return { id, kept };
+    }
     // Ponerle a una composición un audio que ya se tiene.
     function linkAudio(id, audioId){ const item = store.compositions.find((x) => x.id === id); if(!item) return; item.previewAudioId = audioId; saveStore(); tryWriteCompositionJsonToConfiguredFolder(item); if(isNow('compositions', id)) now = null; play('compositions', id); }
     const audioLinkedComposition = (audioId) => store.compositions.find((c) => c.previewAudioId === audioId) || null;
@@ -1314,6 +1318,15 @@
             if(!e?.says) console.warn('karaokeToDaw', e);
             await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.');
         } finally { karaokeBusy = null; bump(); }
+    }
+    // Un audio suelto (un MP3, la mezcla de la consola de DJ) entra al DAW completo, en su canal, con el tempo ya buscado.
+    async function audioToDaw(id){
+        const item = store.audios.find((x) => x.id === id), url = item && await audioUrl(id); if(karaokeBusy) return; if(!url) return ask({ type:'lost', id });
+        silence();
+        try {
+            const blob = await (await fetch(url)).blob(), made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); }, { title:item.title, author:item.author, blob, bpm:item.bpm, key:item.key, sure:!!(item.mix && item.bpm) });
+            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal. El audio se queda en este equipo.', true);
+        } catch(e) { if(!e?.says) console.warn('audioToDaw', e); await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.'); } finally { karaokeBusy = null; bump(); }
     }
     // De un audio a un karaoke: es la misma pantalla de traer, con el archivo ya puesto.
     async function audioToKaraoke(id){
@@ -1871,8 +1884,8 @@
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
             face: (id) => faces[id] || null, setFace, dropFace, getAlbum, albumSongs, createAlbum, deleteAlbum, toAlbum, moveInAlbum, workAlbum,
             change, remove, duplicate: duplicateComposition, publish: publishComposition, toStage: (kind, id) => openStagePublishModal(kind, id, stagePosts().find((p) => p.sourceType === kind && p.sourceId === id)), openComposition,
-            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), stageKey: () => stageViewMode + JSON.stringify(stageFilters), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, singKaraoke, karaokeToDaw, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && a.of !== Nube.printSong(item.project); },
-            importFiles: importAudioFiles, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
+            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), stageKey: () => stageViewMode + JSON.stringify(stageFilters), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && a.of !== Nube.printSong(item.project); },
+            importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
             cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); },
             stage(body){ body.innerHTML = ''; renderGenres(body); }, stagePublish: () => openStagePublishModal(), stageFilter: openStageFilterPopover, stageFilterCount: stageActiveFilterCount
