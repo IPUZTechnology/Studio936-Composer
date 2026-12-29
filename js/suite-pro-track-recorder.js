@@ -781,10 +781,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   // ── Exportar (js/exportar.js) ── Cada canal con lo suyo, puesto en el tiempo y con el volumen, el lado y los silencios de la mezcla.
   // spans: las partes en orden, { key, at, dur }. Quien arma el audio pide cada grabación con getTakeBuffer.
-  function songLanes(spans) {
+  // everything: también los que están en silencio, parejos (para oírlos y sacar los acordes).
+  function songLanes(spans, everything) {
     const was = [only, practiceMix]; only = practiceMix = null;
     try {
-      const spb = barSec(), level = (id) => ({ gain: computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
+      const spb = barSec(), level = (id) => ({ gain: everything ? 1 : computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
       lanesOfSong().forEach((id) => {
         const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
         joinSeams(hits.map((h) => Object.assign(h, { a: h.at, z: h.at + h.dur, to: h.from + h.dur, src: audioOf(h.take) }))); if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
@@ -2347,6 +2348,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.addEventListener('studio936:prepare-section-instrument-rec', () => { currentInstrument = 'guitarra'; openPanel(); });
 
   window.Studio936TrackRecorder = {
+    muteChart: () => { chartState().muted = true; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} refreshLivePlaybackGains(''); },
     songLanes, songAudio, sortLanes, keepAudio, wav: audioBufferToWavBlob, nextVoice, forgetAudio: (id) => trashTake({ id }),
     recordTarget: () => infoOf(currentInstrument).label,
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,

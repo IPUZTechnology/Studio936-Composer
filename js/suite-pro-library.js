@@ -1313,7 +1313,7 @@
         silence();
         try {
             const made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); });
-            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal.' : ' canales.') + ' El audio se queda en este equipo.', true);
+            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal' : ' canales') + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
         } catch(e) {
             if(!e?.says) console.warn('karaokeToDaw', e);
             await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.');
@@ -1325,7 +1325,7 @@
         silence();
         try {
             const blob = await (await fetch(url)).blob(), made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); }, { title:item.title, author:item.author, blob, bpm:item.bpm, key:item.key, sure:!!(item.mix && item.bpm) });
-            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal. El audio se queda en este equipo.', true);
+            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal' + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
         } catch(e) { if(!e?.says) console.warn('audioToDaw', e); await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.'); } finally { karaokeBusy = null; bump(); }
     }
     // De un audio a un karaoke: es la misma pantalla de traer, con el archivo ya puesto.

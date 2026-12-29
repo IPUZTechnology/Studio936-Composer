@@ -618,6 +618,21 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
+### Acordes, letra y melodía sacados de los canales (29 dic 2026) — en la rama, sin publicar
+
+Pedido del Owner: al abrir un karaoke por canales, que el Chart traiga los acordes sugeridos y «Letra y melodía» traiga la letra y el pentagrama, en silencio.
+
+- **Acordes:** oye guitarra, bajo, piano y lo demás (la voz y la batería no) y pone uno por compás, o dos si cambia a la mitad, con su mapa. Salen punteados, con ✓ al lado. El aviso «N sugeridos» abre la lista: primero los dudosos, con otras opciones para cada uno, y «Están bien todos».
+- **Lo que la persona corrige no se toca nunca** (Owner: «deben conservar los que yo corrijo»). Un acorde es sugerido solo mientras siga igual a como se oyó. Si se cambia, se borra, se acepta o se le pone mapa o ritmo, es de la persona, aunque se vuelvan a oír los canales. Tiene su prueba.
+- **Letra y pentagrama:** cada sílaba con la nota que se canta. Usa la letra del karaoke; si no tiene, quedan las notas sin letra.
+- **En silencio:** Chart y Letra y melodía entran apagados para no sonar encima de la grabación.
+- **Canciones ya abiertas:** ⋮ del Chart → «Oír mis canales y sugerir acordes». Se puede deshacer.
+- **Por dentro:** todo en el equipo, sin IA ni costo. `js/oido-acordes.js` y `js/oido-melodia.js` hacen las cuentas en segundo plano (`js/oido-trabajo.js`); `js/oido.js` las une a la canción. Se guardan con la canción en `chart.heard`. Prueba: `pruebas/oido.prueba.js`.
+- **Medido:** en «Despertar de un sueño» (acordes exactos conocidos) la raíz sale bien en el 94 % y el color en el 83 %. La melodía de voces rasgadas o dobladas trae notas por corregir.
+- **Corregido de paso:** en las notas unidas del pentagrama solo se escribía la primera sílaba; ahora va cada una bajo su nota.
+- **Mini reproductor:** delgado, debajo de la barra del tempo y de su mismo ancho. Se arrastra a otro lado y, si se suelta cerca, vuelve a su sitio. En iPad vertical y celular la barra de arriba le hace espacio. Un video de YouTube no cabe ahí: sigue flotando.
+- **Sigue (decidido):** separar los canales con Demucs solo para la cuenta del Owner, para probar; el motor se podrá cambiar por uno pago al vender.
+
 ### Consola de DJ (29 dic 2026) — publicada
 
 Aprobada en la maqueta (`maquetas/libreria/Consola.jsx`) y construida dentro de la Librería. Se entra por «Consola DJ» en el menú, o con «Llevar a la consola» en cualquier canción con audio.

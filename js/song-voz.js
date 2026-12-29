@@ -14,7 +14,7 @@
   const PROJECT_KEY = 'studio936ComposerV25SongStructure';
 
   // Acordes, ritmo y digitaciones ajustados en el Chart (Chord Maker).
-  const CHART_KEYS = { beats: 's936_chart_beats_v1', rhythm: 's936_chart_rhythm_v1', voicings: 's936_chart_voicings_v1' };
+  const CHART_KEYS = { beats: 's936_chart_beats_v1', rhythm: 's936_chart_rhythm_v1', voicings: 's936_chart_voicings_v1', heard: 's936_chart_heard_v1' };
   const CHART_SAFE = 's936_chart_guardado_v1', CHART_BACKUP = 's936_chart_respaldo_v1';
 
   const read = (key) => { try { return JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (_) { return {}; } };

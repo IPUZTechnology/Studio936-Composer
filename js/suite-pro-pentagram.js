@@ -399,6 +399,12 @@
     return out;
   }
 
+  // Cada sílaba debajo de su nota. Si las notas van muy juntas, la letra se aprieta para no montarse en la siguiente.
+  function drawSyllable(g, note, x, y, geo) {
+    if (!note.syllable) return; const s = geo.scale; g.textAlign = 'center'; g.fillStyle = '#93c5fd'; g.font = 'bold ' + Math.round(11 * s) + 'px Inter, sans-serif';
+    g.fillText(note.syllable, x, y, Math.max(16 * s, note.duration * (geo.beatPx || geo.pxPerBar / 4) - 2 * s));
+  }
+
   function drawIndividualNotes(g, group, barStartX, c4Y, bottomLineY, staffTop, geo) {
     const s = geo.scale;
     group.forEach((note) => {
@@ -429,10 +435,7 @@
         for (let k = 0; k < (note.duration >= 1 ? 0 : note.duration < 0.3 ? 2 : 1); k++) { const y = stemYEnd + way * k * 6 * s; g.beginPath(); g.lineWidth = 1.8 * s; g.moveTo(stemX, y); g.bezierCurveTo(stemX + 1 * s, y + way * 5 * s, stemX + 9 * s, y + way * 6 * s, stemX + 6 * s, y + way * 14 * s); g.stroke(); }
         if (Math.abs(note.duration - 1 / 3) < 0.01) { g.fillStyle = '#e2e8f0'; g.font = '700 ' + 9 * s + 'px Inter, sans-serif'; g.textAlign = 'center'; g.fillText('3', stemX, stemYEnd - way * 4 * s + (stemsUp ? 0 : 7 * s)); }
       }
-      if (note.syllable) {
-        g.textAlign = 'center'; g.fillStyle = '#93c5fd'; g.font = 'bold ' + Math.round(11 * s) + 'px Inter, sans-serif';
-        g.fillText(note.syllable, nx, Math.max(bottomLineY + 26 * s, ny + 16 * s));
-      }
+      drawSyllable(g, note, nx, Math.max(bottomLineY + 26 * s, ny + 16 * s), geo);
     });
   }
 
@@ -444,12 +447,9 @@
     const stemXOff = stemsUp ? 4.5 * s : -4.5 * s;
     const beamHeight = 22 * s;
     const beamPoints = [];
-    let firstNx = 0, lastNx = 0;
-    group.forEach((note, idx) => {
+    group.forEach((note) => {
       const stepOffset = noteStep(note, geo);
       const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / 4) + 18 * s;
-      if (idx === 0) firstNx = nx;
-      if (idx === group.length - 1) lastNx = nx;
       const ny = c4Y - stepOffset * (geo.lineGap / 2);
       drawLedgerLines(g, stepOffset, nx, c4Y, geo);
       drawAccidental(g, note, nx, ny, geo);
@@ -465,12 +465,9 @@
     g.moveTo(beamPoints[0].x, beamPoints[0].y);
     g.lineTo(beamPoints[beamPoints.length - 1].x, beamPoints[beamPoints.length - 1].y);
     g.stroke();
-    const first = group[0];
-    if (first.syllable) {
-      g.textAlign = 'center'; g.fillStyle = '#93c5fd'; g.font = 'bold ' + Math.round(11 * s) + 'px Inter, sans-serif';
-      const lowest = Math.max(...group.map((n) => c4Y - noteStep(n, geo) * (geo.lineGap / 2)));
-      g.fillText(first.syllable, (firstNx + lastNx) / 2, Math.max(bottomLineY + 26 * s, lowest + 16 * s));
-    }
+    // Unidas o sueltas, todas llevan su sílaba, a la misma altura en el grupo.
+    const lowest = Math.max(...group.map((n) => c4Y - noteStep(n, geo) * (geo.lineGap / 2)));
+    group.forEach((n, i) => drawSyllable(g, n, beamPoints[i].x - stemXOff, Math.max(bottomLineY + 26 * s, lowest + 16 * s), geo));
   }
 
   // Owner: dibuja el pentagrama en UNA sola fila horizontal a lo largo de TODA la

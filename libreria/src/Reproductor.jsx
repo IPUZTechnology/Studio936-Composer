@@ -57,16 +57,30 @@ function PlayerOf({ x, app }) {
   </div>;
 }
 
-// Chico y flotando sobre el estudio: sigue sonando mientras se trabaja. Se arrastra a donde estorbe menos.
+// Chico, sobre el estudio: sigue sonando mientras se trabaja. Su sitio es debajo de la barra del tempo, del mismo ancho.
+// Se arrastra a donde se quiera y, si se suelta cerca de su sitio, vuelve a quedar en él. Un video no cabe ahí: flota.
+const HIGH = 46, home = () => document.querySelector('.tempo-zone');
 export function Mini() {
-  const ref = useRef(null), drag = useRef(null), [at, setAt] = useState(() => { try { return JSON.parse(localStorage.getItem('s936_library_mini') || 'null'); } catch (_) { return null; } });
-  if (!M.now) return null; const x = see(M.now.kind, M.find(M.now.kind, M.now.id) || {}), video = x.kind === 'youtube', keep = (p) => { const r = ref.current; return { x: Math.max(6, Math.min(innerWidth - r.offsetWidth - 6, p.x)), y: Math.max(6, Math.min(innerHeight - r.offsetHeight - 6, p.y)) }; };
-  return <MiniOf {...{ x, video, at, refs: ref }} down={(e) => { if (e.target.closest('button,input,canvas')) return; const r = ref.current.getBoundingClientRect(); drag.current = { x: e.clientX - r.left, y: e.clientY - r.top }; e.currentTarget.setPointerCapture(e.pointerId); }} move={(e) => { if (drag.current) setAt(keep({ x: e.clientX - drag.current.x, y: e.clientY - drag.current.y })); }} up={() => { if (!drag.current) return; drag.current = null; try { localStorage.setItem('s936_library_mini', JSON.stringify(at)); } catch (_) {} }} />;
+  const ref = useRef(null), drag = useRef(null), [free, setFree] = useState(() => { try { return JSON.parse(localStorage.getItem('s936_library_mini_v2') || 'null'); } catch (_) { return null; } }), [spot, setSpot] = useState(null);
+  const x = M.now && see(M.now.kind, M.find(M.now.kind, M.now.id) || {}), video = x?.kind === 'youtube', dock = !!x && !video && !free;
+  useLayoutEffect(() => {
+    const t = home(), head = t?.closest('header'); if (!x || video || !head) { setSpot(null); return; }
+    // En pantallas angostas debajo del tempo no hay espacio: la barra de arriba se lo hace, para no tapar los canales.
+    const look = () => { const z = t.getBoundingClientRect(), pad = parseFloat(head.style.paddingBottom) || 0, room = head.getBoundingClientRect().bottom - pad - z.bottom; const need = dock && room < HIGH + 14 ? HIGH + 14 : 0; if (need !== pad) head.style.setProperty('padding-bottom', need ? need + 'px' : '', need ? 'important' : ''); setSpot((o) => { const n = { left: z.left, top: z.bottom + 7, width: z.width }; return o && o.left === n.left && o.top === n.top && o.width === n.width ? o : n; }); };
+    look(); const w = new ResizeObserver(look); w.observe(head); w.observe(t); addEventListener('resize', look); addEventListener('scroll', look, true);
+    return () => { w.disconnect(); removeEventListener('resize', look); removeEventListener('scroll', look, true); head.style.removeProperty('padding-bottom'); };
+  }, [!!x, video, dock]);
+  if (!x) return null; const keep = (p) => { const r = ref.current; return { x: Math.max(6, Math.min(innerWidth - r.offsetWidth - 6, p.x)), y: Math.max(6, Math.min(innerHeight - r.offsetHeight - 6, p.y)) }; };
+  const near = (p) => !video && spot && Math.abs(p.x - spot.left) < 60 && Math.abs(p.y - spot.top) < 40, save = (p) => { setFree(p); try { if (p) localStorage.setItem('s936_library_mini_v2', JSON.stringify(p)); else localStorage.removeItem('s936_library_mini_v2'); } catch (_) {} };
+  const style = free ? { left: Math.max(6, Math.min(free.x, innerWidth - 200)), top: Math.max(6, Math.min(free.y, innerHeight - 60)), width: video ? undefined : spot?.width } : dock && spot ? spot : { right: 20, bottom: 72 };
+  return <MiniOf {...{ x, video, style, refs: ref }} down={(e) => { if (e.target.closest('button,input,canvas')) return; const r = ref.current.getBoundingClientRect(); drag.current = { x: e.clientX - r.left, y: e.clientY - r.top, a: e.clientX, b: e.clientY }; e.currentTarget.setPointerCapture(e.pointerId); }}
+    move={(e) => { const d = drag.current; if (!d || (!d.go && Math.hypot(e.clientX - d.a, e.clientY - d.b) < 5)) return; d.go = true; setFree(keep({ x: e.clientX - d.x, y: e.clientY - d.y })); }} up={() => { const d = drag.current; drag.current = null; if (d?.go) save(free && near(free) ? null : free); }} />;
 }
-function MiniOf({ x, video, at, refs, down, move, up }) {
-  const k = useColors(x), side = at ? { left: Math.min(at.x, innerWidth - 120), top: Math.min(at.y, innerHeight - 100) } : { right: 20, bottom: 72 };
-  return <div ref={refs} className={'l-mini' + (video ? ' is-video' : '')} style={{ ...bath(k), ...side }} role="region" aria-label="Sonando" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><div className="l-wash" />
-    {video ? <Screen x={x} /> : <button type="button" className="l-mart" aria-label="Volver a la Librería" onClick={() => window.Studio936Library.open()}><Sleeve x={x} live /></button>}
-    <div className="l-mbody"><div className="l-mname"><strong>{x.title}</strong><button type="button" className="l-dots" aria-label="Volver a la Librería" data-tip="Volver a la Librería" onClick={() => window.Studio936Library.open()}><Ico n="abrir" /></button><button type="button" className="l-dots" aria-label="Quitar la música" data-tip="Quitar la música" onClick={() => window.Studio936Library.close()}><Ico n="cerrar" /></button></div>
-      <div className="l-mrow"><Key icon="inicio" label="Anterior" size={36} onClick={() => M.step(-1)} /><Play size={46} /><Key icon="fin" label="Siguiente" size={36} onClick={() => M.step(1)} />{x.kind === 'radio' ? <span className="l-line is-live"><b />En vivo</span> : <Wave wave={M.waveOf(x.kind, x.id)} />}</div></div></div>;
+function MiniOf({ x, video, style, refs, down, move, up }) {
+  const k = useColors(x), bar = useRef(null), back = () => window.Studio936Library.open(), live = x.kind === 'radio';
+  useFrame(() => { if (bar.current) bar.current.style.scale = (M.dur() ? Math.min(1, M.at() / M.dur()) : 0) + ' 1'; }, []);
+  const name = <strong data-tip={x.title}>{x.title}</strong>, tools = <>{video && <button type="button" className="l-dots" aria-label="Volver a la Librería" data-tip="Volver a la Librería" onClick={back}><Ico n="abrir" /></button>}<button type="button" className="l-dots" aria-label="Quitar la música" data-tip="Quitar la música" onClick={() => window.Studio936Library.close()}><Ico n="cerrar" /></button></>;
+  const keys = <><Key icon="inicio" label="Anterior" size={30} onClick={() => M.step(-1)} /><Play size={36} /><Key icon="fin" label="Siguiente" size={30} onClick={() => M.step(1)} /></>;
+  return <div ref={refs} className={'l-mini' + (video ? ' is-video' : '')} style={{ ...bath(k), ...style }} role="region" aria-label="Sonando" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}><div className="l-wash" />
+    {video ? <><Screen x={x} /><div className="l-mrow">{name}{keys}{tools}</div></> : <><button type="button" className="l-mart" aria-label="Volver a la Librería" data-tip="Volver a la Librería" onClick={back}><Cover x={x} /></button>{live && <i className="l-mlive" role="img" aria-label="En vivo" data-tip="En vivo" />}{name}<div className="l-mkeys">{keys}</div>{tools}{!live && <span className="l-mgo" ref={bar} />}</>}</div>;
 }

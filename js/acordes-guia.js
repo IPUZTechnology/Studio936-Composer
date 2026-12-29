@@ -81,7 +81,7 @@
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const button = (text, run, cls) => { const b = el('button', 's936ag-btn' + (cls ? ' ' + cls : ''), text); b.type = 'button'; b.onclick = (e) => { e.stopPropagation(); run(b); }; return b; };
   const chart = () => (root.Studio936SuiteProChart && root.Studio936SuiteProChart.guide) || null, guide = () => root.Studio936Pentagram;
-  const OK_KEY = 's936_acordes_revisados_v1';
+  const OK_KEY = 's936_acordes_revisados_v1', HEARD = 's936_chart_heard_v1', readAll = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (_) { return {}; } };
   const okList = () => { try { return JSON.parse(localStorage.getItem(OK_KEY) || '[]'); } catch (_) { return []; } };
   const sign = (it) => it.chord + '|' + it.notes.map((n) => n.beat + ':' + n.midi + ':' + n.duration).join(' ');
   const COLORS = [['', 'Mayor'], ['m', 'Menor'], ['maj7', 'maj7'], ['7', '7'], ['m7', 'm7'], ['m7b5', 'm7♭5'], ['dim7', 'Dism.']];
@@ -98,10 +98,13 @@
         bars.push({ section: b.section, label: b.label, bar: b.bar, filler: b.filler, repeats: b.keys.length, beat: s.beat, chord: s.name, from, to, mine: cut(turns.find((t) => t.length) || []), notes: cut(turns.flat()).filter((n) => { const id = n.beat + from + ':' + n.midi + ':' + n.duration; return !used.has(id) && used.add(id); }) });
       });
     });
-    const r = analyze(bars), ok = new Set(okList()); r.items.forEach((it) => { if (it.state === 'choca' && ok.has(sign(it))) { it.state = 'bien'; it.kept = true; } }); return r;
+    const r = analyze(bars), ok = new Set(okList()), heard = readAll(HEARD), maps = readAll('s936_chart_voicings_v1'), loose = root.Studio936Oido?.isLoose; r.items.forEach((it) => {
+      // Los que se oyeron en los canales (js/oido.js): ya están puestos, a la espera de un sí. Los que la persona cambió dejan de ser sugeridos.
+      const spot = it.bar + '_' + it.beat, h = heard[it.section]?.[spot]; if (loose && it.chord && loose(h, it.chord, maps[it.section]?.[spot])) { it.state = 'oido'; it.sure = h.s; it.options = (h.o || []).map((name) => ({ name, why: 'También se parece a lo que suena ahí' })); return; }
+      if (it.state === 'choca' && ok.has(sign(it))) { it.state = 'bien'; it.kept = true; } }); return r;
   }
-  const idOf = (it) => it.section + '/' + it.bar + '/' + it.beat;
-  const pending = (r) => r ? r.items.filter((i) => i.state === 'choca' || i.state === 'vacio').length : 0;
+  const WAIT = ['choca', 'vacio', 'oido'], idOf = (it) => it.section + '/' + it.bar + '/' + it.beat;
+  const pending = (r) => r ? r.items.filter((i) => WAIT.includes(i.state)).length : 0;
 
   function styles() {
     if (document.getElementById('s936ag-styles')) return; const s = el('style'); s.id = 's936ag-styles';
@@ -115,13 +118,13 @@
 .s936ag p{margin:0;line-height:1.5;color:#a9bcb8}
 .s936ag-list{flex:1;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px 14px 24px}
 .s936ag-item{display:flex;flex-direction:column;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:#111718;flex-shrink:0}
-.s936ag-item.choca,.s936ag-item.vacio{border-color:rgba(255,190,92,.4)}
+.s936ag-item.choca,.s936ag-item.vacio,.s936ag-item.oido{border-color:rgba(255,190,92,.4)}
 .s936ag-row{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;background:none;border:0;color:inherit;font:inherit;text-align:left;width:100%}
 .s936ag-chord{min-width:58px;font-size:17px;font-weight:800;color:#fff}
 .s936ag-where{display:flex;flex-direction:column;gap:3px;flex:1;min-width:0}
 .s936ag-where small{color:#8fa5a0;font-size:12px}
 .s936ag-tag{font-size:11px;font-weight:700;color:#7dffe0}
-.choca .s936ag-tag,.vacio .s936ag-tag{color:#ffce85}
+.choca .s936ag-tag,.vacio .s936ag-tag,.oido .s936ag-tag{color:#ffce85}
 .s936ag-body{display:flex;flex-direction:column;gap:10px;padding:0 12px 12px}
 .s936ag-opt{display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:#0c1112;border:1px solid rgba(255,255,255,.08)}
 .s936ag-opt b{font-size:16px;color:#fff}
@@ -143,6 +146,11 @@
 .has-ghost>:not(.s936ag-ghost){display:none!important}
 .has-ghost>.s936ag-ghost{flex-wrap:wrap;width:100%;gap:0 6px}
 .has-ghost>.s936ag-ghost button{font-size:12px;padding:2px 9px;position:relative;z-index:1}
+.is-heard .s936-ch-cont-chordname{display:flex;align-items:center;justify-content:center;gap:5px;flex-wrap:nowrap}
+.is-heard .s936-ch-cont-chordname>span{border:1.5px dashed rgba(255,190,92,.8);border-radius:7px;padding:1px 6px;line-height:1.15}
+.s936ag-yes{flex:none;display:flex;align-items:center;justify-content:center;width:22px;height:20px;border:0;border-radius:6px;background:#ffbe5c;color:#0c1112;font:800 12px/1 inherit;cursor:pointer;padding:0}
+.s936ag-yes:hover{background:#ffd08a}
+@media(pointer:coarse){.s936ag-yes{width:30px;height:26px}}
 .s936ag-ghostmap{flex:0 0 100%;opacity:.5;pointer-events:none;margin-top:-9px}
 .s936ag-btn{border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:#e8f4f2;border-radius:8px;padding:7px 11px;font:700 12px/1.2 inherit;cursor:pointer}
 .s936ag-btn:hover{background:rgba(255,255,255,.12)}
@@ -162,8 +170,16 @@
 
   const refresh = () => { try { dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: {} })); } catch (_) {} };
   function use(it, name, voicing) { undo.push([chart().set(it.section, it.bar, it.beat, name, voicing)]);
-    const list = read().items, at = list.findIndex((i) => idOf(i) === idOf(it)), next = list.slice(at + 1).concat(list.slice(0, at)).find((i) => i.state === 'vacio' || i.state === 'choca'); opened = next ? idOf(next) : null; refresh(); draw();
+    const list = read().items, at = list.findIndex((i) => idOf(i) === idOf(it)), next = list.slice(at + 1).concat(list.slice(0, at)).find((i) => WAIT.includes(i.state)); opened = next ? idOf(next) : null; refresh(); draw();
   }
+  // Decir que sí a lo que se oyó: deja de ser sugerido y ya nada lo toca.
+  function approve(list) {
+    const was = localStorage.getItem(HEARD), all = readAll(HEARD); list.forEach((it) => { const h = all[it.section]?.[it.bar + '_' + it.beat]; if (h) h.ok = 1; }); try { localStorage.setItem(HEARD, JSON.stringify(all)); } catch (_) { return; }
+    undo.push([{ heard: was }]); try { dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: {} })); } catch (_) {}
+  }
+  const goBack = (x) => { if ('heard' in x) localStorage.setItem(HEARD, x.heard); else chart().restore(x); };
+  // Primero los que el oído dudó.
+  const DOUBT = .45, order = (items) => [...items.filter((i) => i.state === 'oido' && i.sure < DOUBT), ...items.filter((i) => !(i.state === 'oido' && i.sure < DOUBT))];
   function fillEmpty(r) {
     const step = []; r.items.filter((i) => i.state === 'vacio' && i.options[0]).forEach((it) => { if (!step.some((s) => s.section === it.section && s.bar === it.bar)) step.push(chart().set(it.section, it.bar, it.beat, it.options[0].name, null)); });
     if (step.length) { undo.push(step); refresh(); draw(); }
@@ -173,9 +189,9 @@
     const box = el('div', 's936ag-opt'), top = el('div', 's936ag-line'), text = el('div', 's936ag-where'), title = el('b'), why = el('small'), maps = el('div', 's936ag-maps'), colors = el('div', 's936ag-colors');
     const base = NAMES[parse(o.name).root], long = it.notes.slice().sort((a, b) => b.duration - a.duration)[0]; let name = o.name, voicing = null;
     function put(next) {
-      name = next; voicing = null; title.textContent = name; const f = fit(name, it.notes); why.textContent = name === o.name ? o.why : f >= .6 ? 'También le queda a tu melodía' : 'Suena tenso con tu melodía'; maps.replaceChildren();
+      name = next; voicing = null; title.textContent = name; const f = fit(name, it.notes); why.textContent = name === o.name ? o.why : f == null ? 'Con otro color' : f >= .6 ? 'También le queda a tu melodía' : 'Suena tenso con tu melodía'; maps.replaceChildren();
       [...colors.children].forEach((k) => { const on = base + k.dataset.q === name; k.classList.toggle('is-on', on); k.setAttribute('aria-pressed', String(on)); });
-      chart().maps(name, mod(Math.round(long.midi))).forEach((m, i) => {
+      chart().maps(name, long ? mod(Math.round(long.midi)) : null).forEach((m, i) => {
         const b = el('button', 's936ag-map'); b.type = 'button'; b.append(chart().draw(name, m.voicing), el('span', '', m.label)); if (m.hit) b.append(el('em', '', 'Tu nota arriba'));
         const pick = () => { voicing = m.voicing; [...maps.children].forEach((k) => { k.classList.toggle('is-on', k === b); k.setAttribute('aria-pressed', String(k === b)); }); }; b.onclick = () => { pick(); hear(it, name, voicing); }; maps.append(b); if (!i) pick();
       });
@@ -189,18 +205,19 @@
   function draw() {
     if (!panel) return; const r = read(), list = panel.querySelector('.s936ag-list'), head = panel.querySelector('.s936ag-head'), keep = list.scrollTop; list.replaceChildren(); head.replaceChildren();
     const line = el('div', 's936ag-line'), close = button('Cerrar', shut); line.append(el('h2', '', 'Melodía y acordes'), close); head.append(line);
-    const withNotes = r ? r.items.filter((i) => i.state !== 'sin') : [], bad = r ? r.items.filter((i) => i.state === 'choca').length : 0, empty = r ? r.items.filter((i) => i.state === 'vacio').length : 0;
+    const withNotes = r ? r.items.filter((i) => i.state !== 'sin') : [], heard = r ? r.items.filter((i) => i.state === 'oido') : [], bad = r ? r.items.filter((i) => i.state === 'choca').length : 0, empty = r ? r.items.filter((i) => i.state === 'vacio').length : 0;
     if (!withNotes.length) { head.append(el('p', '', 'La melodía todavía no tiene notas. Ponlas en la partitura, o cántalas con el micrófono de esa fila, y aquí verás qué acordes les quedan.')); paint(r); return; }
-    head.append(el('p', '', (r.key ? 'Tu canción suena en ' + r.key.name + '. ' : '') + (bad || empty ? [bad && (bad === 1 ? 'Un compás choca con la melodía' : bad + ' compases chocan con la melodía'), empty && (empty === 1 ? 'uno no tiene acorde' : empty + ' no tienen acorde')].filter(Boolean).join(' y ') + '.' : 'Todos los acordes quedan bien con la melodía.') + ' Nada cambia hasta que tú lo elijas.'));
-    const tools = el('div', 's936ag-line'); tools.append(button(all ? 'Ver solo los que faltan' : 'Ver todos los compases', () => { all = !all; draw(); })); if (empty) tools.append(button('Llenar los vacíos', () => fillEmpty(r)));
-    const back = button('Deshacer', () => { const s = undo.pop(); if (s) { s.reverse().forEach((x) => chart().restore(x)); refresh(); draw(); } }); back.disabled = !undo.length; tools.append(back); head.append(tools);
-    withNotes.filter((i) => all || i.state !== 'bien').forEach((it) => {
+    head.append(el('p', '', (r.key ? 'Tu canción suena en ' + r.key.name + '. ' : '') + (bad || empty ? [bad && (bad === 1 ? 'Un compás choca con la melodía' : bad + ' compases chocan con la melodía'), empty && (empty === 1 ? 'uno no tiene acorde' : empty + ' no tienen acorde')].filter(Boolean).join(' y ') + '.' : heard.length ? '' : 'Todos los acordes quedan bien con la melodía.') + (heard.length ? ' Saqué ' + heard.length + (heard.length === 1 ? ' acorde' : ' acordes') + ' de tus canales: primero van los que dudé. Lo que tú corrijas queda como tuyo y no se vuelve a tocar.' : ' Nada cambia hasta que tú lo elijas.')));
+    const tools = el('div', 's936ag-line'); if (heard.length) tools.append(button('Están bien todos', () => { opened = null; approve(heard); draw(); }, 'is-main')); tools.append(button(all ? 'Ver solo los que faltan' : 'Ver todos los compases', () => { all = !all; draw(); })); if (empty) tools.append(button('Llenar los vacíos', () => fillEmpty(r)));
+    const back = button('Deshacer', () => { const s = undo.pop(); if (s) { s.reverse().forEach(goBack); refresh(); draw(); } }); back.disabled = !undo.length; tools.append(back); head.append(tools);
+    order(withNotes).filter((i) => all || i.state !== 'bien').forEach((it) => {
       const id = idOf(it), box = el('div', 's936ag-item ' + it.state), row = el('button', 's936ag-row'), where = el('div', 's936ag-where'), open = opened === id; row.type = 'button'; row.setAttribute('aria-expanded', String(open));
-      where.append(el('span', '', it.label + ' · compás ' + (it.bar + 1) + (it.beat ? ', tiempo ' + (it.beat + 1) : '')), el('small', '', 'Melodía: ' + [...new Set(it.notes.map((n) => SOL[mod(Math.round(n.midi))]))].join(', ')));
-      row.append(el('span', 's936ag-chord', it.chord || '—'), where, el('span', 's936ag-tag', it.state === 'choca' ? 'Revisar' : it.state === 'vacio' ? 'Sin acorde' : it.kept ? 'Lo dejaste así' : 'Queda bien')); row.onclick = () => { opened = open ? null : id; draw(); }; box.append(row);
+      where.append(el('span', '', it.label + ' · compás ' + (it.bar + 1) + (it.beat ? ', tiempo ' + (it.beat + 1) : '')), el('small', '', !it.notes.length ? 'Sin melodía encima' : 'Melodía: ' + [...new Set(it.notes.map((n) => SOL[mod(Math.round(n.midi))]))].join(', ')));
+      row.append(el('span', 's936ag-chord', it.chord || '—'), where, el('span', 's936ag-tag', it.state === 'oido' ? (it.sure < DOUBT ? 'Dudoso' : 'Sugerido') : it.state === 'choca' ? 'Revisar' : it.state === 'vacio' ? 'Sin acorde' : it.kept ? 'Lo dejaste así' : 'Queda bien')); row.onclick = () => { opened = open ? null : id; draw(); }; box.append(row);
       if (open) {
         const body = el('div', 's936ag-body'), acts = el('div', 's936ag-line'); if (it.repeats > 1) body.append(el('p', '', 'Esta sección se repite: el cambio vale para las ' + it.repeats + '.'));
         if (it.chord) acts.append(button('▶ Oír como está', () => hear(it, it.chord, chart().saved(it.section, it.bar, it.beat, it.chord)))); if (it.chord) acts.append(button('Abrir en Chord Maker', () => maker(it, it.chord, chart().saved(it.section, it.bar, it.beat, it.chord))));
+        if (it.state === 'oido') acts.prepend(button('✓ Está bien', () => { const l = order(read().items), n = l.slice(l.findIndex((i) => idOf(i) === id) + 1).find((i) => WAIT.includes(i.state)); opened = n ? idOf(n) : null; approve([it]); draw(); }, 'is-main'));
         if (it.state === 'choca') acts.append(button('Dejarlo así', () => { try { localStorage.setItem(OK_KEY, JSON.stringify(okList().concat(sign(it)).slice(-400))); } catch (_) {} opened = null; draw(); }));
         body.append(acts); it.options.forEach((o) => body.append(option(it, o))); if (!it.options.length) body.append(el('p', '', 'No encontré uno que le quede mejor que el que tienes.')); box.append(body);
       }
@@ -209,15 +226,19 @@
     list.scrollTop = keep; paint(r);
   }
   function show(at) {
-    styles(); if (!panel) { panel = el('aside', 's936ag'); panel.setAttribute('aria-label', 'Melodía y acordes'); panel.append(el('div', 's936ag-head'), el('div', 's936ag-list')); document.body.append(panel); const r = read(), first = r && r.items.find((i) => i.state === 'choca' || i.state === 'vacio'); opened = at || (first ? idOf(first) : null); }
+    styles(); if (!panel) { panel = el('aside', 's936ag'); panel.setAttribute('aria-label', 'Melodía y acordes'); panel.append(el('div', 's936ag-head'), el('div', 's936ag-list')); document.body.append(panel); const r = read(), first = r && order(r.items).find((i) => WAIT.includes(i.state)); opened = at || (first ? idOf(first) : null); }
     if (at) opened = at; draw(); panel.querySelector('.s936ag-item [aria-expanded=true]')?.scrollIntoView({ block: 'start' }); panel.querySelector('button')?.focus();
   }
   function shut() { hush(); if (panel) panel.remove(); panel = null; opened = null; }
   // En el Chart: el acorde propuesto se ve punteado en su compás, y un aviso en la fila con cuántos faltan.
   function paint(r) {
     styles(); if (r === undefined) r = read(); const n = pending(r);
-    document.querySelectorAll('[data-s936-acordes]').forEach((slot) => { slot.replaceChildren(); if (!n) return; const b = el('button', 's936ag-chip', n === 1 ? '1 sugerido' : n + ' sugeridos'); b.type = 'button'; b.title = 'Acordes que propone tu melodía. Nada cambia hasta que lo elijas.'; b.onclick = (e) => { e.stopPropagation(); show(); }; slot.append(b); });
-    document.querySelectorAll('.s936ag-ghost').forEach((g) => { g.parentNode.classList.remove('has-ghost'); g.remove(); }); if (!r) return;
+    document.querySelectorAll('[data-s936-acordes]').forEach((slot) => { slot.replaceChildren(); if (!n) return; const b = el('button', 's936ag-chip', n === 1 ? '1 sugerido' : n + ' sugeridos'); b.type = 'button'; b.title = r.items.some((i) => i.state === 'oido') ? 'Acordes que saqué de tus canales. Revísalos o acéptalos todos.' : 'Acordes que propone tu melodía. Nada cambia hasta que lo elijas.'; b.onclick = (e) => { e.stopPropagation(); show(); }; slot.append(b); });
+    document.querySelectorAll('.s936ag-ghost').forEach((g) => { g.parentNode.classList.remove('has-ghost'); g.remove(); }); document.querySelectorAll('.is-heard').forEach((e) => { const t = e.querySelector('.s936-ch-cont-chordname'); if (t && t.firstElementChild) t.textContent = t.firstElementChild.textContent; e.classList.remove('is-heard'); }); if (!r) return;
+    r.items.filter((it) => it.state === 'oido').forEach((it) => document.querySelectorAll('[data-guide="' + CSS.escape(it.section + '/' + it.bar) + '"]').forEach((cell) => {
+      const seg = cell.querySelector('[data-beat="' + it.beat + '"]'), t = seg && seg.querySelector('.s936-ch-cont-chordname'); if (!t) return; const yes = el('button', 's936ag-yes', '✓'); yes.type = 'button'; yes.title = 'Está bien ' + it.chord + '. Para cambiarlo, toca el acorde.'; yes.setAttribute('aria-label', 'Está bien ' + it.chord); yes.onclick = (e) => { e.stopPropagation(); approve([it]); };
+      const name = el('span', '', it.chord); t.replaceChildren(name, yes); seg.classList.add('is-heard');
+    }));
     r.items.filter((it) => (it.state === 'vacio' || it.state === 'choca') && it.options[0]).forEach((it) => {
       document.querySelectorAll('[data-guide="' + CSS.escape(it.section + '/' + it.bar) + '"]').forEach((cell) => {
         const spot = it.state === 'vacio' ? cell : cell.querySelector('[data-beat="' + it.beat + '"]') || cell, name = it.options[0].name, g = el('div', 's936ag-ghost ' + it.state), open = el('button', '', name), yes = el('button', '', '✓');

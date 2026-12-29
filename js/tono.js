@@ -51,6 +51,7 @@
         if (Number.isFinite(e.fret) && e.fret !== null) { let f = e.fret + semi, i = e.stringIndex; while (f < 0 && i > 0) { f += open[i] - open[i - 1]; i--; } while (f > 15 && Number.isFinite(i) && i < open.length - 1) { f -= open[i + 1] - open[i]; i++; } if (f < 0) { f += 12; if (e.midi != null) e.midi += 12; if (e.note) e.note = shiftNotes(e.note, 12, flat); } e.fret = f; if (i !== e.stringIndex) { e.stringIndex = i; if (e.stringNumber) e.stringNumber = open.length - i; } } });
     }));
     const beats = d.beats || (d.beats = {}), was = copy(beats); Object.values(beats).forEach((s) => { if (isObj(s)) Object.keys(s).forEach((k) => { if (typeof s[k] === 'string') s[k] = shiftName(s[k], semi, flat); }); });
+    Object.values(d.heard || {}).forEach((s) => Object.values(isObj(s) ? s : {}).forEach((h) => { h.n = shiftName(h.n, semi, flat); h.o = (h.o || []).map((x) => shiftName(x, semi, flat)); })); // los que se oyeron en los canales
     const base = (src, s, bar) => { let at = 0; const c = ((src.draft && src.draft.clones && src.draft.clones[s] && src.draft.clones[s].items) || (src.project && src.project.sections && src.project.sections[s]) || []).find((x) => (at += Math.max(1, Number(x.bars) || 1)) > bar); return (c && c.name) || ''; };
     const nameAt = (src, b, s, k) => { const [bar, beat] = k.split('_').map(Number); for (let t = beat; t >= 0; t--) if (b[s] && b[s][bar + '_' + t]) return b[s][bar + '_' + t]; return base(src, s, bar); };
     const maps = d.voicings || (d.voicings = {}); Object.keys(maps).forEach((s) => Object.keys(maps[s] || {}).forEach((k) => { const slot = maps[s][k]; Object.keys(slot || {}).forEach((inst) => place({ in: 'beat', s, k }, slot[inst], inst, nameAt(data, was, s, k), (n) => { slot[inst] = n; }, () => { delete slot[inst]; })); if (!Object.keys(slot || {}).length) delete maps[s][k]; }));
@@ -74,13 +75,13 @@
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ── En la aplicación ──
-  const STORES = { beats: 's936_chart_beats_v1', voicings: 's936_chart_voicings_v1', notes: 's936_section_pentagram_v1' }, STRUCTURE = 's936_suitepro_structure_v4', TAKES = 's936_section_tracks_v1', SEEN = 's936_acordes_revisados_v1';
+  const STORES = { beats: 's936_chart_beats_v1', voicings: 's936_chart_voicings_v1', notes: 's936_section_pentagram_v1', heard: 's936_chart_heard_v1' }, STRUCTURE = 's936_suitepro_structure_v4', TAKES = 's936_section_tracks_v1', SEEN = 's936_acordes_revisados_v1';
   const PARTS = ['sections', 'sectionSolos', 'soloKey', 'soloPhrase', 'voicingLibrary', 'bassLines', 'leadLines', 'mapasAparte', 'clave'];
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || '{}') || {}; } catch (_) { return {}; } }, el = (id) => document.getElementById(id);
   const bridge = () => root.Studio936AppBridge, english = () => document.documentElement.lang === 'en';
   let notice = null, timer = 0;
   const pickParts = (p) => { const o = {}; PARTS.forEach((k) => { if (p[k] !== undefined) o[k] = copy(p[k]); }); return o; };
-  const gather = (p) => ({ project: pickParts(p), draft: copy(read(STRUCTURE).draft) || null, beats: read(STORES.beats), voicings: read(STORES.voicings), notes: read(STORES.notes) });
+  const gather = (p) => ({ project: pickParts(p), draft: copy(read(STRUCTURE).draft) || null, beats: read(STORES.beats), voicings: read(STORES.voicings), notes: read(STORES.notes), heard: read(STORES.heard) });
   function put(d) {
     Object.entries(STORES).forEach(([k, key]) => localStorage.setItem(key, JSON.stringify(d[k] || {}))); const st = read(STRUCTURE); if (d.draft) { st.draft = d.draft; localStorage.setItem(STRUCTURE, JSON.stringify(st)); }
     bridge().changeSong((p) => { PARTS.forEach((k) => { if (d.project[k] === undefined) delete p[k]; else p[k] = copy(d.project[k]); }); });
@@ -122,5 +123,5 @@
       () => { quiet(); if (now() === print) { put(before); paint(); close(); } else { close(); change(from.root); } });
   }
   function start() { const sel = el('s936KeySelect'); if (!sel) return; sel.addEventListener('change', () => change(sel.selectedIndex)); ['studio936:section-chords-updated', 'studio936:chart-mounted', 'studio936:guide-changed', 'studio936:chart-drawn'].forEach((n) => root.addEventListener(n, () => { clearTimeout(paint.t); paint.t = setTimeout(paint, 60); })); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); paint(); }
-  root.Studio936Tono = { ...API, change, paint }; if (document.readyState === 'complete') setTimeout(start, 0); else root.addEventListener('load', () => setTimeout(start, 0));
+  root.Studio936Tono = { ...API, change, paint, say, close }; if (document.readyState === 'complete') setTimeout(start, 0); else root.addEventListener('load', () => setTimeout(start, 0));
 })(typeof window !== 'undefined' ? window : globalThis);

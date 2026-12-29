@@ -290,20 +290,19 @@
   & .l-side0,& .l-deck .l-vol{flex:0 0 150px}
   & .l-deck .l-vol{justify-content:flex-end}
 
-  /* Chico, flotando sobre el estudio */
-  & .l-mini{position:fixed;display:flex;align-items:center;gap:26px;width:392px;padding:12px;border-radius:20px;overflow:hidden;isolation:isolate;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 18px 50px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.16)}
+  /* Chico, debajo de la barra del tempo */
+  & .l-mini{position:fixed;display:flex;align-items:center;gap:8px;width:349px;height:46px;padding:0 6px 0 5px;border-radius:14px;overflow:hidden;isolation:isolate;pointer-events:auto;cursor:grab;touch-action:none;box-shadow:0 4px 14px rgba(0,0,0,.3),inset 0 0 0 1px rgba(255,255,255,.16)}
   & .l-mini:active{cursor:grabbing}
   & .l-mini .l-wash::after{background:rgba(7,8,16,.62)}
+  & .l-mini strong{flex:1;color:#fff;font-size:13.500px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   & .l-mart{display:flex;flex:none}
-  & .l-mini .l-sleeve{width:84px;border-radius:12px;--sale:12%}
-  & .l-mbody{display:flex;flex-direction:column;gap:4px;flex:1}
-  & .l-mname{display:flex;align-items:center}
-  & .l-mname strong{flex:1;color:#fff;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  & .l-mini .l-dots{width:34px;height:34px;color:#fff}
-  & .l-mrow{display:flex;align-items:center;gap:7px}
-  & .l-mrow .l-wave{height:34px;margin-left:6px}
-  & .l-mini.is-video{flex-direction:column;align-items:stretch;gap:8px;width:344px}
-  & .l-mini .l-tv{border-radius:12px}
+  & .l-mini .l-cov{width:36px;height:36px;border-radius:9px}
+  & .l-mlive{flex:none;width:9px;height:9px;border-radius:50%;background:#ff5a5f;box-shadow:0 0 8px #ff5a5f}
+  & .l-mkeys,& .l-mrow{display:flex;align-items:center;gap:4px;flex:none}
+  & .l-mini .l-dots{flex:none;width:28px;height:34px;margin-left:-4px;color:#fff}
+  & .l-mgo{position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--luz);transform-origin:0 0;scale:0 1}
+  & .l-mini.is-video{flex-direction:column;align-items:stretch;gap:8px;width:344px;height:auto;padding:10px}
+  & .l-mini .l-tv{border-radius:10px}
 
   /* Ventanas y menú */
   & .l-veil,& .l-catch{position:fixed;inset:0;z-index:5;display:flex;pointer-events:auto}
@@ -366,7 +365,7 @@
   & .l-bar{height:80px;padding:0 12px;gap:8px}& .l-bar>:is(.l-line,.l-acts2,.l-vol){display:none}& .l-what{flex:1;width:auto}& .l-what .l-cov{width:52px}
   & .l-player{padding:8px 16px 14px;overflow-y:auto;gap:12px}& .l-scene{flex-direction:column;flex:none;justify-content:flex-start}& .l-round{width:100%;flex:none;height:clamp(290px,44vh,540px)}& .l-round .l-sleeve{width:min(48vw,28vh,340px)}& .l-info{align-items:center;text-align:center}& .l-facts{justify-content:center}& :is(.l-sing,.l-words,.l-mix,.l-next){align-self:stretch}& .l-sing p{transform-origin:center}& .l-player .l-top{flex-wrap:nowrap}& .l-player .l-go{flex-wrap:nowrap}& .l-info{flex:none;width:100%;max-height:none}& .l-tv.is-big{width:100%;flex:none}& .l-sing,& .l-words,& .l-mix,& .l-next{max-height:none}& .l-sing{height:230px}& .l-player .l-foot{margin-top:auto}
   & .l-parts.is-named{overflow-x:auto}& .is-named button{flex-shrink:0;flex-basis:auto;padding:0 12px}& .l-deck :is(.l-vol,.l-side0){display:none}& .l-deck{justify-content:center}& .l-player .l-keys{gap:4px}
-  & .l-mini{width:min(360px,calc(100vw - 20px))}& .l-studio,& .l-two{flex-direction:column}& .l-preview{flex:none;width:200px;align-self:center}& .l-ways{flex-wrap:wrap}& .l-ways button{flex:1 0 28%}& .l-box{padding:14px 16px 18px}& .l-mix button{width:140px}}}
+  & .l-studio,& .l-two{flex-direction:column}& .l-preview{flex:none;width:200px;align-self:center}& .l-ways{flex-wrap:wrap}& .l-ways button{flex:1 0 28%}& .l-box{padding:14px 16px 18px}& .l-mix button{width:140px}}}
 @media(min-width:901px) and (max-height:820px){#s936LibraryPanel{& .l-hero{min-height:250px;padding:20px 30px}& .l-herodisc,& .l-albumart{width:200px}& .l-side button{min-height:42px}& .l-side .l-cloud{min-height:54px}& .l-brand img{width:104px}& .l-info h1{font-size:clamp(28px,3vw,46px)}& .l-sing{height:36vh}& :is(.l-words,.l-mix,.l-next){max-height:36vh}& .l-player .l-foot .l-wave{height:44px}}}
 @media(prefers-reduced-motion:reduce){#s936LibraryPanel *{animation:none!important;transition:none!important}}
 @keyframes l-gira{to{rotate:360deg}}
