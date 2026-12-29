@@ -797,7 +797,7 @@
         }
         studioQuiet(); silence(); now = { kind, id }; setStatus('loading');
         if(way === 'stems'){
-            try { const r = await stems.load(item, () => mine === turn); if(mine !== turn) return; waves[id] = r.wave; stems.volume(volume / 100); stems.gains(mixOf(item).map((x) => x.off ? 0 : x.v)); await stems.play(); }
+            try { for(let go = 0; go < 2; go++){ const r = await stems.load(item, () => mine === turn); if(mine !== turn) return; waves[id] = r.wave; stems.volume(volume / 100); stems.gains(mixOf(item).map((x) => x.off ? 0 : x.v)); try { await stems.play(); break; } catch(e) { if(go || mine !== turn) throw e; } } }
             catch(e) { if(mine === turn && !e?.gone){ if(!e?.says) console.warn('Librería', e); setStatus('error', e?.says || 'No pude abrir este karaoke.'); } }
         } else if(way === 'radio') playRadio(item, mine); else { ytAutoplayNext = true; showYoutube(item); }
     }
@@ -807,7 +807,7 @@
         const stop = status === 'playing' || status === 'loading'; if(!stop) studioQuiet();
         if(now.kind === 'youtube'){ try { stop ? ytPlayer.pauseVideo() : ytPlayer.playVideo(); } catch(_) {} }
         else if(now.kind === 'radio'){ if(stop) radioEl.pause(); else playRadio(find('radio', now.id), ++turn); }
-        else if(now.kind === 'karaokes'){ stop ? stems.pause() : stems.play(); }
+        else if(now.kind === 'karaokes'){ if(stop) stems.pause(); else stems.play().catch(() => { const n = now; now = null; if(n) play(n.kind, n.id); }); }
         else if(stop) audioEl.pause(); else audioEl.play().catch(() => {});
     }
     function at(){ if(!now) return 0; try { return now.kind === 'youtube' ? Number(ytPlayer?.getCurrentTime?.() || 0) : now.kind === 'radio' ? 0 : now.kind === 'karaokes' ? stems.at() : audioEl.currentTime || 0; } catch(_) { return 0; } }
@@ -849,6 +849,11 @@
         const from = new Set(takesIn(item).map(([, t]) => /^(karaoke|audio)_(.+?)_\d+(_resta)?$/.exec(t.audio || '')).map((m) => m ? m[1] + ' ' + m[2] : '')); if(from.size !== 1) return null;
         const [kind, id] = [...from][0].split(' '); return id ? { kind, id } : null;
     }
+    // La canción del DAW que ya se hizo con este karaoke o este audio: la última que se trabajó.
+    const bornFrom = (kind, id) => store.compositions.filter((c) => takesIn(c).some(([, t]) => String(t.audio || '').startsWith(kind + '_' + id + '_'))).sort((a, b) => (b.updated || 0) - (a.updated || 0))[0] || null;
+    // El karaoke que ya se hizo con este audio. Los de antes no lo tienen anotado: se reconocen por su nombre, su artista y lo que duran.
+    const isSplit = (k) => !!k && k.stems.length > 1, same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+    const karaokeOf = (a) => (karaokeList || []).filter((k) => k.from ? k.from === a.id : same(k.title, a.title) && same(k.artist, a.author) && (!a.dur || Math.abs(a.dur - k.dur) < 1.5)).sort((x, y) => isSplit(y) - isSplit(x))[0] || null;
     // Lo que cambia cómo suena: los pedazos y los volúmenes de sus canales. Los acordes sugeridos van en silencio y no cuentan hasta que se prenden.
     const soundPrint = (item) => { const mix = item.project?.canales?.mix?.['*'] || {}, lanes = [...new Set(takesIn(item).map(([, t]) => t.instrument))].concat('chart').sort(); return JSON.stringify([takesIn(item).map(([k, t]) => [k, t.audio || t.id, (t.clips || []).map((c) => [c.startSec, c.endSec, !!c.deleted, c.bar || 0])]), lanes.map((l) => { const m = mix[l] || {}; return [l, !!m.muted, !!m.solo, m.volume ?? .8]; })]); };
     async function ownSound(item){
@@ -978,14 +983,23 @@
         } catch(_) {}
     }
 
+    // ¿Lo que hay en el editor es lo mismo que quedó guardado? Entonces no hay nada que preguntar. Ante la duda, no.
+    const SAVED_KEY = 's936_library_saved_print', live = () => { try { const p = window.Studio936AppBridge?.getProjectSnapshot?.(); return p ? Nube.printSong(p) : ''; } catch(_) { return ''; } };
+    function markSaved(project){ try { localStorage.setItem(SAVED_KEY, project ? Nube.printSong(project) : live()); } catch(_) {} }
+    // Al abrirse, el editor completa lo que a la canción le falte. Eso no es un cambio de la persona, si todavía no ha tocado nada.
+    function settle(id){ let touched = false; const hit = () => { touched = true; }, all = ['pointerdown', 'keydown']; all.forEach((e) => addEventListener(e, hit, true)); setTimeout(() => { all.forEach((e) => removeEventListener(e, hit, true)); if(!touched && getCurrentOpenCompositionId() === id) markSaved(); }, 1200); }
+    function isSaved(){ const id = getCurrentOpenCompositionId(), p = id && store.compositions.some((c) => c.id === id) && live(); try { return !!p && p === localStorage.getItem(SAVED_KEY); } catch(_) { return false; } }
+
     function getCurrentOpenCompositionId(){
         try { return localStorage.getItem(CURRENT_OPEN_KEY) || null; } catch(_) { return null; }
     }
 
     // Antes de que nazca una canción nueva encima de la que está abierta. Falso si la persona se arrepiente.
-    async function beforeNewSong(name){
+    // again: la canción ya existe en Composiciones, solo se va a abrir. Si lo abierto ya está guardado, no se pregunta.
+    async function beforeNewSong(name, again){
+        if(isSaved()) return true;
         const now = window.Studio936AppBridge?.getTitle?.() || 'la canción abierta';
-        const answer = await s936ModalBase('«' + name + '» se abre en el DAW como una canción nueva, con cada instrumento en su canal.\n\n¿Guardo antes «' + now + '», que es la que tienes abierta?', [
+        const answer = await s936ModalBase((again ? 'Voy a abrir «' + name + '», que ya la tienes en Composiciones.' : '«' + name + '» se abre en el DAW como una canción nueva, con cada instrumento en su canal.') + '\n\n¿Guardo antes «' + now + '», que es la que tienes abierta?', [
             { label:'Cancelar', value:false, primary:false },
             { label:'No guardar', value:'no', primary:false },
             { label:'Guardar y abrir', value:'si', primary:true }
@@ -1059,7 +1073,7 @@
             existing.updated = Date.now();
             saveStore();
             tryWriteCompositionJsonToConfiguredFolder(existing);
-            setCurrentOpenCompositionId(existing.id);
+            setCurrentOpenCompositionId(existing.id); markSaved(snapshot);
             s936SyncTakes(existing, s936UpdateCloudComposition(existing));
             bump();
             return existing.id;
@@ -1080,7 +1094,7 @@
         saveStore();
         tryWriteCompositionJsonToConfiguredFolder(entry);
         s936SyncTakes(entry, s936UpdateCloudComposition(entry));
-        setCurrentOpenCompositionId(entry.id);
+        setCurrentOpenCompositionId(entry.id); markSaved(snapshot);
         if(moved) s936CloudToast('"' + existing.title + '" había cambiado en otro equipo. Guardé la tuya aparte.', true);
         bump();
         return entry.id;
@@ -1112,11 +1126,11 @@
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
         if(!sure && getCurrentOpenCompositionId() === id){ silence(); close(); return true; }
-        if(!sure && !await s936Confirm('¿Abrir "' + item.title + '" en el editor? Se reemplaza lo que tengas ahí ahora mismo sin guardar (si no lo has guardado, se pierde).')) return;
+        if(!sure && !isSaved() && !await s936Confirm('¿Abrir "' + item.title + '" en el editor? Se reemplaza lo que tengas ahí ahora mismo sin guardar (si no lo has guardado, se pierde).')) return;
         if(!sure) await offerSaveVoz();
         const ok = window.Studio936AppBridge?.loadProject?.(item.project);
         if(ok === false){ await s936Alert('No se pudo abrir esta composición — el proyecto guardado parece dañado o incompleto.'); return; }
-        setCurrentOpenCompositionId(id);
+        setCurrentOpenCompositionId(id); markSaved(); settle(id);
         silence(); close();
         // Cambio 199: sin esto, los datos se actualizaban por detrás pero
         // nunca se veía nada — falta llamar a openArea('compose') para que
@@ -1338,7 +1352,7 @@
         silence(); if(stems) stems.unload(); // se le deja la memoria al DAW
         try {
             const made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); });
-            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal' : ' canales') + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
+            if(made && !made.again) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal' : ' canales') + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
         } catch(e) {
             if(!e?.says) console.warn('karaokeToDaw', e);
             await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.');
@@ -1346,18 +1360,19 @@
     }
     // Un audio suelto (un MP3, la mezcla de la consola de DJ) entra al DAW completo, en su canal, con el tempo ya buscado.
     async function audioToDaw(id){
-        const item = store.audios.find((x) => x.id === id), url = item && await audioUrl(id); if(karaokeBusy) return; if(!url) return ask({ type:'lost', id });
+        const item = store.audios.find((x) => x.id === id), url = item && await audioUrl(id); if(karaokeBusy) return; const sung = item && karaokeOf(item); if(isSplit(sung)) return karaokeToDaw(sung.id); if(!url) return ask({ type:'lost', id });
         silence();
         try {
             const blob = await (await fetch(url)).blob(), made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); }, { title:item.title, author:item.author, blob, bpm:item.bpm, key:item.key, sure:!!(item.mix && item.bpm) });
-            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal' + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
+            if(made && !made.again) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal' + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
         } catch(e) { if(!e?.says) console.warn('audioToDaw', e); await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.'); } finally { karaokeBusy = null; bump(); }
     }
     // De un audio a un karaoke: es la misma pantalla de traer, con el archivo ya puesto.
     async function audioToKaraoke(id, split){
-        const item = store.audios.find((x) => x.id === id), url = item && await audioUrl(id); if(!url) return ask({ type:'lost', id });
+        const item = store.audios.find((x) => x.id === id), sung = item && karaokeOf(item); if(sung) return singKaraoke(sung.id, 'cantar', split && !isSplit(sung));
+        const url = item && await audioUrl(id); if(!url) return ask({ type:'lost', id });
         const blob = await (await fetch(url)).blob(), ext = (/\.\w+$/.exec(item.fileName || '') || ['.mp3'])[0]; silence();
-        window.Studio936KaraokeMp3.open({ files:[new File([blob], item.title + ext, { type:blob.type })], split });
+        window.Studio936KaraokeMp3.open({ files:[new File([blob], item.title + ext, { type:blob.type })], split, from:id });
     }
 
     // ---------------------------------------------------------------
@@ -1895,7 +1910,7 @@
     wakeStore().catch((e) => console.warn(e)).then(storeWake);
 
     window.Studio936Library = {
-        open, close, toggle: toggleWindow, hush, beforeNewSong,
+        open, close, toggle: toggleWindow, hush, isSaved, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
         importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent, offerSaveVoz,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
         getCurrentOpenCompositionId, setCurrentOpenCompositionId,
@@ -1911,7 +1926,7 @@
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
             face: (id) => faces[id] || null, setFace, dropFace, getAlbum, albumSongs, createAlbum, deleteAlbum, toAlbum, moveInAlbum, workAlbum,
             change, remove, duplicate: duplicateComposition, publish: publishComposition, toStage: (kind, id) => openStagePublishModal(kind, id, stagePosts().find((p) => p.sourceType === kind && p.sourceId === id)), openComposition,
-            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), stageKey: () => stageViewMode + JSON.stringify(stageFilters), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
+            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), stageKey: () => stageViewMode + JSON.stringify(stageFilters), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
             importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
             cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); },

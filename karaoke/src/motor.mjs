@@ -1,7 +1,7 @@
 // Los canales abiertos: hay uno solo para todo el estudio. La Librería y el karaoke lo comparten, así pasar de tocar a cantar no vuelve a leer la canción.
 import { RATE, curve } from './canales.mjs';
 import { plan } from './archivos.mjs';
-const PART = 1 << 20, breathe = () => new Promise((ok) => setTimeout(ok)); // las cuentas largas van por partes, para que la pantalla no se congele
+const PART = 1 << 20, door = new MessageChannel(), line = [], breathe = () => new Promise((ok) => { if (!document.hidden) return setTimeout(ok); line.push(ok); door.port2.postMessage(0); }); door.port1.onmessage = () => line.shift()?.(); // con la pestaña atrás los relojes del navegador casi se detienen; // las cuentas largas van por partes, para que la pantalla no se congele
 
 async function pcm(b) {
   const a = b.getChannelData(0), z = b.numberOfChannels > 1 ? b.getChannelData(1) : null; let d = 0, s = 1e-9; if (z) for (let i = 0; i < a.length; i += 7) { d += (a[i] - z[i]) ** 2; s += a[i] * a[i]; }
@@ -26,7 +26,9 @@ function create(host) {
     // Quien lo va a usar. Lo que estaba sonando para la otra pantalla se detiene y vuelve al comienzo.
     take(hear) { if (S.hear === hear) return; S.hear = hear; S.start(); },
     start() { if (!S.node) return; S.node.port.postMessage({ on: false, loop: null, seek: 0 }); S.last = zero(); rest(); },
-    async play(on) { if (on) { S.playing = true; clearTimeout(nap); await S.ctx.resume(); if (!S.playing) return; } else rest(); S.node.port.postMessage({ on }); },
+    async play(on) { if (on) { S.playing = true; clearTimeout(nap); const c = S.ctx, ok = await Promise.race([c.resume().then(() => true, () => false), new Promise((r) => setTimeout(r, 4000))]); if (!S.playing || S.ctx !== c) return; if (!ok && c.state !== 'running') { S.reset(); throw { stuck: true, says: 'El computador no me soltó el sonido. Revisa los parlantes y vuelve a tocar.' }; } } else rest(); S.node.port.postMessage({ on }); },
+    // El sonido del equipo no respondió: se suelta y la próxima vez se pide uno nuevo.
+    reset() { S.drop(); S.playing = false; clearTimeout(nap); S.ctx?.close().catch(() => {}); S.ctx = S.node = S.out = S.analyser = null; ready = null; },
     drop() { turn++; going = null; S.id = null; S.stems = []; S.voice = null; S.node?.port.postMessage({ load: true }); S.last = zero(); },
     // files: [{ role, name, blob }], en el orden en que están guardados. Si es la que ya está abierta, no lee nada.
     async load(id, files, tell) {

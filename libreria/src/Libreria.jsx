@@ -12,8 +12,9 @@ export function menuOf(x, app) {
   const { kind, id, item } = x, again = kind === 'karaokes', out = [];
   if (kind === 'compositions') out.push(['daw', 'Abrir en el estudio', () => app.edit(x)]);
   if (again) out.push(['kara', 'Cantar', () => M.singKaraoke(id)], ['daw', 'Abrir en el DAW', () => M.karaokeToDaw(id)], ['letra', 'Corregir la letra', () => M.singKaraoke(id, 'corregir')]);
-  if (kind === 'audios') out.push(['daw', 'Abrir en el DAW', () => M.audioToDaw(id)], ['kara', 'Hacer su karaoke', () => M.audioToKaraoke(id)]);
-  if (M.canSplit && (kind === 'audios' || (again && item.stems.length === 1 && item.stems[0].role === 'mezcla'))) out.push(['separar', 'Separar canales', () => (again ? M.singKaraoke(id, 'cantar', true) : M.audioToKaraoke(id, true))]);
+  const sung = kind === 'audios' && M.karaokeOf(item); // lo que ya se hizo se abre; no se hace otra vez
+  if (kind === 'audios') out.push(['daw', 'Abrir en el DAW', () => M.audioToDaw(id)], ['kara', sung ? 'Abrir su karaoke' : 'Hacer su karaoke', () => M.audioToKaraoke(id)]);
+  if (M.canSplit && ((kind === 'audios' && !M.isSplit(sung)) || (again && item.stems.length === 1 && item.stems[0].role === 'mezcla'))) out.push(['separar', 'Separar canales', () => (again ? M.singKaraoke(id, 'cantar', true) : M.audioToKaraoke(id, true))]);
   if (again || x.audio) out.push(['dj', 'Llevar a la consola', () => app.dj(x)]);
   if (kind !== 'radio') out.push(['cola', M.queue.some((n) => n.kind === kind && n.id === id) ? 'Quitar de la cola' : 'Que suene después', () => M.enqueue(kind, id)]);
   if (kind === 'compositions') out.push(['audio', x.audio ? 'Cambiar su audio' : 'Ponerle audio', () => M.ask({ type: 'sound', id })]);

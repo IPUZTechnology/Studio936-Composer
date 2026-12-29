@@ -17,7 +17,7 @@ const songs = () => run(['songs'], 'readonly', (t) => t.objectStore('songs').get
 let saving = 0; const saveNow = () => { clearTimeout(saving); saving = 0; const s = m.song; return s && s.id ? run(['songs'], 'readwrite', (t) => { t.objectStore('songs').put(s); }).catch(() => tell('No pude guardar. Puede que este equipo no tenga espacio.', true)) : null; };
 const save = () => { clearTimeout(saving); saving = setTimeout(saveNow, 500); }, edit = (x) => { put({ song: { ...m.song, ...x } }); save(); };
 addEventListener('pagehide', () => saving && saveNow());
-async function refresh() { try { put({ count: (await songs()).length }); } catch (_) { put({ count: 0 }); tell('Este navegador no me deja guardar los karaokes. Puede ser una ventana privada.', true); } }
+async function refresh() { host.Studio936Library?.karaokesChanged?.(); try { put({ count: (await songs()).length }); } catch (_) { put({ count: 0 }); tell('Este navegador no me deja guardar los karaokes. Puede ser una ventana privada.', true); } }
 
 // ── El sonido ──
 // El reproductor es uno solo para todo el estudio (motor.mjs): si la Librería ya tenía abierta esta canción, no se vuelve a leer.
@@ -28,7 +28,10 @@ export const position = () => S.at(m.dur, speed());
 const gainOf = (i) => { const v = m.song.vols[i]; return v && v.off ? 0 : v ? v.v : 1; };
 function sound() { if (!S.node || !m.song) return; S.node.port.postMessage({ gains: m.stems.map((_, i) => gainOf(i)), speed: speed(), tone: 2 ** ((m.song.tone || 0) / 12) }); }
 const seek = (t) => S.seek(Math.max(0, Math.min(m.dur, t)));
-async function play(on) { if (!S.node || S.hear !== hearing) return; put({ on }); await S.play(on); if (on) navigator.wakeLock?.request('screen').then((l) => { lock?.release(); lock = l; }).catch(() => {}); else { lock?.release(); lock = null; } }
+async function play(on, again) {
+  if (!S.node || S.hear !== hearing) return; const at = position(); put({ on });
+  try { await S.play(on); } catch (e) { put({ on: false }); if (again || !m.song?.id) return tell(e.says, true); if (saving) await saveNow(); await act.open(m.song.id); seek(at); return play(true, true); }
+  if (on) navigator.wakeLock?.request('screen').then((l) => { lock?.release(); lock = l; }).catch(() => {}); else { lock?.release(); lock = null; } }
 let lock = null, stop = null;
 
 // files: [{ role, blob }]. Deja los canales listos para sonar. id: el karaoke ya guardado, si lo hay.
@@ -65,13 +68,13 @@ const lineNow = () => { const t = position() + .12; let n = -1; m.song.lines.for
 export const act = {
   async start() { host.Studio936KaraokeMp3?.hush?.(); act.arrive(); await refresh(); act.check(); },
   // Lo que se pidió desde la Librería: cantar uno, corregir su letra o traer otro.
-  async arrive() { const a = host.Studio936KaraokeMp3?.take?.(); if (!a) return; if (a.files) { await act.home(); await act.bring(a.files, null, a.split); return a.split && act.split(); } if (a.bring) return act.home(); if (m.song?.id !== a.id || m.busy) { put({ view: 'abre' }); await act.open(a.id); if (m.song?.id !== a.id && m.view === 'abre') put({ view: 'inicio' }); } else { const s = await run(['songs'], 'readonly', (t) => t.objectStore('songs').get(a.id)); if (s) put({ song: { ...m.song, title: s.title, artist: s.artist, cover: s.cover } }); } if (m.song?.id === a.id) { put({ view: a.view || 'cantar' }); if (a.split) await act.split(); } },
+  async arrive() { const a = host.Studio936KaraokeMp3?.take?.(); if (!a) return; if (a.files) { await act.home(); await act.bring(a.files, null, a.split, a.from); return a.split && act.split(); } if (a.bring) return act.home(); if (m.song?.id !== a.id || m.busy) { put({ view: 'abre' }); await act.open(a.id); if (m.song?.id !== a.id && m.view === 'abre') put({ view: 'inicio' }); } else { const s = await run(['songs'], 'readonly', (t) => t.objectStore('songs').get(a.id)); if (s) put({ song: { ...m.song, title: s.title, artist: s.artist, cover: s.cover } }); } if (m.song?.id === a.id) { put({ view: a.view || 'cantar' }); if (a.split) await act.split(); } },
   async library() { if (!host.Studio936Library) return act.home(); await act.home(true); host.Studio936KaraokeMp3.library(); },
   async daw() { const D = host.Studio936KaraokeDaw, id = m.song.id; if (!id) return tell('Esta canción no se pudo guardar en el equipo, así que no la puedo llevar al DAW.', true); play(false); if (saving) await saveNow(); try { const r = await D.open(id, (what, p) => put({ busy: { what, done: p * 100, total: 100, quiet: true } })); put({ busy: null }); if (r) act.home(); } catch (e) { failed(e); } },
   async check() { host.Studio936Separar?.state().then((split) => put({ split }));const s = await IA()?.state?.(true).catch(() => null); put({ hears: !s ? 'fuera' : s.tasks?.includes('letra') ? 'si' : s.reason || 'sin_plan' }); },
   // base: la canción que ya está abierta, cuando se le traen sus canales. Conserva su letra.
   // later: la letra se saca después, de la voz ya separada.
-  async bring(input, base, later) {
+  async bring(input, base, later, from) {
     const mine = ++turn; try {
       tell(''); put({ busy: { what: 'Mirando los archivos', done: 0, total: 1 } }); let files = []; for (const f of input) { if (/\.zip$/i.test(f.name)) { try { files.push(...await unzip(f)); } catch (_) { throw { says: 'No pude abrir ese .zip. Descomprímelo y trae los archivos.' }; } } else if (isAudio(f.name) || /^audio\//.test(f.type)) files.push(f); }
       if (!files.length) throw { says: 'Ahí no hay audio. Trae un MP3, WAV o M4A, o el .zip con los canales.' }; if (files.length > 16) throw { says: 'Son demasiados archivos. Trae los canales de una sola canción.' };
@@ -81,7 +84,7 @@ export const act = {
       if (list.filter((f) => f.role === 'mezcla').length > 1) throw { says: 'Hay varios archivos que no reconozco. Ponles el nombre de su instrumento, por ejemplo «Voz» o «Bajo».' };
       await load(list, mine); const same = base && Math.abs(base.dur - m.dur) < 2; navigator.storage?.persist?.().catch(() => {}); const used = list.filter((f, i) => { const p = plan(list.map((x) => x.role)); return p.use.includes(i) || p.rest === i; });
       const own = await Promise.all(used.map((f) => tags(f.blob))), whole = own[used.findIndex((f) => f.role === 'mezcla')] || {}, face = own.find((x) => x.cover);
-      const song = { id, title: whole.title || pick('title') || 'Mi canción', artist: whole.artist || own.find((x) => x.artist)?.artist || '', cover: face ? await thumb(face.cover) : '', dur: m.dur, bpm: pick('bpm') || (same && base.bpm) || null, key: pick('key') || (same && base.key) || null, used: Date.now(), stems: used.map((f) => ({ role: f.role })), vols: {}, tone: 0, speed: 1, lang: '', sheet: '', heard: [], lines: [], ...(same ? { title: base.title, artist: base.artist || '', cover: base.cover || '', lang: base.lang, sheet: base.sheet, heard: base.heard, lines: base.lines } : {}) };
+      const song = { id, from: from || base?.from || '', title: whole.title || pick('title') || 'Mi canción', artist: whole.artist || own.find((x) => x.artist)?.artist || '', cover: face ? await thumb(face.cover) : '', dur: m.dur, bpm: pick('bpm') || (same && base.bpm) || null, key: pick('key') || (same && base.key) || null, used: Date.now(), stems: used.map((f) => ({ role: f.role })), vols: {}, tone: 0, speed: 1, lang: '', sheet: '', heard: [], lines: [], ...(same ? { title: base.title, artist: base.artist || '', cover: base.cover || '', lang: base.lang, sheet: base.sheet, heard: base.heard, lines: base.lines } : {}) };
       put({ busy: { what: 'Guardando', done: 1, total: 1 } }); let kept = true; try { await run(['songs', 'audio'], 'readwrite', (t) => { t.objectStore('songs').put(song); used.forEach((f, i) => t.objectStore('audio').put(f.blob, id + '/' + i)); }); } catch (_) { kept = false; }
       if (kept) S.id = id; if (kept && same && base.id) await act.drop(base.id); if (mine !== turn) return; put({ song: kept ? song : { ...song, id: '' }, undo: [], view: 'cantar' }); sound(); refresh(); if (!kept) tell('No hay espacio para guardarla en este equipo. Puedes cantarla, pero al cerrar se pierde.', true);
       if (m.hears === null) await act.check(); if (!later && m.hears === 'si' && !m.song.lines.length) await lyrics(''); put({ busy: null }); if (m.song.lines.length) tell('Lista. Si oyes una palabra mal, entra a «Corregir la letra».');
