@@ -1,4 +1,4 @@
-// Tus capas: con Repetir prendido, cada vuelta que grabas queda sonando y tocas encima de ella.
+// Tus capas: con un pedazo marcado para repetir, cada vuelta que grabas queda sonando y tocas encima de ella.
 // Cuando te gustan, pasan a los canales. Vive en la entrada (js/practica.js); graba con el mismo oído de js/bloques.js y guarda con js/suite-pro-track-recorder.js.
 (function (root) {
   'use strict';

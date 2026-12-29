@@ -1281,7 +1281,7 @@ window.Studio936SuiteProChart = (() => {
   }
 
   function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", range = null, sourceLabel = "", loop = true, fromLine = false, marked = false } = {}) {
-    // marked: con Repetir prendido, solo lo marcado (js/repetir.js), en cualquiera de las vistas.
+    // marked: solo lo marcado (js/repetir.js), en cualquiera de las vistas.
     const mark = marked && loop ? window.Studio936Repetir?.live() : null, zone = mark ? mark.parts.map((p) => p.key) : null;
     _songRun = fromLine ? { withPulse, scope, sourceLabel, loop, fromLine, marked, cut: !!mark } : null;
     _chartRhythmLoop = !!loop;
@@ -7713,11 +7713,11 @@ body.s936-chart-stage main{
     }
   }
 
-  // Prender, apagar o cambiar lo que se repite mientras suena: sigue desde donde va. (En la práctica lo lleva js/practica.js.)
+  // Marcar, cambiar o quitar lo que se repite mientras suena: sigue desde donde va. (En la práctica lo lleva js/practica.js.)
   window.addEventListener("studio936:repetir", () => {
     const run = _songRun, R = window.Studio936Repetir; if (!_chartRhythmTimer || !run?.marked || recordingNow() || window.Studio936Practica?.isOpen()) return;
-    const loop = window.Studio936Practica?.loop?.() ?? true, mark = loop && R?.live();
-    if (!mark && !run.cut) { _chartRhythmLoop = run.loop = loop; _chartRhythmIndex = ((_chartRhythmIndex - 1) % _chartRhythmSteps.length) + 1; return; }
+    const mark = R?.live(), loop = !!mark;
+    if (!mark && !run.cut) return;
     stopChartRhythmConsole({ stopAudio: true }); startChartRhythmConsole(getActiveChartPanel(), { ...run, loop });
   });
   function expandSectionRepeatsInSteps(steps) {
@@ -9604,7 +9604,7 @@ body.s936-chart-stage main{
         withPulse: false,
         scope: "song",
         fromLine: true,
-        loop: window.Studio936Practica?.loop?.() ?? true, marked: true,
+        loop: !!window.Studio936Repetir?.get(), marked: true,
         sourceLabel: "Canción completa"
       });
       setMainTransportChartState(!!ok);
@@ -9622,7 +9622,7 @@ body.s936-chart-stage main{
   }
 
   function startChartSongPractice(container, options = {}) {
-    return startChartRhythmConsole(container || getActiveChartPanel(), Object.assign({ fromLine: true }, options, { scope: "song" }));
+    return startChartRhythmConsole(container || getActiveChartPanel(), Object.assign({ fromLine: true, marked: true, loop: !!window.Studio936Repetir?.get() }, options, { scope: "song" }));
   }
 
   function startChartSectionPractice(container, section, options = {}) {

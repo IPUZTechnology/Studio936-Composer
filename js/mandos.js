@@ -40,7 +40,6 @@ body:not(.s936-chart-stage) :is(#s936deck,.s936deck)>.s936mando{display:none!imp
 /* Encendida: la función abierta, el Play sonando (hundido y en pausa) y Grabar grabando. */
 :is(#s936deck,.s936deck)>button:is(.active,.btn-stop,.btn-song-active,.is-recording) :is(.lit,.halo,.glow){opacity:1}
 :is(#s936deck,.s936deck)>button.active>img.s936luz{filter:brightness(.22)!important}
-#s936Loop.active .ico{stroke:#04282b;fill:none}
 #playBtn .stop{display:none}
 #playBtn:is(.btn-stop,.btn-song-active) .cap{transform:translateY(4px)}
 #playBtn:is(.btn-stop,.btn-song-active) .stop{display:inline}
@@ -143,7 +142,6 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   put('s936ToStart', '<path d="M-6.500 -7v14" stroke-width="2.600"/><path d="M7.500 -7v14l-10.500 -7z"/>');
   put('s936Back', '<path d="M-1 -7v14l-10 -7zM10.500 -7v14l-10 -7z"/>');
   put('s936Next', '<path d="M1 -7v14l10 -7zM-10.500 -7v14l10 -7z"/>');
-  put('s936Loop', '<path fill="none" stroke-width="2.200" d="M-9 -.500v-2a4 4 0 0 1 4 -4H7.500M4.500 -10l3.500 3.500l-3.500 3.500M9 .500v2a4 4 0 0 1 -4 4H-7.500M-4.500 10l-3.500 -3.500l3.500 -3.500"/>');
   put('playBtn', '<path class="go" d="M-5.500 -8.500v17l14 -8.500z"/><path class="stop" d="M-6.500 -7.500h4v15h-4zM2.500 -7.500h4v15h-4z"/>');
   $('mainRecBtn')?.querySelector('.rec-ico')?.remove(); put('mainRecBtn', '<circle r="7.500" fill="#ff5148" stroke="#ffd0ca" stroke-width="1.200"/>', 'rec');
   // Las figuras diseñadas para el estudio, las mismas, con sus propios colores (docs/icon/teclas).
@@ -202,7 +200,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   // Un toque: un compás. Sostenido: corre en silencio y, al soltar, sigue sonando si venía sonando.
   function hold(btn, way) {
     if (!btn) return; let wait = 0, run = 0, resume = false, alone = null;
-    const end = () => { clearTimeout(wait); btn.classList.remove('is-down'); if (run) { clearInterval(run); const P = window.Studio936Practica; if (resume && (P?.isOpen() ? P.resume() : api().play(null, { loop: !alone && (P?.loop() ?? true), marked: !alone, sourceLabel: 'Canción completa' })) && alone) rec()?.listen(alone); } wait = 0; setTimeout(() => { run = 0; }, 0); };
+    const end = () => { clearTimeout(wait); btn.classList.remove('is-down'); if (run) { clearInterval(run); const P = window.Studio936Practica; if (resume && (P?.isOpen() ? P.resume() : api().play(null, { loop: !alone && !!P?.loop(), marked: !alone, sourceLabel: 'Canción completa' })) && alone) rec()?.listen(alone); } wait = 0; setTimeout(() => { run = 0; }, 0); };
     btn.addEventListener('pointerdown', (e) => {
       if (e.button || btn.disabled) return;
       wait = setTimeout(() => { btn.classList.add('is-down'); resume = api().wholeSong(); alone = rec()?.listening(); if (api().playing()) api().stop(); api().nudge(way); run = setInterval(() => api().nudge(way), 130); }, 380);
@@ -215,7 +213,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   $('s936ToStart')?.addEventListener('click', () => api()?.to(0));
 
   // Mientras se graba no se puede saltar: la toma quedaría corrida.
-  const lock = (on) => ['s936ToStart', 's936Back', 's936Next', 's936Loop'].forEach((id) => { const b = $(id); if (b) b.disabled = !!on; });
+  const lock = (on) => ['s936ToStart', 's936Back', 's936Next'].forEach((id) => { const b = $(id); if (b) b.disabled = !!on; });
   window.Studio936RecordHub?.onChange?.(lock);
 
   const BUSY = '.s936tk,.s936pg-big-backdrop,.s936-ch-pop,#s936LibraryPanelOverlay.is-open,[role=dialog]';

@@ -180,7 +180,16 @@
         }
         playBtn.setAttribute('data-tip', tip);
     }
+    // La canción también para sola al llegar al final: el letrero sigue al botón, no al clic.
+    let playWatch = null;
+    function watchPlayBtn(){
+        const playBtn = el('playBtn');
+        if(playWatch || !playBtn || !window.MutationObserver) return;
+        playWatch = new MutationObserver(updatePlayBtnTip);
+        playWatch.observe(playBtn, {attributes:true, attributeFilter:['class']});
+    }
     function setButtonState(){
+        watchPlayBtn();
         const t = T().buttons;
         const playBtn = el('playBtn');
         if(playBtn) safeText(playBtn, playBtn.classList.contains('btn-stop') ? t.stop : t.start);

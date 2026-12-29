@@ -1,5 +1,5 @@
 // Qué se repite: una sola marca para las tres vistas (la hoja por secciones, la lineal y la práctica), las capas y el ▶ de arriba.
-// Una marca va de un compás de una parte a otro compás: { a: { key, bar }, z: { key, bar } }, los dos incluidos. Repetir (arriba) la prende y la apaga; apagada, se recuerda.
+// Una marca va de un compás de una parte a otro compás: { a: { key, bar }, z: { key, bar } }, los dos incluidos. Si hay marca, el ▶ toca ese pedazo en loop; si no hay, toca la canción y para.
 (function (root) {
   'use strict';
   const num = (v) => Math.max(0, Math.floor(Number(v) || 0));
@@ -47,11 +47,10 @@
   const KEY = 's936_repetir_v1', song = () => String(root.Studio936AppBridge?.getTitle?.() || ''), $ = (id) => document.getElementById(id);
   const list = () => (root.Studio936SuiteProChart?.getSongSectionBoundaries?.() || []).map((b) => ({ key: b.instanceKey, label: b.label, bars: Math.max(1, Number(b.bars) || 1) }));
   const raw = () => { try { const v = JSON.parse(sessionStorage.getItem(KEY)); return v && v.song === song() ? v : null; } catch (_) { return null; } };
-  const get = () => fix(list(), raw()), on = () => root.Studio936Practica?.loop?.() ?? true, busy = () => !!root.Studio936TrackRecorder?.isRecordingActive?.();
+  const get = () => fix(list(), raw()), busy = () => !!root.Studio936TrackRecorder?.isRecordingActive?.();
   const tell = () => root.dispatchEvent(new CustomEvent('studio936:repetir'));
-  // Marcar prende Repetir: quien marca, quiere oírlo.
-  function set(m, light = true) { if (busy()) return; try { if (m) sessionStorage.setItem(KEY, JSON.stringify({ song: song(), a: m.a, z: m.z })); else sessionStorage.removeItem(KEY); } catch (_) {} if (m && light && !on()) root.Studio936Practica?.setLoop(true); else tell(); }
-  const live = () => { const m = on() ? get() : null; return m ? { parts: spans(list(), m), whole: whole(list(), m), range: range(list(), m) } : null; };
+  function set(m) { if (busy()) return; try { if (m) sessionStorage.setItem(KEY, JSON.stringify({ song: song(), a: m.a, z: m.z })); else sessionStorage.removeItem(KEY); } catch (_) {} tell(); }
+  const live = () => { const m = get(); return m ? { parts: spans(list(), m), whole: whole(list(), m), range: range(list(), m) } : null; };
 
   // Los circulitos de cada compás en la hoja: empezar, terminar o repetir solo ese.
   function from(key, bar) { const l = list(), m = get(), p = { key, bar }, r = m && range(l, m), at = range(l, { a: p, z: p }); if (!at) return; set(r && at[0] < r[1] ? { a: p, z: m.z } : { a: p, z: p }); }
@@ -66,11 +65,11 @@
 .s936rt-shade,.s936rt-band{position:absolute;left:0}
 .s936rt-shade{z-index:2;pointer-events:none;background:rgba(38,232,224,.09);box-shadow:inset 1.500px 0 rgba(38,232,224,.75),inset -1.500px 0 rgba(38,232,224,.75)}
 .s936rt-band{display:flex;align-items:stretch;z-index:5;height:24px;border-radius:7px;overflow:hidden;background:linear-gradient(180deg,#3df5ec,#17bdb6);color:#04282b;box-shadow:0 0 14px rgba(38,232,224,.4);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
-.s936rt-band.is-drag{cursor:grabbing}.s936rt-band.is-off{background:#1c4346;color:#bfe9e5;box-shadow:none}.s936rt-shade.is-off{opacity:.4}
+.s936rt-band.is-drag{cursor:grabbing}
 .s936rt-band>span{display:flex;flex:1 1 0;align-items:center;justify-content:center;gap:7px;min-width:0;font:800 12px/1 Inter,system-ui,sans-serif;white-space:nowrap}.s936rt-band>span>b{overflow:hidden;text-overflow:ellipsis;font:inherit}.s936rt-band svg{flex:none}
 .s936rt-band button{display:flex;flex:none;align-items:center;justify-content:center;width:18px;padding:0;border:0;border-radius:0;background:rgba(4,40,43,.26);color:inherit;font:800 12px/1 Inter,system-ui,sans-serif;cursor:pointer}.s936rt-band .is-grip{cursor:ew-resize}.s936rt-band .is-grip::after{content:'';width:3px;height:10px;border-left:1px solid;border-right:1px solid}.s936rt-band .is-x{width:26px;background:none}.s936rt-band button:hover{background:rgba(4,40,43,.4)}.s936rt-band button:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 @media (pointer:coarse){.s936rt-band .is-grip{width:28px}.s936rt-band .is-x{width:34px}}
-.s936-ch-bar.is-rep{background:rgba(38,232,224,.1)!important;box-shadow:inset 0 2.500px #26e8e0}.s936-ch-bar.is-rep-a{box-shadow:inset 0 2.500px #26e8e0,inset 3px 0 #26e8e0}.s936-ch-bar.is-rep-z{box-shadow:inset 0 2.500px #26e8e0,inset -3px 0 #26e8e0}.s936-ch-bar.is-rep-a.is-rep-z{box-shadow:inset 0 2.500px #26e8e0,inset 3px 0 #26e8e0,inset -3px 0 #26e8e0}.s936-ch-bar.is-rep.is-dim{background:none!important;filter:saturate(.45)}
+.s936-ch-bar.is-rep{background:rgba(38,232,224,.1)!important;box-shadow:inset 0 2.500px #26e8e0}.s936-ch-bar.is-rep-a{box-shadow:inset 0 2.500px #26e8e0,inset 3px 0 #26e8e0}.s936-ch-bar.is-rep-z{box-shadow:inset 0 2.500px #26e8e0,inset -3px 0 #26e8e0}.s936-ch-bar.is-rep-a.is-rep-z{box-shadow:inset 0 2.500px #26e8e0,inset 3px 0 #26e8e0,inset -3px 0 #26e8e0}
 .s936rt-tag{display:inline-flex;align-items:center;gap:5px;margin-left:8px;color:#26e8e0;font:750 12px/1 Inter,system-ui,sans-serif}
 .s936rt-row{display:flex;align-items:center;gap:12px;min-width:0;padding:1px 0}.s936rt-say{flex:none;color:#eefaf8;font:700 14px/1 Inter,system-ui,sans-serif}
 .s936rt-bars{display:flex;flex:1 1 0;flex-wrap:wrap;gap:5px;min-width:0;touch-action:none;user-select:none;-webkit-user-select:none}.s936rt-part{display:flex;flex:1 1 0;flex-wrap:wrap;gap:3px;min-width:min(100%,calc(var(--n)*33px))}.s936rt-part.is-long>button{max-width:52px}.s936rt-part>button{flex:1 1 30px;max-width:none;height:34px;min-width:30px;padding:0;border:0;border-radius:7px;background:rgba(255,255,255,.065);color:#a9bfbc;font:700 14px/1 Inter,system-ui,sans-serif;cursor:pointer}.s936rt-part>button:hover{background:rgba(255,255,255,.14)}.s936rt-part>button[aria-pressed=true]{background:linear-gradient(180deg,#3df5ec,#17bdb6);color:#04282b;font-weight:800}.s936rt-part>button.is-at{box-shadow:inset 0 -3px #fff}.s936rt-part>button:focus-visible{outline:2px solid #fff}
@@ -88,9 +87,9 @@
     say.innerHTML = LOOP; say.append(text); band.setAttribute('role', 'group'); band.append(left, say, x, right); scroller.append(shade, band); let drag = null, roll = 0;
     const box = (i) => { const r = cells[i].getBoundingClientRect(), s = scroller.getBoundingClientRect(); return { l: r.left - s.left + scroller.scrollLeft, r: r.right - s.left + scroller.scrollLeft, t: r.top - s.top + scroller.scrollTop, b: r.bottom - s.top + scroller.scrollTop }; };
     function paint(m = drag?.now || get()) {
-      const r = m && range(parts, m), show = !!r && r[1] <= cells.length; shade.style.display = show ? 'block' : 'none'; band.style.display = show ? 'flex' : 'none'; if (!show) return; const a = box(r[0]), z = box(r[1] - 1), w = z.r - a.l, dim = !drag && !on();
+      const r = m && range(parts, m), show = !!r && r[1] <= cells.length; shade.style.display = show ? 'block' : 'none'; band.style.display = show ? 'flex' : 'none'; if (!show) return; const a = box(r[0]), z = box(r[1] - 1), w = z.r - a.l;
       band.style.transform = shade.style.transform = 'translateX(' + a.l + 'px)'; band.style.width = shade.style.width = w + 'px'; band.style.top = a.t - 3 + 'px'; shade.style.top = a.b + 'px'; shade.style.height = Math.max(0, scroller.clientHeight - a.b) + 'px';
-      text.textContent = label(parts, m); band.classList.toggle('is-off', dim); shade.classList.toggle('is-off', dim); band.setAttribute('aria-label', (dim ? 'Marcado, con Repetir apagado: ' : 'Se repite: ') + text.textContent);
+      text.textContent = label(parts, m); band.setAttribute('aria-label', 'Se repite: ' + text.textContent);
     }
     const barAt = (cx) => { let n = 0; cells.forEach((c, i) => { if (cx >= c.getBoundingClientRect().left) n = i; }); return n; };
     const move = (cx) => { const n = barAt(cx), d = drag, top = cells.length - 1; let a = d.from, z = n; if (d.kind === 'a') { a = Math.min(n, d.r[1] - 1); z = d.r[1] - 1; } else if (d.kind === 'z') { a = d.r[0]; z = Math.max(n, a); } else if (d.kind === 'all') { const len = d.r[1] - d.r[0], s = Math.max(0, Math.min(top + 1 - len, d.r[0] + n - d.from)); a = s; z = s + len - 1; } d.now = between(parts, a, z); paint(); };
@@ -109,8 +108,8 @@
 
   // ── Los compases marcados en la hoja por secciones ──
   function sheet() {
-    const all = [...document.querySelectorAll('.s936-ch-sec[data-instance] .s936-ch-bar')]; if (!all.length) return; styles(); const m = get(), l = list(), s = spans(l, m), dim = !on(); document.querySelectorAll('.s936rt-tag').forEach((n) => n.remove());
-    all.forEach((b) => { const key = b.closest('.s936-ch-sec').dataset.instance, bar = Number(b.dataset.bar), is = has(s, { instance: key, bar }), a = is && m.a.key === key && m.a.bar === bar, z = is && m.z.key === key && m.z.bar === bar; b.classList.toggle('is-rep', is); b.classList.toggle('is-rep-a', a); b.classList.toggle('is-rep-z', z); b.classList.toggle('is-dim', is && dim); if (a) { const t = el('span', 's936rt-tag'); t.innerHTML = LOOP; t.append(dim ? 'Apagado' : 'Se repite'); b.querySelector('.s936-ch-num')?.after(t); } });
+    const all = [...document.querySelectorAll('.s936-ch-sec[data-instance] .s936-ch-bar')]; if (!all.length) return; styles(); const m = get(), l = list(), s = spans(l, m); document.querySelectorAll('.s936rt-tag').forEach((n) => n.remove());
+    all.forEach((b) => { const key = b.closest('.s936-ch-sec').dataset.instance, bar = Number(b.dataset.bar), is = has(s, { instance: key, bar }), a = is && m.a.key === key && m.a.bar === bar, z = is && m.z.key === key && m.z.bar === bar; b.classList.toggle('is-rep', is); b.classList.toggle('is-rep-a', a); b.classList.toggle('is-rep-z', z); if (a) { const t = el('span', 's936rt-tag'); t.innerHTML = LOOP; t.append('Se repite'); b.querySelector('.s936-ch-num')?.after(t); } });
   }
 
   // ── La fila de compases de la práctica ──
@@ -133,7 +132,6 @@
     return { box, draw, now };
   }
 
-  const tip = () => { const m = get(), t = label(list(), m); return on() ? 'Repetir: ' + (t || 'toda la canción') : 'Repetir' + (t ? ' (apagado): ' + t : ''); };
-  root.addEventListener('studio936:repetir', () => { if (strip?.scroller.isConnected) strip.paint(); sheet(); const b = $('s936Loop'); if (b) b.dataset.tip = tip(); });
-  root.Studio936Repetir = { tell, get, set, live, list, from, to, spans: () => spans(list(), get()), names, crop, has, sections: (keys) => sections(list(), keys), mount, sheet, row, tip };
+  root.addEventListener('studio936:repetir', () => { if (strip?.scroller.isConnected) strip.paint(); sheet(); });
+  root.Studio936Repetir = { get, set, live, list, from, to, spans: () => spans(list(), get()), names, crop, has, sections: (keys) => sections(list(), keys), mount, sheet, row };
 })(typeof window !== 'undefined' ? window : globalThis);
