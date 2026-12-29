@@ -8,10 +8,10 @@ const llave = (u) => { const x = new URL(u); if (x.href.startsWith(HERE)) { x.se
 const guardar = async (u, r) => { if (r && r.status === 200) { const c = await caches.open(CAJA); await c.put(llave(u), r.clone()); } return r; };
 const guardado = async (u) => (await caches.open(CAJA)).match(llave(u));
 
-// Lo que piden las dos páginas se lee de ellas mismas: no hay una lista aparte que se quede vieja.
+// Lo que piden las tres páginas se lee de ellas mismas: no hay una lista aparte que se quede vieja.
 async function base() {
-  const todo = new Set([HERE, HERE + 'cantalo/', HERE + 'sonidos.json', HERE + 'manifest.webmanifest']);
-  for (const p of [HERE, HERE + 'cantalo/']) {
+  const todo = new Set([HERE, HERE + 'cantalo/', HERE + 'karaoke/', HERE + 'karaoke/motor-worklet.js', HERE + 'sonidos.json', HERE + 'manifest.webmanifest']);
+  for (const p of [HERE, HERE + 'cantalo/', HERE + 'karaoke/']) {
     const r = await fetch(p, { cache: 'no-cache' }); if (!r.ok) throw new Error('sin página'); const t = await r.clone().text(); await guardar(p, r);
     for (const m of t.matchAll(/(?:src|href)="([^"#]+)"/g)) { const u = new URL(m[1].replace(/&amp;/g, '&'), p); if (u.href.startsWith(HERE) ? /\.\w+$/.test(u.pathname) : AFUERA.includes(u.hostname) && u.pathname.length > 1) todo.add(u.href); }
   }

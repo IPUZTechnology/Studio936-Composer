@@ -1,5 +1,5 @@
 // La letra que viene: la línea que se canta al centro y las que siguen acercándose, con cada acorde sobre su palabra.
-// Aquí solo se decide qué se ve en cada instante y se mueve con suavidad. Lo usa la entrada (js/practica.js).
+// Aquí solo se decide qué se ve en cada instante y se mueve con suavidad. Lo usan la entrada (js/practica.js) y el karaoke desde MP3 (karaoke/).
 (function (root) {
   'use strict';
   // De las líneas de la canción [{at, words:[{at,text,join}]}] a palabras sueltas con su principio y su final, en tiempos.
@@ -49,7 +49,7 @@
 .s936ka-w{display:flex;flex-direction:column;align-items:flex-start;margin-right:.27em;white-space:nowrap}.s936ka-w.is-join,.s936ka-w:last-child{margin-right:0}
 .s936ka-w em{display:block;height:1.4em;font:800 .43em/1.3 Inter,system-ui,sans-serif;letter-spacing:0;color:#58b8ab;transform-origin:0 100%;transition:color .45s,opacity .45s;padding-right:.6em}
 .s936ka-w.is-join em{width:0;padding:0;overflow:visible}
-.no-chords .s936ka-w em{display:none}
+.no-chords .s936ka-w em,.is-secs .s936ka-w em,.is-secs :is(.s936ka-ch,.s936ka-beats){display:none}.is-secs .s936ka-soon{flex-direction:column;align-items:center;gap:calc(var(--L)*.22);font-size:calc(var(--L)*.72);color:#eefaf8}.is-secs .s936ka-soon small{font-size:max(15px,.34em)}
 .n0 .s936ka-w em.is-past{opacity:.45}.n0 .s936ka-w em.is-now{color:#26e8e0;opacity:1}.s936ka-w em.is-next{color:#ffc857!important;transform:scale(calc(1 + .14*var(--ca,0)))}
 .s936ka-w b{font:inherit;color:#dfecea;padding:0 .02em .09em}
 .n0 .s936ka-w b{color:#fff}
@@ -93,7 +93,8 @@
     // Una frase larga se achica hasta caber; si es muy larga, va en dos renglones.
     function fit() { const w = box.clientWidth; if (!w || w === width) return; width = w; const probe = el('div', 's936ka-line'), size = 100; probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none;font-size:100px'; box.append(probe); const L = Math.max(26, Math.min(.23 * box.clientHeight, .064 * w, 104));
       D.lines.forEach((l) => { const d = draw({ l, i: 0, key: 'x' }); probe.replaceChildren(...d.childNodes); const need = probe.offsetWidth * L / size, have = w * .97; l.f = Math.min(1, have / need); l.wide = l.f < .62; if (l.wide) l.f = Math.min(.74, Math.max(.4, 1.8 * have / need)); }); probe.remove(); }
-    function set(data) { D = data; nodes = new Map(); shown = named = ''; lap = 0; last = -1; width = 0; [...lines.children].forEach((n) => n !== wait && n.remove()); ch.replaceChildren(); fit(); }
+    // seconds: cuánto dura un tiempo cuando la canción es una grabación y no tiene compases ni acordes.
+    function set(data) { D = data; box.classList.toggle('is-secs', !!D.seconds); nodes = new Map(); shown = named = ''; lap = 0; last = -1; width = 0; [...lines.children].forEach((n) => n !== wait && n.remove()); ch.replaceChildren(); fit(); }
     // t: por dónde va, en tiempos. on: sonando. beat: cuánto dura un tiempo, en milisegundos.
     function show(t, on, beat, step) {
       if (on && last >= 0 && t < last - 1) lap++; last = t; fit(); const m = moment(D.lines, t), time = on ? Math.max(480, Math.min(1100, beat * 1.5)) : 420, i = m.bare && m.next >= 0 ? m.next : m.n;
@@ -102,7 +103,7 @@
       if (id !== shown) { shown = id; const now = []; glide(lines, () => now, m.bare ? 0 : time, () => { const keep = new Map(); its.forEach((it, k) => { const n = nodes.get(it.key) || draw(it); n.classList.remove('n0', 'n1', 'n2'); n.classList.add('n' + k); keep.set(it.key, n); now.push(n); }); nodes.forEach((n, k) => { if (!keep.has(k) && m.bare) n.remove(); }); nodes = keep; lines.append(...now); }); }
       // La palabra que se canta se va llenando; el acorde de ahora y el que sigue.
       const it = its[0], n0 = it && nodes.get(it.key); if (n0) {
-        n0.querySelectorAll('b').forEach((b, x) => { const w = it.l.words[x], p = on ? (t - w.at) / Math.max(.2, w.end - w.at) : -1; b.className = p >= 1 ? 'is-sung' : p > 0 ? 'is-on' : ''; if (p > 0 && p < 1) b.style.setProperty('--p', p.toFixed(3)); });
+        n0.querySelectorAll('b').forEach((b, x) => { const w = it.l.words[x], p = on || D.seconds ? (t - w.at) / Math.max(.2, w.end - w.at) : -1; b.className = p >= 1 ? 'is-sung' : p > 0 ? 'is-on' : ''; if (p > 0 && p < 1) b.style.setProperty('--p', p.toFixed(3)); });
         const nx = its[1]; if (nx) lines.style.setProperty('--ap', on ? Math.max(0, Math.min(1, 1 - (nx.l.at + nx.off - 2 - t) / 8)).toFixed(3) : 0);
         const left = it.l.at + it.off - t, dots = on && left > 0 && left <= 4.2; wait.classList.toggle('is-on', dots); if (dots) [...wait.children].forEach((d, x) => d.classList.toggle('is-gone', 4 - x > Math.ceil(left)));
       }
@@ -112,8 +113,8 @@
       if (m.bare) {
         const k = lap + '_' + c; if (k !== named) { named = k; const now = []; glide(ch, () => now, time * .8, () => { rest.forEach((x, y) => { if (!x || (y && x === rest[0])) return; const key = 'c' + (D.chords.indexOf(x) + (c + y >= D.chords.length ? D.chords.length : 0)) + '_' + (lap + (c + y >= D.chords.length ? 1 : 0)); const n = [...ch.children].find((q) => q.dataset.k === key) || el('b', '', x.name || 'Silencio'); n.dataset.k = key; n.className = 'n' + y; now.push(n); }); ch.append(...now); }); }
         [...beats.children].forEach((d, x) => d.classList.toggle('is-on', on && step && x <= step.beat));
-        const w = m.next >= 0 ? D.lines[m.next] : D.loop && D.lines.length ? D.lines[0] : null, left = w ? (w.at > t ? w.at : w.at + D.total) - t : 0, bars = Math.ceil(left / 4 - .01), say = !D.lines.length ? '' : w ? (bars > 1 ? 'La letra entra en ' + bars + ' compases' : 'Ya entra la letra') : '', phrase = w ? w.words.map((q) => q.text + (q.join ? '' : ' ')).join('').trim() : '';
-        const id2 = say + phrase; if (soon.dataset.id !== id2) { soon.dataset.id = id2; soon.replaceChildren(...(say ? [el('small', '', say), el('span', '', phrase)] : D.lines.length ? [] : [el('small', '', 'Esta parte no tiene letra. Escríbela en «Letra y melodía», en el Chart.')])); }
+        const w = m.next >= 0 ? D.lines[m.next] : D.loop && D.lines.length ? D.lines[0] : null, left = w ? (w.at > t ? w.at : w.at + D.total) - t : 0, bars = Math.ceil(left / 4 - .01), secs = Math.ceil(left * (D.seconds || 0)), say = !D.lines.length ? '' : w && D.seconds ? (secs > 2 ? 'La letra entra en ' + secs + ' segundos' : 'Ya entra la letra') : w ? (bars > 1 ? 'La letra entra en ' + bars + ' compases' : 'Ya entra la letra') : '', phrase = w ? w.words.map((q) => q.text + (q.join ? '' : ' ')).join('').trim() : '';
+        const id2 = say + phrase; if (soon.dataset.id !== id2) { soon.dataset.id = id2; soon.replaceChildren(...(say ? [el('small', '', say), el('span', '', phrase)] : D.lines.length || D.seconds ? [] : [el('small', '', 'Esta parte no tiene letra. Escríbela en «Letra y melodía», en el Chart.')])); }
       } else named = '';
     }
     return { box, set, show, resize: () => { width = 0; shown = ''; nodes.forEach((n) => n.remove()); nodes = new Map(); } };

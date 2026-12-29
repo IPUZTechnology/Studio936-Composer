@@ -618,6 +618,17 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
+### Karaoke desde MP3 (29 dic 2026)
+
+- Botón **Karaoke desde MP3** en la entrada. Se trae una canción (MP3, WAV, M4A) o sus canales separados, sueltos o en .zip. Es aparte de la canción que se compone: no la toca.
+- La app es `karaoke/` (React + flex; `npm run build` deja `app.js`), se abre con `js/karaoke-mp3.js` y usa la misma letra animada de la entrada (`js/karaoke.js`).
+- Reconoce cada canal por el nombre del archivo: voz, coros, guitarra (líder, rítmica, acústica, eléctrica), bajo, batería, piano, teclas y Rhodes, trompetas y metales, vientos, chelo, violín, cuerdas. También el tono y el nombre. Con la voz y la canción completa, saca la música por resta.
+- Voz original, de guía o sin voz; volumen por instrumento; tono (con su nombre) y velocidad, cada uno sin alterar el otro; repetir frase; pantalla completa. Todos los canales salen de un solo reloj (`motor-worklet.js`).
+- Letra: `POST /api/ai/letra` del servidor (Whisper en Cloudflare Workers AI) devuelve cada palabra con su tiempo. Se corrige frase por frase, o se pega la letra buena y toma esos tiempos. Sin cuenta o sin internet, se pega y se marca a toque.
+- El servidor no guarda el audio. La canción y su letra quedan solo en el equipo (IndexedDB), no en la nube.
+- No separa instrumentos: los canales se traen de Moises u otro. El motor propio queda para después.
+- Prueba: `node pruebas/karaoke-mp3.prueba.mjs`. Sin probar: el servidor real, una voz en español, iPad físico.
+
 ### Tus capas: grabar encima del loop (29 dic 2026)
 
 - En la entrada, con Repetir prendido y una o varias secciones escogidas, ● graba una **capa** (`js/capas.js`): cuenta o espera la próxima vuelta, graba una vuelta, para sola y queda sonando. «Seguir sumando» graba una capa en cada vuelta; las vueltas calladas no quedan.

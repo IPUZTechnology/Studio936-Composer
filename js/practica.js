@@ -288,7 +288,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
     style.setAttribute('aria-label', 'Estilo para practicar'); if (mine) { [...mine.options].forEach((o) => style.append(new Option(o.textContent, o.value))); style.value = engine().style() || mine.value; }
     style.onchange = () => again(() => engine().style(style.value === mine.value ? '' : style.value)); const shift = (d) => { if (Math.abs(tone + d) <= 6) again(() => engine().tone(tone + d)); };
     const key = box(name('Clave'), button('−', 'Bajar medio tono', () => shift(-1), ''), keyName(tone), button('+', 'Subir medio tono', () => shift(1), '')); if (tone) { key.append(button('Original', 'Volver al tono de la canción', () => again(() => engine().tone(0)), 'is-keep'), button('Dejar así', 'Cambiar la canción a este tono', () => { const k = $('s936KeySelect'), i = KEYS.findIndex((x) => x[0] === k.value); again(() => { engine().tone(0); k.value = KEYS[(i + tone + 12) % 12][0]; k.dispatchEvent(new Event('change', { bubbles: true })); }); }, 'is-keep')); }
-    const see = button('Ver y oír ' + (sub ? '▴' : '▾'), 'Qué ver y qué oír', () => { sub = !sub; controls(); }, ''); see.setAttribute('aria-expanded', String(sub)); ui.cfg.replaceChildren(box(name('Estilo'), style), key, see); tempo(); loopKey(); tiles(); bar();
+    const see = button('Ver y oír ' + (sub ? '▴' : '▾'), 'Qué ver y qué oír', () => { sub = !sub; controls(); }, ''); see.setAttribute('aria-expanded', String(sub)); const mp3 = button('Karaoke desde MP3', 'Trae una canción y cántala con su letra', () => root.Studio936KaraokeMp3.open(), ''); ui.cfg.replaceChildren(box(name('Estilo'), style), key, see, mp3); tempo(); loopKey(); tiles(); bar();
     ui.subFold.classList.toggle('is-open', sub); mixer(tone);
     const chips = root.Studio936Secciones.choose(parts(), '', choose); chips.querySelectorAll('.s936sc-chip').forEach((c) => { const on = zone.includes(c.dataset.key); c.classList.toggle('is-zone', on); c.classList.toggle('is-off', !!zone.length && !on); const b = c.firstElementChild; b.setAttribute('aria-pressed', String(on)); b.title = prefs.loop ? (on ? 'Quitar de lo que se repite' : 'Repetir ' + b.getAttribute('aria-label')) : 'Ir a ' + b.getAttribute('aria-label'); }); chips.querySelector('.s936sc-all')?.setAttribute('aria-pressed', String(!zone.length)); capas.draw(); ui.capaFold.classList.toggle('is-open', capas.on()); where.last = ''; ui.parts.replaceChildren(chips); where(song.steps[at >= 0 ? at : still]);
   }
@@ -335,7 +335,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
   }
   // Para la hoja impresa (js/hoja.js): la canción completa, sin importar en qué posición va cada acorde.
   const printed = () => { const steps = engine().steps(''); return { steps, ...score(steps, (k) => root.Studio936Pentagram?.getNotes(k), engine().lyric, songText, rowsOf) }; };
-  root.Studio936Practica = { open, close, isOpen: () => !!ui, was: () => home, resume: () => go(), sheet: printed, loop: () => prefs.loop };
+  root.Studio936Practica = { open, close, isOpen: () => !!ui, was: () => home, resume: () => go(), stop, sheet: printed, loop: () => prefs.loop };
   // Al llegar, el estudio abre aquí.
   addEventListener('load', () => { loopKey(); $('s936Loop')?.addEventListener('click', () => { if (!recording()) setLoop(!prefs.loop); }); setTimeout(() => root.s936Home?.(), 0); });
 })(typeof window !== 'undefined' ? window : globalThis);
