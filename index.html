@@ -127,7 +127,7 @@
         <button type="button" class="btn btn-dark s936mando" id="s936Next" aria-label="Adelante un compás" data-tip="Adelante un compás. Sostenido: sigue"></button>
         <button type="button" class="btn btn-dark s936mando" id="s936Loop" aria-label="Repetir" data-tip="Repetir"></button>
         <button class="btn btn-dark img-icon-btn" id="mainRecBtn" data-tip="Grabar" onclick="window.Studio936RecordHub &amp;&amp; window.Studio936RecordHub.toggleFromButton &amp;&amp; window.Studio936RecordHub.toggleFromButton(this);"><svg class="rec-ico" viewBox="4 4 40 40" width="38" height="38" fill="none" aria-hidden="true"><defs><radialGradient id="recDot" cx=".38" cy=".32" r=".75"><stop stop-color="#ffb3a8"/><stop offset=".45" stop-color="#ff4b43"/><stop offset="1" stop-color="#a80f1c"/></radialGradient></defs><circle cx="24" cy="24" r="19" stroke="#ff6a60" stroke-opacity=".28" stroke-width="1.200"/><circle cx="24" cy="24" r="15.500" stroke="#ff6a60" stroke-opacity=".75" stroke-width="1.400"/><circle cx="24" cy="24" r="9.500" fill="url(#recDot)"/></svg></button>
-        <button class="btn btn-dark img-icon-btn" id="supraconsoleBtn" data-tip="Consola" onclick="window.Studio936Supraconsole &amp;&amp; window.Studio936Supraconsole.toggle &amp;&amp; window.Studio936Supraconsole.toggle();"><img src="docs/icon/Instrument_setting_icon.png" alt="Consola" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">🎛</span></button>
+        <button class="btn btn-dark img-icon-btn" id="supraconsoleBtn" data-tip="Consola DJ" onclick="window.Studio936Library &amp;&amp; window.Studio936Library.open({ desk: true });"><img src="docs/icon/Instrument_setting_icon.png" alt="Consola" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">🎛</span></button>
         <button class="btn btn-dark img-icon-btn" id="libraryBtn" data-tip="Librería" onclick="window.Studio936Library &amp;&amp; window.Studio936Library.toggle &amp;&amp; window.Studio936Library.toggle();"><img src="docs/icon/Music_book_studio936.png" alt="Librería" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">📚</span></button>
     </div>
     <div class="tempo-zone">
@@ -552,7 +552,7 @@
 <script src="js/suite-pro.js?v=en-1"></script>
 <script src="js/mandos.js?v=8"></script>
 <script src="js/nube.js?v=1"></script>
-<script src="js/suite-pro-library.js?v=sn-1"></script>
+<script src="js/suite-pro-library.js?v=co-1"></script>
 <script src="js/suite-pro-channel-mixer.js?v=cambio-461-consola-dj"></script>
 <script src="js/suite-pro-groove-pads.js?v=cambio-471-mas-generos"></script>
 <script src="js/suite-pro-record-hub.js?v=cambio-507-deepseek-mergeado"></script>
@@ -560,7 +560,7 @@
 <script src="js/app.js?v=kd-1"></script>
 <script src="js/instalar.js?v=1"></script>
 <script src="js/visuales.js?v=lib-1"></script>
-<script defer src="libreria/app.js?v=5"></script>
+<script defer src="libreria/app.js?v=6"></script>
 <!-- Studio 936 v0.7.0.3: persistent Editor instrument tabs hotfix -->
 <!-- Studio 936 v0.7.2.15: Piano Editor Reopen Final -->
     <button class="btn btn-dark icon-btn" id="helpBtn" data-tip="Ayuda">❓</button>

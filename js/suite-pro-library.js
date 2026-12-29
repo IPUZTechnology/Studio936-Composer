@@ -1875,7 +1875,9 @@
         box.addEventListener('keydown', (e) => { if(!e.target.closest('input,textarea,select')) e.stopPropagation(); });
     }
     function show(){ build(); if(paint && !painted){ painted = true; paint(document.getElementById(PANEL_ID)); } box.classList.toggle('is-open', isOpen && !mini); box.classList.toggle('is-mini', mini); bump(); }
+    let door = null; // la consola abierta desde su botón de arriba: al salir se vuelve al estudio, no a la Librería
     function open(to){
+        door = to && to.desk ? {} : null;
         if(to && to.tab){ tab = to.tab; searchQuery = ''; }
         const was = isOpen && !mini; isOpen = true; mini = false; show(); loadKaraokes(); lookSplit(); if(!was) s936CheckSession();
     }
@@ -1904,7 +1906,7 @@
             mount(f){ paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
             subscribe: (f) => { watchers.add(f); return () => watchers.delete(f); }, version: () => version, bump,
             get store(){ return store; }, get karaokes(){ return karaokeList; }, get canSplit(){ return canSplit; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
-            get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
+            get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get door(){ return door; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
             go(t){ tab = t; searchQuery = ''; if(t !== 'genres') stopStageSpotlightTimer(); bump(); }, search(q){ searchQuery = q; bump(); }, setView(v){ viewMode = v; localStorage.setItem(VIEW_MODE_KEY, v); bump(); }, ask, shut: () => ask(null), setAgain(v){ again = v; bump(); },
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
             face: (id) => faces[id] || null, setFace, dropFace, getAlbum, albumSongs, createAlbum, deleteAlbum, toAlbum, moveInAlbum, workAlbum,

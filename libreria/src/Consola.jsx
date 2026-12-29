@@ -127,7 +127,7 @@ function Midi() {
 }
 function Tape({ app }) {
   const [, tick] = useState(0); useEffect(() => { if (!S.rec) return; const i = setInterval(() => tick((n) => n + 1), 500); return () => clearInterval(i); }, [S.rec]); const can = S.rec || S.tape;
-  const daw = async () => { const id = S.rec ? await D.record() : S.tape.id; if (id) { app.dj(null); M.audioToDaw(id); } };
+  const daw = async () => { const id = S.rec ? await D.record() : S.tape.id; if (id) { app.dj(null, true); M.audioToDaw(id); } };
   return <><button type="button" className="l-btn" disabled={!can || S.saving} data-tip={can ? 'Llevar la mezcla grabada a un canal del DAW' : 'Graba primero una mezcla'} aria-label="Mezcla al DAW" onClick={daw}><Ico n="daw" /><span>Mezcla al DAW</span></button><button type="button" className={'l-btn dj-rec' + (S.rec ? ' is-on' : '')} aria-pressed={!!S.rec} aria-label={S.rec ? 'Parar y guardar la mezcla' : 'Grabar mezcla'} data-tip={S.rec ? 'Parar y guardar en Audios' : 'Queda guardada en Audios'} disabled={S.saving} onClick={D.record}><b /><span>{S.saving ? 'Guardando' : S.rec ? 'Grabando ' + clock(D.recTime()) : 'Grabar mezcla'}</span></button></>;
 }
 const TABS = [['A', 'Plato A'], ['mezcla', 'Mezcla'], ['B', 'Plato B'], ['musica', 'Música'], ['efectos', 'Efectos']];
@@ -138,7 +138,7 @@ export function Console({ app }) {
   // Mientras se unen controles, tocar uno lo escoge en vez de moverlo.
   useLayoutEffect(() => { const n = root.current, stop = (e) => { if (!S.learn) return; const c = e.target.closest?.('[data-ctl]'); if (!c) return; e.preventDefault(); e.stopPropagation(); if (e.type === 'pointerdown') D.pick(c.dataset.ctl); }; ['pointerdown', 'click'].forEach((t) => n.addEventListener(t, stop, true)); return () => ['pointerdown', 'click'].forEach((t) => n.removeEventListener(t, stop, true)); }, []);
   useLayoutEffect(() => { root.current.querySelectorAll('[data-ctl]').forEach((n) => { n.classList.toggle('is-picked', S.learn && n.dataset.ctl === S.picked); n.classList.toggle('is-tied', S.learn && D.learned(n.dataset.ctl)); }); });
-  return <div className={'dj' + (S.learn ? ' is-learn' : '')} data-tab={tab} ref={root}><div className="dj-top"><button type="button" className="l-back" onClick={() => app.dj(null)}><Ico n="volver" />Volver · Librería</button><h1>Consola DJ</h1><i className="l-gap" /><Midi /><Volume /><Tape app={app} /></div>
+  return <div className={'dj' + (S.learn ? ' is-learn' : '')} data-tab={tab} ref={root}><div className="dj-top"><button type="button" className="l-back" onClick={() => app.dj(null)}><Ico n="volver" />{app.fromStudio ? 'Volver · Estudio' : 'Volver · Librería'}</button><h1>Consola DJ</h1><i className="l-gap" /><Midi /><Volume /><Tape app={app} /></div>
     <div className="dj-strips"><Strip side="A" /><Strip side="B" /><i className="dj-needle" /></div>
     <div className="dj-pick" role="tablist">{TABS.map(([k, t]) => <button type="button" role="tab" key={k} aria-selected={tab === k} className={tab === k ? 'is-on' : ''} onClick={() => setTab(k)}>{t}</button>)}</div>
     <div className="dj-desk"><Deck side="A" /><Mixer /><Deck side="B" /></div><div className="dj-low"><Bin v={M.version()} /><Touch /></div>
