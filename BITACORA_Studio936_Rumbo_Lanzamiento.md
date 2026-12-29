@@ -640,7 +640,6 @@ Pedido del Owner: al abrir un karaoke por canales, que el Chart traiga los acord
 - **Construido (29 dic 2026), pedido por el Owner, publicado:** 1) Composer (la pluma, a la izquierda) muestra los canales y la clave de sol la práctica; cada tecla se enciende cuando es su pantalla. Antes Composer abría un panel viejo que está oculto y no se veía nada. La tecla Studio 936 sigue abriendo ese panel oculto: falta decidir si se retira. 2) Para saber si la canción abierta está guardada se compara su música con la guardada (`isSaved`); cambiar de instrumento o de vista no cuenta.
 - **Construido (29 dic 2026), pedido por el Owner, publicado: Repetir compases.** Una sola marca (`js/repetir.js`) para las tres vistas y las capas: en la hoja por secciones, con el circulito de cada compás («Repetir desde aquí / hasta aquí / solo este»); en la lineal, arrastrando sobre la regla; en la práctica, tocando los compases numerados. Se recuerda mientras la pestaña esté abierta. Antes, «Loop In / Loop Out» guardaba la marca pero el ▶ grande no la leía; se quitó ese sistema.
 - **Decidido por el Owner y construido y publicado (29 dic 2026): sin botón Repetir arriba.** «Esto no es un player, es un composer»: se repite un pedazo para aprenderlo, no la canción entera. Con comienzo y final marcados, el ▶ toca ese pedazo en loop; sin marca, la canción llega al final y para. De paso: el letrero del ▶ ya no se queda en «Parar Canción» después de parar.
-- **Por decidir (maqueta mostrada al Owner el 29 dic 2026):** en la práctica, «Ver» y «Oír» como dos ventanitas con iconos junto al instrumento; «Oír» separa la banda del estudio de los canales de la grabación; tablatura y punteo sobre la melodía de la voz; se quita «Barra: …».
 - **Visto, sin tocar:** al abrir la hoja por secciones, la clave de arriba puede cambiar sola (en la canción de prueba, de G a Am).
 
 ### Consola de DJ (29 dic 2026) — publicada
@@ -827,3 +826,11 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - El Chord Maker muestra la digitación guardada aunque esté en trastes altos. Con «Guitarra (cuerdas)» y «Guitarra Eléctrica» el Chart abre el mástil (antes abría un piano).
 - Voces: Voz, Voz 2, Voz 3…, cada una con su mezcla y su nombre.
 - Prueba: `node pruebas/acordes.prueba.js`. Sin probar: al oído, voz real, iPad físico, cuenta real en la nube.
+
+### Ver y Oír, tablatura y punteo (29 dic 2026)
+
+- **Ver** y **Oír** son dos botones junto al instrumento; cada uno abre su ventanita. Se quitaron «Ver y oír» de arriba, «Barra: …» y «La nota que se canta» (Owner).
+- **Oír** separa la banda del estudio (turquesa) de la grabación (naranja). Cada lado se apaga completo con un toque y recuerda lo que tenía. Si suenan las dos baterías, avisa y deja quedarse con la grabada.
+- **Tablatura** (`js/tablatura.js`): la melodía de la voz en guitarra, bajo y ukelele, alineada con la partitura. **Punteo de la voz:** el instrumento enciende la melodía nota por nota; la guitarra lead abre así.
+- **La batería grabada mueve el dibujo** (`js/oido-bateria.js`): el estudio escucha el canal. Medido con baterías del propio estudio: bombo 94%, platillos 90%, redoblante 88% (con 20% de golpes de más), toms 62%. No distingue ride ni hi-hat abierto: los muestra en el hi-hat.
+- Pendiente: el solo de guitarra sacado de la grabación.
