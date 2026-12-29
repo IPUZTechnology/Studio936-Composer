@@ -202,7 +202,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   // Un toque: un compás. Sostenido: corre en silencio y, al soltar, sigue sonando si venía sonando.
   function hold(btn, way) {
     if (!btn) return; let wait = 0, run = 0, resume = false, alone = null;
-    const end = () => { clearTimeout(wait); btn.classList.remove('is-down'); if (run) { clearInterval(run); const P = window.Studio936Practica; if (resume && (P?.isOpen() ? P.resume() : api().play(null, { loop: !alone && (P?.loop() ?? true), sourceLabel: 'Canción completa' })) && alone) rec()?.listen(alone); } wait = 0; setTimeout(() => { run = 0; }, 0); };
+    const end = () => { clearTimeout(wait); btn.classList.remove('is-down'); if (run) { clearInterval(run); const P = window.Studio936Practica; if (resume && (P?.isOpen() ? P.resume() : api().play(null, { loop: !alone && (P?.loop() ?? true), marked: !alone, sourceLabel: 'Canción completa' })) && alone) rec()?.listen(alone); } wait = 0; setTimeout(() => { run = 0; }, 0); };
     btn.addEventListener('pointerdown', (e) => {
       if (e.button || btn.disabled) return;
       wait = setTimeout(() => { btn.classList.add('is-down'); resume = api().wholeSong(); alone = rec()?.listening(); if (api().playing()) api().stop(); api().nudge(way); run = setInterval(() => api().nudge(way), 130); }, 380);

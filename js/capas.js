@@ -110,7 +110,7 @@
         for (const g of groups(go)) {
           const parts = []; for (const l of g.list) { const b = await audio(l); if (b) parts.push({ x: b.getChannelData(0), vol: l.vol, from: PAD + shift(l), rate: b.sampleRate }); } if (parts.length < g.list.length) throw new Error('sin audio');
           const rate = parts[0].rate, x = mix(parts, rate, g.list[0].sec), b = ctx.createBuffer(1, x.length, rate); b.copyToChannel(x, 0); const lane = g.lane === 'voz' ? T().nextVoice() : g.lane; let from = 0;
-          for (const s of h.spans()) { await job.add(lane, { key: s.key, from: 0, bars: s.bars }, b, from, 'Capa: ' + g.list.map((l) => l.name).join(' + '), true); from += s.bars * 240 / h.songBpm(); } done.push(...g.list);
+          for (const s of h.spans()) { await job.add(lane, { key: s.key, from: s.from || 0, bars: s.bars }, b, from, 'Capa: ' + g.list.map((l) => l.name).join(' + '), true); from += s.bars * 240 / h.songBpm(); } done.push(...g.list);
         }
       } catch (e) { console.warn('[Capas]', e); fail = true; }
       job.end(); passing = false;

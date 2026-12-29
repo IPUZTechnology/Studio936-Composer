@@ -1280,9 +1280,10 @@ window.Studio936SuiteProChart = (() => {
     return range ? list.filter((s) => s.bar >= range.from && s.bar < range.from + range.bars) : expandSectionRepeatsInSteps(list);
   }
 
-  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", range = null, sourceLabel = "", loop = true, fromLine = false, zone = null } = {}) {
-    // zone: las partes seguidas que se repiten (el botón de repetir de la entrada).
-    _songRun = fromLine ? { withPulse, scope, sourceLabel, loop, fromLine, zone } : null;
+  function startChartRhythmConsole(container, { withPulse = false, scope = "auto", section = "", instance = "", range = null, sourceLabel = "", loop = true, fromLine = false, marked = false } = {}) {
+    // marked: con Repetir prendido, solo lo marcado (js/repetir.js), en cualquiera de las vistas.
+    const mark = marked && loop ? window.Studio936Repetir?.live() : null, zone = mark ? mark.parts.map((p) => p.key) : null;
+    _songRun = fromLine ? { withPulse, scope, sourceLabel, loop, fromLine, marked, cut: !!mark } : null;
     _chartRhythmLoop = !!loop;
     stopChartRhythmConsole({ stopAudio: true, stopBridge: true });
     // Cambio 101: el Chart y el Main son dos relojes de reproducción
@@ -1297,8 +1298,8 @@ window.Studio936SuiteProChart = (() => {
     if (instance) {
       _chartRhythmSteps = stepsOfInstance(container, instance, baseSteps, range).map(step => Object.assign({}, step, { practiceRange: "section" }));
     } else if (scope === "song") {
-      const seen = zone?.length ? { keys: zone } : fromLine && readFocusSection(), shown = seen ? baseSteps.filter((step) => seen.keys.includes(step.instance)) : baseSteps; // con partes escondidas, suenan las que se ven
-      _chartRhythmSteps = expandSectionRepeatsInSteps(shown.length ? shown : baseSteps).map(step => Object.assign({}, step, { practiceRange: "song" }));
+      const seen = fromLine && readFocusSection(), shown = mark ? baseSteps.filter((step) => window.Studio936Repetir.has(mark.parts, step)) : seen ? baseSteps.filter((step) => seen.keys.includes(step.instance)) : baseSteps; // con partes escondidas, suenan las que se ven
+      _chartRhythmSteps = (mark && !mark.whole && shown.length ? shown : expandSectionRepeatsInSteps(shown.length ? shown : baseSteps)).map(step => Object.assign({}, step, { practiceRange: "song" }));
     } else if (scope === "section") {
       const sectionKey = String(section || getCurrentChartSectionKey() || "");
       const filtered = baseSteps.filter(step => String(step.section || "") === sectionKey);
@@ -1329,7 +1330,7 @@ window.Studio936SuiteProChart = (() => {
           section: instance || (fromHere || zone?.length ? first.instance : first?.section) || "",
           bar: first?.bar || 0,
           scope: fromHere || zone?.length ? "auto" : scope || "auto",
-          again: zone?.length ? { scope: "auto", section: _chartRhythmSteps[0].instance, bar: 0 } : fromHere ? { scope: "song", section: _chartRhythmSteps[0].section, bar: 0 } : undefined,
+          again: zone?.length ? { scope: "auto", section: _chartRhythmSteps[0].instance, bar: _chartRhythmSteps[0].bar || 0 } : fromHere ? { scope: "song", section: _chartRhythmSteps[0].section, bar: 0 } : undefined,
           sourceLabel: sourceLabel || ""
         }
       }));
@@ -1391,7 +1392,7 @@ window.Studio936SuiteProChart = (() => {
     runStep();
     const beatMs = Math.max(180, Math.round(60000 / (bridgeState.bpm || getCurrentChartBpm())));
     _chartRhythmTimer = setInterval(runStep, beatMs);
-    _lastPracticeStartOptions = { withPulse, scope, section, instance, range, sourceLabel, loop };
+    _lastPracticeStartOptions = { withPulse, scope, section, instance, range, sourceLabel, loop, fromLine, marked };
     return true;
   }
 
@@ -7655,14 +7656,6 @@ body.s936-chart-stage main{
     return BAR_PRACTICE_MARK_TYPES.has(String(mark?.type || ""));
   }
 
-  function marksForBar(sectionKey, barIndex) {
-    return readNavigationMarks().filter((mark) => {
-      return isBarPracticeMark(mark)
-        && String(mark.section || "") === String(sectionKey || "")
-        && Number(mark.bar || 0) === Number(barIndex || 0);
-    });
-  }
-
   function sectionMarks(sectionKey) {
     return readNavigationMarks().filter((mark) => {
       return !isBarPracticeMark(mark) && String(mark.section || "") === String(sectionKey || "");
@@ -7720,6 +7713,13 @@ body.s936-chart-stage main{
     }
   }
 
+  // Prender, apagar o cambiar lo que se repite mientras suena: sigue desde donde va. (En la práctica lo lleva js/practica.js.)
+  window.addEventListener("studio936:repetir", () => {
+    const run = _songRun, R = window.Studio936Repetir; if (!_chartRhythmTimer || !run?.marked || recordingNow() || window.Studio936Practica?.isOpen()) return;
+    const loop = window.Studio936Practica?.loop?.() ?? true, mark = loop && R?.live();
+    if (!mark && !run.cut) { _chartRhythmLoop = run.loop = loop; _chartRhythmIndex = ((_chartRhythmIndex - 1) % _chartRhythmSteps.length) + 1; return; }
+    stopChartRhythmConsole({ stopAudio: true }); startChartRhythmConsole(getActiveChartPanel(), { ...run, loop });
+  });
   function expandSectionRepeatsInSteps(steps) {
     const list = Array.isArray(steps) ? steps : [];
     if (!list.length) return list;
@@ -7780,63 +7780,6 @@ body.s936-chart-stage main{
     } catch(_) {}
   }
 
-  function upsertNavigationMark(sectionKey, barIndex, type, repeats) {
-    const marks = readNavigationMarks().filter((mark) => {
-      return !(String(mark.section || "") === String(sectionKey || "")
-        && Number(mark.bar || 0) === Number(barIndex || 0)
-        && String(mark.type || "") === String(type || ""));
-    });
-    marks.push({
-      id: "nav-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8),
-      section: sectionKey,
-      partLabel: sectionKey,
-      bar: Number(barIndex) || 0,
-      type,
-      repeats: Math.max(2, Math.min(8, Number(repeats) || 2)),
-      source: "chart-practice-menu-cambio24",
-      createdAt: new Date().toISOString()
-    });
-    marks.sort((a, b) => String(a.section).localeCompare(String(b.section)) || Number(a.bar || 0) - Number(b.bar || 0));
-    writeNavigationMarks(marks);
-  }
-
-  function clearNavigationMarksForBar(sectionKey, barIndex) {
-    writeNavigationMarks(readNavigationMarks().filter((mark) => {
-      return !(String(mark.section || "") === String(sectionKey || "")
-        && Number(mark.bar || 0) === Number(barIndex || 0));
-    }));
-  }
-
-  function clearPracticeLoopMarks(sectionKey) {
-    writeNavigationMarks(readNavigationMarks().filter((mark) => {
-      return !(String(mark.section || "") === String(sectionKey || "")
-        && ["loopStart", "loopEnd"].includes(String(mark.type || "")));
-    }));
-  }
-
-  function clearPracticeMarks(sectionKey) {
-    writeNavigationMarks(readNavigationMarks().filter((mark) => {
-      return !(String(mark.section || "") === String(sectionKey || "")
-        && ["loopStart", "loopEnd", "practiceStart"].includes(String(mark.type || "")));
-    }));
-  }
-
-  function setPracticeStartMark(sectionKey, barIndex) {
-    const marks = readNavigationMarks().filter((mark) => {
-      return !(String(mark.section || "") === String(sectionKey || "")
-        && String(mark.type || "") === "practiceStart");
-    });
-    marks.push({
-      id: "practiceStart:" + String(sectionKey || "") + ":" + Number(barIndex || 0),
-      section: sectionKey || "",
-      bar: Number(barIndex) || 0,
-      type: "practiceStart",
-      repeats: 1,
-      createdAt: Date.now()
-    });
-    writeNavigationMarks(marks);
-  }
-
   function applyBarRhythmPreset(sectionKey, barIndex, preset) {
     if (preset === "hitHold") {
       saveBeatRhythm(sectionKey, barIndex, 0, "hit");
@@ -7864,8 +7807,9 @@ body.s936-chart-stage main{
     document.querySelectorAll(".s936-bar-menu,.s936-bar-menu-overlay").forEach((el) => el.remove());
   }
 
-  function showBarContextMenu(event, { sectionKey, barIndex, onRerender }) {
-    closeBarContextMenus();
+  function showBarContextMenu(event, { sectionKey, barIndex }) {
+    closeBarContextMenus(); if (recordingNow()) return;
+    const key = event.target.closest(".s936-ch-sec")?.dataset.instance || sectionKey, part = _lastSongSectionBoundaries.find((b) => b.instanceKey === key), R = window.Studio936Repetir;
 
     const overlay = document.createElement("div");
     overlay.className = "s936-bar-menu-overlay";
@@ -7877,7 +7821,7 @@ body.s936-chart-stage main{
 
     const title = document.createElement("div");
     title.className = "s936-bar-menu-title";
-    title.innerHTML = `<span>Práctica · C${Number(barIndex) + 1}</span><small>${sectionKey}</small>`;
+    title.textContent = (part?.label ? part.label + " · " : "") + "compás " + (Number(barIndex) + 1);
     menu.appendChild(title);
 
     const grid = document.createElement("div");
@@ -7892,15 +7836,15 @@ body.s936-chart-stage main{
       btn.onclick = () => {
         try { fn(); } catch (error) { console.error("Chart practice menu action failed:", error); }
         closeBarContextMenus();
-        onRerender?.();
       };
       grid.appendChild(btn);
     }
 
-    addButton("▶ Desde aquí", () => setPracticeStartMark(sectionKey, barIndex), "", "Empieza la práctica desde este compás.");
-    addButton("Loop In", () => upsertNavigationMark(sectionKey, barIndex, "loopStart", 2), "", "Marca inicio de loop de práctica.");
-    addButton("Loop Out", () => upsertNavigationMark(sectionKey, barIndex, "loopEnd", 2), "", "Marca final de loop de práctica.");
-    addButton("Limpiar", () => clearPracticeMarks(sectionKey), "danger", "Quita loop inicio, loop final y practicar desde aquí.");
+    addButton("▶ Tocar desde aquí", () => { const at = barOfStep({ instance: key, bar: barIndex }), mark = R.live(); if (at !== null) window.Studio936SuiteProChart.mandos.play(at, { loop: false, marked: false, sourceLabel: "Canción completa", ...(mark && at >= mark.range[0] && at < mark.range[1] ? { loop: true, marked: true } : {}) }); }, "", "Suena la canción desde este compás.");
+    addButton("Repetir desde aquí", () => R.from(key, barIndex), "", "Aquí empieza lo que se repite.");
+    addButton("Repetir hasta aquí", () => R.to(key, barIndex), "", "Aquí termina lo que se repite.");
+    addButton("Repetir solo este", () => R.set({ a: { key, bar: barIndex }, z: { key, bar: barIndex } }), "", "Se repite este compás.");
+    if (R.get()) addButton("Quitar la repetición", () => R.set(null), "danger", "Vuelve a sonar toda la canción.");
 
     menu.appendChild(grid);
     document.body.append(overlay, menu);
@@ -7908,8 +7852,8 @@ body.s936-chart-stage main{
     const rect = event?.target?.getBoundingClientRect?.();
     const preferredX = rect ? rect.left : (event.clientX || 8);
     const preferredY = rect ? rect.bottom + 8 : (event.clientY || 8);
-    const x = Math.min(Math.max(8, preferredX), window.innerWidth - 250);
-    const y = Math.min(Math.max(8, preferredY), window.innerHeight - 170);
+    const x = Math.min(Math.max(8, preferredX), window.innerWidth - menu.offsetWidth - 8);
+    const y = Math.min(Math.max(8, preferredY), window.innerHeight - menu.offsetHeight - 8);
     menu.style.left = x + "px";
     menu.style.top = y + "px";
   }
@@ -7997,7 +7941,7 @@ body.s936-chart-stage main{
 
 
 
-  function renderBar({ barIndex, sectionKey, beatsData, rhythmData, barInfo, inst, voicingLibrary, onRerender, navMarks }) {
+  function renderBar({ barIndex, sectionKey, beatsData, rhythmData, barInfo, inst, voicingLibrary, onRerender }) {
     const bar = document.createElement("div");
     bar.className = "s936-ch-bar" + (barIndex === 0 ? " s936-cb-open" : "");
     bar.dataset.section = sectionKey;
@@ -8005,7 +7949,7 @@ body.s936-chart-stage main{
 
     const head = document.createElement("div");
     head.className = "s936-ch-bar-head";
-    head.title = "Cambio 26: clic para práctica local de este compás.";
+    head.title = "Compás " + (barIndex + 1) + ": tocar desde aquí o repetir"; head.setAttribute("role", "button"); head.setAttribute("aria-label", head.title);
     head.tabIndex = 0;
     head.addEventListener("click", (event) => {
       event.stopPropagation();
@@ -8022,17 +7966,9 @@ body.s936-chart-stage main{
     num.textContent = barIndex + 1;
     head.appendChild(num);
 
-    if (Array.isArray(navMarks) && navMarks.length) {
-      bar.classList.add("has-nav");
-      navMarks.forEach((mark) => {
-        if (mark?.type) bar.classList.add("nav-" + String(mark.type));
-      });
-      head.appendChild(renderNavigationBadges(navMarks));
-    }
-
     const fig = document.createElement("span");
     fig.className = "s936-ch-bar-fig s936-ch-bar-note-trigger";
-    fig.title = "Práctica del compás";
+    fig.title = "Tocar desde aquí o repetir";
     fig.innerHTML = noteSVG(rhythmFig(barInfo?.totalBars || 1)) || "♪";
     head.appendChild(fig);
     bar.appendChild(head);
@@ -9148,6 +9084,7 @@ body.s936-chart-stage main{
       scroller.addEventListener("click", (e) => {
         if (!press || Math.hypot(e.clientX - press[0], e.clientY - press[1]) > 5 || !e.target.closest(".s936-ch-cont-rulercell,.s936tr-lanetrack") || e.target.closest("button")) return; goTo(secAt(e.clientX));
       }, true);
+      window.Studio936Repetir?.mount({ scroller, edge: colWidth, goTo: (clientX) => goTo(secAt(clientX)) });
       const onLineTo = (e) => goTo((Number(e.detail?.bars) || 0) * secondsPerBar);
       const onColumns = () => requestAnimationFrame(() => { if (!_contPlayheadRAF && playhead.isConnected) placeLine(_currentPendulumSongSec); });
       const column = scroller.querySelector(".s936-ch-cont-headerspacer"); if (column) new ResizeObserver(onColumns).observe(column); // al colapsar la barra, la línea se queda en su compás
@@ -9432,8 +9369,7 @@ body.s936-chart-stage main{
             barInfo,
             inst,
             voicingLibrary,
-            onRerender,
-            navMarks: marksForBar(item.section, barIndex)
+            onRerender
           });
           if (sheetMelody && lyricsInMelody(_itemInstanceKey)) barEl.querySelector(".s936-ch-lyric-line")?.remove();
           line.appendChild(barEl);
@@ -9451,6 +9387,7 @@ body.s936-chart-stage main{
 
     container.appendChild(body);
     container.addEventListener("click", () => closePopups());
+    window.Studio936Repetir?.sheet();
 
     // Cambio 102: si el redibujado apagó una sesión de práctica que estaba
     // activa (ej. el usuario cambió de instrumento mientras sonaba), la
@@ -9667,7 +9604,7 @@ body.s936-chart-stage main{
         withPulse: false,
         scope: "song",
         fromLine: true,
-        loop: window.Studio936Practica?.loop?.() ?? true,
+        loop: window.Studio936Practica?.loop?.() ?? true, marked: true,
         sourceLabel: "Canción completa"
       });
       setMainTransportChartState(!!ok);
@@ -10060,10 +9997,10 @@ body.s936-chart-stage main{
     // Para el modo de práctica (js/practica.js).
     songExport,
     practice: {
-      steps: (instance) => { const panel = getActiveChartPanel(); if (Array.isArray(instance)) return tonedSteps(expandSectionRepeatsInSteps(collectChartRhythmSteps(panel).filter((s) => instance.includes(s.instance)))); return tonedSteps(instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel))); },
+      steps: (instance, once) => { const panel = getActiveChartPanel(); if (Array.isArray(instance)) { const mine = collectChartRhythmSteps(panel).filter((s) => instance.includes(s.instance)); return tonedSteps(once ? mine : expandSectionRepeatsInSteps(mine)); } return tonedSteps(instance ? stepsOfInstance(panel, instance) : expandSectionRepeatsInSteps(collectChartRhythmSteps(panel))); },
       start: (instance, loop, range) => startChartRhythmConsole(getActiveChartPanel(), instance ? { scope: "section", instance, loop, range, sourceLabel: "Práctica" } : { scope: "song", loop, sourceLabel: "Práctica" }),
-      // Desde donde está la línea, la canción o una zona de partes seguidas.
-      play: (zone, loop, withPulse) => startChartRhythmConsole(getActiveChartPanel(), { scope: "song", fromLine: true, zone: zone?.length ? zone : null, loop: !!loop, withPulse: !!withPulse, sourceLabel: "Práctica" }),
+      // Desde donde está la línea: la canción, o lo marcado para repetir.
+      play: (loop, withPulse) => startChartRhythmConsole(getActiveChartPanel(), { scope: "song", fromLine: true, marked: true, loop: !!loop, withPulse: !!withPulse, sourceLabel: "Práctica" }),
       rate(v) { if (v) _practiceRate = Math.max(.3, Math.min(1, v)); return _practiceRate; },
       tone(v) { if (v !== undefined) _practiceTone = Math.max(-6, Math.min(6, Math.round(v) || 0)); return _practiceTone; },
       style(v) { if (v !== undefined) { _practiceStyle = String(v || ""); window.Studio936AppBridge?.setPracticeStyle?.(_practiceStyle); } return _practiceStyle; },
