@@ -618,7 +618,7 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
-### Acordes, letra y melodía sacados de los canales (29 dic 2026) — en la rama, sin publicar
+### Acordes, letra y melodía sacados de los canales (29 dic 2026) — publicados
 
 Pedido del Owner: al abrir un karaoke por canales, que el Chart traiga los acordes sugeridos y «Letra y melodía» traiga la letra y el pentagrama, en silencio.
 
