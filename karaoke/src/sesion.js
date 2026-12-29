@@ -34,8 +34,10 @@ async function play(on, again) {
   if (on) navigator.wakeLock?.request('screen').then((l) => { lock?.release(); lock = l; }).catch(() => {}); else { lock?.release(); lock = null; } }
 let lock = null, stop = null;
 
+const away = () => !!window.frameElement && !window.frameElement.offsetParent && window.frameElement.parentElement?.style.display === 'none';
 // files: [{ role, blob }]. Deja los canales listos para sonar. id: el karaoke ya guardado, si lo hay.
 async function load(files, mine, id) {
+  if (mine !== turn || away()) throw { gone: true }; // si ya se cerró esta pantalla, no le quita el sonido a la Librería
   S.take(hearing); put({ on: false, loop: -1 }); voice = null;
   try { await S.load(id, files, (role, done, total) => mine === turn && put({ busy: { what: 'Abriendo ' + (ROLES[role] || ROLES.mezcla)[0].toLowerCase(), done, total } })); } catch (e) { if (mine !== turn) throw { gone: true }; throw e.file ? { says: 'No pude abrir «' + (e.file.name || ROLES[e.file.role][0]) + '». Prueba con MP3, WAV o M4A.' } : e; }
   if (mine !== turn) throw { gone: true }; if (S.out) S.out.gain.value = 1;
@@ -66,7 +68,7 @@ const keep = () => put({ undo: [...m.undo.slice(-30), m.song.lines] }), lines = 
 const lineNow = () => { const t = position() + .12; let n = -1; m.song.lines.forEach((l, i) => { if (l.words[0].a <= t) n = i; }); return n; };
 
 export const act = {
-  async start() { host.Studio936KaraokeMp3?.hush?.(); act.arrive(); await refresh(); act.check(); },
+  async start() { if (!away()) host.Studio936KaraokeMp3?.hush?.(); act.arrive(); await refresh(); act.check(); },
   // Lo que se pidió desde la Librería: cantar uno, corregir su letra o traer otro.
   async arrive() { const a = host.Studio936KaraokeMp3?.take?.(); if (!a) return; if (a.files) { await act.home(); await act.bring(a.files, null, a.split, a.from); return a.split && act.split(); } if (a.bring) return act.home(); if (m.song?.id !== a.id || m.busy) { put({ view: 'abre' }); await act.open(a.id); if (m.song?.id !== a.id && m.view === 'abre') put({ view: 'inicio' }); } else { const s = await run(['songs'], 'readonly', (t) => t.objectStore('songs').get(a.id)); if (s) put({ song: { ...m.song, title: s.title, artist: s.artist, cover: s.cover } }); } if (m.song?.id === a.id) { put({ view: a.view || 'cantar' }); if (a.split) await act.split(); } },
   async library() { if (!host.Studio936Library) return act.home(); await act.home(true); host.Studio936KaraokeMp3.library(); },
@@ -140,6 +142,6 @@ export const act = {
   export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.lrc(m.song.lines, m.song.title)], { type: 'text/plain' })); a.download = m.song.title.replace(/[\\/:*?"<>|]/g, '') + '.lrc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
 };
 export const WHY = { fuera: 'La letra automática funciona dentro del estudio, con tu sesión abierta.', sin_sesion: 'Para sacar la letra sola, entra a tu cuenta desde la Librería. También la puedes pegar y marcarla a toque.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes pegarla y marcarla a toque.', sin_clave: 'Falta encender la letra automática en el servidor. Puedes pegarla y marcarla a toque.', red: 'No hay conexión para sacar la letra sola. Puedes pegarla y marcarla a toque.' };
-addEventListener('message', (e) => { if (e.origin !== location.origin || !e.data?.karaoke) return; if (e.data.karaoke === 'cerrar') { play(false); if (saving) saveNow(); } if (e.data.karaoke === 'abrir') { act.arrive(); act.check(); refresh(); } });
+addEventListener('message', (e) => { if (e.origin !== location.origin || !e.data?.karaoke) return; if (e.data.karaoke === 'cerrar') { play(false); if (m.view === 'abre') { turn++; put({ view: 'inicio', busy: null, song: null }); } if (saving) saveNow(); } if (e.data.karaoke === 'abrir') { act.arrive(); act.check(); refresh(); } });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && m.solo) put({ solo: false }); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && m.on) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });

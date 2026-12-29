@@ -798,7 +798,7 @@
         studioQuiet(); silence(); now = { kind, id }; setStatus('loading');
         if(way === 'stems'){
             try { for(let go = 0; go < 2; go++){ const r = await stems.load(item, () => mine === turn); if(mine !== turn) return; waves[id] = r.wave; stems.volume(volume / 100); stems.gains(mixOf(item).map((x) => x.off ? 0 : x.v)); try { await stems.play(); break; } catch(e) { if(go || mine !== turn) throw e; } } }
-            catch(e) { if(mine === turn && !e?.gone){ if(!e?.says) console.warn('Librería', e); setStatus('error', e?.says || 'No pude abrir este karaoke.'); } }
+            catch(e) { if(mine === turn && e?.gone) setStatus('idle'); else if(mine === turn){ if(!e?.says) console.warn('Librería', e); setStatus('error', e?.says || 'No pude abrir este karaoke.'); } }
         } else if(way === 'radio') playRadio(item, mine); else { ytAutoplayNext = true; showYoutube(item); }
     }
     function toggle(){

@@ -12,7 +12,7 @@
     }
     frame.focus();
   }
-  function close() { if (!box) return; tell('cerrar'); box.style.display = 'none'; root.focus(); root.Studio936Library?.karaokesChanged?.(); }
+  function close() { ask = null; if (!box) return; tell('cerrar'); box.style.display = 'none'; root.focus(); root.Studio936Library?.karaokesChanged?.(); }
   const take = () => { const a = ask; ask = null; return a; }, library = () => { close(); root.Studio936Library?.open({ tab: 'karaokes' }); };
   root.Studio936KaraokeMp3 = { open, close, hush, take, library };
 })(window);
