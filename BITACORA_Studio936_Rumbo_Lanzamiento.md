@@ -618,7 +618,7 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
-### Consola de DJ (29 dic 2026) — construida, sin publicar
+### Consola de DJ (29 dic 2026) — publicada
 
 Aprobada en la maqueta (`maquetas/libreria/Consola.jsx`) y construida dentro de la Librería. Se entra por «Consola DJ» en el menú, o con «Llevar a la consola» en cualquier canción con audio.
 
