@@ -1173,6 +1173,19 @@ window.s936Home = () => {
     if(!Chart.isActive()){ tableroEnabled = false; if(P?.isOpen()) P.close(); toggleTablero(); }
     if(back) P?.open();
 };
+// Los dos botones de la izquierda, cada uno con su pantalla: Composer son los canales; la clave, practicar (letra e instrumento).
+window.s936Canales = () => {
+    const Chart = window.Studio936SuiteProChart, P = window.Studio936Practica;
+    if(P?.isOpen()) P.close();
+    if(Chart && !Chart.isActive()){ tableroEnabled = false; toggleTablero(); }
+    litView();
+};
+function litView(){
+    const practica = !!window.Studio936Practica?.isOpen();
+    els.tableroBtn?.classList.toggle('active', practica);
+    document.getElementById('composeToggleBtn')?.classList.toggle('active', !practica && tableroEnabled);
+}
+window.s936LitView = litView;
 function toggleTablero(){
     const Chart = window.Studio936SuiteProChart;
     if(!Chart){ flashStatus('El Tablero no está disponible todavía (Chart no cargó).'); return; }
@@ -1184,7 +1197,7 @@ function toggleTablero(){
         // ahora lo controla i18n.js de forma centralizada — aquí solo se
         // marca visualmente el estado ON con el mismo brillo cian que usan
         // los demás íconos activos (.img-icon-btn.active img).
-        els.tableroBtn.classList.toggle('active', tableroEnabled);
+        litView();
     }
     if(tableroEnabled){
         try { Chart.mountInRightPanel({}); } catch(error){ console.warn('Studio936 Tablero: no se pudo montar.', error); }
@@ -3452,6 +3465,8 @@ function installStudio936AppBridge(){
         // "Abrir") sin reinventar nada — reutiliza getProjectJson/setProject
         // que ya existen y ya están probados.
         getProjectSnapshot: () => { try { return window.Studio936SongVoz.attach(JSON.parse(getProjectJson())); } catch(_) { return null; } },
+        // Una canción guardada, completada igual que cuando se abre. No abre nada.
+        fillProject: (p) => modelNormalizeProject(JSON.parse(JSON.stringify(p || {})), styles, instruments),
         loadProject: (projectObj) => {
             try {
                 const next = modelNormalizeProject(projectObj, styles, instruments);

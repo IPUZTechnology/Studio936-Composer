@@ -988,7 +988,17 @@
     function markSaved(project){ try { localStorage.setItem(SAVED_KEY, project ? Nube.printSong(project) : live()); } catch(_) {} }
     // Al abrirse, el editor completa lo que a la canción le falte. Eso no es un cambio de la persona, si todavía no ha tocado nada.
     function settle(id){ let touched = false; const hit = () => { touched = true; }, all = ['pointerdown', 'keydown']; all.forEach((e) => addEventListener(e, hit, true)); setTimeout(() => { all.forEach((e) => removeEventListener(e, hit, true)); if(!touched && getCurrentOpenCompositionId() === id) markSaved(); }, 1200); }
-    function isSaved(){ const id = getCurrentOpenCompositionId(), p = id && store.compositions.some((c) => c.id === id) && live(); try { return !!p && p === localStorage.getItem(SAVED_KEY); } catch(_) { return false; } }
+    // Solo la música: lo que se está mirando (instrumento, vista, sección) y lo que el editor completa solo no son cambios.
+    const LOOKS = ['instrument', 'viewMode', 'routingMode', 'fretMode', 'soloOn', 'soloPhrase', 'soloKey', 'soloScale', 'isNewSong', 'status', 'version', 'savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'updated'];
+    function music(x){
+        if(Array.isArray(x)) return x.map(music);
+        if(!x || typeof x !== 'object') return x === '' || x === undefined ? null : x;
+        const out = {}; Object.keys(x).sort().forEach((k) => { if(LOOKS.includes(k)) return; const v = music(x[k]); if(v === null || (typeof v === 'object' && !Object.keys(v).length)) return; if(v.muted === false && v.solo === false && !v.pan && v.volume === .8 && Object.keys(v).length === 4) return; if(v.scale && !v.phrase && Object.keys(v).every((n) => n === 'key' || n === 'scale')) return; out[k] = v; }); return out;
+    }
+    function isSaved(){
+        const id = getCurrentOpenCompositionId(), item = id && store.compositions.find((c) => c.id === id); if(!item) return false;
+        try { if(live() && live() === localStorage.getItem(SAVED_KEY)) return true; const B = window.Studio936AppBridge; return JSON.stringify(music(B.fillProject(item.project))) === JSON.stringify(music(B.getProjectSnapshot())); } catch(_) { return false; }
+    }
 
     function getCurrentOpenCompositionId(){
         try { return localStorage.getItem(CURRENT_OPEN_KEY) || null; } catch(_) { return null; }
