@@ -195,7 +195,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
     if (board.id !== String(k)) {
       board.id = String(k); const on = marks(now), soon = sees('sigue') && next && next !== now ? marks(next).filter((m) => !on.includes(m)) : [];
       cells.forEach((b, m) => { b.classList.toggle('hit-k', on.includes(m)); b.classList.toggle('is-soon', soon.includes(m)); b.classList.remove('is-mute', 'late', 'dos'); const was = on.includes(m) || soon.includes(m); if (was) b.lastElementChild.textContent = spanish(Number(b.dataset.midi), (on.includes(m) ? now : next).name); });
-      if (sh && now?.name) shapeOf(now).frets.forEach((f, n) => { const o = cells.get(n + '_0'), mute = !Number.isFinite(parseInt(f, 10)); o.classList.toggle('is-mute', mute && !o.classList.contains('is-soon')); o.querySelector('i').textContent = o.classList.contains('is-mute') ? '×' : spanish(Number(o.dataset.midi), (o.classList.contains('is-soon') ? next : now).name); });
+      if (sh && now?.name) (shapeOf(now)?.frets || []).forEach((f, n) => { const o = cells.get(n + '_0'), mute = !Number.isFinite(parseInt(f, 10)); o.classList.toggle('is-mute', mute && !o.classList.contains('is-soon')); o.querySelector('i').textContent = o.classList.contains('is-mute') ? '×' : spanish(Number(o.dataset.midi), (o.classList.contains('is-soon') ? next : now).name); });
     }
     if (at >= 0 && song.steps[i]?.rhythm !== 'rest') cells.forEach((b) => { if (b.classList.contains('hit-k')) { b.classList.add('late'); b.classList.toggle('dos', i % 2 === 1); } });
   }

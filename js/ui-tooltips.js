@@ -62,6 +62,10 @@
     el.style.left = left + 'px';
     el.style.top = top + 'px';
     el.style.transform = 'translate(-50%,-50%)';
+    // En la Librería va encima del botón, con su fondo: allá los botones son más chicos que el texto.
+    const box = !!target.closest('#s936LibraryPanelOverlay');
+    Object.assign(el.style, box ? { background:'#e9fffd', color:'#04282b', padding:'6px 11px', borderRadius:'9px', fontSize:'13px', fontWeight:'650', letterSpacing:'0', textShadow:'none' } : { background:'none', color:'#5be8c9', padding:'0', borderRadius:'0', fontSize:'.72rem', fontWeight:'800', letterSpacing:'.4px', textShadow:'0 1px 3px rgba(0,0,0,.95), 0 0 10px rgba(0,0,0,.9), 0 0 14px rgba(0,255,204,.55)' });
+    if(box){ const w = el.offsetWidth / 2, up = rect.top > 46; el.style.left = Math.max(margin + w, Math.min(window.innerWidth - margin - w, rect.left + rect.width / 2)) + 'px'; el.style.top = (up ? rect.top - 8 : rect.bottom + 8) + 'px'; el.style.transform = up ? 'translate(-50%,-100%)' : 'translate(-50%,0)'; }
     el.style.opacity = '1';
   }
 
@@ -77,6 +81,8 @@
     const target = event.target && event.target.closest && event.target.closest('[data-tip]');
     if(target) hideTip();
   });
+  // Al pulsar se quita: el botón puede cambiar o irse de la pantalla.
+  document.addEventListener('pointerdown', hideTip, true);
   // Cambio 162: recalcula posición si el botón se mueve mientras el mouse
   // sigue encima (ej. scroll de la página).
   document.addEventListener('scroll', () => { hideTip(); }, true);

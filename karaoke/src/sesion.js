@@ -1,5 +1,6 @@
 // El karaoke desde MP3: lo que pasa por detrás de la pantalla. Abre los canales, los reproduce juntos, saca la letra y guarda.
 import * as L from './letra.mjs';
+import { to16, split, curve, leftover } from './canales.mjs';
 import { ROLES, roleOf, infoOf, plan, unzip, isAudio, tags } from './archivos.mjs';
 const HOP = .05, RATE = 44100, host = window.parent !== window ? window.parent : window, IA = () => host.Studio936IA, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -32,10 +33,6 @@ const seek = (t) => { const s = Math.max(0, Math.min(m.dur, t)); last = { ...las
 async function play(on) { if (!node) return; if (on) { clearTimeout(sleep); await ctx.resume(); } else rest(); put({ on }); node.port.postMessage({ on }); if (on) navigator.wakeLock?.request('screen').then((l) => { lock?.release(); lock = l; }).catch(() => {}); else { lock?.release(); lock = null; } }
 let lock = null;
 
-const to16 = (f) => { const o = new Int16Array(f.length); for (let i = 0; i < f.length; i++) o[i] = Math.max(-1, Math.min(1, f[i])) * 32767; return o; };
-// De estéreo a un canal cuando los dos lados son iguales: ocupa la mitad.
-function split(b) { const a = b.getChannelData(0), z = b.numberOfChannels > 1 ? b.getChannelData(1) : null; let d = 0, s = 1e-9; if (z) for (let i = 0; i < a.length; i += 7) { d += (a[i] - z[i]) ** 2; s += a[i] * a[i]; } return z && d / s > 1e-5 ? [to16(a), to16(z)] : [to16(a)]; }
-function curve(ch, rate, hop) { const n = Math.round(rate * hop), a = ch[0], b = ch[1] || a, o = new Float32Array(Math.ceil(a.length / n)); for (let k = 0; k < o.length; k++) { let s = 0, c = 0; for (let i = k * n; i < Math.min(a.length, (k + 1) * n); i += 2) { const v = (a[i] + b[i]) / 65536; s += v * v; c++; } o[k] = Math.sqrt(s / Math.max(1, c)); } return o; }
 async function narrow(buffer) { const o = new OfflineAudioContext(1, Math.ceil(buffer.duration * 16000), 16000), s = o.createBufferSource(); s.buffer = buffer; s.connect(o.destination); s.start(); return to16((await o.startRendering()).getChannelData(0)); }
 
 // files: [{ role, blob }]. Deja los canales listos para sonar y devuelve lo que hace falta para sacar la letra.
@@ -49,7 +46,7 @@ async function load(files, mine) {
     const ch = split(b); dur = Math.max(dur, b.duration); if (i === sung) voice = { pcm: await narrow(b), alone: files[i].role === 'voz' }; if (i === p.rest) mix = ch; else stems.push({ role: files[i].role, ch });
   }
   // Con la canción completa y algunos canales, lo que falta es la resta.
-  if (mix) { const n = mix[0].length, near = stems.every((s) => Math.abs(s.ch[0].length - n) < RATE * .1); if (near) { const all = curve(mix, RATE, .5).reduce((a, b) => a + b * b, 0), left = (c) => { const o = new Int16Array(n); for (let i = 0; i < n; i++) { let v = (mix[c] || mix[0])[i]; for (const s of stems) v -= (s.ch[c] || s.ch[0])[i] || 0; o[i] = Math.max(-32768, Math.min(32767, v)); } return o; }, r = [left(0), left(1)]; if (curve(r, RATE, .5).reduce((a, b) => a + b * b, 0) < all) stems.push({ role: stems.length > 1 ? 'otros' : 'musica', ch: r }); } }
+  if (mix) { const r = leftover(mix, stems.map((x) => x.ch)); if (r) stems.push({ role: stems.length > 1 ? 'otros' : 'musica', ch: r }); }
   if (!voice && stems.length) { const n = Math.ceil(dur * 16000), o = new Float32Array(n); stems.forEach((s) => { const a = s.ch[0]; for (let i = 0; i < n; i++) o[i] += (a[Math.floor(i * RATE / 16000)] || 0) / 32768; }); voice = { pcm: to16(o), alone: false }; }
   voice.energy = curve([voice.pcm], 16000, HOP); const seen = {}, out = stems.map((s) => { const n = seen[s.role] = (seen[s.role] || 0) + 1; return { role: s.role, label: ROLES[s.role][0] + (n > 1 ? ' ' + n : ''), art: ROLES[s.role][1] }; });
   const step = Math.max(1, Math.ceil(voice.energy.length / 400)), wave = []; for (let i = 0; i < voice.energy.length; i += step) wave.push(voice.energy.slice(i, i + step).reduce((a, b) => Math.max(a, b), 0)); const top = Math.max(...wave, 1e-6);
