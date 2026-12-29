@@ -632,6 +632,7 @@ Pedido del Owner: al abrir un karaoke por canales, que el Chart traiga los acord
 - **Corregido de paso:** en las notas unidas del pentagrama solo se escribía la primera sílaba; ahora va cada una bajo su nota.
 - **Mini reproductor:** delgado, debajo de la barra del tempo y de su mismo ancho. Se arrastra a otro lado y, si se suelta cerca, vuelve a su sitio. En iPad vertical y celular la barra de arriba le hace espacio. Un video de YouTube no cabe ahí: sigue flotando.
 - **Sigue (decidido):** separar los canales con Demucs solo para la cuenta del Owner, para probar; el motor se podrá cambiar por uno pago al vender.
+- **Averiguado, sin construir (29 dic 2026):** la separación puede correr dentro del navegador, sin servidor ni costo por canción. Permisos: el autor de Demucs dice que sus modelos entrenados son solo para fines científicos, y que el de guitarra y piano probablemente es de uso no comercial; no cubre vendérselo a academias. El autor de SCNet confirmó licencia MIT para sus modelos (voz, batería, bajo y lo demás; sin guitarra aparte), pero se entrenaron con MUSDB18, que es para uso educativo, y no ha aclarado el uso comercial. Antes de vender: abogado o motor pago. Falta que el Owner elija el motor.
 
 ### Consola de DJ (29 dic 2026) — publicada
 
