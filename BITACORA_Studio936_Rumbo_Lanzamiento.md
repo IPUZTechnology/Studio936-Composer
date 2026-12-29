@@ -618,6 +618,12 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
+### Maqueta: Librería, player y consola DJ (29 dic 2026) — por aprobar
+
+- `maquetas/libreria/` (React y flex; `sh armar.sh <carpeta>`). No suena ni toca la app: es para aprobar el diseño.
+- Idea: se sube la canción una vez a la Librería y de ahí va a cantar, al DAW, a la consola o a separarse en instrumentos.
+- La separación automática necesita contratar un motor; sin decidir. Mientras tanto, canales de Moises.
+
 ### Karaokes en la Librería y en el DAW (29 dic 2026)
 
 - **Librería → «Karaokes»**: tarjeta con portada, artista y buscador. Clic: abre el reproductor para cantar. «Abrir en el DAW»: canción nueva. En los tres puntos: corregir la letra, nombre/artista/portada, quitar. La lista vive solo aquí; el reproductor vuelve a ella.
