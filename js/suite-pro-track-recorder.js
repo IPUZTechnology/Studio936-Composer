@@ -2349,7 +2349,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
 
   window.Studio936TrackRecorder = {
     muteChart: () => { chartState().muted = true; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} refreshLivePlaybackGains(''); },
-    songLanes, songAudio, sortLanes, keepAudio, wav: audioBufferToWavBlob, nextVoice, forgetAudio: (id) => trashTake({ id }),
+    localAudio: loadLocalAudio, songLanes, songAudio, sortLanes, keepAudio, wav: audioBufferToWavBlob, nextVoice, forgetAudio: (id) => trashTake({ id }),
     recordTarget: () => infoOf(currentInstrument).label,
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,

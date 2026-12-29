@@ -787,8 +787,9 @@
         const item = find(kind, id); if(!item) return;
         const mine = ++turn, way = kind === 'radio' ? 'radio' : kind === 'youtube' ? 'youtube' : kind === 'karaokes' ? 'stems' : 'file';
         if(way === 'file'){
-            const audio = kind === 'compositions' ? item.previewAudioId : id, url = audio && await audioUrl(audio);
+            let audio = kind === 'compositions' ? item.previewAudioId : id, url = audio && await audioUrl(audio);
             if(mine !== turn) return;
+            if(!url && kind === 'compositions' && originOf(item)){ audio = await ownSound(item); url = audio && await audioUrl(audio); if(mine !== turn) return; }
             if(!url) return ask({ type: kind === 'compositions' ? 'sound' : 'lost', id });
             studioQuiet(); silence('file'); const el = ensureAudio(); now = { kind, id }; el.dataset.id = audio; setStatus('loading');
             el.src = url; measure(audio); el.play().catch((e) => { if(mine === turn && e.name !== 'AbortError') setStatus(e.name === 'NotAllowedError' ? 'paused' : 'error', e.name === 'NotAllowedError' ? '' : 'No pude abrir este audio. Prueba con un MP3, WAV o M4A.'); });
@@ -813,7 +814,7 @@
     function dur(){ if(!now) return 0; try { return now.kind === 'youtube' ? Number(ytPlayer?.getDuration?.() || 0) : now.kind === 'radio' ? 0 : now.kind === 'karaokes' ? find('karaokes', now.id)?.dur || 0 : isFinite(audioEl.duration) ? audioEl.duration : store.audios.find((a) => a.id === audioEl.dataset.id)?.dur || 0; } catch(_) { return 0; } }
     function seek(t){ const s = Math.max(0, Math.min(dur() || 0, t)); if(!now || now.kind === 'radio') return; if(now.kind === 'youtube') try { ytPlayer.seekTo(s, true); } catch(_) {} else if(now.kind === 'karaokes') stems.seek(s); else audioEl.currentTime = s; bump(); }
     // ¿Puede sonar sin preguntar nada? Para no detenerse a mitad de una lista.
-    const ready = (x) => { const item = find(x.kind, x.id); return !!item && (x.kind === 'compositions' ? hasAudio.has(item.previewAudioId) || !!audioObjectURLs[item.previewAudioId] : x.kind === 'audios' ? hasAudio.has(x.id) || !!audioObjectURLs[x.id] : true); };
+    const ready = (x) => { const item = find(x.kind, x.id); return !!item && (x.kind === 'compositions' ? !!originOf(item) || hasAudio.has(item.previewAudioId) || !!audioObjectURLs[item.previewAudioId] : x.kind === 'audios' ? hasAudio.has(x.id) || !!audioObjectURLs[x.id] : true); };
     function step(d){
         if(d > 0 && queue.length){ const n = queue.shift(); return play(n.kind, n.id); }
         if(d < 0 && at() > 3 && now.kind !== 'radio') return seek(0);
@@ -841,6 +842,28 @@
     }
 
     // El audio de una composición, hecho con los instrumentos del estudio. Solo se puede con la canción abierta en el editor.
+    // Una canción que nació de un karaoke o de un audio ya trae su sonido: suena la grabación original, sin preguntar.
+    const takesIn = (item) => Object.entries(item.project?.canales?.takes || {}).flatMap(([k, l]) => (l || []).filter(Boolean).map((t) => [k, t]));
+    // De dónde nació. Null si además tiene grabaciones propias: ahí la original ya no es la canción completa.
+    function originOf(item){
+        const from = new Set(takesIn(item).map(([, t]) => /^(karaoke|audio)_(.+?)_\d+(_resta)?$/.exec(t.audio || '')).map((m) => m ? m[1] + ' ' + m[2] : '')); if(from.size !== 1) return null;
+        const [kind, id] = [...from][0].split(' '); return id ? { kind, id } : null;
+    }
+    // Lo que cambia cómo suena: los pedazos y los volúmenes de sus canales. Los acordes sugeridos van en silencio y no cuentan hasta que se prenden.
+    const soundPrint = (item) => { const mix = item.project?.canales?.mix?.['*'] || {}, lanes = [...new Set(takesIn(item).map(([, t]) => t.instrument))].concat('chart').sort(); return JSON.stringify([takesIn(item).map(([k, t]) => [k, t.audio || t.id, (t.clips || []).map((c) => [c.startSec, c.endSec, !!c.deleted, c.bar || 0])]), lanes.map((l) => { const m = mix[l] || {}; return [l, !!m.muted, !!m.solo, m.volume ?? .8]; })]); };
+    async function ownSound(item){
+        const from = originOf(item); if(!from || karaokeBusy) return null;
+        if(from.kind === 'audio'){ if(!store.audios.some((a) => a.id === from.id) || !await audioUrl(from.id)) return null; item.previewAudioId = from.id; saveStore(); return from.id; }
+        karaokeBusy = { id:item.id, text:'Preparando su sonido', part:0 }; bump();
+        try {
+            const keys = [...new Set(takesIn(item).map(([, t]) => t.audio))], made = await window.Studio936KaraokeDaw.whole(from.id, keys, (part) => { if(karaokeBusy){ karaokeBusy.part = part; bump(); } }); if(!made) return null;
+            const id = uid('a'), first = takesIn(item)[0][1], bar = 240 / (item.project.bpm || 95), lead = first.startSec - first.clips[0].startSec, old = store.audios.find((x) => x.made === item.id); let at = -lead;
+            const parts = (item.project.arrangement || []).map((p) => { const a = Math.max(0, at); at += p.bars * bar; return { key:p.section, label:p.label, at:a, dur:Math.max(0, Math.min(at, made.dur) - a) }; }).filter((p) => p.dur > 0);
+            await keepAudio(id, made.blob); if(old){ store.audios = store.audios.filter((x) => x !== old); dropAudio(old.id); }
+            store.audios.push({ id, title:item.title, author:item.author || '', fileName:item.title, genre:item.genre || '', playlists:[], addedAt:Date.now(), made:item.id, own:soundPrint(item), parts, dur:made.dur });
+            item.previewAudioId = id; saveStore(); return id;
+        } catch(e) { console.warn('ownSound', e); return null; } finally { karaokeBusy = null; bump(); }
+    }
     async function makeSound(id){
         const item = store.compositions.find((x) => x.id === id), E = window.Studio936Exportar; if(!item || job) return;
         if(getCurrentOpenCompositionId() !== id){
@@ -1309,10 +1332,10 @@
     }
     // Separar canales: solo sale si la cuenta lo tiene (js/separar.js). Pasa en la pantalla del karaoke.
     let canSplit = false; async function lookSplit(){ const s = await window.Studio936Separar?.state().catch(() => null); if(!!s?.allowed !== canSplit){ canSplit = !canSplit; bump(); } }
-    function singKaraoke(id, view, split){ silence(); if(stems) stems.unload(); if(now && now.kind === 'karaokes'){ now = null; status = 'idle'; } window.Studio936KaraokeMp3.open({ id, view, split }); }
+    function singKaraoke(id, view, split){ silence(); if(now && now.kind === 'karaokes'){ now = null; status = 'idle'; } window.Studio936KaraokeMp3.open({ id, view, split }); }
     async function karaokeToDaw(id){
         const song = find('karaokes', id); if(karaokeBusy || !song) return;
-        silence();
+        silence(); if(stems) stems.unload(); // se le deja la memoria al DAW
         try {
             const made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); });
             if(made) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal' : ' canales') + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
@@ -1886,7 +1909,7 @@
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
             face: (id) => faces[id] || null, setFace, dropFace, getAlbum, albumSongs, createAlbum, deleteAlbum, toAlbum, moveInAlbum, workAlbum,
             change, remove, duplicate: duplicateComposition, publish: publishComposition, toStage: (kind, id) => openStagePublishModal(kind, id, stagePosts().find((p) => p.sourceType === kind && p.sourceId === id)), openComposition,
-            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), stageKey: () => stageViewMode + JSON.stringify(stageFilters), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && a.of !== Nube.printSong(item.project); },
+            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), stageKey: () => stageViewMode + JSON.stringify(stageFilters), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
             importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
             cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); },

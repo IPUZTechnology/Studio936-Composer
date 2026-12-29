@@ -101,10 +101,18 @@
       ...(key ? { clave: { root: ((key.pc % 12) + 12) % 12, minor: !!key.minor } } : {}), ...(chords?.put ? { chart: { version: 1, beats: chords.beats, rhythm: chords.rhythm, voicings: {}, heard: chords.heard } } : {}), ...(sung ? { voz: { version: 1, notes: sung } } : {}), estructura: { meta: { title: s.title, style: 'pop', bpm: p.bpm }, parts: line, clones: {}, notes: {} }, canales: { version: 1, takes: store, lanes: names.length ? { [names[0]]: own.map((o) => o.id) } : {}, mix: { '*': mix } } };
     tell('Lista', 1); return { project, title: s.title, author: s.artist || '', canales: list.length, waltz: !!p.waltz, bpm: p.bpm, acordes: chords?.put || 0, melodia: !!sung, letra: !!(s.lines || []).length };
   }
+  // El sonido de la canción completa: la grabación original si está; si solo se trajeron canales, todos juntos.
+  async function whole(id, keys, tell) {
+    const s = await song(id), at = s ? s.stems.findIndex((x) => x.role === 'mezcla') : -1, blob = at < 0 ? null : await run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + at)); if (blob) return { blob, dur: s.dur };
+    const { flac } = await import('./separar-flac.js'); let sum = null;
+    for (const [i, k] of keys.entries()) { tell(.8 * i / keys.length); const one = await root.Studio936TrackRecorder.localAudio(k); if (!one) return null; const b = await decode(one, 44100), n = b.length; if (!sum || n > sum[0].length) sum = [0, 1].map((c) => { const o = new Float32Array(n); if (sum) o.set(sum[c]); return o; }); for (const c of [0, 1]) { const x = b.getChannelData(Math.min(c, b.numberOfChannels - 1)), o = sum[c]; for (let j = 0; j < n; j++) o[j] += x[j]; } }
+    let top = 1; for (const o of sum) for (const v of o) top = Math.max(top, Math.abs(v)); const n = sum[0].length, f = flac(44100, n), step = 441000;
+    for (let a = 0; a < n; a += step) { f.add(...sum.map((o) => Int16Array.from(o.subarray(a, a + step), (v) => Math.round(v / top * 32767)))); tell(.8 + .2 * a / n); await new Promise((r) => setTimeout(r)); } return { blob: f.end(), dur: n / 44100 };
+  }
   let busy = false;
   // El camino completo, desde la Librería o desde el karaoke: pregunta por lo que está abierto, la arma y la abre.
   async function open(id, tell, whole1) {
     if (busy) return false; busy = true; try { const L = root.Studio936Library; if (!await L.beforeNewSong((whole1 || await song(id))?.title || 'El karaoke')) return false; const b = await build(id, tell || (() => {}), whole1), made = await L.addFromFile({ title: b.title, author: b.author, project: b.project }); root.Studio936KaraokeMp3?.close(); root.Studio936Practica?.close(); if (!await L.openComposition(made.id, true)) throw { says: 'Quedó guardada en Composiciones, pero no se pudo abrir. Ábrela desde ahí.' }; return { ...b, title: made.title }; } finally { busy = false; }
   }
-  root.Studio936KaraokeDaw = { open, build, songs, song, change, drop, pulse, onsets, parts, lanes, takes };
+  root.Studio936KaraokeDaw = { open, build, whole, songs, song, change, drop, pulse, onsets, parts, lanes, takes };
 })(typeof window !== 'undefined' ? window : globalThis);
