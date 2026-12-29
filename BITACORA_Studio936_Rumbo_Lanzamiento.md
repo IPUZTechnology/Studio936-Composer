@@ -633,6 +633,17 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **«Despertar de un Sueño» en limpio:** se armó desde el PDF del Owner como proyecto `.s936` (letra, acordes, mapas de guitarra, batería, bajo, piano y una melodía guía propuesta). No está en este repositorio, que es público. Del Owner son las notas y la letra; los solos del PDF fueron sugerencia de una IA (Owner, 29 dic 2026) y su ritmo exacto no está escrito: van para oírlos y decidir.
 - **Sin probar:** cómo suena de oído.
 
+### La base de IA del estudio (29 dic 2026)
+
+- **Una sola puerta** (Owner: «podemos usar la IA y nos alimentamos de una IA… las mismas que usamos en Autopilot»): el servidor atiende `/api/ai` (`src/ai.js` en el repositorio del servidor) y el estudio la usa con `js/ia.js`. Hoy la usan las baterías pedidas con palabras y el auxiliar de Cántalo.
+- **Igual que Autopilot:** el modelo económico de Claude por defecto, el fuerte para lo difícil (melodías) y OpenAI de respaldo.
+- **Primero solo para las cuentas del dueño:** 500 créditos al mes (1 crédito cubre hasta 1 centavo de dólar), 10 pedidos por minuto y tope de 10 dólares al mes para todo el estudio. Si la IA falla, no cuesta créditos. Se ve en Librería → Mi cuenta.
+- Sin sesión o sin plan, todo sigue como antes: la ayuda sin IA y, si la persona la puso, su clave de Gemini. «Subir una canción y sacar letra y secciones» sigue con Gemini, porque necesita oír audio.
+- **Secretos en Cloudflare (los carga el Owner):** `STUDIO_ANTHROPIC_API_KEY`, `STUDIO_OPENAI_API_KEY` y `STUDIO_AI_ACCOUNTS`.
+- De paso se cerró la entrada de prueba `POST /api/songs`, que aceptaba canciones sin sesión.
+- **Sin probar:** respuestas reales de las IA (faltan las claves).
+- **Sigue:** separar un MP3 en sus instrumentos y sacar el karaoke de la voz; después, el copiloto y la venta de planes.
+
 ### La entrada: tocar y cantar (29 dic 2026)
 
 - Al llegar, el estudio abre en la entrada (`js/practica.js`, `js/karaoke.js`): la letra viene acercándose suave, palabra por palabra, con cada acorde encima, y debajo el instrumento grande. El botón del Chart va y vuelve entre la entrada y el Chart, que queda montado debajo. Se quitó la práctica que tapaba toda la pantalla.

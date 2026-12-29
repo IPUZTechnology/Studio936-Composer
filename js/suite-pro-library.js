@@ -371,7 +371,7 @@
             emailEl.style.cssText = 'font-size:.7rem;color:#9fb0ae;margin-bottom:10px;';
             const logoutBtn = el('button', 's936lib-actionbtn', 'Cerrar sesión');
             logoutBtn.onclick = async () => { await s936Logout(); closeAccountPopover(); };
-            pop.append(info, emailEl, logoutBtn);
+            pop.append(info, emailEl, ...(window.Studio936IA ? [window.Studio936IA.accountLine()] : []), logoutBtn);
         } else {
             // Sin sesión — formulario con dos pestañas: Entrar / Crear cuenta.
             let mode = 'login'; // 'login' | 'register'

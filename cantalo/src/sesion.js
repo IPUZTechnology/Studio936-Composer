@@ -185,7 +185,7 @@ async function ask(text) {
     if (!n.length) throw { code: 'vacio' }; if (!S.tracks.includes(t)) return;
     mark(); t.notes = n.sort((a, c) => a[0] - c[0]).map(([beat, dur, m, vel]) => ({ beat, dur: Math.min(16, Math.max(.06, dur)), midi: I[t.inst].golpes ? M.piece(Math.round(m)) : Math.round(m), cents: 0, vel: Math.max(.15, Math.min(1, Number.isFinite(vel) ? vel : .8)) }));
     t.idea = 'auxiliar'; t.sound = 'inst'; t.fix = ''; sel = -1; save(); if (playing) stop(); paint(); say(String(out.dice || 'Listo, así quedó tu idea.').slice(0, 220)); if (!rec) play();
-  } catch (e) { say(e && e.code === 'sin_clave' ? 'Al auxiliar le falta la clave de Oído IA. Ponla en el ⋮ de Letra y melodía.' : e && e.code === 'rate_limited' ? 'El auxiliar está ocupado. Espera un momento y vuelve a pedirlo.' : 'El auxiliar no pudo hacerlo esta vez. Tu melodía sigue igual.'); }
+  } catch (e) { say(e && e.says ? e.says + ' Tu melodía sigue igual.' : e && e.code === 'sin_clave' ? 'Para el auxiliar, entra a tu cuenta en la Librería. También puedes poner tu clave en el ⋮ de Letra y melodía.' : e && e.code === 'rate_limited' ? 'El auxiliar está ocupado. Espera un momento y vuelve a pedirlo.' : 'El auxiliar no pudo hacerlo esta vez. Tu melodía sigue igual.'); }
   ui.thinking = false; emit();
 }
 

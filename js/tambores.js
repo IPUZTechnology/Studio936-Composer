@@ -196,15 +196,14 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   }
   function better() { const m = I.improve(S.p, seedNow()); if (!m.did.length && !R.count(S.p)) { say('Primero hazla con la boca, tócala o escoge un ritmo. Después te la mejoro.'); return; } change(m.pattern, 'Le sumé ' + (m.did.length ? m.did.join(', ') : 'un poco de vida a los golpes') + '. Lo tuyo sigue igual.'); sound(); }
   const sound = () => { if (S.rec) { S.rec = false; stop(); } if (!S.run) play(); };
-  // Con palabras: lo que se entiende aquí se hace enseguida; lo demás se le pide a la IA, si la persona ya conectó su llave.
+  // Con palabras: lo que se entiende aquí se hace enseguida; lo demás se le pide a la IA, si la cuenta la tiene.
   async function askFor(text) {
     text = text.trim(); if (!text || S.busy) return; const P = part(), me = S, r = I.ask(S.p, text, { ...about(P), seed: seedNow() }), done = () => { S.ui.ask.value = ''; sound(); };
     if (!r.unknown.length && r.did.length) { change(r.pattern, 'Listo: ' + r.did.join(', ') + '.'); done(); return; }
-    let key = ''; try { key = localStorage.getItem('studio936_gemini_key') || ''; } catch (_) {}
     const fall = (why) => { if (r.did.length) { change(r.pattern, 'Hice esto: ' + r.did.join(', ') + '. No entendí «' + r.unknown.join(' ') + '». ' + why); done(); } else say('No entendí «' + text.slice(0, 60) + '». ' + why); };
-    if (!key) { fall('Prueba con «más suave», «con conga», «sin platillos» o «de salsa».'); return; }
     S.busy = true; S.ui.go.disabled = true; say('Pensando el ritmo…'); const was = JSON.stringify(S.p); let got = null, why = 'La IA no respondió; prueba otra vez.';
-    try { got = I.fromAI(await window.Studio936Cantalo.ai(I.prompt(S.p, text, { style: genreName(), bpm: bpm(), part: P.label }))); if (!got) why = 'La IA no devolvió un ritmo; dilo de otra forma.'; } catch (e) { if (e && e.code === 'rate_limited') why = 'Tu llave de IA llegó a su límite por ahora.'; }
+    if (!await window.Studio936IA.ready('bateria')) why = 'Prueba con «más suave», «con conga», «sin platillos» o «de salsa».'; else if (S === me)
+    try { got = I.fromAI(await window.Studio936IA.ask('bateria', I.prompt(S.p, text, { style: genreName(), bpm: bpm(), part: P.label }))); if (!got) why = 'La IA no devolvió un ritmo; dilo de otra forma.'; } catch (e) { if (e && e.says) why = e.says; else if (e && e.code === 'rate_limited') why = 'Tu llave de IA llegó a su límite por ahora.'; }
     if (S !== me) return; S.busy = false; S.ui.go.disabled = false; if (S.key !== P.key || JSON.stringify(S.p) !== was) { say('Cambiaste el ritmo mientras pensaba, así que no lo toqué. Pídelo otra vez.'); return; }
     if (got) { change(got.pattern, got.says ? 'IA: ' + got.says : 'Listo, con ayuda de la IA.'); done(); } else fall(why);
   }

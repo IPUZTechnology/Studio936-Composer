@@ -36,14 +36,8 @@
     if (!m) { const bar = 240 / song().bpm; for (const s of sections()) { if (s.key === o.key) break; start += s.bars * bar; } }
     return TR().addRenderedTake(o.key, o.lane, o.audio, start + (o.bar || 0) * 240 / song().bpm, o.name, o.replace, o.bar, o.original);
   }
-  // El auxiliar usa la misma conexión y la misma clave de Oído IA. Solo viajan las notas y el pedido escrito.
-  async function ai(prompt) {
-    let key = ''; try { key = localStorage.getItem('studio936_gemini_key') || ''; } catch (_) {}
-    if (!key) throw { code: 'sin_clave' };
-    const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { responseMimeType: 'application/json' } }) });
-    if (r.status === 429) throw { code: 'rate_limited' }; if (!r.ok) throw { code: 'http' };
-    const d = await r.json(); return JSON.parse(d.candidates[0].content.parts[0].text.replace(/```(json)?/g, ''));
-  }
+  // El auxiliar pasa por la IA del estudio (js/ia.js). Solo viajan las notas y el pedido escrito.
+  const ai = (prompt) => window.Studio936IA.ask('melodia', prompt);
   // where: { lane, key } cuando se entra desde un canal.
   function open(where) {
     wanted = where || null; if (where && where.panel) dock(false);
@@ -51,7 +45,7 @@
       box = document.createElement('div'); box.id = 's936Cantalo';
       box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex;border-top:1px solid #333';
       frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
-      frame.src = 'cantalo/index.html?estudio=1&v=10'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      frame.src = 'cantalo/index.html?estudio=1&v=11'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
       box.appendChild(frame); document.body.appendChild(box);
     } else { box.style.display = 'flex'; dock(abajo); tell('abrir'); }
     try { frame.focus(); } catch (_) {}
