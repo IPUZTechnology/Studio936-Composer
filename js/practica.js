@@ -15,15 +15,17 @@
 
   // ── Lo que hay que tocar y cantar, tiempo por tiempo ──
   // steps: [{instance, section, bar, beat, chord}]. notes(instance) y lyric(section, bar) traen la letra; text(section), la que no tiene tiempos.
-  function score(steps, notes, lyric, text) {
+  // turn(instance): a qué renglón de la letra va cada sílaba; con eso cada frase se ve entera, como está escrita.
+  function score(steps, notes, lyric, text, turn) {
     const chords = [], lines = []; let last = null;
     steps.forEach((s, i) => { const name = s.chord || ''; if (!last || name !== last.name || s.instance !== last.instance || (s.look || '') !== last.look) chords.push(last = { at: i, name, was: s.was || name, look: s.look || '', instance: s.instance, section: s.section, bar: s.bar, beat: s.beat }); });
     const bars = []; steps.forEach((s, i) => { const b = bars[bars.length - 1]; if (b && b.instance === s.instance && b.bar === s.bar && s.beat > b.beat) b.beat = s.beat; else bars.push({ at: i, instance: s.instance, section: s.section, bar: s.bar, beat: s.beat }); });
     const blocks = []; bars.forEach((b) => { const k = blocks[blocks.length - 1]; if (k && k[0].instance === b.instance && b.bar > k[k.length - 1].bar) k.push(b); else blocks.push([b]); });
     blocks.forEach((block) => {
-      const sung = (notes(block[0].instance) || []).filter((n) => String(n.syllable || '').trim()).sort((a, b) => a.bar - b.bar || a.beat - b.beat), words = [];
-      if (sung.length) block.forEach((b) => sung.filter((n) => n.bar === b.bar).forEach((n) => { const raw = n.syllable.trim(), join = /-$/.test(raw); words.push({ at: b.at + n.beat, bar: b.bar, text: join ? raw.slice(0, -1) : raw, join }); }));
+      const sung = (notes(block[0].instance) || []).filter((n) => String(n.syllable || '').trim()).sort((a, b) => a.bar - b.bar || a.beat - b.beat), words = [], rows = [], row = (sung.length && turn && turn(block[0].instance)) || [];
+      if (sung.length) block.forEach((b) => sung.filter((n) => n.bar === b.bar).forEach((n) => { const raw = n.syllable.trim(), join = /-$/.test(raw); words.push({ at: b.at + n.beat, bar: b.bar, text: join ? raw.slice(0, -1) : raw, join }); rows.push(row[n.s]); }));
       else block.forEach((b) => { const l = lyric(b.section, b.bar) || {}; if ((l.beats || []).some(Boolean)) l.beats.forEach((t, i) => t && words.push({ at: b.at + i, bar: b.bar, text: t })); else if (l.text) words.push({ at: b.at, bar: b.bar, text: l.text }); });
+      if (words.length && rows.length && rows.every((r) => r != null)) { let was = null; words.forEach((w, i) => { if (rows[i] !== was) { was = rows[i]; lines.push({ at: w.at, words: [] }); } lines[lines.length - 1].words.push(w); }); return; }
       if (words.length) { for (let i = block[0].bar; i <= block[block.length - 1].bar; i += 2) { const w = words.filter((x) => x.bar >= i && x.bar < i + 2); if (w.length) lines.push({ at: w[0].at, words: w }); } return; }
       const free = String(text(block[0].section) || '').split(/\n+/).map((t) => t.trim()).filter(Boolean), size = block.length * 4;
       free.forEach((t, i) => { const start = block[0].at + Math.floor(i * size / free.length); lines.push({ at: start, words: [{ at: start, text: t }] }); });
@@ -31,6 +33,7 @@
     return { steps, chords, lines };
   }
   // La línea que se canta en este tiempo: entra un tiempo antes, para alcanzar a leerla.
+  const rowsOf = (key) => { try { return root.Studio936Letra.of(key).map((s) => s.line); } catch (_) { return null; } };
   const lineAt = (lines, i) => { let n = 0; lines.forEach((l, k) => { if (l.at <= i + 1) n = k; }); return n; };
   const chordAt = (chords, i) => { let n = 0; chords.forEach((c, k) => { if (c.at <= i) n = k; }); return n; };
   // La melodía sobre los mismos tiempos: [{at, end, midi}]. Una nota larga sigue encendida hasta que termina.
@@ -67,7 +70,7 @@
   // Lo que se está tocando: la canción completa o la zona. El mismo acorde en otra posición es otro mapa.
   function load() {
     const looks = new Map(), look = (s) => { const id = [s.section, s.bar, s.beat, s.chord].join(); if (!looks.has(id)) looks.set(id, s.chord ? JSON.stringify(guide().voicing({ ...s, name: s.chord })) || '' : ''); return looks.get(id); }, notes = (k) => root.Studio936Pentagram?.getNotes(k);
-    zone = zone.filter((k) => parts().some((p) => p.key === k)); song = score(engine().steps(zone.length ? zone : '').map((s) => ({ ...s, look: look(s) })), notes, engine().lyric, sungText); song.tune = tune(song.steps, notes, engine().tone()); board = null; at = -1; state = stateOf();
+    zone = zone.filter((k) => parts().some((p) => p.key === k)); song = score(engine().steps(zone.length ? zone : '').map((s) => ({ ...s, look: look(s) })), notes, engine().lyric, sungText, rowsOf); song.tune = tune(song.steps, notes, engine().tone()); board = null; at = -1; state = stateOf();
     const end = (t) => { const k = song.steps[Math.floor(t)]?.instance; let i = Math.floor(t); while (i < song.steps.length && song.steps[i].instance === k) i++; return i; };
     kara?.set({ lines: root.Studio936Karaoke.prepare(song.lines, song.steps.length, end), chords: song.chords, total: song.steps.length, loop: prefs.loop }); still = here();
   }
@@ -331,7 +334,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
     timers.splice(0).forEach(clearTimeout); held.clear(); [ui.box, ui.cfg, ui.rate, ui.bpm].forEach((n) => n.remove()); document.body.classList.remove('s936-en'); ui = kara = null; playing = false; if (lock) lock.release().catch(() => {}); lock = null; $('tableroBtn')?.classList.add('active');
   }
   // Para la hoja impresa (js/hoja.js): la canción completa, sin importar en qué posición va cada acorde.
-  const printed = () => { const steps = engine().steps(''); return { steps, ...score(steps, (k) => root.Studio936Pentagram?.getNotes(k), engine().lyric, songText) }; };
+  const printed = () => { const steps = engine().steps(''); return { steps, ...score(steps, (k) => root.Studio936Pentagram?.getNotes(k), engine().lyric, songText, rowsOf) }; };
   root.Studio936Practica = { open, close, isOpen: () => !!ui, was: () => home, resume: () => go(), sheet: printed, loop: () => prefs.loop };
   // Al llegar, el estudio abre aquí.
   addEventListener('load', () => { loopKey(); $('s936Loop')?.addEventListener('click', () => { if (!recording()) setLoop(!prefs.loop); }); setTimeout(() => root.s936Home?.(), 0); });

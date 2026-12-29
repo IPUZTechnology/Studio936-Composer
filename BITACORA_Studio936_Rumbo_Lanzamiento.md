@@ -626,6 +626,13 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - «Pasar a los canales» las deja en su instrumento, encima de lo que ya había; cada voz va a su propio canal. A otra velocidad u otro tono quedan en gris y no suenan.
 - Prueba: `node pruebas/capas.prueba.js`. Sin probar: con micrófono, Flow 8 y teclado de verdad.
 
+### Dibujo grande al agregar un instrumento y karaoke por frases (29 dic 2026)
+
+- En el menú **+** de los canales, al pasar por un instrumento sale su dibujo grande con el nombre, el mismo del canal (`js/iconos.js`). 📂 no lleva dibujo.
+- El karaoke y la hoja para imprimir parten la letra por sus propios renglones, no cada dos compases: una frase que sigue en el compás siguiente se ve entera (`score` en `js/practica.js`). Si las notas no están atadas a la letra, queda el corte de antes.
+- **«Despertar de un Sueño» en limpio:** se armó desde el PDF del Owner como proyecto `.s936` (letra, acordes, mapas de guitarra, batería, bajo, piano y una melodía guía propuesta). No está en este repositorio, que es público. Del Owner son las notas y la letra; los solos del PDF fueron sugerencia de una IA (Owner, 29 dic 2026) y su ritmo exacto no está escrito: van para oírlos y decidir.
+- **Sin probar:** cómo suena de oído.
+
 ### La entrada: tocar y cantar (29 dic 2026)
 
 - Al llegar, el estudio abre en la entrada (`js/practica.js`, `js/karaoke.js`): la letra viene acercándose suave, palabra por palabra, con cada acorde encima, y debajo el instrumento grande. El botón del Chart va y vuelve entre la entrada y el Chart, que queda montado debajo. Se quitó la práctica que tapaba toda la pantalla.

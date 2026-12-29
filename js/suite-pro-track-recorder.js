@@ -2232,7 +2232,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     LANE_INSTRUMENTS.forEach(inst => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.title = inst.id === 'voz' ? 'Voz (puedes agregar varias)' : inst.label;
+      b.dataset.art = inst.id; b.dataset.name = inst.id === 'voz' ? 'Voz (puedes agregar varias)' : inst.label; if (!window.Studio936Iconos) b.title = inst.label; // el dibujo grande lo pone js/iconos.js
       b.setAttribute('aria-label', inst.label);
       b.textContent = LANE_ICONS[inst.id] || '🎵';
       b.onclick = (e) => {

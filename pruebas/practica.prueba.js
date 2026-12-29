@@ -19,6 +19,8 @@ assert.deepStrictEqual(s.lines.map((l) => l.words[0].text), ['c', 'c2']);
 // letra por tiempos, y letra suelta repartida en la parte
 s = score(bars('v', 'v', ['C']), none, () => ({ beats: ['sol', '', 'mar', ''], text: 'sol mar' }), noText); assert.deepStrictEqual(s.lines[0].words.map((w) => [w.at, w.text]), [[0, 'sol'], [2, 'mar']]);
 s = score(bars('v', 'v', ['C', 'C', 'F', 'F']), none, noLyric, () => 'uno\n\ndos'); assert.deepStrictEqual(s.lines.map((l) => [l.at, l.words[0].text]), [[0, 'uno'], [8, 'dos']]);
+// una frase que sigue en el compás 3 se ve entera, y la que empieza después va en otro renglón
+s = score(bars('v', 'v', ['F', 'F', 'C', 'C']), () => [{ bar: 0, beat: 1, syllable: 'uno', s: 0 }, { bar: 1, beat: 2, syllable: 'lu-', s: 1 }, { bar: 2, beat: 0, syllable: 'gar', s: 2 }], noLyric, noText, () => [0, 1, 1]); assert.deepStrictEqual(s.lines.map((l) => [l.at, l.words.map((w) => w.text).join('')]), [[1, 'uno'], [6, 'lugar']]);
 assert.deepStrictEqual(score([], none, noLyric, noText), { steps: [], chords: [], lines: [] });
 console.log('TODO BIEN');
 // la nota que se canta: en su tiempo, con su largo y en el tono de la práctica; si la parte se repite, suena las dos veces

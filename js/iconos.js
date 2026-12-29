@@ -42,13 +42,13 @@
   // La tarjeta: el dibujo completo, en grande, al lado del ícono.
   let card = null, due = 0; const hide = () => { clearTimeout(due); card?.remove(); card = null; };
   document.addEventListener('pointerover', (e) => {
-    if (e.pointerType !== 'mouse') return; const box = e.target.closest?.('.s936tr-laneicon,.s936-ch-mini-sesion-channel-icon.is-chart,.s936pg-lane-icon'), ic = box?.querySelector('.s936ic'); hide(); if (!ic) return;
+    if (e.pointerType !== 'mouse') return; const box = e.target.closest?.('.s936tr-laneicon,.s936-ch-mini-sesion-channel-icon.is-chart,.s936pg-lane-icon,.s936tr-lanepicker button[data-art]'), id = box?.dataset.art || box?.querySelector('.s936ic')?.dataset.art, next = !!card; hide(); if (!id) return;
     due = setTimeout(() => {
       if (!box.isConnected) return; const at = box.getBoundingClientRect(), t = document.createElement('div'), sel = document.getElementById('instrumentSelect'); t.textContent = box.classList.contains('is-chart') ? sel?.selectedOptions[0]?.textContent.trim() || '' : box.dataset.name || '';
-      card = document.createElement('div'); card.className = 's936ic-card'; card.setAttribute('aria-hidden', 'true'); card.append(art(ic.dataset.art, true), t);
-      const col = box.closest('.s936tr-lanelabel,.s936pg-labelspacer,.s936-ch-cont-headerspacer,.s936-ch-mini-sesion-bar')?.getBoundingClientRect(); card.style.left = Math.min(innerWidth - 260, col && col.right < innerWidth / 2 ? col.right + 10 : at.right + 230) + 'px'; // al lado de los botones, sin taparlos
+      card = document.createElement('div'); card.className = 's936ic-card'; card.setAttribute('aria-hidden', 'true'); card.append(art(id, true), t);
+      const col = box.closest('.s936tr-lanelabel,.s936tr-laneadd,.s936pg-labelspacer,.s936-ch-cont-headerspacer,.s936-ch-mini-sesion-bar')?.getBoundingClientRect(); card.style.left = Math.min(innerWidth - 260, col && col.right < innerWidth / 2 ? col.right + 10 : at.right + 230) + 'px'; // al lado de los botones, sin taparlos
       card.style.top = Math.max(8, Math.min(innerHeight - 268, at.top - 60)) + 'px'; document.body.append(card);
-    }, 350);
+    }, next ? 60 : box.dataset.art ? 150 : 350); // entre un instrumento y otro del menú +, casi al instante
   });
   for (const n of ['pointerdown', 'wheel', 'blur']) addEventListener(n, hide, { capture: true, passive: true });
   // El del Chart sigue al instrumento escogido arriba.
