@@ -1649,6 +1649,19 @@
 #${PANEL_ID} .s936lib-ytcardbody { padding:8px 2px; flex:1; min-width:0; display:flex; flex-direction:column; }
 #${PANEL_ID} .s936lib-ytcardtitle { font-size:.8rem; font-weight:700; color:#e8f4f2; line-height:1.3; overflow:hidden; text-overflow:ellipsis; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; }
 #${PANEL_ID} .s936lib-ytcardnotes { font-size:.68rem; color:#9fb0ae; margin-top:4px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#${PANEL_ID} .s936lib-ytgrid.is-karaokes { grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); }
+#${PANEL_ID} [data-karaoke] .s936lib-mini { display:block; min-height:34px; padding:0 11px; border-radius:9px; font-size:.74rem; white-space:nowrap; flex:1 1 auto; }
+#${PANEL_ID} [data-karaoke].s936lib-list-row .s936lib-mini { flex:0 0 auto; }
+#${PANEL_ID} .s936lib-kdaw { flex:1 1 auto; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; background-image:linear-gradient(90deg, rgba(0,255,204,.28) var(--p,0%), transparent 0); }
+#${PANEL_ID} .s936lib-list-actions .s936lib-kdaw { flex:0 0 auto; }
+.s936lib-kform { display:flex !important; flex-direction:column; gap:12px !important; }
+.s936lib-kform label { display:flex; flex-direction:column; gap:5px; font-size:.74rem; color:#9fb0ae; }
+.s936lib-kform label input { background:#1c2224; border:1px solid #333; border-radius:8px; padding:8px 10px; color:#e8f4f2; font-size:.84rem; font-family:inherit; }
+.s936lib-krow { display:flex; gap:12px; align-items:center; }
+.s936lib-kbtns { display:flex; flex-direction:column; gap:8px; align-items:flex-start; }
+.s936lib-kbtns button { background:transparent; border:1px solid rgba(255,255,255,.18); border-radius:8px; color:#cfe0dd; padding:7px 12px; font-size:.76rem; cursor:pointer; }
+.s936lib-kface { display:flex; width:112px; height:63px; flex:none; border-radius:8px; overflow:hidden; background:#071512 center/cover no-repeat; }
+.s936lib-kface svg { width:100%; height:100%; }
 #${PANEL_ID} .s936lib-ytcardactions { display:flex; align-items:center; gap:8px; margin-top:auto; padding-top:6px; }
 
 /* Cambio 208: "936 Sonic Cover" — carátula generada para canciones sin
@@ -2819,6 +2832,24 @@
         try { return localStorage.getItem(CURRENT_OPEN_KEY) || null; } catch(_) { return null; }
     }
 
+    // Antes de que nazca una canción nueva encima de la que está abierta. Falso si la persona se arrepiente.
+    async function beforeNewSong(name){
+        const now = window.Studio936AppBridge?.getTitle?.() || 'la canción abierta';
+        const answer = await s936ModalBase('«' + name + '» se abre en el DAW como una canción nueva, con cada instrumento en su canal.\n\n¿Guardo antes «' + now + '», que es la que tienes abierta?', [
+            { label:'Cancelar', value:false, primary:false },
+            { label:'No guardar', value:'no', primary:false },
+            { label:'Guardar y abrir', value:'si', primary:true }
+        ]);
+        if(answer === 'si') window.Studio936AppBridge?.saveLocal?.();
+        return !!answer;
+    }
+    // Calla lo que esté sonando aquí: el karaoke o el DAW van a sonar.
+    function hush(){
+        try { if(audioEl && !audioEl.paused) audioEl.pause(); } catch(_) {}
+        try { if(radioEl && !radioEl.paused) radioEl.pause(); } catch(_) {}
+        try { if(isYoutubePlaying) ytPlayer.pauseVideo(); } catch(_) {}
+    }
+
     // Cambio 201: guarda o actualiza — si hay una composición marcada como
     // "actual" (se abrió con Abrir), actualiza ESA en vez de crear una
     // nueva. Pensado para que el botón de guardar real (del lado del
@@ -2929,11 +2960,12 @@
         return { id:item.id, title };
     }
 
-    async function openComposition(id){
+    // sure: ya se preguntó por lo que está abierto (beforeNewSong).
+    async function openComposition(id, sure){
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
-        if(!await s936Confirm('¿Abrir "' + item.title + '" en el editor? Se reemplaza lo que tengas ahí ahora mismo sin guardar (si no lo has guardado, se pierde).')) return;
-        await offerSaveVoz();
+        if(!sure && !await s936Confirm('¿Abrir "' + item.title + '" en el editor? Se reemplaza lo que tengas ahí ahora mismo sin guardar (si no lo has guardado, se pierde).')) return;
+        if(!sure) await offerSaveVoz();
         const ok = window.Studio936AppBridge?.loadProject?.(item.project);
         if(ok === false){ await s936Alert('No se pudo abrir esta composición — el proyecto guardado parece dañado o incompleto.'); return; }
         setCurrentOpenCompositionId(id);
@@ -2942,6 +2974,7 @@
         // nunca se veía nada — falta llamar a openArea('compose') para que
         // el panel de Suite Pro se vuelva a dibujar con la canción nueva.
         window.Studio936SuitePro?.openArea?.('compose');
+        return true;
     }
 
     function renameComposition(id){
@@ -3273,7 +3306,7 @@
             return seed / 4294967296;
         };
     }
-    const SONIC_TYPE_ICON = { compositions:'♫', audios:'〜', youtube:'▶', recording:'🎙', radio:'📻', stage:'✦' };
+    const SONIC_TYPE_ICON = { compositions:'♫', audios:'〜', youtube:'▶', karaokes:'♪', recording:'🎙', radio:'📻', stage:'✦' };
 
     function buildSonicCoverSvg(item, typeKey){
         const seedStr = String(item.id || '') + '|' + String(item.title || '');
@@ -4413,6 +4446,111 @@
             });
             body.appendChild(listWrap);
         }
+    }
+
+    // ---------------------------------------------------------------
+    // Karaokes — los que se trajeron con «Karaoke desde MP3» (js/karaoke-daw.js lee lo guardado).
+    // Clic: cantarlo. «Abrir en el DAW»: una canción nueva con cada instrumento en su canal.
+    // ---------------------------------------------------------------
+    let karaokeList = null, karaokeBusy = null;
+    async function loadKaraokes(){
+        try { karaokeList = await window.Studio936KaraokeDaw.songs(); } catch(e) { console.warn('karaokes', e); karaokeList = []; }
+        if(activeTab === 'karaokes') renderBodyOnly();
+    }
+    function singKaraoke(id, view){ window.Studio936KaraokeMp3.open({ id, view }); }
+    async function karaokeToDaw(song){
+        if(karaokeBusy) return;
+        hush();
+        const say = (text, part) => { karaokeBusy = { id:song.id, text, part }; paintKaraokeBusy(); };
+        try {
+            const made = await window.Studio936KaraokeDaw.open(song.id, say);
+            if(made) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal.' : ' canales.') + ' El audio se queda en este equipo.', true);
+        } catch(e) {
+            if(!e?.says) console.warn('karaokeToDaw', e);
+            await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.');
+        } finally { karaokeBusy = null; if(activeTab === 'karaokes') renderBodyOnly(); }
+    }
+    function paintKaraokeBusy(){
+        document.querySelectorAll('[data-karaoke-daw]').forEach((btn) => {
+            const mine = karaokeBusy && btn.dataset.karaokeDaw === karaokeBusy.id;
+            btn.disabled = !!karaokeBusy;
+            btn.textContent = mine ? karaokeBusy.text + '…' : 'Abrir en el DAW';
+            btn.style.setProperty('--p', mine ? Math.round(karaokeBusy.part * 100) + '%' : '0%');
+        });
+    }
+    function editKaraoke(song){
+        if(genrePlaylistPopoverEl) closeGenrePlaylistPopover();
+        const pop = el('div', 's936lib-ytform s936lib-ytform-floating s936lib-gppopover s936lib-kform');
+        const field = (label, value) => { const l = el('label', '', label), i = document.createElement('input'); i.value = value || ''; l.appendChild(i); return [l, i]; };
+        const [titleRow, titleInput] = field('Canción', song.title), [artistRow, artistInput] = field('Artista', song.artist);
+        let cover = song.cover || '';
+        const face = el('div', 's936lib-kface'), file = document.createElement('input'), pick = el('button', 's936lib-mini', 'Escoger portada'), off = el('button', 's936lib-mini', 'Quitar portada');
+        const paint = () => { face.innerHTML = cover ? '' : buildSonicCoverSvg(song, 'karaokes'); face.style.backgroundImage = cover ? `url('${cover}')` : ''; off.style.display = cover ? '' : 'none'; };
+        file.type = 'file'; file.accept = 'image/*'; file.hidden = true;
+        file.onchange = () => { if(file.files[0]) resizeImageToDataUrl(file.files[0], 480, (url) => { if(url){ cover = url; paint(); } }); };
+        pick.onclick = () => file.click(); off.onclick = () => { cover = ''; paint(); };
+        const picture = el('div', 's936lib-krow'), buttons = el('div', 's936lib-kbtns'); buttons.append(pick, off, file); picture.append(face, buttons);
+        const saveBtn = el('button', 's936lib-actionbtn', 'Guardar');
+        const save = async () => { await window.Studio936KaraokeDaw.change(song.id, { title: titleInput.value.trim() || song.title, artist: artistInput.value.trim(), cover }); closeGenrePlaylistPopover(); loadKaraokes(); };
+        saveBtn.onclick = save;
+        pop.onkeydown = (e) => { if(e.key === 'Enter' && e.target.tagName === 'INPUT') save(); if(e.key === 'Escape') closeGenrePlaylistPopover(); };
+        pop.append(titleRow, artistRow, picture, saveBtn);
+        pop.addEventListener('click', (e) => e.stopPropagation());
+        document.body.appendChild(pop);
+        paint(); positionFloatingPopover(pop, null); titleInput.focus();
+        genrePlaylistPopoverEl = pop;
+    }
+    async function dropKaraoke(song){
+        if(!await s936Confirm('¿Quitar el karaoke "' + song.title + '" de este equipo? Lo que ya abriste en el DAW se queda.')) return;
+        await window.Studio936KaraokeDaw.drop(song.id).catch(() => {});
+        loadKaraokes();
+    }
+    function karaokeThumb(song, className){
+        const thumb = el('div', className);
+        if(song.cover) thumb.style.backgroundImage = `url('${song.cover}')`;
+        else { thumb.classList.add('s936sc-wrap'); thumb.innerHTML = buildSonicCoverSvg(song, 'karaokes'); }
+        return thumb;
+    }
+    function renderKaraokes(body){
+        if(!karaokeList) return;
+        const grid = viewMode === 'grid', box = el('div', grid ? 's936lib-ytgrid is-karaokes' : 's936lib-listwrap');
+        const list = karaokeList.filter(x => matchesSearch(x, [x.artist]));
+        const tile = el('div', 's936lib-addtile');
+        tile.append(el('div', 'plus', '+'), el('div', '', 'Traer un karaoke'));
+        tile.tabIndex = 0; tile.setAttribute('role', 'button');
+        tile.onclick = () => window.Studio936KaraokeMp3.open({ bring:true });
+        tile.onkeydown = (e) => { if(e.key === 'Enter') tile.click(); };
+        if(!searchQuery) box.appendChild(tile);
+        if(!list.length && searchQuery) box.appendChild(el('div', 's936lib-empty', 'Sin resultados.'));
+        list.forEach((song) => {
+            const parts = song.stems.filter(s => s.role !== 'mezcla').length, about = [song.artist, parts > 1 ? parts + ' canales' : 'Canción completa', song.lines.length ? '' : 'Sin letra', fmtTime(song.dur)].filter(Boolean).join(' · ');
+            const sing = el('button', 's936lib-mini play', '▶ Cantar');
+            sing.onclick = (e) => { e.stopPropagation(); singKaraoke(song.id); };
+            const daw = el('button', 's936lib-mini s936lib-kdaw', 'Abrir en el DAW');
+            daw.dataset.karaokeDaw = song.id;
+            daw.title = 'Una canción nueva con cada instrumento en su canal';
+            daw.onclick = (e) => { e.stopPropagation(); karaokeToDaw(song); };
+            const kebab = buildKebabMenu([
+                { icon:'✎', label:'Corregir la letra', onClick: () => singKaraoke(song.id, 'corregir') },
+                { icon:'🏷', label:'Nombre, artista y portada', onClick: () => editKaraoke(song) },
+                { icon:'✕', label:'Quitar', danger:true, onClick: () => dropKaraoke(song) }
+            ]);
+            const card = el('div', grid ? 's936lib-ytcard' : 's936lib-list-row'), thumb = karaokeThumb(song, grid ? 's936lib-ytthumb' : 's936lib-list-thumb');
+            const actions = el('div', grid ? 's936lib-ytcardactions' : 's936lib-list-actions');
+            actions.append(sing, daw, kebab);
+            card.dataset.karaoke = song.id;
+            if(grid){
+                thumb.appendChild(el('div', 'playicon', '▶'));
+                const cardBody = el('div', 's936lib-ytcardbody'), note = el('div', 's936lib-ytcardnotes', about);
+                note.title = about;
+                cardBody.append(el('div', 's936lib-ytcardtitle', song.title), note, actions);
+                card.append(thumb, cardBody);
+            } else card.append(thumb, el('div', 's936lib-list-title', song.title), el('div', 's936lib-list-meta', about), actions);
+            card.onclick = () => singKaraoke(song.id);
+            box.appendChild(card);
+        });
+        body.appendChild(box);
+        paintKaraokeBusy();
     }
 
     // ---------------------------------------------------------------
@@ -5706,7 +5844,7 @@
         // Cambio 189: en Composiciones ya no se usa el filtro de "listas"
         // (playlists) — el álbum es el concepto de agrupación aquí, y ya
         // tiene sus propios chips debajo. Se evita el control redundante.
-        if(activeTab !== 'compositions' && activeTab !== 'recent') toolbar.appendChild(buildPlaylistFilterButton(activeTab === 'audios' ? store.audios : activeTab === 'radio' ? store.radio : null));
+        if(!['compositions','recent','karaokes'].includes(activeTab)) toolbar.appendChild(buildPlaylistFilterButton(activeTab === 'audios' ? store.audios : activeTab === 'radio' ? store.radio : null));
 
         if(activeTab === 'compositions'){
             // Cambio 194: dos botones separados — la flecha filtra rápido
@@ -5780,6 +5918,7 @@
         if(activeTab === 'recent') renderRecent(body);
         else if(activeTab === 'compositions') renderCompositions(body);
         else if(activeTab === 'audios') renderAudios(body);
+        else if(activeTab === 'karaokes') renderKaraokes(body);
         else if(activeTab === 'radio') renderRadio(body);
         else if(activeTab === 'genres') renderGenres(body);
     }
@@ -5830,6 +5969,7 @@
         renderToolbar(panel.querySelector('.s936lib-toolbar'));
         renderBodyOnly();
         updateLcd();
+        if(activeTab === 'karaokes') loadKaraokes();
     }
 
     // ---------------------------------------------------------------
@@ -5847,6 +5987,7 @@
         ['recent', 'Recientes'],
         ['compositions', 'Composiciones'],
         ['audios', 'Audio MP3'],
+        ['karaokes', 'Karaokes'],
         ['youtube', 'Mini Rockola'],
         ['radio', 'Radio'],
         ['genres', stageTabLabel]
@@ -6047,9 +6188,10 @@
         });
     }
 
-    function open(){
+    function open(to){
         let overlay = document.getElementById(PANEL_ID + 'Overlay');
         if(!overlay) overlay = buildPanel();
+        if(to && TABS.some(([key]) => key === to.tab)){ activeTab = to.tab; activeGenreFilter = activePlaylistFilter = activeAlbumFilter = null; searchQuery = ''; if(windowState === 'mini') setWindowState('normal'); }
         overlay.classList.add('is-open');
         render();
         s936CheckSession();
@@ -6081,7 +6223,7 @@
     wakeStore().catch((e) => console.warn(e)).then(storeWake);
 
     window.Studio936Library = {
-        open, close, toggle,
+        open, close, toggle, hush, beforeNewSong,
         importFiles: importAudioFiles,
         addYoutubeFavorite,
         saveCurrentComposition,

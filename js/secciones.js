@@ -19,9 +19,9 @@
   function pick(list) { const off = hidden(); if (!off.length) return list; const l = list.filter((p) => !off.includes(p.key)); return l.length ? l : list; }
   const some = (list) => pick(list).length < list.length;
 
-  const COLORS = { intro: '#5DCAA5', verse: '#AFA9EC', verso: '#AFA9EC', prechorus: '#E8C468', chorus: '#F0997B', coro: '#F0997B', bridge: '#7BC3E8', interlude: '#6FD3E0', solo: '#F28FB1', outro: '#C99CE0' };
+  const COLORS = { intro: '#5DCAA5', verse: '#AFA9EC', verso: '#AFA9EC', prechorus: '#E8C468', chorus: '#F0997B', coro: '#F0997B', bridge: '#7BC3E8', interlude: '#6FD3E0', solo: '#F28FB1', outro: '#C99CE0', final: '#C99CE0', instrumental: '#7BC3E8' }, PARTS = ['#AFA9EC', '#F0997B', '#E8C468', '#F28FB1', '#6FD3E0', '#9BD17A'];
   // «verse2» es un verso: el color va por el tipo de parte.
-  const color = (...ids) => { for (const id of ids) { const k = String(id || '').toLowerCase().replace(/[\d_-].*$/, ''); if (COLORS[k]) return COLORS[k]; } return '#8FB3AC'; };
+  const color = (...ids) => { for (const id of ids) { const k = String(id || '').toLowerCase().replace(/[\d_-].*$/, ''); if (COLORS[k]) return COLORS[k]; if (k === 'parte') return PARTS[((parseInt(String(id).slice(5), 10) || 1) - 1) % PARTS.length]; } return '#8FB3AC'; };
 
   function styles() {
     if (document.getElementById('s936sc-css')) return; const s = document.createElement('style'); s.id = 's936sc-css'; s.textContent = `

@@ -30,7 +30,7 @@
   };
   const WAVE = P('M3 88Q13 84 23 89T50 96.500 77 89Q87 84 97 88') + '<g opacity=".6">' + P('M3 90.500Q13 87 23 89.500T50 93.500 77 89.500Q87 87 97 90.500') + '</g>';
   const NEAR = { saxo: '15 5 82 82', acustica: '9 2 86 86', ukulele: '18 8 74 74', banjo: '12 1 84 84', pads: '10 5 80 80', otro: '12 5 76 76', bateria: '1 6 98 98', acordeon: '2 0 96 96' };
-  const kind = (id) => { const k = KIND[id] || (/^voz\d*$/.test(id) ? 'voz' : id); return FILES.includes(k) || DRAW[k] || ARTIST[k] ? k : 'otro'; };
+  const kind = (id) => { const k = KIND[id] || KIND[String(id).replace(/\d+$/, '')] || String(id).replace(/\d+$/, ''); return FILES.includes(k) || DRAW[k] || ARTIST[k] ? k : 'otro'; };
   // De cerca para los canales; completo (big) para la tarjeta que sale al pasar por encima.
   function art(id, big) {
     let k = FILES.includes(id) ? id : kind(id); if (!FILES.includes(k) && !DRAW[k]) k = ARTIST[k];

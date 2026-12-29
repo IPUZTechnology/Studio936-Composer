@@ -15,7 +15,7 @@ function Art({ id }) { const r = useRef(null); useLayoutEffect(() => { const a =
 const useFrame = (f, deps) => useEffect(() => { let id = 0; const go = () => { id = requestAnimationFrame(go); f(); }; go(); return () => cancelAnimationFrame(id); }, deps);
 
 function Home({ m }) {
-  const [over, set] = useState(false), [sure, ask] = useState(''), pick = useRef(null);
+  const [over, set] = useState(false), pick = useRef(null);
   return <main className="home">
     <div className={'drop' + (over ? ' over' : '')} onDragOver={(e) => { e.preventDefault(); set(true); }} onDragLeave={() => set(false)} onDrop={(e) => { e.preventDefault(); set(false); act.bring([...e.dataTransfer.files]); }}>
       <Art id="voz" /><h1>Karaoke desde tu canción</h1><p>Trae un MP3 y sale la letra, palabra por palabra, con la música.</p>
@@ -25,10 +25,6 @@ function Home({ m }) {
       {m.hears && m.hears !== 'si' && <p className="note">{WHY[m.hears]}</p>}
       <small>Usa música tuya o que tengas permiso de usar. Queda guardada solo en este equipo.</small>
     </div>
-    {!!m.list?.length && <section className="mine"><h2>Tus karaokes</h2><div className="cards">{m.list.map((s) => <div className="card" key={s.id}>
-      <button type="button" className="go" onClick={() => act.open(s.id)}><b>{s.title}</b><span>{clock(s.dur)} · {s.lines ? s.lines + ' frases' : 'sin letra'}</span><span>{s.stems.filter((r) => r !== 'mezcla').length > 1 ? s.stems.filter((r) => r !== 'mezcla').length + ' canales' : 'Canción completa'}</span></button>
-      {sure === s.id ? <div className="ask"><span>¿Borrarla de este equipo?</span><button type="button" onClick={() => act.drop(s.id)}>Borrar</button><button type="button" onClick={() => ask('')}>No</button></div> : <button type="button" className="ghost" aria-label={'Borrar ' + s.title} onClick={() => ask(s.id)}><Ico n="bin" /></button>}
-    </div>)}</div></section>}
   </main>;
 }
 
@@ -101,7 +97,7 @@ function Tap({ m }) {
     <span>Frase {Math.min(k + 1, rows.length)} de {rows.length}</span><p className="was">{k ? rows[k - 1].join(' ') : ''}</p><p className="cur">{k < rows.length ? rows[k].join(' ') : 'Terminaste'}</p><p className="nx">{rows[k + 1]?.join(' ') || ''}</p>
     <button type="button" id="hit" onPointerDown={(e) => { e.preventDefault(); act.tap(); }}>{m.on ? 'Empieza ahora' : 'Tocar la canción'}<small>o la barra espaciadora</small></button><div><button type="button" disabled={!k} onClick={act.tapBack}>Repetir la última</button><button type="button" onClick={act.tapEnd}>{k ? 'Guardar hasta aquí' : 'Cancelar'}</button></div></div>;
 }
-const Busy = ({ b }) => <div className="busy" role="status"><b>{b.what}{b.total > 1 ? ' · ' + b.done + ' de ' + b.total : '…'}</b><div><i style={{ width: Math.max(4, b.done / b.total * 100) + '%' }} /></div><button type="button" onClick={act.cancel}>Cancelar</button></div>;
+const Busy = ({ b }) => <div className="busy" role="status"><b>{b.what}{b.quiet ? '…' : b.total > 1 ? ' · ' + b.done + ' de ' + b.total : '…'}</b><div><i style={{ width: Math.max(4, b.done / b.total * 100) + '%' }} /></div>{!b.quiet && <button type="button" onClick={act.cancel}>Cancelar</button>}</div>;
 
 function App() {
   const m = useSyncExternalStore(store, read), s = m.song;
@@ -110,9 +106,10 @@ function App() {
     // El espacio siempre es tocar o parar, aunque el último clic haya sido en otro botón.
     const up = (e) => { if (e.key === ' ' && read().song && !e.target.closest?.('input,textarea,select')) e.preventDefault(); }; addEventListener('keydown', key); addEventListener('keyup', up); return () => { removeEventListener('keydown', key); removeEventListener('keyup', up); }; }, []);
   return <div className={'app' + (m.solo ? ' solo' : '')}>
-    <header><div className="side">{m.view === 'inicio' ? <button type="button" onClick={act.leave}><Ico n="back" />Volver al estudio</button> : m.view === 'corregir' ? <button type="button" onClick={() => act.view('cantar')}><Ico n="back" />Volver al karaoke</button> : <button type="button" onClick={act.home}><Ico n="back" />Tus karaokes</button>}</div>
+    <header><div className="side">{m.view === 'inicio' ? <button type="button" onClick={act.leave}><Ico n="back" />Volver al estudio</button> : m.view === 'corregir' ? <button type="button" onClick={() => act.view('cantar')}><Ico n="back" />Volver al karaoke</button> : <button type="button" onClick={act.library}><Ico n="back" />Tus karaokes</button>}</div>
+      {!s && m.count > 0 && <div className="end"><button type="button" onClick={act.library}>Tus karaokes ({m.count})</button></div>}
       {s && <input className="name" key={s.id} defaultValue={s.title} aria-label="Nombre de la canción" onBlur={(e) => act.title(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && e.target.blur()} />}
-      {s && <div className="end">{m.view === 'cantar' && <><button type="button" onClick={() => act.view('corregir')}>Corregir la letra</button><button type="button" onClick={act.solo}><Ico n="full" />Pantalla completa</button></>}</div>}</header>
+      {s && <div className="end">{m.view === 'cantar' && <><button type="button" onClick={() => act.view('corregir')}>Corregir la letra</button><button type="button" disabled={!!m.busy} title="Nace una canción nueva con cada instrumento en su canal" onClick={act.daw}>Abrir en el DAW</button><button type="button" onClick={act.solo}><Ico n="full" />Pantalla completa</button></>}</div>}</header>
     {m.view === 'inicio' && <Home m={m} />}{s && m.view === 'cantar' && <Stage m={m} />}{s && m.view === 'corregir' && <Fix m={m} />}
     <div className="over-it">{m.says && <p className={'says' + (m.bad ? ' bad' : '')} role={m.bad ? 'alert' : 'status'}>{m.says}</p>}{m.busy && <Busy b={m.busy} />}</div>
     {s && m.view !== 'inicio' && <footer><Transport m={m} />{m.view === 'cantar' && <><Tune m={m} /><Mixer m={m} /></>}</footer>}{m.solo && <button type="button" className="exit" onClick={act.solo}>Salir</button>}{m.tap && <Tap m={m} />}

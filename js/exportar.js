@@ -100,7 +100,7 @@
     const channel = (gain, pan) => { const g = off.createGain(), p = off.createStereoPanner(); g.gain.value = gain; p.pan.value = pan; g.connect(p); p.connect(bus); return g; }, takes = solo ? (solo.lane ? [solo.lane] : []) : P.lanes; off.s936bus = bus;
     takes.forEach((l) => { const side = channel(l.gain, l.pan), out = root.Studio936Pedales?.offline(off, l.id, l.fx, P.bpm, side) || side; l.hits.forEach((h) => {
       const buffer = P.buffers.get(h.take.id), dur = buffer ? Math.min(h.dur, buffer.duration - h.from) : 0; if (!(dur > .01)) return; const s = off.createBufferSource(), e = off.createGain(), f = Math.min(.005, dur / 3);
-      s.buffer = buffer; s.connect(e); e.connect(out); e.gain.setValueAtTime(0, h.at); e.gain.linearRampToValueAtTime(1, h.at + f); e.gain.setValueAtTime(1, h.at + dur - f); e.gain.linearRampToValueAtTime(0, h.at + dur); s.start(h.at, h.from, dur);
+      s.buffer = buffer; s.connect(e); e.connect(out); if (h.held) e.gain.setValueAtTime(1, h.at); else { e.gain.setValueAtTime(0, h.at); e.gain.linearRampToValueAtTime(1, h.at + f); } if (!h.tied || dur < h.dur) { e.gain.setValueAtTime(1, h.at + dur - f); e.gain.linearRampToValueAtTime(0, h.at + dur); } s.start(h.at, h.from, dur);
     }); });
     const band = P.chart.on && (!solo || solo.role) ? channel(P.chart.gain, P.chart.pan) : null, tune = P.melody.gain > 0 && (!solo || solo.melody) ? channel(P.melody.gain, P.melody.pan) : null, bag = { solo: solo && solo.role };
     const other = { ctx: off, chart: band, bus, skip: solo && !P.band ? (role) => (role === 'drums') !== (solo.role === 'drums') : null }, STEP = 8, play = (i0) => bridge().onOtherAudio(other, () => {

@@ -1538,8 +1538,8 @@ function arrangementOrder(){ return Arrangement.arrangementOrder(); }
 */
 function editorSectionKey(){ return els.sectionSelect.value || 'intro'; }
 function currentSectionKey(){ return playAllMode ? activeSongSection : editorSectionKey(); }
-function currentSeq(){return project.sections[currentSectionKey()] || project.sections.intro;}
-function editorSeq(){return project.sections[editorSectionKey()] || project.sections.intro;}
+function currentSeq(){return project.sections[currentSectionKey()] || project.sections.intro || [];}
+function editorSeq(){return project.sections[editorSectionKey()] || project.sections.intro || [];}
 const Editor = EditorModule.setup({
     els,
     get project(){ return project; },
@@ -1944,7 +1944,7 @@ function stopPlayback(){
 function setBPM(v){
     project.bpm = clamp(Number(v)||95,60,160);
     els.bpmSlider.value = project.bpm;
-    els.bpmDisplay.textContent = project.bpm;
+    els.bpmDisplay.textContent = Math.round(project.bpm * 10) / 10;
     document.querySelectorAll('.preset-btn').forEach(b=>b.classList.toggle('active',Number(b.textContent)===project.bpm));
     saveProject(false);
     window.dispatchEvent(new CustomEvent('studio936:bpm-changed'));
@@ -1971,7 +1971,7 @@ function renderAll(){
     const initSectionKey = (els.sectionSelect.value === '__song__') ? 'intro' : els.sectionSelect.value;
     activeSongSection = initSectionKey; activeSongPartLabel = sectionNames[initSectionKey] || initSectionKey;
     lastEditorSection = initSectionKey;
-    els.bpmSlider.value = project.bpm; els.bpmDisplay.textContent = project.bpm;
+    els.bpmSlider.value = project.bpm; els.bpmDisplay.textContent = Math.round(project.bpm * 10) / 10;
     els.grooveVol.value = project.grooveVol;
     soloEnabled = project.soloOn !== false; if(els.soloBtn){ els.soloBtn.textContent = soloEnabled ? 'Solo ON' : 'Solo OFF'; els.soloBtn.classList.toggle('active',soloEnabled); }
     loadSoloFromSelectedSection();
@@ -2284,7 +2284,7 @@ function bind(){
     if(els.soloBtn) els.soloBtn.onclick=()=>{ soloEnabled=!soloEnabled; project.soloOn=soloEnabled; els.soloBtn.textContent=soloEnabled?'Solo ON':'Solo OFF'; els.soloBtn.classList.toggle('active',soloEnabled); saveProject(false); };
     if(els.chordHoldBtn) els.chordHoldBtn.onclick=toggleChordHold;
     if(els.tableroBtn) els.tableroBtn.onclick=toggleTablero;
-    els.bpmSlider.oninput=()=>setBPM(els.bpmSlider.value);
+    els.bpmSlider.oninput=()=>setBPM(Math.round(els.bpmSlider.value)); // a mano va de a uno; un karaoke puede traer 142.56
     els.songTitle.oninput=()=>saveProject(false);
     els.songAuthor.oninput=()=>saveProject(false);
     els.styleSelect.onchange=()=>{ project.style=els.styleSelect.value; updateStyleHelp(); updateStepGrid(-1); updateSectionNoteMap(); updateFretboardMap(); saveProject(false); };

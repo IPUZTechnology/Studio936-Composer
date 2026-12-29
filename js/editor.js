@@ -78,7 +78,7 @@ const Editor = {
     this.syncEditorPartSelector();
   },
   editorSectionKey(){ return this.host.els.sectionSelect.value || 'intro'; },
-  editorSeq(){ return this.host.project.sections[this.editorSectionKey()] || this.host.project.sections.intro; },
+  editorSeq(){ return this.host.project.sections[this.editorSectionKey()] || this.host.project.sections.intro || []; },
   renderSectionList(){
     const { els, escapeHtml } = this.host;
     const seq = this.editorSeq();

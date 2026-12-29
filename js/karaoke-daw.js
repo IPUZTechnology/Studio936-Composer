@@ -1,0 +1,99 @@
+// Abrir un karaoke en el DAW: nace una canción nueva con cada instrumento en su canal, su tono y su tempo.
+// El audio no se parte ni se copia por secciones: cada canal es un solo archivo y las secciones usan su pedazo (take.audio).
+(function (root) {
+  'use strict';
+  const HOP = 128, RATE = 11025, FPS = RATE / HOP;
+
+  // ── El pulso ──
+  // Golpes por cuadro: cuánto crece la energía. low: solo lo grave (el bombo y el bajo dicen dónde empieza el compás).
+  function onsets(x, low) {
+    const n = Math.floor(x.length / HOP), o = new Float32Array(n); let was = 0, lp = 0, lp2 = 0; const k = 1 - Math.exp(-2 * Math.PI * 130 / RATE);
+    for (let i = 0; i < n; i++) { let s = 0; for (let j = i * HOP; j < (i + 1) * HOP; j++) { let v = x[j]; if (low) { lp += k * (v - lp); lp2 += k * (lp - lp2); v = lp2; } s += v * v; } const e = Math.log(1e-5 + Math.sqrt(s / HOP)); o[i] = i ? Math.max(0, e - was) : 0; was = e; }
+    return o;
+  }
+  // Qué tan de acuerdo están los golpes con un pulso, y en qué momento cae.
+  function agree(o, bpm) { const w = 2 * Math.PI * bpm / 60 / FPS; let re = 0, im = 0, all = 1e-9; for (let i = 0; i < o.length; i++) if (o[i]) { re += o[i] * Math.cos(w * i); im += o[i] * Math.sin(w * i); all += o[i]; } return { force: Math.hypot(re, im) / all, at: ((Math.atan2(im, re) / (2 * Math.PI) + 1) % 1) * 60 / bpm }; }
+  // hint: el tempo que trae el nombre del archivo (entero). Devuelve el tempo fino y el segundo del primer «uno».
+  function pulse(all, low, hint) {
+    let mid = hint; const fold = (b) => { while (b < 60) b *= 2; while (b > 160) b /= 2; return b; };
+    if (!mid) { // sin pista: lo que más se repite, con preferencia por lo que se camina cómodo
+      const mean = all.reduce((a, b) => a + b, 0) / all.length; let best = 0; const max = Math.min(all.length, Math.round(FPS * 150)), from = Math.max(0, Math.floor((all.length - max) / 2));
+      for (let bpm = 60; bpm <= 160; bpm += .5) { let s = 0; for (const [m, g] of [[1, 1], [2, .6], [4, .5]]) { const lag = 60 / bpm * m * FPS, a = Math.floor(lag), f = lag - a; let c = 0; for (let i = from; i < from + max - a - 1; i++) c += (all[i] - mean) * ((all[i + a] - mean) * (1 - f) + (all[i + a + 1] - mean) * f); s += g * c; } s *= Math.exp(-.5 * (Math.log2(bpm / 105) / .7) ** 2); if (s > best) { best = s; mid = bpm; } }
+      if (!mid) return null;
+    }
+    mid = fold(mid); let top = { force: 0, bpm: mid, at: 0 }; const look = (a, b, d) => { for (let bpm = a; bpm <= b; bpm += d) { const g = agree(all, bpm); if (g.force > top.force) top = { ...g, bpm }; } };
+    look(mid - 1.2, mid + 1.2, .04); look(top.bpm - .04, top.bpm + .04, .005); if (top.force < .06) top = { ...agree(all, mid), bpm: mid };
+    // De a tres (6/8, 3/4): el DAW cuenta de a cuatro. Con otro tempo, cada compás suyo dura justo lo que dura uno de la canción.
+    const accent = (d) => agree(all, top.bpm / d).force + agree(low, top.bpm / d).force, three = accent(3) + accent(1.5), four = accent(2) + accent(4), waltz = three > four * 1.25;
+    if (waltz) { const bpm = top.bpm * (top.bpm * 2 / 3 >= 60 ? 2 / 3 : 4 / 3); top = { ...agree(all, bpm), bpm }; }
+    const beat = 60 / top.bpm, sums = [0, 0, 0, 0]; for (let t = top.at, k = 0; t * FPS < low.length; t += beat, k++) { const c = Math.round(t * FPS); let v = 0; for (let j = c - 4; j <= c + 5; j++) v = Math.max(v, low[j] || 0); sums[k % 4] += v; }
+    return { bpm: Math.round(top.bpm * 1000) / 1000, one: top.at + sums.indexOf(Math.max(...sums)) * beat, force: top.force, waltz };
+  }
+
+  // ── Las partes ──
+  // lines: [{ words: [{ t, a, b }] }]. Corta cada 8 a 16 compases, donde nadie esté cantando, y le deja a cada parte su letra.
+  function parts(lines, bars, bar, lead) {
+    const sung = lines.map((l) => ({ text: l.words.map((w) => w.t).join(' '), a: (lead + l.words[0].a) / bar, b: (lead + l.words[l.words.length - 1].b) / bar })).sort((x, y) => x.a - y.a), cuts = [0];
+    const first = sung.length ? Math.floor(sung[0].a + .1) : 0, end = sung.length ? Math.min(bars, Math.ceil(sung[sung.length - 1].b)) : 0;
+    const busy = (c) => sung.some((l) => l.a < c - .1 && l.b > c + .25) ? 1 : 0, room = (c) => Math.min(4, ...sung.map((l) => Math.max(0, l.a - c, c - l.b)));
+    const fill = (to) => { for (let at = cuts[cuts.length - 1]; to - at > 16; at = cuts[cuts.length - 1]) { let best = at + 16, top = -9; for (let c = at + 8; c <= Math.min(at + 16, to - 4); c++) { const v = room(c) - busy(c) * 3 + (c - at) / 16 + ((c - at) % 4 ? 0 : .8); if (v > top) { top = v; best = c; } } cuts.push(best); } if (to > cuts[cuts.length - 1]) cuts.push(to); };
+    if (first >= 2) fill(first); if (end) fill(bars - end >= 2 ? end : bars); fill(bars);
+    const seen = {}, out = []; for (let i = 0; i + 1 < cuts.length; i++) {
+      const from = cuts[i], to = cuts[i + 1], text = sung.filter((l) => l.a >= from - .1 && l.a < to - .1).map((l) => l.text), kind = text.length || !sung.length ? 'parte' : to <= first ? 'intro' : from >= end ? 'final' : 'instrumental', n = seen[kind] = (seen[kind] || 0) + 1;
+      out.push({ section: kind + (kind === 'parte' || n > 1 ? n : ''), label: { parte: 'Parte ', intro: 'Intro', final: 'Final', instrumental: 'Instrumental' }[kind] + (kind === 'parte' ? n : n > 1 ? ' ' + n : ''), bars: to - from, from, text: text.join('\n') });
+    }
+    return out;
+  }
+  // A qué canal del DAW va cada uno. Los que se repiten (dos guitarras) van en canales distintos, con su nombre.
+  const LANE = { voz: 'voz', coros: 'voz', lider: 'guitarra', ritmica: 'guitarra', acustica: 'guitarra', electrica: 'guitarra', guitarra: 'guitarra', bajo: 'bajo', bateria: 'bateria', piano: 'piano', teclas: 'tecladomidi', metales: 'saxo', vientos: 'saxo', chelo: 'violin', violin: 'violin', cuerdas: 'violin' };
+  const NAME = { voz: 'Voz', coros: 'Coros', lider: 'Guitarra líder', ritmica: 'Guitarra rítmica', acustica: 'Guitarra acústica', electrica: 'Guitarra eléctrica', guitarra: 'Guitarra', bajo: 'Bajo', bateria: 'Batería', piano: 'Piano', teclas: 'Teclas', metales: 'Metales', vientos: 'Vientos', chelo: 'Chelo', violin: 'Violín', cuerdas: 'Cuerdas', musica: 'La música', otros: 'Lo demás', mezcla: 'La canción' };
+  function lanes(roles) { const seen = {}, same = {}; return roles.map((r) => { const base = LANE[r] || 'otro', n = seen[base] = (seen[base] || 0) + 1, k = same[r] = (same[r] || 0) + 1; return { id: base + (n > 1 ? n : ''), name: (NAME[r] || NAME.otros) + (k > 1 ? ' ' + k : '') }; }); }
+  // Los pedazos de cada canal, sección por sección. loud(a, b): si ahí suena algo; lo callado queda vacío.
+  function takes(list, stem, lane, audio, dur, bar, lead, loud, now) {
+    const own = list.map((p) => { const a = Math.max(0, p.from * bar - lead), b = Math.min(dur, (p.from + p.bars) * bar - lead); return b - a > .05 && loud(a, b) ? { p, a, b } : null; }).filter(Boolean), group = audio + '_g';
+    return own.map(({ p, a, b }, i) => { const id = audio + '_' + p.section + '_' + now.toString(36), pos = Math.max(0, lead / bar - p.from); return [p.section, { id, section: p.section, startSec: (p.from + pos) * bar, bar: pos, instrument: lane.id, instrumentLabel: lane.name, label: lane.name + ' · ' + p.label, fileName: null, savedToDisk: false, savedLocal: true, savedToCloud: false, createdAt: now, durationSec: dur, audio, groupId: group, groupIndex: i, groupTotal: own.length, clips: [{ id: id + '_c', startSec: a, endSec: b, deleted: false, bar: pos }] }]; });
+  }
+
+  // ── Leer lo guardado del karaoke ── (la misma base de datos de karaoke/src/sesion.js)
+  let db = null;
+  const base = () => db || (db = new Promise((ok, no) => { const r = indexedDB.open('s936_karaoke', 1); r.onupgradeneeded = () => { r.result.createObjectStore('songs', { keyPath: 'id' }); r.result.createObjectStore('audio'); }; r.onsuccess = () => ok(r.result); r.onerror = () => { db = null; no(r.error); }; }));
+  const run = async (stores, mode, f) => { const t = (await base()).transaction(stores, mode), q = f(t); return new Promise((ok, no) => { t.oncomplete = () => ok(q && q.result); t.onerror = t.onabort = () => no(t.error); }); };
+  const songs = async () => (await run(['songs'], 'readonly', (t) => t.objectStore('songs').getAll())).sort((a, b) => b.used - a.used);
+  const song = (id) => run(['songs'], 'readonly', (t) => t.objectStore('songs').get(id));
+  const change = async (id, x) => { const s = await song(id); if (s) await run(['songs'], 'readwrite', (t) => { t.objectStore('songs').put({ ...s, ...x }); }); };
+  const drop = (id) => run(['songs', 'audio'], 'readwrite', (t) => { t.objectStore('songs').delete(id); t.objectStore('audio').delete(IDBKeyRange.bound(id + '/', id + '/\uffff')); });
+
+  const decode = async (blob, rate) => new OfflineAudioContext(2, 1, rate).decodeAudioData(await blob.arrayBuffer());
+  const mono = (b) => { const a = b.getChannelData(0), z = b.numberOfChannels > 1 ? b.getChannelData(1) : null; return z ? a.map((v, i) => (v + z[i]) / 2) : a.slice(); };
+  const energy = (x) => { let s = 0; for (let i = 0; i < x.length; i += 3) s += x[i] * x[i]; return s; };
+  // Con la canción completa y algunos canales, lo que falta es la resta. Null si no se puede: los archivos no cuadran.
+  async function rest(whole, some) {
+    const m = await decode(whole, 44100), out = new AudioBuffer({ numberOfChannels: 2, length: m.length, sampleRate: 44100 }), l = [0, 1].map((c) => out.getChannelData(c)); l.forEach((o, c) => o.set(m.getChannelData(Math.min(c, m.numberOfChannels - 1)))); const all = energy(l[0]);
+    for (const blob of some) { const b = await decode(blob, 44100); if (Math.abs(b.length - m.length) > 4410) return null; l.forEach((o, c) => { const x = b.getChannelData(Math.min(c, b.numberOfChannels - 1)); for (let i = Math.min(x.length, o.length) - 1; i >= 0; i--) o[i] -= x[i]; }); }
+    return energy(l[0]) < all ? root.Studio936TrackRecorder.wav(out) : null;
+  }
+
+  // Arma la canción. tell(texto, 0 a 1). No abre nada ni toca lo que se está componiendo.
+  async function build(id, tell) {
+    const s = await song(id); if (!s) throw { says: 'Ese karaoke ya no está en este equipo.' };
+    const blobs = await Promise.all(s.stems.map((_, i) => run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + i)))); if (blobs.some((b) => !b)) throw { says: 'El audio de este karaoke ya no está en este equipo.' };
+    let list = s.stems.map((x, i) => ({ role: x.role, blob: blobs[i], key: 'karaoke_' + id + '_' + i })); const whole = list.find((x) => x.role === 'mezcla');
+    if (whole && list.length > 1) { list = list.filter((x) => x !== whole); tell('Sacando lo demás', .05); const r = await rest(whole.blob, list.map((x) => x.blob)); if (r) list.push({ role: list.length > 1 ? 'otros' : 'musica', blob: r, key: whole.key + '_resta' }); }
+    let all = null, low = null, dur = 0; const first = list.some((x) => x.role === 'bateria') ? ['bateria'] : null, deep = first ? ['bateria', 'bajo'] : null, add = (to, x) => { if (!to) return x.slice(); const [big, sm] = to.length >= x.length ? [to, x] : [x.slice(), to]; for (let i = 0; i < sm.length; i++) big[i] += sm[i]; return big; };
+    for (const [i, x] of list.entries()) { tell('Oyendo ' + NAME[x.role].toLowerCase(), .1 + .6 * i / list.length); const b = await decode(x.blob, RATE), m = mono(b); dur = Math.max(dur, b.duration); x.dur = b.duration; x.loud = []; for (let k = 0; k < m.length; k += RATE / 5) { let p = 0; for (let j = Math.floor(k); j < Math.min(m.length, k + RATE / 5); j++) p = Math.max(p, Math.abs(m[j])); x.loud.push(p); } if (!first || first.includes(x.role)) all = add(all, m); if (!deep || deep.includes(x.role)) low = add(low, m); await new Promise((r) => setTimeout(r)); }
+    tell('Cuadrando los compases', .75); const p = pulse(onsets(all), onsets(low, true), s.bpm) || { bpm: 95, one: 0 }, bar = 240 / p.bpm, one = p.one % bar, lead = one < .02 ? 0 : bar - one, now = Date.now();
+    const cut = parts(s.lines || [], Math.ceil((lead + dur) / bar - .02), bar, lead), own = lanes(list.map((x) => x.role)), store = {}, mix = {};
+    list.forEach((x, i) => { if (own[i].name !== NAME[LANE[x.role]]) mix[own[i].id] = { muted: false, solo: false, pan: 0, volume: .8, name: own[i].name }; takes(cut, x, own[i], x.key, x.dur, bar, lead, (a, b) => x.loud.slice(Math.floor(a * 5), Math.ceil(b * 5)).some((v) => v > .004), now).forEach(([k, t]) => (store[k] = store[k] || []).push(t)); });
+    for (const [i, x] of list.entries()) { tell('Poniendo cada canal en su lugar', .8 + .2 * i / list.length); if (!await root.Studio936TrackRecorder.keepAudio(x.key, x.blob)) throw { says: 'No hay espacio en este equipo para llevarla al DAW.' }; }
+    const usual = ['intro', 'verse', 'verse1', 'verse2', 'verse3', 'prechorus', 'chorus', 'interlude', 'solo', 'bridge', 'outro'], blank = Object.fromEntries(usual.map((k) => [k, ''])), names = cut.map((c) => c.section), line = cut.map(({ section, label, bars }) => ({ section, label, bars }));
+    const project = { isNewSong: true, title: s.title, author: s.artist || '', bpm: p.bpm, style: 'pop', instrument: 'piano', grooveVol: 7, viewMode: 'piano', sections: Object.fromEntries([...usual, ...names].map((k) => [k, []])), lyrics: { ...blank, ...Object.fromEntries(cut.map((c) => [c.section, c.text])) }, sectionSolos: {}, arrangement: line.map((x) => ({ id: 'a_' + x.section, ...x })),
+      ...(s.key ? { clave: { root: ((s.key.pc % 12) + 12) % 12, minor: !!s.key.minor } } : {}), estructura: { meta: { title: s.title, style: 'pop', bpm: p.bpm }, parts: line, clones: {}, notes: {} }, canales: { version: 1, takes: store, lanes: names.length ? { [names[0]]: own.map((o) => o.id) } : {}, mix: { '*': mix } } };
+    tell('Lista', 1); return { project, title: s.title, author: s.artist || '', canales: list.length, waltz: !!p.waltz, bpm: p.bpm };
+  }
+  let busy = false;
+  // El camino completo, desde la Librería o desde el karaoke: pregunta por lo que está abierto, la arma y la abre.
+  async function open(id, tell) {
+    if (busy) return false; busy = true; try { const L = root.Studio936Library; if (!await L.beforeNewSong((await song(id))?.title || 'El karaoke')) return false; const b = await build(id, tell || (() => {})), made = await L.addFromFile({ title: b.title, author: b.author, project: b.project }); root.Studio936KaraokeMp3?.close(); root.Studio936Practica?.close(); if (!await L.openComposition(made.id, true)) throw { says: 'Quedó guardada en Composiciones, pero no se pudo abrir. Ábrela desde ahí.' }; return { ...b, title: made.title }; } finally { busy = false; }
+  }
+  root.Studio936KaraokeDaw = { open, build, songs, song, change, drop, pulse, onsets, parts, lanes, takes };
+})(typeof window !== 'undefined' ? window : globalThis);

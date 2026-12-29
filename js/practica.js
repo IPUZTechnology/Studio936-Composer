@@ -191,7 +191,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
   }
   function full(k, now, next, i) {
     if (!board) build(); if (board.kit) return; const { cells, sh } = board;
-    const marks = (c) => (!c || !c.name ? [] : sh ? shapeOf(c).frets.map((f, n) => [n, f]).filter(([, f]) => Number.isFinite(parseInt(f, 10))).map(([n, f]) => n + '_' + Number(f)) : midisOf(c));
+    const marks = (c) => (!c || !c.name ? [] : sh ? (shapeOf(c)?.frets || []).map((f, n) => [n, f]).filter(([, f]) => Number.isFinite(parseInt(f, 10))).map(([n, f]) => n + '_' + Number(f)) : midisOf(c));
     if (board.id !== String(k)) {
       board.id = String(k); const on = marks(now), soon = sees('sigue') && next && next !== now ? marks(next).filter((m) => !on.includes(m)) : [];
       cells.forEach((b, m) => { b.classList.toggle('hit-k', on.includes(m)); b.classList.toggle('is-soon', soon.includes(m)); b.classList.remove('is-mute', 'late', 'dos'); const was = on.includes(m) || soon.includes(m); if (was) b.lastElementChild.textContent = spanish(Number(b.dataset.midi), (on.includes(m) ? now : next).name); });

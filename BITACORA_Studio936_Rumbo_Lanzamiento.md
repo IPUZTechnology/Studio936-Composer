@@ -618,6 +618,17 @@ Idea de Val: decir «quiero un saxo», cantarlo con la boca (o tocarlo) y que sa
 - **Sin probar:** voz real, Flow 8, teclado MIDI real, respuesta real de Gemini, guardado en la nube.
 - **Pantalla en React y flex (Owner, 27 dic 2026: "ojo react, flex todo el tiempo"):** fuentes en `cantalo/src/` (`sesion.js` = lógica, `App.jsx` = pantalla). El sitio no compila: después de tocar `src/`, correr `npm install && npm run build` dentro de `cantalo/` y subir `app.js`. El resto de Studio 936 sigue sin React.
 
+### Karaokes en la Librería y en el DAW (29 dic 2026)
+
+- **Librería → «Karaokes»**: tarjeta con portada, artista y buscador. Clic: abre el reproductor para cantar. «Abrir en el DAW»: canción nueva. En los tres puntos: corregir la letra, nombre/artista/portada, quitar. La lista vive solo aquí; el reproductor vuelve a ella.
+- El nombre, el artista y la portada se leen del MP3 cuando los trae.
+- **Abrir en el DAW** (`js/karaoke-daw.js`): pregunta si guarda la canción abierta y crea otra con cada instrumento en su canal, su clave, su tempo y la letra por partes.
+- **Tempo fino**: Moises da un número entero; se afina con los golpes de la batería (la canción de prueba decía 143 y era 142,56: al final se corría más de un segundo). El primer tiempo cae en el compás. En canciones de a tres (6/8, 3/4) se cambia el tempo para que los compases del DAW cuadren con los de la canción.
+- **Varios canales del mismo instrumento** (guitarra, guitarra2…), con nombre propio.
+- **Un solo audio por canal** (`take.audio`): las secciones usan pedazos del mismo archivo. La unión entre dos pedazos seguidos suena sin corte, también al partir una toma y al exportar.
+- Pendiente: karaokes en la cuenta para abrirlos en el iPad (con límite por plan). El audio de los canales queda en este equipo. La letra no trae notas, así que «Letra y melodía» queda vacío.
+- Pruebas: `node pruebas/karaoke-daw.prueba.js`.
+
 ### Karaoke desde MP3 (29 dic 2026)
 
 - Botón **Karaoke desde MP3** en la entrada. Se trae una canción (MP3, WAV, M4A) o sus canales separados, sueltos o en .zip. Es aparte de la canción que se compone: no la toca.

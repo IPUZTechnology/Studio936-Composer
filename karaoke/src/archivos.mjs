@@ -34,6 +34,18 @@ export const keyName = (k, tone) => (k ? NOTES[(((k.pc + tone) % 12) + 12) % 12]
 // Varios canales y además la canción completa: la completa sobra, o sirve para sacar lo que falta.
 export function plan(roles) { if (roles.length < 2) return { use: roles.map((_, i) => i), rest: -1 }; const mix = roles.indexOf('mezcla'), use = roles.map((_, i) => i).filter((i) => roles[i] !== 'mezcla'); if (mix < 0 || !use.length) return { use: use.length ? use : [mix], rest: -1 }; return { use, rest: roles.some((r) => r === 'otros' || r === 'musica') ? -1 : mix }; }
 
+// Lo que el MP3 trae escrito adentro (ID3): nombre, artista y portada. Nunca falla: si no hay nada, vuelve vacío.
+export async function tags(blob) {
+  const out = {}; try {
+    const h = new Uint8Array(await blob.slice(0, 10).arrayBuffer()), ver = h[3], safe = (b, i) => (b[i] & 127) << 21 | (b[i + 1] & 127) << 14 | (b[i + 2] & 127) << 7 | (b[i + 3] & 127); if (String.fromCharCode(h[0], h[1], h[2]) !== 'ID3' || ver < 3 || ver > 4) return out;
+    const b = new Uint8Array(await blob.slice(10, 10 + Math.min(safe(h, 6), 12e6)).arrayBuffer()), v = new DataView(b.buffer), text = (enc, a) => new TextDecoder(['iso-8859-1', 'utf-16', 'utf-16be', 'utf-8'][enc] || 'utf-8').decode(a).split('\0')[0].trim(); let p = h[5] & 64 ? (ver === 4 ? safe(b, 0) : v.getUint32(0) + 4) : 0;
+    while (p + 10 < b.length && b[p]) {
+      const id = String.fromCharCode(b[p], b[p + 1], b[p + 2], b[p + 3]), size = ver === 4 ? safe(b, p + 4) : v.getUint32(p + 4), d = b.subarray(p + 10, p + 10 + size); if (!size || p + 10 + size > b.length) break; p += 10 + size;
+      if (id === 'TIT2') out.title = text(d[0], d.subarray(1)); if (id === 'TPE1') out.artist = text(d[0], d.subarray(1));
+      if (id === 'APIC' && !out.cover) { let i = 1; while (d[i]) i++; const mime = new TextDecoder().decode(d.subarray(1, i)); i += 2; if (d[0] === 1 || d[0] === 2) { while (i < d.length && (d[i] || d[i + 1])) i += 2; i += 2; } else { while (d[i]) i++; i++; } if (d.length - i > 100) out.cover = new Blob([d.slice(i)], { type: /\//.test(mime) ? mime : 'image/jpeg' }); }
+    }
+  } catch (_) {} return out;
+}
 export const isAudio = (name) => /\.(mp3|wav|m4a|aac|aiff?|ogg|flac|mp4)$/i.test(name) && !/(^|\/)(\._|__MACOSX)/.test(name);
 export async function unzip(blob) {
   const b = new Uint8Array(await blob.arrayBuffer()), v = new DataView(b.buffer), out = []; let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('zip');

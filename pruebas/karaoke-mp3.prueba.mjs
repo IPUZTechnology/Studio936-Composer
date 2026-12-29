@@ -64,3 +64,8 @@ await t('apagar un canal, repetir un pedazo y terminar', () => {
   const p = new box.P(); p.add([tone(330, 2)]); p.add([tone(880, 2)]); p.stems[0].to = 0; const { o } = run(p, .5); assert.ok(Math.abs(freq(o) - 880) < 6); p.loop = [SR * .5, SR * 1]; run(p, 3); assert.ok(p.where() >= SR * .5 && p.where() <= SR * 1.01); p.loop = null; p.seek(SR * 1.5); assert.ok(Math.abs(run(p, 1).end / SR - .5) < .02);
 });
 await t('cambiar la velocidad en plena canción no salta', () => { const p = new box.P(); p.add([tone(220, 6)]); run(p, 1); p.set(.7, 1); assert.ok(Math.abs(p.where() / SR - 1) < .01); run(p, 1); const w = p.where(); p.set(1, 1); assert.ok(Math.abs(p.where() - w) < 2); });
+await t('lee el nombre, el artista y la portada que trae el MP3', async () => {
+  const frame = (id, body) => { const h = Buffer.alloc(10); h.write(id); h.writeUInt32BE(body.length, 4); return Buffer.concat([h, body]); }, pic = Buffer.alloc(300, 7), all = Buffer.concat([frame('TIT2', Buffer.concat([Buffer.from([1, 0xff, 0xfe]), Buffer.from('Canción', 'utf16le')])), frame('TPE1', Buffer.concat([Buffer.from([0]), Buffer.from('Ana', 'latin1')])), frame('APIC', Buffer.concat([Buffer.from([0]), Buffer.from('image/png\0'), Buffer.from([3]), Buffer.from('x\0'), pic]))]);
+  const head = Buffer.from([0x49, 0x44, 0x33, 3, 0, 0, 0, 0, all.length >> 7, all.length & 127]), r = await F.tags(new Blob([head, all, Buffer.alloc(50)])); assert.equal(r.title, 'Canción'); assert.equal(r.artist, 'Ana'); assert.equal(r.cover.size, 300); assert.equal(r.cover.type, 'image/png');
+  assert.deepEqual(await F.tags(new Blob(['no es un mp3'])), {}); assert.deepEqual(await F.tags(new Blob([])), {});
+});

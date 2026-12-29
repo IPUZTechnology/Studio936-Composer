@@ -8594,7 +8594,7 @@ body.s936-chart-stage main{
         });
 
         const sectionVisualType = String(item.type || item.section || "").toLowerCase();
-        const color = SECTION_COLORS[sectionVisualType] || DEFAULT_SECTION_COLOR;
+        const color = SECTION_COLORS[sectionVisualType] || window.Studio936Secciones?.color?.(sectionVisualType) || DEFAULT_SECTION_COLOR;
         const _itemStartSec = cursorSec;
         const _itemInstanceKey = computeSectionInstanceKey(arrangement, arrIndex);
         sectionAnchors[_itemInstanceKey] = cursorSec; // Coro y Coro 2 empiezan en sitios distintos
@@ -9367,7 +9367,7 @@ body.s936-chart-stage main{
       badge.className = "s936-ch-sec-badge";
       badge.dataset.partType = sectionVisualType;
       badge.textContent = item.label || item.section;
-      badge.style.setProperty("--sec", SECTION_COLORS[sectionVisualType] || DEFAULT_SECTION_COLOR);
+      badge.style.setProperty("--sec", SECTION_COLORS[sectionVisualType] || window.Studio936Secciones?.color?.(sectionVisualType) || DEFAULT_SECTION_COLOR);
       if (Math.max(1, Number(item.repeat) || 1) > 1) {
         const repeatBadge = document.createElement("span");
         repeatBadge.className = "s936-ch-sec-repeat-badge";

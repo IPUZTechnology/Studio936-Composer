@@ -29,7 +29,7 @@
     otro: { pedals: ['comp', 'tono', 'chorus', 'eco', 'reverb'], base: { tono: [.5, .5, .5], comp: [.35], chorus: [.2, .3], eco: [F.ne, N(3), .2], reverb: [R[1], .25] },
       presets: { Natural: { comp: [.25], reverb: [R[1], .14] }, Brillante: { comp: [.35], tono: [.42, .5, .71], reverb: [R[1], .16] }, 'Cálido': { comp: [.35], tono: [.62, .5, .33], reverb: [R[1], .2] }, Ancho: { chorus: [.2, .4], reverb: [R[2], .25] }, Grande: { comp: [.3], eco: [F.ne, N(3), .18], reverb: [R[2], .42] } } },
   };
-  const boardOf = (id) => (/^voz\d*$/.test(id || '') ? 'voz' : id === 'guitarra' ? 'guitarra' : id && !['guia', 'chart', '*'].includes(id) ? 'otro' : null);
+  const boardOf = (id) => (/^voz\d*$/.test(id || '') ? 'voz' : /^guitarra\d*$/.test(id || '') ? 'guitarra' : id && !['guia', 'chart', '*'].includes(id) ? 'otro' : null);
   const unit = (v, d) => (Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : d);
   // Lo guardado puede venir de otra versión o de un archivo: queda completo y dentro de sus límites.
   function clean(board, fx) {

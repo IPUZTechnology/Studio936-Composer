@@ -368,22 +368,28 @@
   }
   const takeInstrument = (t) => t.instrument || 'otro';
   // Voces: Voz, Voz 2, Voz 3… tantas como hagan falta. A cada una se le puede poner nombre («Coros»).
-  const isVoice = (id) => /^voz\d*$/.test(id || ''), kindOf = (id) => isVoice(id) ? 'voz' : id;
-  const infoOf = (id) => isVoice(id) ? { id, label: (laneMuteSolo['*'] && laneMuteSolo['*'][id] && laneMuteSolo['*'][id].name) || (id === 'voz' ? 'Voz' : 'Voz ' + id.slice(3)) } : INSTRUMENTS.find(i => i.id === id) || INSTRUMENTS[INSTRUMENTS.length - 1];
+  // Igual cualquier instrumento: guitarra, guitarra2… (la rítmica y la solista de un karaoke, cada una en su canal).
+  const isVoice = (id) => /^voz\d*$/.test(id || ''), kindOf = (id) => String(id || '').replace(/\d+$/, ''), isCopy = (id) => /\d$/.test(id || '') && INSTRUMENTS.some(i => i.id === kindOf(id));
+  const infoOf = (id) => {
+    const base = INSTRUMENTS.find(i => i.id === kindOf(id)) || INSTRUMENTS[INSTRUMENTS.length - 1], name = laneMuteSolo['*'] && laneMuteSolo['*'][id] && laneMuteSolo['*'][id].name, n = isCopy(id) ? id.slice(kindOf(id).length) : '';
+    return !name && !n ? base : { ...base, id, label: name || base.label + ' ' + n };
+  };
   const nextVoice = () => { const on = lanesOfSong().filter(isVoice); if (!on.includes('voz')) return 'voz'; let n = 2; while (on.includes('voz' + n)) n++; return 'voz' + n; };
 
   const _decoding = {};
+  // Varias tomas pueden usar pedazos de un mismo audio (un canal entero de un karaoke, js/karaoke-daw.js): take.audio dice cuál.
+  const audioOf = (take) => take.audio || take.id;
   function getTakeBuffer(take) {
-    if (decodedBuffersById[take.id]) return Promise.resolve(decodedBuffersById[take.id]);
-    if (!_decoding[take.id]) _decoding[take.id] = (async () => {
+    if (decodedBuffersById[audioOf(take)]) return Promise.resolve(decodedBuffersById[audioOf(take)]);
+    if (!_decoding[audioOf(take)]) _decoding[audioOf(take)] = (async () => {
       try {
         const url = await ensureTakePlayable(take);
         if (!url) return null;
         const ctx = getMainAudioCtx() || new (window.AudioContext || window.webkitAudioContext)();
-        return (decodedBuffersById[take.id] = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()));
-      } catch (_) { return null; } finally { delete _decoding[take.id]; }
+        return (decodedBuffersById[audioOf(take)] = await ctx.decodeAudioData(await (await fetch(url)).arrayBuffer()));
+      } catch (_) { return null; } finally { delete _decoding[audioOf(take)]; }
     })();
-    return _decoding[take.id];
+    return _decoding[audioOf(take)];
   }
 
   // ── El original ──
@@ -431,7 +437,7 @@
   }
   function trashTake(take) {
     const gone = [take, take.original].filter(Boolean);
-    writeTrash(readTrash().filter(t => !gone.some(q => q.id === t.id)).concat(gone.map(q => ({ id: q.id, cloudTrackId: q.cloudTrackId || null }))));
+    writeTrash(readTrash().filter(t => !gone.some(q => audioOf(q) === t.id)).concat(gone.map(q => ({ id: audioOf(q), cloudTrackId: q.cloudTrackId || null }))));
   }
 
   // Redibuja solo los carriles, para no cortar lo que está sonando. all = cambió la lista de canales.
@@ -679,7 +685,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (at) slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; }); // en el ⋮ no: ya está a la vista en el canal
     slide('L / R', -1, 1, state.pan || 0, v => { state.pan = v; });
     sep();
-    if (isVoice(i.instrument)) item('Cambiar nombre del canal', () => { const next = window.prompt('Nombre de esta voz (por ejemplo, Coros):', infoOf(i.instrument).label); if (next == null) return; if (next.trim()) state.name = next.trim().slice(0, 24); else delete state.name; refreshTracks(true); });
+    if (isVoice(i.instrument) || isCopy(i.instrument) || state.name) item('Cambiar nombre del canal', () => { const next = window.prompt(isVoice(i.instrument) ? 'Nombre de esta voz (por ejemplo, Coros):' : 'Nombre de este canal:', infoOf(i.instrument).label); if (next == null) return; if (next.trim()) state.name = next.trim().slice(0, 24); else delete state.name; refreshTracks(true); });
     item('Borrar todo el canal ' + infoOf(i.instrument).label, () => clearLane(i.instrument, i.max > 0 ? null : i.key), { danger: true });
     return menu._open(x, y);
   }
@@ -781,7 +787,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const spb = barSec(), level = (id) => ({ gain: computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
       lanesOfSong().forEach((id) => {
         const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
-        if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
+        joinSeams(hits.map((h) => Object.assign(h, { a: h.at, z: h.at + h.dur, to: h.from + h.dur, src: audioOf(h.take) }))); if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
       });
       const beat = spb / 4, P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
       const c = chartState();
@@ -789,18 +795,22 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     } finally { [only, practiceMix] = was; }
   }
   // Una sola canción en un solo archivo: el audio de cada toma y de su original.
-  const songAudio = async (takes) => { const out = []; for (const t of Object.values(takes || {}).flat()) for (const a of [t, t.original && originalAsTake(t)]) if (a && !out.some((o) => o.id === a.id)) { const url = await ensureTakePlayable(a), blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null; out.push({ id: a.id, label: a.label, blob }); } return out; };
+  const songAudio = async (takes) => { const out = []; for (const t of Object.values(takes || {}).flat()) for (const a of [t, t.original && originalAsTake(t)]) if (a && !out.some((o) => o.id === audioOf(a))) { const url = await ensureTakePlayable(a), blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null; out.push({ id: audioOf(a), label: a.audio ? infoOf(takeInstrument(a)).label : a.label, blob }); } return out; };
   const keepAudio = async (id, blob) => !!(await loadLocalAudio(id)) || saveLocalAudio(id, blob);
 
   const laneInfo = (id) => ({ id, label: infoOf(id).label, icon: LANE_ICONS[kindOf(id)] || LANE_ICONS.otro, color: LANE_COLORS[kindOf(id)] || LANE_COLORS.otro, voice: isVoice(id), sing: canSing(id) });
   const panelOf = (instrument) => instrument === 'bateria' && !!window.Studio936Tambores;
-  const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument);
+  const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument) && !isCopy(instrument);
+  // Las voces primero y después los instrumentos; los repetidos, juntos y en orden.
+  function sortLanes(ids) {
+    const order = INSTRUMENTS.map(i => i.id), at = (id) => (isVoice(id) ? -1 : order.indexOf(kindOf(id))) * 1000 + (Number(id.slice(kindOf(id).length)) || 1);
+    return ids.filter(id => order.includes(kindOf(id))).sort((a, b) => at(a) - at(b));
+  }
   function lanesOfSong() {
     const on = new Set();
     full(readMetaStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(t => on.add(takeInstrument(t))); });
     full(readReservedStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(id => on.add(id)); });
-    const voices = [...on].filter(isVoice).sort((a, b) => (Number(a.slice(3)) || 1) - (Number(b.slice(3)) || 1));
-    return voices.concat(INSTRUMENTS.map(i => i.id).filter(id => !isVoice(id) && on.has(id)));
+    return sortLanes([...on]);
   }
   function freeBar(key, instrument) {
     const m = markOf(key), spb = barSec(), ends = listTakesForSection(key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => clipPos(t, c, spb, m && m.at) + c.endSec - c.startSec));
@@ -930,7 +940,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   const TRASH_KEY = 'studio936_pistas_borradas_v1';
   function readTrash() { try { return JSON.parse(localStorage.getItem(TRASH_KEY) || '[]') || []; } catch (_) { return []; } }
   function writeTrash(list) { try { localStorage.setItem(TRASH_KEY, JSON.stringify(list)); } catch (_) {} }
-  const takeIdsIn = (takes) => Object.values(takes || {}).flat().flatMap((t) => !t ? [] : t.original ? [t.id, t.original.id] : [t.id]);
+  const takeIdsIn = (takes) => Object.values(takes || {}).flat().flatMap((t) => !t ? [] : [t.id, ...(t.audio ? [t.audio] : []), ...(t.original ? [t.original.id] : [])]);
   const readCapas = () => { try { return JSON.parse(localStorage.getItem('s936_capas_v1')); } catch (_) { return null; } };
   function emptyTrash(projects) {
     const used = new Set(takeIdsIn(readMetaStore()));
@@ -963,6 +973,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
     async function upload(key, take, apply, audio) {
       if (audio.savedToCloud && audio.cloudFileUrl) return;
+      if (audio.audio) { result.shared = (result.shared || 0) + 1; return; } // el canal de un karaoke se queda en este equipo
       let done = _uploading[audio.id] ? await _uploading[audio.id] : null;
       if (!done || !done.ok) {
         const url = await ensureTakePlayable(audio), blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null;
@@ -1370,7 +1381,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // grabación (disco, nube, onda, tijera). replaceId: la toma anterior de Cántalo que se actualiza.
   // bar: en qué compás empieza; al actualizar sin bar conserva el lugar y los cortes que ya tenía.
   async function addRenderedTake(sectionKey, instrumentId, buffer, startSec, name, replaceId, bar, original) {
-    const info = (isVoice(instrumentId) || INSTRUMENTS.some(i => i.id === instrumentId)) && infoOf(instrumentId);
+    const info = INSTRUMENTS.some(i => i.id === kindOf(instrumentId)) && infoOf(instrumentId);
     if (!info || !sectionKey || isRecordingActiveNow()) throw new Error('Canal no disponible');
     currentInstrument = instrumentId; recordAnchorCtxTime = null;
     const before = tracksState(), old = replaceId && listTakesForSection(sectionKey).find(t => t.id === replaceId);
@@ -1481,9 +1492,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
 
   async function ensureTakePlayable(take) {
-    if (objectUrlsById[take.id]) return objectUrlsById[take.id];
-    const local = await loadLocalAudio(take.id);
-    if (local) return (objectUrlsById[take.id] = URL.createObjectURL(local));
+    if (objectUrlsById[audioOf(take)]) return objectUrlsById[audioOf(take)];
+    const local = await loadLocalAudio(audioOf(take));
+    if (local) return (objectUrlsById[audioOf(take)] = URL.createObjectURL(local));
     if (take.fileName) {
       const file = await tryRestoreBlobFromConfiguredFolder(take.fileName);
       if (file) { const url = URL.createObjectURL(file); objectUrlsById[take.id] = url; return url; }
@@ -1661,7 +1672,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
     body.appendChild(folderRow);
     const select = el('select', 's936tr-select');
-    lanesOfSong().filter(id => isVoice(id) && id !== 'voz').map(infoOf).concat(INSTRUMENTS).forEach(i => {
+    lanesOfSong().filter(isCopy).map(infoOf).concat(INSTRUMENTS).forEach(i => {
       const opt = document.createElement('option');
       opt.value = i.id; opt.textContent = i.label;
       if (i.id === currentInstrument) opt.selected = true;
@@ -1823,6 +1834,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     schedulePlayback();
   }
   // Programa lo que falta por sonar. Se puede llamar otra vez en plena canción, después de editar.
+  // Dos pedazos del mismo audio que van seguidos (cambia la sección, o se partió) se tocan pegados, sin desvanecer en la unión.
+  // hits: [{ a, z: cuándo empieza y termina, from, to: qué parte del audio, src }]
+  function joinSeams(hits) {
+    const by = {}; hits.forEach(h => (by[h.src] = by[h.src] || []).push(h));
+    Object.values(by).forEach(l => { l.sort((x, y) => x.a - y.a); l.forEach((h, i) => { const n = l[i + 1]; if (n && Math.abs(n.a - h.z) < 0.002 && Math.abs(n.from - h.to) < 0.002) { h.tied = true; n.held = true; } }); });
+    return hits;
+  }
   function schedulePlayback() {
     const run = playRun, ctx = getPlaybackAudioCtx(), spb = barSec();
     if (!run || !ctx) return;
@@ -1830,9 +1848,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     // Una grabación no se puede tocar más lenta: en práctica lenta solo suenan los músicos y la guía.
     if ((chartApi().practice?.rate() || 1) < 1) return;
     const moved = !!chartApi().practice?.tone?.(); // en otro tono, de lo grabado solo sirve la batería
+    const hits = joinSeams(run.spans.flatMap(span => { const mark = markOf(span.key); return listTakesForSection(span.key).flatMap(take => visibleClips(take).map(clip => {
+      const pos = clipPos(take, clip, spb, mark ? mark.at : span.at), dur = Math.min(clip.endSec - clip.startSec, span.dur - pos);
+      return { span, clip, a: span.at + pos, z: span.at + pos + dur, from: clip.startSec, to: clip.startSec + dur, src: takeInstrument(take) + '/' + audioOf(take) };
+    })); }));
     run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
       const instrument = takeInstrument(take), mark = markOf(span.key);
-      if ((run.only && instrument !== run.only) || instrument === skipped || (moved && instrument !== 'bateria')) return;
+      if ((run.only && instrument !== run.only) || instrument === skipped || (moved && kindOf(instrument) !== 'bateria')) return;
       getTakeBuffer(take).then(buffer => {
         if (!buffer || playRun !== run || run.turn !== turn) return;
         const bus = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, span.key, instrument).panner;
@@ -1845,8 +1867,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
           if (!(dur > 0.01)) return;
           const source = ctx.createBufferSource(), edge = ctx.createGain(), f = Math.min(0.005, dur / 3);
           source.buffer = buffer; source.connect(edge); edge.connect(out);
-          edge.gain.setValueAtTime(0, when); edge.gain.linearRampToValueAtTime(1, when + f);
-          edge.gain.setValueAtTime(1, when + dur - f); edge.gain.linearRampToValueAtTime(0, when + dur);
+          const seam = hits.find(h => h.span === span && h.clip.id === clip.id && h.src === instrument + '/' + audioOf(take) && h.from === clip.startSec) || {};
+          if (seam.held && late <= 0) edge.gain.setValueAtTime(1, when); else { edge.gain.setValueAtTime(0, when); edge.gain.linearRampToValueAtTime(1, when + f); }
+          if (!seam.tied) { edge.gain.setValueAtTime(1, when + dur - f); edge.gain.linearRampToValueAtTime(0, when + dur); }
           source.start(when, from, dur); playingSources.push(source);
           source.onended = () => { edge.disconnect(); playingSources = playingSources.filter(q => q !== source); };
         });
@@ -2199,7 +2222,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       singBtn.title = panel ? 'Hacer la batería: con la boca, con un ritmo listo o tocando los tambores' : 'Cántalo: hazlo con la boca y queda aquí con sonido de ' + info.label;
       singBtn.onclick = (e) => { e.stopPropagation(); openCantalo(); };
     }
-    const fxBtn = laneBtn('is-fx', (instrumentId === 'guitarra' ? 'Pedales de ' : 'Efectos de ') + info.label + ': agudos, compresor, eco, reverb…', () => window.Studio936Pedales?.open(instrumentId)); fxBtn.innerHTML = FX_SVG;
+    const fxBtn = laneBtn('is-fx', (kindOf(instrumentId) === 'guitarra' ? 'Pedales de ' : 'Efectos de ') + info.label + ': agudos, compresor, eco, reverb…', () => window.Studio936Pedales?.open(instrumentId)); fxBtn.innerHTML = FX_SVG;
     window.Studio936Pedales?.light(fxBtn, instrumentId);
     // La voz no se canta con otro sonido: en ese lugar va por dónde entra (Flow 8, micrófono…).
     const jack = isVoice(instrumentId) ? laneBtn('', 'Por dónde entra tu voz: Flow 8, micrófono…', () => chooseInput(instrumentId)) : null; if (jack) jack.innerHTML = JACK_SVG;
@@ -2324,7 +2347,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.addEventListener('studio936:prepare-section-instrument-rec', () => { currentInstrument = 'guitarra'; openPanel(); });
 
   window.Studio936TrackRecorder = {
-    songLanes, songAudio, keepAudio, wav: audioBufferToWavBlob, nextVoice, forgetAudio: (id) => trashTake({ id }),
+    songLanes, songAudio, sortLanes, keepAudio, wav: audioBufferToWavBlob, nextVoice, forgetAudio: (id) => trashTake({ id }),
     recordTarget: () => infoOf(currentInstrument).label,
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,

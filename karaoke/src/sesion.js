@@ -1,10 +1,10 @@
 // El karaoke desde MP3: lo que pasa por detrás de la pantalla. Abre los canales, los reproduce juntos, saca la letra y guarda.
 import * as L from './letra.mjs';
-import { ROLES, roleOf, infoOf, plan, unzip, isAudio } from './archivos.mjs';
+import { ROLES, roleOf, infoOf, plan, unzip, isAudio, tags } from './archivos.mjs';
 const HOP = .05, RATE = 44100, host = window.parent !== window ? window.parent : window, IA = () => host.Studio936IA, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // ── Lo que mira la pantalla ──
-let m = { view: 'inicio', list: null, song: null, stems: [], wave: [], dur: 0, busy: null, on: false, says: '', bad: false, undo: [], tap: null, loop: -1, solo: false, hears: null };
+let m = { view: 'inicio', count: 0, song: null, stems: [], wave: [], dur: 0, busy: null, on: false, says: '', bad: false, undo: [], tap: null, loop: -1, solo: false, hears: null };
 const subs = new Set(); export const read = () => m, store = (f) => { subs.add(f); return () => subs.delete(f); }, put = (x) => { m = { ...m, ...x }; subs.forEach((f) => f()); };
 let quiet = 0; const tell = (says, bad = false) => { put({ says, bad }); clearTimeout(quiet); if (says) quiet = setTimeout(() => put({ says: '' }), bad ? 9000 : 5000); };
 
@@ -15,7 +15,7 @@ const songs = () => run(['songs'], 'readonly', (t) => t.objectStore('songs').get
 let saving = 0; const saveNow = () => { clearTimeout(saving); saving = 0; const s = m.song; return s && s.id ? run(['songs'], 'readwrite', (t) => { t.objectStore('songs').put(s); }).catch(() => tell('No pude guardar. Puede que este equipo no tenga espacio.', true)) : null; };
 const save = () => { clearTimeout(saving); saving = setTimeout(saveNow, 500); }, edit = (x) => { put({ song: { ...m.song, ...x } }); save(); };
 addEventListener('pagehide', () => saving && saveNow());
-async function refresh() { try { const l = await songs(); put({ list: l.sort((a, b) => b.used - a.used).map(({ id, title, dur, stems, lines }) => ({ id, title, dur, stems: stems.map((s) => s.role), lines: lines.length })) }); } catch (_) { put({ list: [] }); tell('Este navegador no me deja guardar los karaokes. Puede ser una ventana privada.', true); } }
+async function refresh() { try { put({ count: (await songs()).length }); } catch (_) { put({ count: 0 }); tell('Este navegador no me deja guardar los karaokes. Puede ser una ventana privada.', true); } }
 
 // ── El sonido ──
 let ctx = null, node = null, last = { at: 0, t: 0, on: false }, voice = null, turn = 0;
@@ -69,11 +69,17 @@ async function lyrics(lang) {
   const { heard, lang: found } = await hear(lang ?? m.song.lang, mine); if (!heard.length) throw { says: 'No alcancé a entender la letra. Pégala y yo la acomodo.' };
   keep(); edit({ heard, lang: found, lines: m.song.sheet ? L.align(m.song.sheet, heard).lines : L.phrases(heard) });
 }
+// La portada que trae el MP3, chica.
+async function thumb(blob) { try { const b = await createImageBitmap(blob), k = Math.min(1, 480 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .82); } catch (_) { return ''; } }
 const keep = () => put({ undo: [...m.undo.slice(-30), m.song.lines] }), lines = (l) => { keep(); edit({ lines: L.order(l) }); }, failed = (e) => { if (!e?.gone) { put({ busy: null }); tell(e?.says || 'Algo salió mal. Prueba otra vez.', true); if (!e?.says) console.error(e); } };
 const lineNow = () => { const t = position() + .12; let n = -1; m.song.lines.forEach((l, i) => { if (l.words[0].a <= t) n = i; }); return n; };
 
 export const act = {
-  async start() { host.Studio936KaraokeMp3?.hush?.(); await refresh(); act.check(); },
+  async start() { host.Studio936KaraokeMp3?.hush?.(); act.arrive(); await refresh(); act.check(); },
+  // Lo que se pidió desde la Librería: cantar uno, corregir su letra o traer otro.
+  async arrive() { const a = host.Studio936KaraokeMp3?.take?.(); if (!a) return; if (a.files) { await act.home(); return act.bring(a.files); } if (a.bring) return act.home(); if (m.song?.id !== a.id || m.busy) { put({ view: 'abre' }); await act.open(a.id); if (m.song?.id !== a.id && m.view === 'abre') put({ view: 'inicio' }); } else { const s = await run(['songs'], 'readonly', (t) => t.objectStore('songs').get(a.id)); if (s) put({ song: { ...m.song, title: s.title, artist: s.artist, cover: s.cover } }); } if (m.song?.id === a.id) put({ view: a.view || 'cantar' }); },
+  async library() { if (!host.Studio936Library) return act.home(); await act.home(); host.Studio936KaraokeMp3.library(); },
+  async daw() { const D = host.Studio936KaraokeDaw, id = m.song.id; if (!id) return tell('Esta canción no se pudo guardar en el equipo, así que no la puedo llevar al DAW.', true); play(false); if (saving) await saveNow(); try { const r = await D.open(id, (what, p) => put({ busy: { what, done: p * 100, total: 100, quiet: true } })); put({ busy: null }); if (r) act.home(); } catch (e) { failed(e); } },
   async check() { const s = await IA()?.state?.(true).catch(() => null); put({ hears: !s ? 'fuera' : s.tasks?.includes('letra') ? 'si' : s.reason || 'sin_plan' }); },
   // base: la canción que ya está abierta, cuando se le traen sus canales. Conserva su letra.
   async bring(input, base) {
@@ -85,7 +91,8 @@ export const act = {
       const id = crypto.randomUUID(), pick = (k) => info.map((x) => x[k]).find(Boolean) || null;
       if (list.filter((f) => f.role === 'mezcla').length > 1) throw { says: 'Hay varios archivos que no reconozco. Ponles el nombre de su instrumento, por ejemplo «Voz» o «Bajo».' };
       await load(list, mine); const same = base && Math.abs(base.dur - m.dur) < 2; navigator.storage?.persist?.().catch(() => {}); const used = list.filter((f, i) => { const p = plan(list.map((x) => x.role)); return p.use.includes(i) || p.rest === i; });
-      const song = { id, title: pick('title') || 'Mi canción', dur: m.dur, bpm: pick('bpm'), key: pick('key'), used: Date.now(), stems: used.map((f) => ({ role: f.role })), vols: {}, tone: 0, speed: 1, lang: '', sheet: '', heard: [], lines: [], ...(same ? { title: base.title, lang: base.lang, sheet: base.sheet, heard: base.heard, lines: base.lines } : {}) };
+      const own = await Promise.all(used.map((f) => tags(f.blob))), whole = own[used.findIndex((f) => f.role === 'mezcla')] || {}, face = own.find((x) => x.cover);
+      const song = { id, title: whole.title || pick('title') || 'Mi canción', artist: whole.artist || own.find((x) => x.artist)?.artist || '', cover: face ? await thumb(face.cover) : '', dur: m.dur, bpm: pick('bpm'), key: pick('key'), used: Date.now(), stems: used.map((f) => ({ role: f.role })), vols: {}, tone: 0, speed: 1, lang: '', sheet: '', heard: [], lines: [], ...(same ? { title: base.title, artist: base.artist || '', cover: base.cover || '', lang: base.lang, sheet: base.sheet, heard: base.heard, lines: base.lines } : {}) };
       put({ busy: { what: 'Guardando', done: 1, total: 1 } }); let kept = true; try { await run(['songs', 'audio'], 'readwrite', (t) => { t.objectStore('songs').put(song); used.forEach((f, i) => t.objectStore('audio').put(f.blob, id + '/' + i)); }); } catch (_) { kept = false; }
       if (kept && same && base.id) await act.drop(base.id); if (mine !== turn) return; put({ song: kept ? song : { ...song, id: '' }, undo: [], view: 'cantar' }); sound(); refresh(); if (!kept) tell('No hay espacio para guardarla en este equipo. Puedes cantarla, pero al cerrar se pierde.', true);
       if (m.hears === null) await act.check(); if (m.hears === 'si' && !m.song.lines.length) await lyrics(''); put({ busy: null }); if (m.song.lines.length) tell('Lista. Si oyes una palabra mal, entra a «Corregir la letra».');
@@ -128,6 +135,6 @@ export const act = {
   export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.lrc(m.song.lines, m.song.title)], { type: 'text/plain' })); a.download = m.song.title.replace(/[\\/:*?"<>|]/g, '') + '.lrc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
 };
 export const WHY = { fuera: 'La letra automática funciona dentro del estudio, con tu sesión abierta.', sin_sesion: 'Para sacar la letra sola, entra a tu cuenta desde la Librería. También la puedes pegar y marcarla a toque.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes pegarla y marcarla a toque.', sin_clave: 'Falta encender la letra automática en el servidor. Puedes pegarla y marcarla a toque.', red: 'No hay conexión para sacar la letra sola. Puedes pegarla y marcarla a toque.' };
-addEventListener('message', (e) => { if (e.origin !== location.origin || !e.data?.karaoke) return; if (e.data.karaoke === 'cerrar') { play(false); if (saving) saveNow(); } if (e.data.karaoke === 'abrir') act.check(); });
+addEventListener('message', (e) => { if (e.origin !== location.origin || !e.data?.karaoke) return; if (e.data.karaoke === 'cerrar') { play(false); if (saving) saveNow(); } if (e.data.karaoke === 'abrir') { act.arrive(); act.check(); refresh(); } });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && m.solo) put({ solo: false }); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && m.on) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });

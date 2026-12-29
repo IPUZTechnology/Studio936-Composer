@@ -74,7 +74,7 @@
     const all = read(), k = all[o.key]; if (!k || !k[o.from]) return; k[o.from] = k[o.from].filter((x) => x !== inst);
     if (!k[o.from].length) delete k[o.from]; if (!Object.keys(k).length) delete all[o.key]; write(all);
   }
-  const lanesOf = (o, parts) => { const on = new Set([...Object.keys(parts), ...soon(o)]), order = T().listInstruments().map((i) => i.id), at = (x) => { const v = T().laneInfo(x).voice; return v ? (Number(x.slice(3)) || 1) - 100 : order.indexOf(x); }; return [...on].sort((a, b) => at(a) - at(b)); };
+  const lanesOf = (o, parts) => { return T().sortLanes([...new Set([...Object.keys(parts), ...soon(o)])]); };
 
   const pic = (inst, cls) => { const i = el(cls === undefined ? 'span' : 'i', cls === undefined ? 's936bl-pic' : cls); if (root.Studio936Iconos) i.append(root.Studio936Iconos.art(inst)); else i.textContent = T().laneInfo(inst).icon; return i; };
   // ¿Se puede oír algo de esto en este equipo? Lo que no tiene sonido no debe verse como si lo tuviera.
