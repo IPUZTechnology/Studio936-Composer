@@ -16,7 +16,20 @@
     let now = prev && prev.reduce((a, b) => (b.cost < a.cost ? b : a)); for (let i = rows.length - 1; i >= 0 && now; i--) if (rows[i]) { path[i] = { k: now.k, f: now.f }; now = now.from; }
     return path;
   }
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { place }; return; }
+  // Lo que toca un instrumento: grupos de notas a la vez, [[midi…]…], en su altura real. Cada nota en una cuerda distinta y al alcance de la mano.
+  // Devuelve por grupo [{ k, f } o null…] en el mismo orden. Una nota que no cabe en el instrumento se dobla; la que no alcance la mano, null.
+  function hands(groups, open, top = 19) {
+    const lo = Math.min(...open), hi = Math.max(...open) + top, fold = (m) => { while (m < lo) m += 12; while (m > hi) m -= 12; return m; };
+    const shapes = new Map(), forms = (midis) => {
+      const id = midis.join(); if (shapes.has(id)) return shapes.get(id); const n = midis.map(fold), order = n.map((_, i) => i).sort((a, b) => n[b] - n[a]); let out = [];
+      const walk = (i, used, min, max, skip, got) => { if (out.length > 400) return; if (i === order.length) { out.push({ got: got.slice(), hand: max ? min : 0, cost: skip * 6 + (max ? (max - min) * .5 + min * .16 + Math.max(0, min - 7) * .12 : 0) + got.reduce((c, s) => c + (s && s.f ? .12 : 0), 0) }); return; }
+        const at = order[i]; let any = false; spots(n[at], open, top).forEach((s) => { if (used & 1 << s.k) return; const a = s.f ? Math.min(min, s.f) : min, b = Math.max(max, s.f); if (b && b - a > 4) return; any = true; got[at] = { k: s.k, f: s.f }; walk(i + 1, used | 1 << s.k, a, b, skip, got); }); if (!any) { got[at] = null; walk(i + 1, used, min, max, skip + 1, got); } got[at] = null; };
+      walk(0, 0, 99, 0, 0, n.map(() => null)); out = out.sort((a, b) => a.cost - b.cost).slice(0, 24); shapes.set(id, out); return out;
+    };
+    let prev = null; const rows = groups.map((g) => { const row = forms(g).map((x) => ({ ...x, sum: Infinity, from: null, at: x.hand })); row.forEach((s) => { if (!prev) { s.sum = s.cost; s.at = s.hand || 2; return; } prev.forEach((p) => { const jump = s.hand ? Math.abs(s.hand - p.at) : 0, same = s.got.length === 1 && p.got.length === 1 && s.got[0] && p.got[0] && s.got[0].k === p.got[0].k ? .06 : 0, c = p.sum + s.cost + jump * .22 + Math.max(0, jump - 3) * .5 + same; if (c < s.sum) { s.sum = c; s.from = p; s.at = s.hand || p.at; } }); }); return (prev = row); });
+    let now = prev && prev.reduce((a, b) => (b.sum < a.sum ? b : a)); const out = []; for (let i = rows.length - 1; i >= 0; i--) { out[i] = now.got; now = now.from; } return out;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { place, hands }; return; }
   // Cuatro compases, alineados con el pentagrama de arriba. notes: [{ id, bar, beat, k, f }] con bar desde 0.
   const NS = 'http://www.w3.org/2000/svg', GAP = 15, PAD = 11;
   function draw(names, notes, bars, cols = 4) {
@@ -32,5 +45,5 @@
     const light = (ids) => s.querySelectorAll('[data-id]').forEach((e) => e.classList.toggle('is-on', ids.has(e.dataset.id)));
     new ResizeObserver(paint).observe(box); box.light = (ids) => light(new Set([...ids].map(String))); return box;
   }
-  root.Studio936Tablatura = { place, draw };
+  root.Studio936Tablatura = { place, hands, draw };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -833,4 +833,12 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Oír** separa la banda del estudio (turquesa) de la grabación (naranja). Cada lado se apaga completo con un toque y recuerda lo que tenía. Si suenan las dos baterías, avisa y deja quedarse con la grabada.
 - **Tablatura** (`js/tablatura.js`): la melodía de la voz en guitarra, bajo y ukelele, alineada con la partitura. **Punteo de la voz:** el instrumento enciende la melodía nota por nota; la guitarra lead abre así.
 - **La batería grabada mueve el dibujo** (`js/oido-bateria.js`): el estudio escucha el canal. Medido con baterías del propio estudio: bombo 94%, platillos 90%, redoblante 88% (con 20% de golpes de más), toms 62%. No distingue ride ni hi-hat abierto: los muestra en el hi-hat.
-- Pendiente: el solo de guitarra sacado de la grabación.
+
+### El instrumento escogido muestra lo suyo (29 dic 2026)
+
+- Owner: «si yo tomo la voz, debería haber la voz; si tomo la guitarra líder, la guitarra líder, tanto en partitura como en tablatura». La guitarra, el bajo y el piano muestran lo que tocan en su canal grabado; el ukelele y los que no tienen canal, la voz.
+- Con dos guitarras grabadas, la líder toma la que se llame líder, solo o lead (o la segunda) y las demás, la base.
+- El oído es **Basic Pitch** de Spotify (Apache 2.0, `vendor/basic-pitch`, 230 KB): se puede vender. Corre en el navegador (`js/oido-notas-trabajo.js`), una vez por canal; queda guardado en el equipo.
+- `js/oido-notas.js` limpia ecos y pone cada nota en su compás; `js/partitura.js` la escribe en su clave (guitarra en sol con 8, bajo en fa, piano a dos pentagramas); `js/tablatura.js` (`hands`) busca la posición de la mano.
+- Medido con guitarras, bajo y piano de notas conocidas: halla el 84% y el 95% de lo que escribe es correcto; en arpegios y punteos, casi todo. En acordes rasgueados se le escapan notas dobladas. No se ha medido con distorsión.
+- Pendiente: corregir a mano una nota de la guitarra.

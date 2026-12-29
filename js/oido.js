@@ -65,5 +65,5 @@
   }
   // Lo que se sacó al abrir un karaoke, para contarlo en una frase.
   const summary = (m) => { const l = [m.acordes && (m.acordes === 1 ? '1 acorde sugerido' : m.acordes + ' acordes sugeridos'), m.melodia && (m.letra ? 'la melodía con su letra' : 'la melodía de la voz')].filter(Boolean); return (l.length ? ', ' + l.join(' y ') + ' (en silencio)' : '') + '.'; };
-  root.Studio936Oido = { ...API, hear, listen, tongue, summary };
+  root.Studio936Oido = { ...API, hear, flat, listen, tongue, summary };
 })(typeof window !== 'undefined' ? window : globalThis);
