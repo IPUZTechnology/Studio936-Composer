@@ -5,6 +5,8 @@ R.GENRES.forEach((g) => { assert(g.variants.length >= 2, g.id); g.variants.forEa
   const p = R.preset(g.id, v), say = g.id + ' ' + v; assert([1, 2, 4].includes(p.bars), say); assert.deepStrictEqual(R.clean(p), p, say); assert(R.count(p) >= 6, say);
   Object.keys(p.hits).forEach((k) => assert(ids.includes(k), say + ' ' + k)); assert.strictEqual(R.expand(p, 8).length, R.count(p) * 8 / p.bars, say);
 }); });
+// La bulería: doce tiempos en un compás, con los acentos en 12, 3, 6, 8 y 10.
+{ const b = R.expand(R.preset('flamenco', 'Bulería'), 1).filter((h) => h.id === 'palmaSeca').map((h) => Math.round(h.at * 3 / 4 * 100) / 100); assert.deepStrictEqual(b, [0, 3, 6, 8, 10]); assert(R.expand({ ...R.preset('flamenco', 'Bulería'), fill: 1 }, 2).filter((h) => h.at >= 28).every((h) => /^cajon/.test(h.id))); }
 const p = R.preset('rock', 'Normal');
 // El redoble solo cambia el final de la parte, y el platillo solo el comienzo.
 const f = { ...p, fill: 2, crash: true }, a = R.expand(p, 4), b = R.expand(f, 4), cut = (l) => l.filter((h) => h.at > 0 && h.at < 56);

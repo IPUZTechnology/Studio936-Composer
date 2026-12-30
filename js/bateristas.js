@@ -38,7 +38,7 @@
 .bt-name{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700;color:#fff}.bt-name b{margin-left:auto;font-size:14px;color:#7df5ec;font-weight:800;white-space:nowrap}.bt-info{font-size:12.500px;font-weight:500;color:#a3bab6}.bt-card svg{display:block;width:100%;height:46px}.bt-card.is-on svg{filter:brightness(1.2)}
 .s936tb .bt-card>.bt-next{align-self:stretch;margin:0 10px 10px;min-height:36px;font-size:13px}.bt-more{flex:1 1 100%;display:flex;justify-content:center;padding:6px}.bt-none{flex:1 1 100%;padding:26px;text-align:center;color:#a9bcb8;font-weight:500}
 .bt-foot{flex:none;font-size:12px;font-weight:500;color:#8aa39f}.bt-foot a{color:#8fe9e1}
-.s936tb .tb-real{display:flex;align-items:center;gap:11px;flex:none;min-height:54px;padding:7px 13px;text-align:left;white-space:normal;background:linear-gradient(100deg,#0f4746,#12302f);box-shadow:inset 0 0 0 1px rgba(38,232,224,.5)}.s936tb .tb-real:hover{background:linear-gradient(100deg,#15605e,#173f3e)}.tb-real svg{flex:none}.tb-real span{display:flex;flex-direction:column;gap:3px;color:#fff;font-weight:800}.tb-real small{font-size:12.500px;font-weight:500;color:#a9d6d1}
+
 @media (max-width:1300px),(max-height:900px){.bt{flex:none}.bt-list{flex:none;max-height:310px}}
 @media (max-width:860px){.bt-list{max-height:56vh}.s936tb .bt input{width:100%}.bt-groups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bt-groups button{flex:none}.bt-top .end{margin-left:0}.bt-card{max-width:none}}`;
   // El dibujo de un compás: platos, toms, redoblante y bombo. Más alto, más fuerte.

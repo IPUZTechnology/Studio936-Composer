@@ -6,6 +6,7 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Cajón, bongó y electrónica**: construida (30 dic), sin publicar. Sale junto con «Bateristas reales». Sección «Cajón, bongó y electrónica».
 - **Sala de producción (Mezclar y Masterizar)**: publicada (30 dic); falta que el Owner la oiga. Sección «Sala de producción». El tercer paso, Publicar, espera al distribuidor.
 - **Entrada en video**: publicada con el video del Owner (30 dic); falta verla en un iPhone y un iPad de verdad. Sección «Entrada en video».
 - **Un puerto del Flow 8 para cada canal** (idea del Owner, 30 dic): hoy se escoge el aparato, no el puerto. Falta ver con el Flow 8 conectado si el navegador entrega los puertos separados.
@@ -565,6 +566,17 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Los íconos son los mismos dibujos de los canales. Sale tenue lo que está puesto sin grabar o cuyo sonido no está en este equipo.
 - Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
 - El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
+
+## Cajón, bongó y electrónica (2026-12-30) — construida, sin publicar
+
+Pedido del Owner: cajón peruano con bulerías y flamenco, más bongó en salsa y bolero, y mejor música electrónica.
+
+- **Cajón y palmas:** cinco sonidos grabados (grave, seco, suave, palma seca y palma sorda). En el panel de batería sale un cajón dibujado que se toca con el dedo, el mouse, las teclas Z X C V B o un teclado MIDI.
+- **Ritmos nuevos:** Flamenco (rumba, tangos, bulería, remate), Afroperú (festejo, landó), Bachata, Merengue, Chachachá; Salsa «Bongó»; Bolero «Bongó» y «Repicado»; Hip hop, Drill, Amapiano, UK garage, Synthwave y Hardstyle. En total 104 ritmos nuestros (antes 71).
+- **Dos baterías electrónicas:** Urbana (bombo largo: trap, reguetón, drill, dubstep, electro) y Club (bombo con pegada: house, techno, trance). La «Electrónica» de antes sigue igual.
+- **Límite:** el estudio solo cuenta en 4/4. La bulería cabe con sus doce tiempos en un compás a tresillos, pero los acordes siguen contando en cuatro. Un compás de doce de verdad (y el 3/4 y 6/8 de pasillo y bambuco) es otra obra.
+- **Arreglos:** el botón «Bateristas reales» se desbordaba y la fila de baterías se salía en el celular.
+- **Pruebas:** `ritmos`, `ritmos-idea`, `pantalla/cajon`. Falta el oído del Owner.
 
 ## Bateristas reales (2026-12-30) — construida, sin publicar
 
