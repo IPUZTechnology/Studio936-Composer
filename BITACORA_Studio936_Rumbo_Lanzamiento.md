@@ -902,7 +902,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
-### Soy el líder, trompetas de jazz y otros sonidos — construido, por publicar (30 dic 2026)
+### Soy el líder, trompetas de jazz y otros sonidos — publicado (30 dic 2026)
 - **Acompaño / Soy el líder**, junto al instrumento de la práctica. Acompaño: los acordes, como siempre. Líder: se ve y **se oye** la melodía con ese instrumento, al frente; la banda baja. Guitarra Lead abre de líder. Si el instrumento está grabado, el líder es la grabación. Sin melodía escrita ni canal, el botón queda apagado y lo explica. Se quitó «Acordes / Punteo» de Ver: era lo mismo.
 - Código: `forward()`, `lift()` y `papel()` en `js/practica.js`; `setFront()` en `js/suite-pro-track-recorder.js`.
 - **Grabaciones reales nuevas (CC0):** trompeta de jazz, trompeta mute (sordina Harmon, ahora con dos fuerzas), trompeta mute años 20 (sordina recta), saxo tenor, violín, chelos y cuerdas. La guitarra lead sale de la eléctrica grabada, con amplificador. Se rehacen con `herramientas/latinos.py … solistas`.
