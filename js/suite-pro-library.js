@@ -1374,9 +1374,9 @@
         box.addEventListener('keydown', (e) => { if(!e.target.closest('input,textarea,select')) e.stopPropagation(); });
     }
     function show(){ build(); if(paint && !painted){ painted = true; paint(document.getElementById(PANEL_ID)); } box.classList.toggle('is-open', isOpen && !mini); box.classList.toggle('is-mini', mini); bump(); }
-    let door = null; // la consola abierta desde su botón de arriba: al salir se vuelve al estudio, no a la Librería
+    let door = null; // la consola (desde su botón de arriba) o el Looper (desde la práctica): al salir se vuelve al estudio, no a la Librería
     function open(to){
-        door = to && to.desk ? {} : null;
+        door = to && to.desk ? {} : to && to.looper ? { looper: to.looper } : null;
         if(to && to.tab){ tab = to.tab; searchQuery = ''; }
         const was = isOpen && !mini; isOpen = true; mini = false; show(); loadKaraokes(); lookSplit(); if(!was) s936CheckSession();
     }

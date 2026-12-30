@@ -273,5 +273,5 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
     const box = el('div'); box.innerHTML = KITART(); const k = box.firstElementChild, play = (n) => { const c = ctx(), id = n?.dataset.hit; if (!c || !id) return; c.resume(); hit(c, out(), id, .85, c.currentTime, window.Studio936AppBridge?.drumKit?.() || 'studio'); n.classList.remove('is-hit'); void n.getBoundingClientRect(); n.classList.add('is-hit'); setTimeout(() => n.classList.remove('is-hit'), 170); };
     k.querySelectorAll('.tb-key').forEach((n) => n.remove()); k.addEventListener('pointerdown', (e) => { const n = e.target.closest('[data-hit]'); if (n) { e.preventDefault(); play(n); } }); k.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.code === 'Space') { e.preventDefault(); e.stopPropagation(); play(e.target.closest('[data-hit]')); } }); return k;
   }
-  window.Studio936Tambores = { kit, open, close, isOpen: () => !!S, receive, render, pattern: () => S && copy(S.p) };
+  window.Studio936Tambores = { hit, load, kit, open, close, isOpen: () => !!S, receive, render, pattern: () => S && copy(S.p) };
 })();

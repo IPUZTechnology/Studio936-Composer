@@ -902,11 +902,16 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
-### Looper — maqueta lista, por aprobar (30 dic 2026)
-- **Pedido del Owner:** que «Tus capas» sea un looper de verdad, como el Grand Canyon y los que ya usa, para practicar, crear y pasar a canción.
-- **Propuesta:** un solo motor con dos entradas. En la práctica, la barra de hoy con el nombre «Looper». En grande, `maquetas/looper/`: disco con un anillo por instrumento, pistas, pedalera (grabar/sumar, parar, deshacer, siguiente pista), escenas, vuelta al revés, a la mitad o al doble, y «Hacer la canción» con las escenas en orden.
-- Se empieza libre (la primera vuelta marca tempo y largo), con claqueta o con la canción abierta. Se maneja con el dedo, el teclado o un pedal que mande MIDI.
-- Por construir, con el sí del Owner. Depende de la prueba de tiempo con Flow 8 y teclado reales.
+### Looper — construido, por publicar (30 dic 2026)
+- **Pedido del Owner:** que «Tus capas» sea un looper de verdad, como el Grand Canyon y los que ya usa, para practicar, crear y pasar a canción. Maqueta aprobada: `maquetas/looper/`.
+- **Dos entradas, un solo Looper:** en la práctica, la barra de antes se llama «Looper» y hay un botón «Looper» al lado de Oír; en la Librería, «Looper» debajo de «Consola DJ». Si hay una parte completa marcada, el Looper abre con ella y con las capas que ya tenga (a la velocidad y en el tono de la canción).
+- **Cómo se graba:** Libre (la primera vuelta marca el tempo y el largo), Con claqueta, o Con mi canción (su tempo, sus compases y sus acordes en el centro del disco). Se pisa Grabar, la vuelta cierra sola y queda sonando; se suma encima las veces que se quiera. Se puede entrar en cualquier punto de la vuelta.
+- **Pistas (hasta 8):** con instrumento o micrófono (Flow 8, entrada 1 o 2), con los tambores o los sonidos del estudio (pantalla o teclado MIDI), o con un ritmo ya hecho. Volumen, callar, deshacer la última capa, 1, 2 o 4 vueltas, y al revés, mitad o doble.
+- **Escenas (hasta 6):** guardan qué pistas suenan y entran en el siguiente compás. «Hacer la canción» las pone en orden: crea una canción nueva con secciones y un canal por pista, la lleva mezclada a la consola, o la pone en la parte de la canción abierta.
+- **Manos y pies:** dedo, teclado del computador (Espacio, S, Z, →, 1 a 6) o pedal MIDI, que se le enseña en «Conexiones». Ahí también se corre lo grabado si suena tarde (el mismo ajuste de la práctica).
+- Todo queda guardado en el equipo como se dejó. Al cerrar se sueltan el micrófono y el MIDI.
+- **Falta probar con aparatos reales:** el tiempo con el Flow 8, el teclado y el pedal. Un looper de pedal entra solo como sonido.
+- Archivos: `libreria/src/looper.js` (motor), `vueltas.mjs` (cuentas), `Looper.jsx`, `looper.css`, `js/capas.js`, `js/practica.js`, `js/karaoke-daw.js`. Pruebas: `pruebas/looper.prueba.mjs`.
 
 ### Práctica más limpia — publicada (30 dic 2026)
 - **Instrumento fijo:** con la letra a la vista, el diapasón, el piano y la batería quedan siempre del mismo tamaño y abajo. Al quitar partitura o tablatura, el espacio pasa a la letra. «Solo instrumento» sigue usando toda la pantalla.

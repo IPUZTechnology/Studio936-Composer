@@ -1,4 +1,4 @@
-// Tus capas: con un pedazo marcado para repetir, cada vuelta que grabas queda sonando y tocas encima de ella.
+// El Looper en la práctica: con un pedazo marcado para repetir, cada vuelta que grabas queda sonando y tocas encima de ella.
 // Cuando te gustan, pasan a los canales. Vive en la entrada (js/practica.js); graba con el mismo oído de js/bloques.js y guarda con js/suite-pro-track-recorder.js.
 (function (root) {
   'use strict';
@@ -48,7 +48,7 @@
   // h: lo que sabe la entrada: { zone(), inst(), name(), beat() en segundos, beats(), bpm(), tone(), songBpm(), playing(), spans(), start(), changed() }
   function create(h) {
     styles(); let gusto = Object.assign({ with: {}, more: false, late: 0 }, read(PREFS, {})), last = -1, lapAt = 0, state = '', run = null, note = '', bad = false, asked = false, undo = null, gone = false, passing = false, clock = 0, count = 0; const voices = new Map(), bufs = new Map();
-    const box = el('div', 's936cp'), say = el('div', 's936cp-say'), list = el('div', 's936cp-list'), end = el('div', 's936cp-end'); say.setAttribute('role', 'status'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Tus capas'); box.append(el('h4', '', 'Tus capas'), say, list, end);
+    const box = el('div', 's936cp'), say = el('div', 's936cp-say'), list = el('div', 's936cp-list'), end = el('div', 's936cp-end'); say.setAttribute('role', 'status'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Looper'); box.append(el('h4', '', 'Looper'), say, list, end);
     const on = () => !gone && h.zone().length > 0, mine = () => all().filter((l) => same(l.zone, h.zone())), long = () => h.beats() * h.beat(), ok = (l) => fits(l, h.zone(), h.bpm(), h.tone());
     const keys = () => gusto.with[h.inst()] ?? (['piano', 'bateria', 'epiano'].includes(h.inst()) ? 'teclas' : 'micro'), shift = (l) => (l.mic ? gusto.late / 1000 : 0);
     // La barra solo sale cuando hace falta: al prender ●, mientras se graba y cuando ya hay capas.
@@ -144,11 +144,12 @@
       if (layers.some((l) => l.mic)) { const t = el('div', 's936cp-time'), move = (d) => () => { gusto.late = Math.max(-200, Math.min(200, gusto.late + d)); write(PREFS, gusto); if (last >= 0) mine().filter((l) => l.mic && ok(l)).forEach(voice); draw(); }; t.append(button('−', 'Lo grabado suena adelantado: atrasarlo', move(-10), ''), el('span', '', gusto.late ? (gusto.late > 0 ? '+' : '−') + Math.abs(gusto.late) + ' ms' : 'A tiempo'), button('+', 'Lo grabado suena atrasado: adelantarlo', move(10), '')); end.append(t); }
       if (undo) end.append(button('Deshacer', 'Deshacer', () => { const u = undo; undo = null; u.back(); draw(); }));
       if (layers.length) { const b = button('Pasar a los canales', 'Dejar estas capas en los canales de la canción', pass, 'is-b is-go'); b.disabled = !!state || passing || !ready().length; if (!ready().length) b.title = 'Para pasarlas, tienen que estar a la velocidad y en el tono de la canción'; end.append(b); }
+      if (h.big && !state) end.append(button('En grande', 'Abrir el Looper completo: varias pistas, escenas y hacer la canción', h.big, 'is-b'));
       if (!layers.length) end.append(button('✕', 'Cerrar', () => { asked = false; undo?.end?.(); undo = null; tell(''); }));
       status();
     }
     const seen = new Set(mine().map((l) => l.id));
-    const api = { box, on, rec, step, stop, draw, busy: () => !!state && state !== 'guarda', status, fresh() { undo?.end?.(); undo = null; note = ''; asked = false; draw(); }, close() { stop(); undo?.end?.(); gone = true; clearInterval(clock); $('mainRecBtn')?.classList.remove('is-recording'); live = null; } }; live = api; api.into = () => (on() ? 'capa de ' + h.name() : ''); return api;
+    const api = { box, on, rec, list: () => (on() ? mine().map((l) => ({ ...l })) : []), step, stop, draw, busy: () => !!state && state !== 'guarda', status, fresh() { undo?.end?.(); undo = null; note = ''; asked = false; draw(); }, close() { stop(); undo?.end?.(); gone = true; clearInterval(clock); $('mainRecBtn')?.classList.remove('is-recording'); live = null; } }; live = api; api.into = () => (on() ? 'capa de ' + h.name() : ''); return api;
   }
   let live = null;
   root.Studio936Capas = { create, into: () => live?.into() || '' };
