@@ -6,7 +6,9 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Cántalo más limpio**: propuesta en `maquetas/cantalo/`. El Owner dijo que hay demasiados elementos a la vez.
+- **Publicar el nuevo Cántalo** (construido y probado; ver «Cántalo nuevo»).
+- **Sala de producción** (mezcla y máster): hoy se exporta con el limitador de la aplicación, sin medir volumen ni pico real. Falta escuchar la mezcla contra una canción de referencia, medir LUFS y pico real, y sacar el WAV final de 24 bits con carátula y créditos.
+- **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA.
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - Biblioteca de ritmos de batería para buscar en el panel (Groove MIDI, CC BY 4.0, 1.150 ritmos, 3,3 MB).
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
@@ -561,6 +563,15 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Los íconos son los mismos dibujos de los canales. Sale tenue lo que está puesto sin grabar o cuyo sonido no está en este equipo.
 - Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
 - El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
+
+## Cántalo nuevo: se canta una vez y salen tres cosas (2026-12-30) — construido, por publicar
+
+- **Dos momentos.** Primero se canta (instrumento grande, un botón rojo, de dónde viene el sonido). Después se arregla (pentagrama grande, una herramienta a la vez, una sola barra abajo). Lo de arriba (tempo, tonalidad, dónde queda) se abre solo al tocarlo.
+- **Tres cosas en la canción**, con su casilla: el instrumento en su canal, la voz en un canal de voz (afinada, con su original; se sigue en «Afinar mi voz») y la letra con su melodía en «Letra y melodía». La melodía que ya estaba escrita no se cambia sin preguntar. «Quitar» devuelve todo como estaba. Actualizar no repite nada.
+- **La voz sigue la partitura:** cada nota manda sobre el pedazo de voz del que salió. Si se mueve una nota, la voz se afina a esa.
+- **La letra** sale con la misma IA del karaoke (hace falta cuenta con ese permiso e internet; solo viaja el audio cantado). Sin eso, se escribe a mano y cada sílaba va a su nota. Se corrige toda en «Letra» o por sílaba en la nota.
+- Archivos: `cantalo/src/letra-notas.mjs` (letra y notas, cuentas puras), `cantalo/src/voz.js` (afinar y oír), `sesion.js`, `App.jsx`, `js/suite-pro-cantalo.js` (`deliverVoice`, `canHear`, `hear`).
+- Pruebas: `cantalo/pruebas/letra-notas.prueba.mjs` y `pruebas/pantalla/cantalo.pantalla.js` (con una voz falsa y el servicio de letra imitado). **No probado:** el servicio real de letra, ni un micrófono, Flow 8 o MIDI de verdad.
 
 ## Canales parejos y barra de notas (2026-12-28)
 

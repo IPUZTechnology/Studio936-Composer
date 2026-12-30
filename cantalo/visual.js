@@ -60,9 +60,10 @@
     let lo = base - 1, hi = base + 9; S.notes.forEach((q) => { const v = st(q.midi)[0]; lo = Math.min(lo, v - 1); hi = Math.max(hi, v + 1); });
     (S.trace || []).forEach((p) => { if (p[1]) { const v = stf(p[1]); lo = Math.min(lo, v); hi = Math.max(hi, v); } });
     hi = Math.min(hi, base + 20); lo = Math.max(lo, base - 13);
-    const step = Math.max(2.6, Math.min(9, (H - 22) / (hi - lo + (drums ? 7 : 3))));
+    const words = !drums && S.notes.some((q) => q.syl), low = words ? 26 : 0;
+    const step = Math.max(2.6, Math.min(9, (H - 22 - low) / (hi - lo + (drums ? 7 : 3))));
     for (let n = 0; n < rows; n++) {
-      const s = Object.assign(Object.create(S), { from: S.from + n * per, span: per, w, left: 30 + step * 5.2 }), y0 = top + n * H, mid = y0 + 14 + (H - 14) / 2 + ((hi + lo) / 2 - base) * step;
+      const s = Object.assign(Object.create(S), { from: S.from + n * per, span: per, w, left: 30 + step * 5.2 }), y0 = top + n * H, mid = y0 + 14 + (H - 14 - low) / 2 + ((hi + lo) / 2 - base) * step;
       const Yv = (v) => mid - (v - base) * step, X = (b) => s.left + 16 + (b - s.from) / per * (w - s.left - 30), t = Yv(base + 8), b = Yv(base);
       S.maps.push({ top: n ? y0 : -1e4, bottom: n === rows - 1 ? 1e4 : y0 + H, beat: (x) => s.from + (x - s.left - 16) / (w - s.left - 30) * per, y: (m) => Yv(st(m)[0]), midi: (y) => toMidi(base + (mid - y) / step), last: s.from + per });
       const wash = g.createLinearGradient(0, t - 30, 0, b + 30); wash.addColorStop(0, mix(s.inst.color, 0)); wash.addColorStop(.5, mix(s.inst.color, .08)); wash.addColorStop(1, mix(s.inst.color, 0)); g.fillStyle = wash; g.fillRect(0, t - 30, w, b - t + 60);
@@ -72,6 +73,11 @@
       if (drums) { g.fillRect(20, Yv(base + 6), step * .8, step * 4); g.fillRect(20 + step * 1.6, Yv(base + 6), step * .8, step * 4); }
       else { g.font = step * 7.6 + 'px "Noto Music",serif'; g.fillText(bass ? '𝄢' : '𝄞', 14, bass ? Yv(base + 6) + step * 2.1 : Yv(base + 2) + step * .3); if (up) { g.font = '600 11px Inter,sans-serif'; g.fillText('8', 14 + step * 1.8, b + step * 3.6 + 7); } }
       if (!drums) voice(g, s, X, (m) => Yv(stf(m)), s.inst.color);
+      // La letra, en un solo renglón debajo de las notas. Si van muy juntas se aprieta para no montarse en la que sigue.
+      if (words) {
+        const line = S.notes.filter((q) => q.syl && q.beat + 1e-6 >= s.from && q.beat < s.from + per), y = Math.min(y0 + H - 7, Yv(Math.min(base - 2, lo)) + step + 21); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
+        line.forEach((q, i) => { const on = S.pos != null && S.pos >= q.beat && S.pos < q.beat + q.dur, x = X(q.beat) - step, next = line[i + 1] ? X(line[i + 1].beat) - step : w - 8; g.fillStyle = on ? s.inst.color : S.notes[S.sel] === q ? '#fff' : '#dbe9e6'; g.font = (on ? 800 : 600) + ' ' + (S.compact ? 13 : 17) + 'px Inter,sans-serif'; g.fillText(q.syl, x, y, Math.max(12, next - x - 3)); });
+      }
       S.notes.forEach((q, i) => {
         if (q.beat + 1e-6 < s.from || q.beat >= s.from + per) return;
         const [v, a] = st(q.midi), x = X(q.beat), y = Yv(v), x2 = Math.min(w - 8, X(q.beat + q.dur)), cross = drums && (DRUM[root.CantaloMotor.piece(q.midi)] || [])[1];
@@ -118,7 +124,7 @@
       if (on) { g.fillStyle = mix(s.inst.color, .25); rr(g, xx - 6, y - hh / 2 - 6, x2 - xx + 9, hh + 12, 14); g.fill(); }
       const f = g.createLinearGradient(xx, 0, x2, 0); f.addColorStop(0, s.inst.color); f.addColorStop(1, mix(s.inst.color, .55)); g.fillStyle = f; rr(g, xx, y - hh / 2, Math.max(6, x2 - xx - 3), hh, 9); g.fill();
       if (i === s.sel) { g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); }
-      if (!drums && x2 - x > 44 && hh > 15) { g.fillStyle = '#0b0b0b'; g.font = '600 13px Inter,sans-serif'; g.textAlign = 'left'; g.fillText(name(q.midi, s.key).split(' ')[0], xx + 8, y + 5); }
+      if (!drums && x2 - x > 44 && hh > 15) { g.fillStyle = '#0b0b0b'; g.font = '600 13px Inter,sans-serif'; g.textAlign = 'left'; g.fillText(q.syl || name(q.midi, s.key).split(' ')[0], xx + 8, y + 5, x2 - xx - 14); }
       s.hits.push([x - 4, y - Math.max(9, hh / 2), Math.max(24, x2 - x + 4), Math.max(18, hh), i]);
     });
     if (!drums) voice(g, s, X, Y, s.inst.color); head(g, s, X, T, B);

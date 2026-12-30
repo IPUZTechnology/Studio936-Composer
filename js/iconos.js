@@ -3,6 +3,7 @@
 // img/ico/*.svg: vectores sacados de los dibujos del dueño del estudio («-c» es la versión de cerca, para pequeño). El resto se dibuja aquí.
 (function (root) {
   'use strict';
+  const HOME = new URL('../', document.currentScript.src).href; // también se usa desde cantalo/
   const FILES = ['a-cuerdas', 'a-cello', 'a-piano', 'a-guitarra', 'a-violin', 'a-bajo', 'a-teclado', 'a-bateria', 'voz', 'piano', 'guitarra', 'violin', 'bajo'];
   const ARTIST = { cuerdas: 'a-cuerdas', cello: 'a-cello', piano: 'a-piano', guitarra: 'a-guitarra', acustica: 'a-guitarra', violin: 'a-violin', bajo: 'a-bajo', teclado: 'a-teclado', pads: 'a-teclado', bateria: 'a-bateria' };
   const KIND = {
@@ -36,7 +37,7 @@
   function art(id, big) {
     let k = FILES.includes(id) ? id : kind(id); if (!FILES.includes(k) && !DRAW[k]) k = ARTIST[k];
     const s = document.createElement('span'); s.className = 's936ic' + (big ? ' is-big' : ''); s.dataset.art = k; s.setAttribute('aria-hidden', 'true');
-    if (FILES.includes(k)) s.style.background = 'url("img/ico/' + k + (big ? '' : '-c') + '.svg") center/contain no-repeat';
+    if (FILES.includes(k)) s.style.background = 'url("' + HOME + 'img/ico/' + k + (big ? '' : '-c') + '.svg") center/contain no-repeat';
     else s.innerHTML = '<svg viewBox="' + (big ? '0 0 100 100' : (NEAR[k] || '3 1 94 94')) + '" width="100%" height="100%" fill="none" stroke-linecap="round" stroke-linejoin="round"><g stroke="#fff" stroke-width="' + (big ? 1.2 : 2.100) + '">' + DRAW[k][0] + '</g><g stroke="#60d8f5" stroke-width="' + (big ? 0.850 : 1.500) + '">' + DRAW[k][1] + (big ? WAVE : '') + '</g></svg>';
     return s;
   }

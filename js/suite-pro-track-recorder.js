@@ -1402,7 +1402,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // Cántalo entrega aquí un audio ya tocado por el instrumento. Entra por el mismo camino que una
   // grabación (disco, nube, onda, tijera). replaceId: la toma anterior de Cántalo que se actualiza.
   // bar: en qué compás empieza; al actualizar sin bar conserva el lugar y los cortes que ya tenía.
-  async function addRenderedTake(sectionKey, instrumentId, buffer, startSec, name, replaceId, bar, original) {
+  async function addRenderedTake(sectionKey, instrumentId, buffer, startSec, name, replaceId, bar, original, tune) {
     const info = INSTRUMENTS.some(i => i.id === kindOf(instrumentId)) && infoOf(instrumentId);
     if (!info || !sectionKey || isRecordingActiveNow()) throw new Error('Canal no disponible');
     currentInstrument = instrumentId; recordAnchorCtxTime = null;
@@ -1410,7 +1410,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (old && bar == null) bar = old.bar;
     let kept = null; try { kept = original && await keepOriginal(original); } catch (e) { console.warn('[Pistas] no se guardó el original', e); }
     if (kept && old && old.original && old.original.id === kept.id) kept = old.original;
-    const take = await saveOneSegmentTake(sectionKey, audioBufferToWavBlob(buffer), startSec || 0, buffer.duration, 'Cántalo: ' + name, null, 0, 1, { instrument: instrumentId, bar, original: kept || (old && old.original) || undefined, onSaved: (t) => {
+    const take = await saveOneSegmentTake(sectionKey, audioBufferToWavBlob(buffer), startSec || 0, buffer.duration, 'Cántalo: ' + name, null, 0, 1, { instrument: instrumentId, bar, original: kept || (old && old.original) || undefined, tune: (kept && tune) || undefined, onSaved: (t) => {
       const store = readMetaStore(), list = store[sectionKey], mine = list.find(k => k.id === t.id);
       if (old) {
         if (old.clips && bar === old.bar) { const cuts = old.clips.length > 1; mine.clips = old.clips.map(c => ({ ...c, endSec: cuts ? Math.min(c.endSec, buffer.duration) : buffer.duration })).filter(c => c.endSec > c.startSec + 0.05); }
