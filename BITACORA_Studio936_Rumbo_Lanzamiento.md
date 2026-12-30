@@ -6,7 +6,7 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: construida (30 dic), en la rama de trabajo. Espera su sí para publicar. Sección «Caja de ritmos».
+- **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: publicada (30 dic); falta el oído del Owner y probar un MP4 de iPhone. Sección «Caja de ritmos».
 - **La batería puesta no sigue un cambio de velocidad** (pregunta del Owner, 30 dic): el audio queda a la velocidad con la que se puso y hay que volver a ponerla. Se puede rehacer sola, porque su ritmo está guardado. Tampoco se mueven con la clave los pads de bajo, la kalimba ni el balafón.
 - **Bandas de los 70 y los 80 en Estilo** (disco, synthpop, boogie): hoy hay sonidos y ritmos, pero la banda automática no tiene esos estilos.
 - **Cajón, bongó y electrónica**: publicada (30 dic) junto con «Bateristas reales»; falta el oído del Owner. Sección «Cajón, bongó y electrónica».
@@ -646,7 +646,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Caja de ritmos (2026-12-30, construida, sin publicar)
+## Caja de ritmos (2026-12-30, publicada)
 
 - **Dónde:** Batería → «Tambores | Caja de ritmos». React en `caja/` (`patron.mjs` cuentas, `motor.js` sonido, `main.jsx` pantalla); la abre `js/caja.js`. Lo que se hizo en la Caja y ya está en el canal se vuelve a abrir en la Caja (`drums.caja`).
 - **Ocho cajas:** Urbana, Club, Setentera, Años 80, Lo-fi, Dura, Latina y África, de 14 sonidos cada una más dos pads libres. Las hace `herramientas/cajas.py`. La Latina reúsa las grabaciones CC0 del estudio; las demás son fabricadas (las palmas de África también son grabadas).
