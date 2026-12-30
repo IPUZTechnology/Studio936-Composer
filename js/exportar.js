@@ -112,6 +112,21 @@
     if (off.suspend) for (let i = STEP; i < P.steps.length; i += STEP) off.suspend(Math.max(.05, i * P.beat - .5)).then(() => { if (job.off) return; if (live) play(i); tell(i / P.steps.length); go(); }); else if (live) for (let i = STEP; i < P.steps.length; i += STEP) play(i);
     return Promise.race([off.startRendering(), cancelled]);
   }
+  // Un pedazo de la canción, canal por canal, para el Looper. want: [{ key, from, bars }] seguidos; hears(id): si eso se oye en la práctica y a qué volumen (null: apagado).
+  // Los canales grabados vienen todos, aunque estén callados; de la banda, solo lo que se oye.
+  async function piece(want, hears, job, tell) {
+    const P = plan(), all = P.steps, first = {}, name = {}, bar = 4 * P.beat; all.forEach((s) => { const k = s.instance || s.section; if (!(k in first)) first[k] = s.sectionRepeatTurn; });
+    P.steps = want.flatMap((w) => all.filter((s) => (s.instance || s.section) === w.key && s.sectionRepeatTurn === first[w.key] && s.bar >= w.from && s.bar < w.from + w.bars)); P.spans.forEach((s) => { name[s.key] = name[s.key] || s; }); let at = 0; const spans = want.map((w) => { const s = { key: w.key, at: (at - w.from) * bar, dur: name[w.key]?.dur || (w.from + w.bars) * bar }; at += w.bars; return s; }), edges = want.map((w, i) => [spans[i].at + w.from * bar, spans[i].at + (w.from + w.bars) * bar]); P.total = at * bar;
+    const loud = T().songLanes(spans), full = T().songLanes(spans, true), inside = (l) => l.hits.flatMap((h) => { const e = edges[spans.findIndex((s) => h.at >= s.at - 1e-6 && h.at < s.at + s.dur - 1e-6)]; if (!e) return []; const a = Math.max(h.at, e[0]), z = Math.min(h.at + h.dur, e[1]); return z - a > .01 ? [{ ...h, at: a, from: h.from + a - h.at, dur: z - a }] : []; });
+    P.lanes = full.lanes.map((l) => ({ ...l, gain: 1, pan: 0, real: loud.lanes.find((x) => x.id === l.id)?.gain ?? 1, hits: inside(l) })).filter((l) => l.hits.length); P.melody.gain = 0; P.melody.notes = [];
+    const who = (r) => (r === 'drums' || r === 'perc' ? 'bateria' : r === 'tu' ? 'tu' : 'banda'), list = [...P.lanes.map((l) => ({ lane: l, id: 'canal:' + l.id, name: l.label, sound: l.id, vol: hears('canal:' + l.id), k: l.real })), ...(P.steps.length === at * 4 ? P.tracks.filter((t) => t.role && hears(who(t.role)) != null).map((t) => ({ role: t.role, id: 'banda:' + t.role, name: t.name, sound: who(t.role) === 'bateria' ? 'bateria' : t.role === 'bajo' ? 'bajo' : P.cast[t.role] || P.mine, vol: hears(who(t.role)), k: 1 })) : [])];
+    const notes = await ready(P), out = [], rate = ctx().sampleRate, n = Math.round(P.total * rate); for (let i = 0; i < list.length; i++) {
+      if (job.off) throw new Error('cancelado'); const t = list[i]; tell(i / list.length, t.name); const b = await render(P, t, job, () => {}), l = b.getChannelData(0), r = b.getChannelData(1), x = new Float32Array(n); let top = 0; for (let k = 0; k < n; k++) x[k] = (l[k] + r[k]) / 2;
+      for (let k = n; k < l.length && k - n < n; k++) x[k - n] += (l[k] + r[k]) / 2; // el eco del final suena al volver a empezar
+      for (let k = 0; k < n; k++) top = Math.max(top, Math.abs(x[k])); if (top < .0005) continue; out.push({ id: t.id, name: t.name, sound: t.sound, x, vol: t.vol == null ? t.k : t.vol * t.k, mute: t.vol == null });
+    }
+    return { title: P.title, bpm: P.bpm, bars: at, notes, tracks: out, chords: Array.from({ length: at }, (_, b) => [...new Set(P.steps.slice(b * 4, b * 4 + 4).map((s) => s.chord).filter(Boolean))]) };
+  }
   const peak = (b) => { let top = 0; for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > top) top = v; } } return top; };
   const toWav = (b, gain) => wav([b.getChannelData(0), b.getChannelData(1)], b.sampleRate, gain);
 
@@ -243,5 +258,5 @@
     }
     if (!D.busy) { const x = button('✕', close); x.setAttribute('aria-label', 'Cerrar'); top.append(x); } D.box.replaceChildren(inn);
   }
-  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan };
+  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece };
 })(typeof window !== 'undefined' ? window : globalThis);

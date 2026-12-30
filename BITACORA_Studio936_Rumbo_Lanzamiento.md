@@ -902,6 +902,12 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Looper con tu canción — construido, por publicar (30 dic 2026)
+- Dos puertas. Desde la Librería: Looper en blanco, propio, que se vuelve canción con sus canales. Desde la práctica: llega cargado con la parte marcada (o la parte donde va la línea; hasta 32 compases).
+- A la izquierda «Tu canción»: hasta 6 canales, los grabados o la banda que se oye en la práctica, con volumen y silencio. Lo callado en la práctica llega callado. A la derecha «Lo que grabas encima»: tu instrumento, tu voz y las que se agreguen.
+- Arriba se cambia de parte sin salir. Cada parte de cada canción guarda lo suyo aparte (`s936_looper_cancion_v1`). «Ponerlo en …» pasa solo lo grabado; «Crear la canción» lleva todo. Los canales entran en mono, a su tempo y tono originales.
+- `js/exportar.js` (`piece()`), `js/practica.js` (`looper()`), `libreria/src/looper.js` (`bring()`), `Looper.jsx` (`SongCard`).
+
 ### Práctica: instrumento arriba y secciones que se deslizan — publicado (30 dic 2026)
 - El instrumento sube a la barra de la canción, junto a Estilo y Clave. «Compases» pasa a la izquierda de las secciones, al lado de «Toda la canción», y se queda fijo (apagado si no hay nada escogido).
 - Si no caben todas las secciones, la fila se desliza suave: flechas, rueda, dedo o arrastrando. Los bordes se desvanecen y la sección que suena se trae sola a la vista. Si caben, no sale nada.
