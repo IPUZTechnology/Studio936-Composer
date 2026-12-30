@@ -6,6 +6,7 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Todos los formatos de audio y video** (pedido del Owner, 30 dic): construido en la rama de trabajo; espera su sí para publicar. La misma lista en Librería, Karaoke, Traer archivo, Cántalo, bienvenida, Caja y sala de producción. Suenan: WAV (16, 24 y 32), MP3, OGG, OPUS (nota de voz), FLAC, WEBM, MKV y MP4. WMA, AVI, AIFF y videos sin sonido: la Librería avisa y no los guarda mudos. Prueba: `pruebas/pantalla/formatos.pantalla.js`.
 - **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: publicada (30 dic); falta el oído del Owner y probar un MP4 de iPhone. Sección «Caja de ritmos».
 - **La batería puesta no sigue un cambio de velocidad** (pregunta del Owner, 30 dic): el audio queda a la velocidad con la que se puso y hay que volver a ponerla. Se puede rehacer sola, porque su ritmo está guardado. Tampoco se mueven con la clave los pads de bajo, la kalimba ni el balafón.
 - **Bandas de los 70 y los 80 en Estilo** (disco, synthpop, boogie): hoy hay sonidos y ritmos, pero la banda automática no tiene esos estilos.

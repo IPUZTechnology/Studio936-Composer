@@ -1,0 +1,7 @@
+// FORMATOS=<carpeta> LC_ALL=C.UTF-8 node pruebas/pantalla/formatos.pantalla.js — traer de todo a la Librería: lo que se puede oír, suena; lo que no, avisa y no queda guardado.
+// La carpeta se llena con ffmpeg: wav, mp3, ogg, opus, flac, m4a, webm, mp4, mkv, mudo.mp4, wma, avi y aiff.
+const L = require('fs').readFileSync(__dirname + '/lzpre.txt', 'utf8') + `{ const fs = require('fs'), D = '` + process.env.FORMATOS + `/'; await g.setViewportSize({ width: 1864, height: 960 }); await g.goto(U); await wait(1500); await g.evaluate(() => Studio936Practica?.close?.());
+  for (const n of fs.readdirSync(D)) { const r = await g.evaluate(async ([n, b]) => { const f = new File([Uint8Array.from(atob(b), (c) => c.charCodeAt(0))], n), l = await Studio936Library.importFiles([f]); if (!l.length) return ['aviso', l.bad.join()]; const u = await Studio936Library.motor.audioUrl(l[0].id), a = new Audio(u), ok = await new Promise((f) => { a.onloadedmetadata = () => f(true); a.onerror = () => f(false); setTimeout(() => f(false), 4000); }); return [ok ? 'suena' : 'mudo', a.duration]; }, [n, fs.readFileSync(D + n).toString('base64')]);
+    const bad = /^(mudo|viejo|mac)/.test(n); if (/m4a$/.test(n)) { console.log('      ' + n + ': este navegador de pruebas no trae AAC', r[0]); continue; } ok(n, bad ? r[0] === 'aviso' : r[0] === 'suena', r.join(' ')); }
+  await wait(300); await foto('formatos');
+}`; require('./correr.js')(L, false);

@@ -121,7 +121,7 @@
   function close() { if (D && !D.busy) D.box.close(); }
 
   // ── Leer lo que llega ──
-  function pick() { const i = el('input'); i.type = 'file'; i.multiple = true; i.accept = 'audio/*,video/mp4,video/quicktime,.mp4,.mov,.wav,.mp3,.m4a,.aac,.aif,.aiff,.ogg,.flac,.mid,.midi,audio/midi,audio/x-midi'; i.style.display = 'none'; i.onchange = () => { take([...i.files]); i.remove(); }; D.box.append(i); i.click(); }
+  function pick() { const i = el('input'); i.type = 'file'; i.multiple = true; i.accept = 'audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.m4v,.aac,.flac,.ogg,.oga,.opus,.webm,.weba,.mkv,.3gp,.avi,.aif,.aiff,.caf,.amr,.wma,.mid,.midi,audio/midi,audio/x-midi'; i.style.display = 'none'; i.onchange = () => { take([...i.files]); i.remove(); }; D.box.append(i); i.click(); }
   const decode = async (file) => ctx().decodeAudioData(await file.arrayBuffer());
   async function take(files) {
     if (!files.length || !D) return; const me = D; me.busy = 'Leyendo…'; me.bad = []; draw();

@@ -1176,24 +1176,26 @@
     // ---------------------------------------------------------------
     // Traer audios: el nombre, el artista y la portada salen del mismo archivo
     // ---------------------------------------------------------------
-    // De un video se queda solo el sonido, si así ocupa menos. Si el navegador no lo puede leer, queda el archivo como llegó.
+    const MUSIC = /\.(mp3|wav|m4a|aac|flac|og[ga]|opus|mp4|m4v|mov|web[ma]|mkv|3gp|avi|aiff?|caf|amr|wma)$/i, KNOWN = /\.(mp3|wav|m4a|aac|flac|og[ga]|opus|weba)$/i;
+    // De un video se queda solo el sonido, si así ocupa menos. Devuelve null si el navegador no lo puede leer o el video no trae sonido: así no queda guardado mudo.
     async function soundOnly(file){
-        const wav = window.Studio936TrackRecorder?.wav; if(!wav || file.size < 2e6 || !(/^video\//.test(file.type) || /\.(mp4|mov)$/i.test(file.name))) return file;
-        try { const c = window.__studio936AudioCtx || new OfflineAudioContext(2, 1, 44100), out = wav(await c.decodeAudioData(await file.arrayBuffer())); return out.size < file.size ? new File([out], file.name.replace(/\.\w+$/, '.wav'), { type:'audio/wav' }) : file; } catch(_) { return file; }
+        if(KNOWN.test(file.name) || (/^audio\//.test(file.type) && !MUSIC.test(file.name))) return file;
+        try { const c = window.__studio936AudioCtx || new OfflineAudioContext(2, 1, 44100), b = await c.decodeAudioData(await file.arrayBuffer()), wav = window.Studio936TrackRecorder?.wav; if(!b.length) return null; if(!wav || b.length * 4 >= file.size) return file; return new File([wav(b)], file.name.replace(/\.\w+$/, '') + '.wav', { type:'audio/wav' }); } catch(_) { return null; }
     }
     async function importAudioFiles(fileList){
-        const files = Array.from(fileList || []).filter((f) => /^(audio|video)\//.test(f.type) || /\.(mp3|mp4|mov|wav|m4a|aac|ogg|flac|aiff?)$/i.test(f.name)), T = window.Studio936LibreriaApp, got = [];
+        const files = Array.from(fileList || []).filter((f) => /^(audio|video)\//.test(f.type) || MUSIC.test(f.name)), T = window.Studio936LibreriaApp, got = []; got.bad = [];
         for(let file of files){
-            file = await soundOnly(file); const id = uid('a'), own = T ? await T.tags(file) : {}, guess = T ? T.infoOf(file.name) : {};
+            const from = file.name; file = await soundOnly(file); if(!file){ got.bad.push(from); continue; } const id = uid('a'), own = T ? await T.tags(file) : {}, guess = T ? T.infoOf(file.name) : {};
             const item = { id, title:own.title || guess.title || file.name.replace(/\.\w+$/, ''), author:own.artist || '', fileName:file.name, genre:'', playlists:[], addedAt:Date.now() };
             if(guess.bpm) item.bpm = guess.bpm; if(guess.key) item.key = guess.key;
             await keepAudio(id, file); if(own.cover) await setFace(id, own.cover); store.audios.unshift(item); got.push(item);
         }
         if(got.length){ saveStore(); bump(); }
+        if(got.bad.length) s936CloudToast('No pude leer ' + got.bad.map((n) => '«' + n + '»').join(', ') + '. Puede que no traiga sonido. Guárdalo como MP3, WAV, M4A o MP4.', false);
         return got;
     }
     // El mismo archivo otra vez, para un audio viejo que solo tenía el nombre.
-    async function giveFile(id, file){ await keepAudio(id, file); bump(); play('audios', id); }
+    async function giveFile(id, file){ const from = file.name; file = await soundOnly(file); if(!file){ s936CloudToast('No pude leer «' + from + '». Guárdalo como MP3, WAV, M4A o MP4.', false); return; } await keepAudio(id, file); bump(); play('audios', id); }
 
     // ---------------------------------------------------------------
     // Radio
