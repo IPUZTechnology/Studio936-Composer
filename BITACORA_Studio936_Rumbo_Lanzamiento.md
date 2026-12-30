@@ -6,7 +6,9 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Sala de producción**: maqueta en `maquetas/produccion/` (30 dic), con tres pasos: Mezclar, Masterizar y Publicar. Espera el sí para construir. De dónde se parte: hoy se exporta con el limitador de la aplicación, sin medir volumen ni pico real. Falta escuchar la mezcla contra una canción de referencia, medir LUFS y pico real, y sacar el WAV final de 24 bits con carátula y créditos.
+- **Sala de producción (Mezclar y Masterizar)**: construida (30 dic), falta el sí para publicarla. Sección «Sala de producción». El tercer paso, Publicar, espera al distribuidor.
+- **Entrada en video** (idea del Owner, 30 dic): 8 segundos hechos en Google Flow, con el logo puesto por la aplicación encima del anillo. El Owner hace el video y escribió cómo se porta: en silencio, «Saltar» desde el primer segundo, completa una vez al día y después 2 segundos, sonido a gusto de cada persona, versión de computador y de celular (menos de 4 MB), entrar directo si falla o tarda más de 3 segundos, y logo quieto con «reducir movimiento». Falta el video.
+- **Un puerto del Flow 8 para cada canal** (idea del Owner, 30 dic): hoy se escoge el aparato, no el puerto. Falta ver con el Flow 8 conectado si el navegador entrega los puertos separados.
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA. Too Lost (30 dic, leído por buscador; su portal no deja entrar a programas): OAuth 2.0 con autorización de la persona, base `api.toolost.com/v1`, permisos `read:catalog`, `read:earnings` y `write:releases`, audio WAV, FLAC o MP3. **Decidido por el Owner (30 dic): una sola cuenta de Studio 9:36** publica por todos los artistas; el estudio revisa, recibe, descuenta su comisión y le paga a cada uno. Falta que el distribuidor lo confirme por escrito. No se publica nada de verdad hasta tener ese acuerdo. **Precio de la API (documentación, 30 dic):** gratis hasta 5.000 llamadas al mes (60 por minuto; al llegar al tope se bloquea), 99 USD con 250.000 y 999 USD con 3.000.000. Ambiente de pruebas gratis y sin medir en `api-sandbox.toolost.com/v1`, con sus propias credenciales. Falta la lista de operaciones y leer el «API Agreement».
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - Biblioteca de ritmos de batería para buscar en el panel (Groove MIDI, CC BY 4.0, 1.150 ritmos, 3,3 MB).
@@ -563,6 +565,15 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Los íconos son los mismos dibujos de los canales. Sale tenue lo que está puesto sin grabar o cuyo sonido no está en este equipo.
 - Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
 - El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
+
+## Sala de producción: mezclar y masterizar (2026-12-30) — construida, sin publicar
+
+Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al lado de «Exportar».
+
+- **Mezclar:** cada canal es un dibujo en una sala. A los lados es el paneo; cerca o lejos, el ambiente. Cada uno tiene volumen, tono de tres puntos y «Volumen parejo»; en la voz, «Los demás le abren espacio». La primera vez llega con una mezcla hecha, y «Deshacer» vuelve a como sonaba en el estudio.
+- **Masterizar:** cuatro caracteres, todos a −14 LUFS y pico real de −1 dB. Compara mezcla, máster y una canción de referencia al mismo volumen. Avisa si en mono se pierde o si quedó muy apretada. «Otros equipos» es una idea aproximada y no cambia el archivo. Descarga WAV de 24 bits.
+- **Por dentro:** `js/exportar.js` (`stems`) arma cada canal al centro y sin su volumen; `produccion/src/motor.js` los suena con la misma mesa en vivo y para el archivo; `js/master-cuentas.js` mide y masteriza en un trabajador (`js/master-trabajo.js`); `produccion/src/mezcla.mjs` decide la primera mezcla. Se guarda con la canción (`produccion`, en `js/song-voz.js`). La referencia no se guarda ni sale del equipo.
+- **Pruebas:** `pruebas/master.prueba.js`, `pruebas/mezcla.prueba.mjs`, `pruebas/pantalla/produccion.pantalla.js` (mide el archivo descargado) y `produccion-tamanos.pantalla.js`. Falta oírla con oído de músico, y probarla en un iPad de verdad con una canción larga: cada canal ocupa memoria.
 
 ## Cántalo nuevo: se canta una vez y salen tres cosas (2026-12-30) — publicado
 

@@ -54,6 +54,8 @@
     localStorage.setItem(CHART_BACKUP, JSON.stringify(now)); putChart({});
   }
 
+  // La sala de producción: dónde quedó cada canal, su tono y el máster escogido.
+  const ROOM = 's936_produccion_v1', room = () => { const r = read(ROOM); return isObject(r) && isObject(r.tracks) ? r : null; };
   const layers = () => { const l = read('s936_capas_v1'); return Array.isArray(l) ? l : []; };
   // Devuelve una copia de la canción con su Voz y sus canales adentro.
   function attach(project) {
@@ -66,6 +68,7 @@
     const band = window.Studio936Orquesta ? window.Studio936Orquesta.dump() : read('s936_orquesta_v1'); if (Object.keys(band).length) next.orquesta = band; else delete next.orquesta;
     const blocks = read('s936_bloques_v1'); if (Object.keys(blocks).length) next.bloques = blocks; else delete next.bloques;
     const capas = layers(); if (capas.length) next.capas = capas; else delete next.capas;
+    const mezcla = room(); if (mezcla) next.produccion = mezcla; else delete next.produccion;
     next.canales = { version: 1, takes: cleanLists(read(TAKES_KEY)), lanes: cleanLists(read(LANES_KEY)), mix };
     return next;
   }
@@ -73,9 +76,10 @@
   // Pone la Voz y los canales de la canción que se abre (o los deja limpios si no trae) y
   // devuelve la canción sin esa parte: la copia viva está en Voz.
   function open(project) {
-    const { voz, estructura, canales, chart, orquesta, bloques, capas, ...rest } = project || {};
+    const { voz, estructura, canales, chart, orquesta, bloques, capas, produccion, ...rest } = project || {};
     localStorage.setItem('s936_bloques_v1', JSON.stringify(isObject(bloques) ? bloques : {})); // instrumentos puestos en un bloque y aún sin grabar
     localStorage.setItem('s936_capas_v1', JSON.stringify(Array.isArray(capas) ? capas : [])); // capas de loop que aún no pasan a los canales
+    localStorage.setItem(ROOM, JSON.stringify(isObject(produccion) ? produccion : {}));
     if (window.Studio936Orquesta) window.Studio936Orquesta.put(orquesta); else localStorage.setItem('s936_orquesta_v1', JSON.stringify(isObject(orquesta) ? orquesta : {}));
     openChart(chart);
     localStorage.setItem(NOTES_KEY, JSON.stringify(cleanNotes(voz && voz.notes)));
@@ -95,6 +99,7 @@
     const takes = cleanLists(read(TAKES_KEY));
     if (Object.keys(takes).length && takesPrint(takes) !== takesPrint(savedProject && savedProject.canales && savedProject.canales.takes)) return true;
     if (layers().some((l) => !((savedProject && savedProject.capas) || []).some((x) => x.id === l.id))) return true;
+    if (room() && JSON.stringify(room()) !== JSON.stringify((savedProject && savedProject.produccion) || null)) return true;
     const chart = chartPrint(readChart());
     if (chart !== '[]' && chart !== chartPrint(savedProject && savedProject.chart)) return true;
     const now = cleanNotes(read(NOTES_KEY));
@@ -105,7 +110,7 @@
   // Una canción que quedó lista para abrirse al recargar la página.
   try {
     const pending = read(PROJECT_KEY);
-    if (pending.voz || pending.estructura || pending.canales || pending.chart || pending.orquesta || pending.bloques || pending.capas) localStorage.setItem(PROJECT_KEY, JSON.stringify(open(pending)));
+    if (pending.voz || pending.estructura || pending.canales || pending.chart || pending.orquesta || pending.bloques || pending.capas || pending.produccion) localStorage.setItem(PROJECT_KEY, JSON.stringify(open(pending)));
   } catch (_) {}
 
   window.Studio936SongVoz = { attach, open, hasUnsaved };

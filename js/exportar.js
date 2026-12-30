@@ -102,7 +102,7 @@
       const buffer = P.buffers.get(h.take.id), dur = buffer ? Math.min(h.dur, buffer.duration - h.from) : 0; if (!(dur > .01)) return; const s = off.createBufferSource(), e = off.createGain(), f = Math.min(.005, dur / 3);
       s.buffer = buffer; s.connect(e); e.connect(out); if (h.held) e.gain.setValueAtTime(1, h.at); else { e.gain.setValueAtTime(0, h.at); e.gain.linearRampToValueAtTime(1, h.at + f); } if (!h.tied || dur < h.dur) { e.gain.setValueAtTime(1, h.at + dur - f); e.gain.linearRampToValueAtTime(0, h.at + dur); } s.start(h.at, h.from, dur);
     }); });
-    const band = P.chart.on && (!solo || solo.role) ? channel(P.chart.gain, P.chart.pan) : null, tune = P.melody.gain > 0 && (!solo || solo.melody) ? channel(P.melody.gain, P.melody.pan) : null, bag = { solo: solo && solo.role };
+    const band = P.chart.on && (!solo || solo.role) ? channel(P.chart.gain, P.chart.pan) : null, tune = P.melody.gain > 0 && (!solo || solo.melody) ? channel(P.melody.gain, P.melody.pan) : null, bag = { solo: solo && solo.role, flat: !!P.flat };
     const other = { ctx: off, chart: band, bus, skip: solo && !P.band ? (role) => (role === 'drums') !== (solo.role === 'drums') : null }, STEP = 8, play = (i0) => bridge().onOtherAudio(other, () => {
       if (band) { const run = () => { for (let i = i0; i < Math.min(i0 + STEP, P.steps.length); i++) chart().songExport.beat(P.steps, i, i * P.beat); }; if (P.band) orq().aside(bag, run); else run(); }
       if (tune) P.melody.notes.forEach((n) => { const b = n.at / P.beat + 1e-6; if (b >= i0 && b < i0 + STEP) bridge().playNoteTo(tune, P.melody.inst, n.midi, n.dur, n.at, .75); });
@@ -126,6 +126,20 @@
       for (let k = 0; k < n; k++) top = Math.max(top, Math.abs(x[k])); if (top < .0005) continue; out.push({ id: t.id, name: t.name, sound: t.sound, x, vol: t.vol == null ? t.k : t.vol * t.k, mute: t.vol == null });
     }
     return { title: P.title, bpm: P.bpm, bars: at, notes, tracks: out, chords: Array.from({ length: at }, (_, b) => [...new Set(P.steps.slice(b * 4, b * 4 + 4).map((s) => s.chord).filter(Boolean))]) };
+  }
+  // Todos los canales para la sala de producción (js/produccion.js): enteros, al centro y sin su volumen, que va aparte en gain y pan.
+  async function stems(job, tell) {
+    const P = plan(), list = P.tracks.map((t) => { const l = t.lane, m = l || (t.melody ? P.melody : P.chart), id = l ? 'canal:' + l.id : t.melody ? 'melodia' : 'banda:' + t.role; return { t, id, name: l ? l.label : t.name, sound: l ? l.id : t.melody ? P.melody.inst : t.role === 'drums' || t.role === 'perc' ? 'bateria' : t.role === 'bajo' ? 'bajo' : P.cast[t.role] || P.mine, gain: m.gain, pan: Math.max(-1, Math.min(1, m.pan + (t.role && P.band ? orq().side(t.role) : 0))) }; });
+    P.flat = true; P.lanes.forEach((l) => { l.gain = 1; l.pan = 0; }); Object.assign(P.chart, { gain: P.chart.on ? 1 : P.chart.gain, pan: 0 }); if (P.melody.gain > 0) Object.assign(P.melody, { gain: 1, pan: 0 });
+    const notes = await ready(P), done = [], part = list.map(() => 0), c = ctx(), jobs = []; let next = 0; job.stop = () => jobs.forEach((j) => { j.off = true; j.stop?.(); });
+    const say = (i, f) => { part[i] = f; tell(part.reduce((a, x) => a + x, 0) / list.length, list[i].name); };
+    // De a tres: cada uno se arma en su propio hilo y la espera baja a menos de la mitad.
+    const hand = async () => { while (next < list.length) {
+      const i = next++, { t, ...s } = list[i], mine = {}; if (job.off) throw new Error('cancelado'); jobs.push(mine); say(i, 0); const b = await render(P, t, mine, (f) => say(i, f)), l = b.getChannelData(0), r = b.getChannelData(1); say(i, 1); if (peak(b) < .0005) continue;
+      let same = true; for (let k = 0; k < l.length && same; k += 7) same = Math.abs(l[k] - r[k]) < 1e-5; if (same) { const one = c.createBuffer(1, l.length, b.sampleRate); one.copyToChannel(l, 0); s.buffer = one; } else s.buffer = b; done[i] = s; // igual en los dos lados: la mitad de memoria
+    } };
+    await Promise.all([hand(), hand(), hand()]); const out = done.filter(Boolean);
+    if (!out.length) throw new Error('muda'); return { title: P.title, bpm: P.bpm, dur: P.total, spans: P.spans, notes, tracks: out };
   }
   const peak = (b) => { let top = 0; for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > top) top = v; } } return top; };
   const toWav = (b, gain) => wav([b.getChannelData(0), b.getChannelData(1)], b.sampleRate, gain);
@@ -258,5 +272,5 @@
     }
     if (!D.busy) { const x = button('✕', close); x.setAttribute('aria-label', 'Cerrar'); top.append(x); } D.box.replaceChildren(inn);
   }
-  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece };
+  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, wav, fileName };
 })(typeof window !== 'undefined' ? window : globalThis);
