@@ -9,22 +9,12 @@
     const MIGRATION_FLAG = 's936_library_v2_migrated';
     const VIEW_MODE_KEY = 's936_library_view_mode';
     const VOLUME_KEY = 's936_library_volume';
-    const STAGE_VIEW_KEY = 's936_library_stage_view';
-    const STAGE_FILTERS_KEY = 's936_library_stage_filters';
     const OLD_COMPOSITIONS_KEY = 'studio936ComposerLibraryV18';
     const OLD_AUDIO_META_KEY = 's936_library_meta_v1';
     const PANEL_ID = 's936LibraryPanel';
 
     let store = null;
     let tab = 'recent', searchQuery = '', viewMode = localStorage.getItem(VIEW_MODE_KEY) === 'list' ? 'list' : 'grid';
-    let stageViewMode = localStorage.getItem(STAGE_VIEW_KEY) || 'portfolio'; // portfolio | private | saved | collab
-    let stageFilters = (() => {
-        const defaults = { genre:'all', source:'all', visibility:'all', collab:false, sort:'recent' };
-        try { return { ...defaults, ...(JSON.parse(localStorage.getItem(STAGE_FILTERS_KEY) || '{}') || {}) }; }
-        catch(_) { return defaults; }
-    })();
-    let stageSpotlightIndex = 0;
-    let stageSpotlightTimer = null;
 
     // La pantalla se entera de que algo cambió; muchos cambios seguidos son un solo aviso.
     let version = 0, waiting = false; const watchers = new Set();
@@ -313,12 +303,6 @@
         return node;
     }
 
-    // Cambio 212: solo para PRESENTACIÓN — nunca modifica song.title en el
-    // store ni el archivo. Quita prefijos de número de pista comunes
-    // ("02 ", "02. ", "02 - ", "02) ") del principio del título mostrado.
-    function displayAudioTitle(title){
-        return String(title || '').replace(/^\s*\d{1,3}\s*[.\-\)]?\s+/, '') || title || '';
-    }
 
     // Cambio 200: reemplaza confirm()/alert() nativos del navegador (se
     // veían pegados arriba, con el nombre del sitio, fuera del look de la
@@ -597,9 +581,6 @@
         return (options && options[rawStyle]) || rawStyle;
     }
 
-    function itemGenreLabel(type, item){
-        return type === 'compositions' ? genreLabel(item.genre) : (item.genre || '');
-    }
 
     // ---------------------------------------------------------------
     // Álbumes: cada canción o audio está en uno o en ninguno. «order» es el orden de las canciones.
@@ -894,8 +875,6 @@
     // Ponerle a una composición un audio que ya se tiene.
     function linkAudio(id, audioId){ const item = store.compositions.find((x) => x.id === id); if(!item) return; item.previewAudioId = audioId; saveStore(); tryWriteCompositionJsonToConfiguredFolder(item); if(isNow('compositions', id)) now = null; play('compositions', id); }
     const audioLinkedComposition = (audioId) => store.compositions.find((c) => c.previewAudioId === audioId) || null;
-    // La portada propia: la que puso la persona o la del álbum. Null: se dibuja sola.
-    const compositionCoverUrl = (item) => { const f = faces[item.id] || (item.albumId && faces[item.albumId]); return f && !f.video ? f.url : getAlbum(item.albumId)?.cover || null; };
 
     // ---------------------------------------------------------------
     // Búsqueda (Escenario) y menús que no son de React
@@ -912,61 +891,6 @@
             .replace(/[_-]+/g, ' ')
             .replace(/\s+/g, ' ')
             .trim();
-    }
-
-    function matchesSearch(item, extraFields){
-        if(!searchQuery) return true;
-        const q = normalizeSearchText(searchQuery);
-        return [item.title, item.name, item.author, item.genre, ...(item.playlists || [])].concat(extraFields || []).some((field) => normalizeSearchText(field).includes(q));
-    }
-
-    // Cambio 174: menú de tres puntos genérico — igual patrón que el "..."
-    // de YouTube, reutilizable en cualquier tarjeta. Solo un menú abierto
-    // a la vez (se cierra al abrir otro o al hacer clic afuera).
-    let openMenuEl = null;
-    function closeAnyOpenMenu(){
-        if(openMenuEl){ openMenuEl.classList.remove('open'); openMenuEl = null; }
-    }
-    document.addEventListener('click', (e) => {
-        if(openMenuEl && !e.target.closest('.s936lib-kebabwrap') && !e.target.closest('.s936lib-menu-floating')) closeAnyOpenMenu();
-    });
-
-    function buildKebabMenu(items){
-        const wrap = el('div', 's936lib-kebabwrap');
-        const btn = el('button', 's936lib-kebab', '⋮');
-        const menu = el('div', 's936lib-menu s936lib-menu-floating');
-        items.forEach(({icon, label, danger, onClick}) => {
-            const item = el('button', 's936lib-menu-item' + (danger ? ' danger' : ''));
-            item.appendChild(el('span', 'ic', icon || ''));
-            item.appendChild(el('span', '', label));
-            item.onclick = (e) => { e.stopPropagation(); closeAnyOpenMenu(); onClick(); };
-            menu.appendChild(item);
-        });
-        // Cambio 178: el menú se agrega directo a <body> con position:fixed
-        // (no dentro de la tarjeta) — así el scroll de la lista nunca lo
-        // recorta ni lo tapa, igual que el tooltip global (Cambio 162).
-        document.body.appendChild(menu);
-        btn.onclick = (e) => {
-            e.stopPropagation();
-            if(openMenuEl === menu){ closeAnyOpenMenu(); return; }
-            closeAnyOpenMenu();
-            const rect = btn.getBoundingClientRect();
-            menu.style.left = '0px';
-            menu.style.top = '0px';
-            menu.classList.add('open');
-            // Medir después de mostrarlo para saber su tamaño real y no
-            // salirse de la pantalla por abajo o por la derecha.
-            const menuRect = menu.getBoundingClientRect();
-            let left = rect.right - menuRect.width;
-            let top = rect.bottom + 4;
-            if(top + menuRect.height > window.innerHeight - 8) top = rect.top - menuRect.height - 4;
-            if(left < 8) left = 8;
-            menu.style.left = left + 'px';
-            menu.style.top = top + 'px';
-            openMenuEl = menu;
-        };
-        wrap.appendChild(btn);
-        return wrap;
     }
 
     // Cambio 201: cuál composición quedó "actual" (la que se abrió por
@@ -1440,466 +1364,6 @@
     }
 
     // ---------------------------------------------------------------
-    // Escenario: el portafolio. Se dibuja aquí, dentro del cuadro que le da la pantalla.
-    // ---------------------------------------------------------------
-
-    // Cambio 227: el key interno sigue siendo 'genres' para no romper
-    // compatibilidad, pero la interfaz ya es Escenario 936: portafolio local
-    // publicable y base visual para comunidad, cuentas y nube futuras.
-
-    // Cambio 227: el key interno sigue siendo 'genres' para no romper
-    // compatibilidad, pero la interfaz ya es Escenario 936: portafolio local
-    // publicable y base visual para comunidad, cuentas y nube futuras.
-    function stagePosts(){
-        return Array.isArray(store.stagePosts) ? store.stagePosts : (store.stagePosts = []);
-    }
-
-    function stageSource(post){
-        const list = post?.sourceType === 'compositions' ? store.compositions : store.audios;
-        return list?.find(x => x.id === post?.sourceId) || null;
-    }
-
-    function stageSourceLabel(post){ return post?.sourceType === 'compositions' ? 'Composición original' : 'Audio original'; }
-
-    function stageVisibilityLabel(value){
-        return value === 'community' ? 'Comunidad' : value === 'link' ? 'Solo con enlace' : 'Privado';
-    }
-
-    function saveStageFilters(){
-        try { localStorage.setItem(STAGE_FILTERS_KEY, JSON.stringify(stageFilters)); } catch(_) {}
-    }
-
-    function stageActiveFilterCount(){
-        return ['genre','source','visibility'].reduce((n,key)=>n+(stageFilters[key] && stageFilters[key] !== 'all' ? 1 : 0),0)
-            + (stageFilters.collab ? 1 : 0) + (stageFilters.sort !== 'recent' ? 1 : 0);
-    }
-
-    function stageGenres(){
-        return Array.from(new Set(stagePosts().map(p=>String(p.genre||'').trim()).filter(Boolean)))
-            .sort((a,b)=>a.localeCompare(b,undefined,{sensitivity:'base'}));
-    }
-
-    function closeStageFilterPopover(){ document.querySelector('.s936stage-filter-layer')?.remove(); }
-
-    function openStageFilterPopover(anchor){
-        closeStageFilterPopover();
-        const draft = { ...stageFilters };
-        const layer = el('div','s936stage-filter-layer');
-        const pop = el('div','s936stage-filter-popover');
-        const rect = anchor.getBoundingClientRect();
-        const width = Math.min(330, window.innerWidth - 24);
-        pop.style.top = Math.min(rect.bottom + 8, window.innerHeight - 410) + 'px';
-        pop.style.left = Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)) + 'px';
-        pop.append(el('div','s936stage-filter-title','Filtrar Escenario'),el('div','s936stage-filter-sub','Encuentra obras por género, origen, visibilidad o apertura a colaboración.'));
-        const grid = el('div','s936stage-filter-grid');
-        function selectField(label, options, value, onChange, wide){
-            const wrap=el('div','s936stage-filter-field'+(wide?' wide':''));
-            const lab=el('label','',label); const select=document.createElement('select');
-            options.forEach(([v,t])=>{const op=document.createElement('option');op.value=v;op.textContent=t;select.appendChild(op);});
-            select.value=value; select.onchange=()=>onChange(select.value); wrap.append(lab,select); return wrap;
-        }
-        grid.append(
-            selectField('Género',[['all','Todos los géneros'],...stageGenres().map(g=>[g,g])],draft.genre,v=>draft.genre=v),
-            selectField('Origen',[['all','Todo'],['compositions','Composiciones'],['audios','Audio MP3']],draft.source,v=>draft.source=v),
-            selectField('Visibilidad',[['all','Todas'],['private','Privadas'],['link','Solo con enlace'],['community','Comunidad']],draft.visibility,v=>draft.visibility=v),
-            selectField('Orden',[['recent','Más recientes'],['applause','Más aplaudidas'],['title','Título A–Z']],draft.sort,v=>draft.sort=v)
-        );
-        const collabWrap=el('div','s936stage-filter-field wide');
-        const collabLabel=el('label','s936stage-filter-check'); const collab=document.createElement('input'); collab.type='checkbox'; collab.checked=!!draft.collab;
-        collab.onchange=()=>draft.collab=collab.checked; collabLabel.append(collab,document.createTextNode(' Mostrar únicamente obras abiertas a colaboración'));
-        collabWrap.appendChild(collabLabel); grid.appendChild(collabWrap); pop.appendChild(grid);
-        const actions=el('div','s936stage-filter-actions');
-        const clear=el('button','s936stage-filter-clear','Restablecer');
-        clear.onclick=()=>{ stageFilters={genre:'all',source:'all',visibility:'all',collab:false,sort:'recent'}; saveStageFilters(); closeStageFilterPopover(); bump(); };
-        const apply=el('button','s936stage-filter-apply','Aplicar filtros');
-        apply.onclick=()=>{ stageFilters=draft; saveStageFilters(); closeStageFilterPopover(); bump(); };
-        actions.append(clear,apply); pop.appendChild(actions); layer.appendChild(pop); document.body.appendChild(layer);
-        layer.onclick=e=>{if(e.target===layer)closeStageFilterPopover();};
-        const onKey=e=>{if(e.key==='Escape'){closeStageFilterPopover();document.removeEventListener('keydown',onKey);}};
-        document.addEventListener('keydown',onKey,{once:true});
-    }
-
-    function stopStageSpotlightTimer(){
-        if(stageSpotlightTimer){ clearInterval(stageSpotlightTimer); stageSpotlightTimer=null; }
-        document.querySelector('.s936stage-spotlight')?.classList.remove('is-running');
-    }
-
-    function stageSetSpotlightIndex(index, count, restart){
-        if(!count) return;
-        stageSpotlightIndex=((index%count)+count)%count;
-        const hero=document.querySelector(`#${PANEL_ID} .s936stage-spotlight`);
-        if(!hero) return;
-        hero.querySelectorAll('.s936stage-slide').forEach((node,i)=>node.classList.toggle('active',i===stageSpotlightIndex));
-        hero.querySelectorAll('.s936stage-spotlight-dot').forEach((node,i)=>node.classList.toggle('active',i===stageSpotlightIndex));
-        hero.dataset.tone=hero.querySelector(`.s936stage-slide[data-index="${stageSpotlightIndex}"]`)?.dataset.tone || 'studio';
-        const progress=hero.querySelector('.s936stage-spotlight-progress i');
-        if(progress){ progress.style.animation='none'; void progress.offsetWidth; progress.style.animation=''; }
-        if(restart) startStageSpotlightTimer(count);
-    }
-
-    function startStageSpotlightTimer(count){
-        stopStageSpotlightTimer();
-        if(count<=1 || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
-        const hero=document.querySelector(`#${PANEL_ID} .s936stage-spotlight`);
-        if(!hero || tab!=='genres') return;
-        hero.classList.add('is-running');
-        stageSpotlightTimer=setInterval(()=>stageSetSpotlightIndex(stageSpotlightIndex+1,count,false),6500);
-    }
-
-    function stageSpotlightSlides(all){
-        const applause=all.reduce((n,p)=>n+Number(p.applause||0),0);
-        const saved=all.filter(p=>p.saved).length;
-        const collabs=all.filter(p=>p.allowCollab);
-        const featured=all.slice().sort((a,b)=>Number(b.applause||0)-Number(a.applause||0) || Number(b.updatedAt||b.publishedAt||0)-Number(a.updatedAt||a.publishedAt||0))[0] || null;
-        const slides=[
-            {
-                kicker:'PRESENTA TU OBRA', tone:'studio',
-                title:'Tu música merece un lugar para ser presentada.',
-                desc:'Transforma una composición terminada en una presentación con historia, créditos, carátula, audio o video y control de visibilidad.',
-                cta:'Ver composiciones', run:()=>{tab='compositions';searchQuery='';bump();}
-            },
-            {
-                kicker:'TU ESCENARIO EN MOVIMIENTO', tone:'community',
-                title:all.length ? `${all.length} ${all.length===1?'obra publicada':'obras publicadas'} en tu portafolio.` : 'Tu primer escenario ya está listo para recibir música.',
-                desc:all.length ? `${applause} aplausos y ${saved} obras guardadas resumen la actividad que has construido hasta ahora.` : 'Publica cuando la obra esté lista; la composición original siempre permanece intacta en tu biblioteca.',
-                cta:all.length?'Explorar portafolio':'Preparar una obra', run:()=>{ if(all.length){stageViewMode='portfolio';localStorage.setItem(STAGE_VIEW_KEY,'portfolio');bump();}else openStagePublishModal(); }
-            },
-            {
-                kicker:'COLABORACIÓN 936', tone:'collab',
-                title:collabs.length ? `${collabs.length} ${collabs.length===1?'obra está abierta':'obras están abiertas'} a colaboración.` : 'La próxima colaboración puede comenzar con una de tus canciones.',
-                desc:collabs.length ? 'Reúne voces, instrumentistas, arreglistas y productores alrededor de una obra con intención y créditos claros.' : 'Marca una publicación como abierta a colaboración para dejar preparada esta futura capa comunitaria.',
-                cta:collabs.length?'Ver colaboraciones':'Preparar publicación', run:()=>{ if(collabs.length){stageViewMode='collab';localStorage.setItem(STAGE_VIEW_KEY,'collab');bump();}else openStagePublishModal(); }
-            }
-        ];
-        if(featured){
-            slides.push({
-                kicker:'EN EL FOCO', tone:'featured',
-                title:`“${featured.title}”`,
-                desc:`${featured.author||'Studio 936'}${featured.genre?' · '+featured.genre:''}. Una obra destacada de tu escenario, lista para escuchar${featured.videoUrl?' o ver en video':''}.`,
-                cta:featured.videoUrl?'Abrir presentación':'Escuchar ahora', run:()=>featured.videoUrl?stageOpenVideo(featured):stagePlayPost(featured)
-            });
-        } else {
-            slides.push({
-                kicker:'DEL ESTUDIO AL ESCENARIO', tone:'featured',
-                title:'Compón, arregla, presenta y conserva la historia de cada versión.',
-                desc:'Escenario 936 conecta el trabajo creativo del estudio con una presentación pública limpia, sin convertir tu biblioteca en una red social compleja.',
-                cta:'Ver composiciones', run:()=>{tab='compositions';searchQuery='';bump();}
-            });
-        }
-        return slides;
-    }
-
-    function stagePostIsPlaying(post){ return isNow(post.sourceType, post.sourceId) && status === 'playing'; }
-    function stagePostIsCurrent(post){ return isNow(post.sourceType, post.sourceId); }
-
-    function stagePostCoverUrl(post){
-        if(post.cover) return post.cover;
-        const ytThumb = post.videoUrl ? youtubeThumbUrl(post.videoUrl) : null;
-        if(ytThumb) return ytThumb;
-        const source = stageSource(post);
-        if(post.sourceType === 'compositions' && source) return compositionCoverUrl(source);
-        if(post.sourceType === 'audios' && source){
-            const linked = audioLinkedComposition(source.id);
-            return linked ? compositionCoverUrl(linked) : null;
-        }
-        return null;
-    }
-
-    function stageBuildMedia(post, className){
-        const media = el('div', className || 's936stage-media'), cover = stagePostCoverUrl(post), T = window.Studio936LibreriaApp;
-        const drawn = () => { const src = stageSource(post), d = el('div', 'l-keep' + (stagePostIsPlaying(post) ? ' vivo' : '')); d.style.cssText = 'width:100%;height:100%;display:flex'; if(T) d.innerHTML = T.portada(T.diseno(post.sourceId || post.id, src?.title || post.title, src?.art)); media.prepend(d); };
-        if(cover){ const img = new Image(); img.alt = post.title || 'Publicación de Escenario'; img.src = cover; img.onerror = () => { img.remove(); drawn(); }; media.appendChild(img); } else drawn();
-        return media;
-    }
-
-    function stagePlayPost(post){
-        const source = stageSource(post);
-        if(!source){ s936Alert('La obra original ya no está disponible en tu biblioteca. Puedes editar o retirar esta publicación.'); return; }
-        if(post.sourceType === 'compositions') play('compositions', source.id);
-        else play('audios', source.id);
-    }
-
-    function stageOpenVideo(post){
-        if(!post.videoUrl) return;
-        const w = window.open(post.videoUrl, '_blank', 'noopener,noreferrer');
-        if(w) w.opener = null;
-    }
-
-    function stageToggleApplause(post){
-        post.applauded = !post.applauded;
-        post.applause = Math.max(0, Number(post.applause || 0) + (post.applauded ? 1 : -1));
-        saveStore(); bump();
-    }
-
-    function stageToggleSaved(post){ post.saved = !post.saved; saveStore(); bump(); }
-
-    async function stageShare(post){
-        const text = `${post.title} — ${post.author || 'Studio 936'}\nObra presentada en Escenario 936.`;
-        try {
-            if(navigator.share){ await navigator.share({ title:post.title, text, url:location.href }); return; }
-            await navigator.clipboard.writeText(text + '\n' + location.href);
-            await s936Alert('Información de la obra copiada. Cuando Escenario tenga publicación en nube, este botón compartirá el enlace público directo.');
-        } catch(_) {}
-    }
-
-    async function stageDeletePost(post){
-        if(!await s936Confirm(`¿Retirar “${post.title}” de Escenario? La composición o el audio original no se borrarán.`)) return;
-        store.stagePosts = stagePosts().filter(x => x.id !== post.id);
-        saveStore(); bump();
-    }
-
-    function stageSourceOptions(){
-        const out = [];
-        store.compositions.forEach(item => out.push({ value:`compositions:${item.id}`, type:'compositions', item, label:`Composición · ${item.title}` }));
-        store.audios.forEach(item => out.push({ value:`audios:${item.id}`, type:'audios', item, label:`Audio · ${displayAudioTitle(item.title || item.fileName)}` }));
-        return out;
-    }
-
-    function stageSourceDefaults(type,item){
-        if(!item) return { title:'', author:'', genre:'' };
-        if(type === 'compositions') return { title:item.title || '', author:item.author || '', genre:genreLabel(item.genre) || item.genre || '' };
-        const linked = audioLinkedComposition(item.id);
-        return { title:displayAudioTitle(item.title || item.fileName || ''), author:item.author || linked?.author || '', genre:item.genre || linked?.genre || '' };
-    }
-
-    function openStagePublishModal(preType, preId, editPost){
-        const options = stageSourceOptions();
-        if(!options.length){ s936Alert('Primero guarda una composición o importa un audio. Después podrás prepararlo para Escenario.'); return; }
-        document.querySelector('.s936stage-modal-overlay')?.remove();
-        const editing = !!editPost;
-        const selectedValue = editPost ? `${editPost.sourceType}:${editPost.sourceId}` : (preType && preId ? `${preType}:${preId}` : options[0].value);
-        let selectedCoverData = editPost?.cover || null;
-
-        const overlay = el('div','s936stage-modal-overlay');
-        const modal = el('div','s936stage-modal');
-        const head = el('div','s936stage-modal-head');
-        const headCopy = el('div','');
-        headCopy.append(el('div','s936stage-modal-kicker','ESCENARIO 936'),el('div','s936stage-modal-title',editing ? 'Editar presentación' : 'Preparar una obra para publicar'));
-        const closeBtn = el('button','s936stage-modal-close','✕');
-        const closeModal = () => overlay.remove();
-        closeBtn.onclick = closeModal;
-        head.append(headCopy,closeBtn);
-        const body = el('div','s936stage-modal-body');
-        const form = el('div','s936stage-form');
-        const preview = el('div','s936stage-preview');
-        const previewBox = el('div','s936stage-previewbox');
-        preview.append(previewBox,el('div','s936stage-previewnote','La publicación conserva la obra original en tu biblioteca. En esta primera etapa los datos viven localmente en este navegador; después se conectarán a perfiles y nube.'));
-
-        function field(label,control){ const wrap=el('div','s936stage-field'); wrap.append(el('label','',label),control); return wrap; }
-        const sourceSelect = document.createElement('select');
-        options.forEach(o => { const op=document.createElement('option'); op.value=o.value; op.textContent=o.label; sourceSelect.appendChild(op); });
-        sourceSelect.value = options.some(o=>o.value===selectedValue) ? selectedValue : options[0].value;
-        const titleInput=document.createElement('input');
-        const authorInput=document.createElement('input');
-        const descInput=document.createElement('textarea'); descInput.placeholder='Cuenta brevemente qué representa esta obra, en qué momento nació o qué quieres que escuche la comunidad.';
-        const genreInput=document.createElement('input'); genreInput.placeholder='Funk, rock, fusión, acústico…';
-        const videoInput=document.createElement('input'); videoInput.placeholder='Enlace opcional de YouTube o video público';
-        const visibility=document.createElement('select');
-        [['private','Privado'],['link','Solo con enlace'],['community','Comunidad Studio 936']].forEach(([v,l])=>{ const op=document.createElement('option');op.value=v;op.textContent=l;visibility.appendChild(op); });
-        const coverInput=document.createElement('input'); coverInput.type='file'; coverInput.accept='image/*';
-        const collab=document.createElement('input'); collab.type='checkbox';
-        const download=document.createElement('input'); download.type='checkbox';
-        const rights=document.createElement('input'); rights.type='checkbox';
-        const checks=el('div','s936stage-checks');
-        const checkRow=(input,text)=>{ const row=el('label','s936stage-check');row.append(input,document.createTextNode(text));return row; };
-        checks.append(checkRow(collab,'Abierto a colaboración: otros músicos podrán saber que aceptas propuestas.'),checkRow(download,'Permitir descarga cuando exista publicación en nube.'),checkRow(rights,'Declaro que soy propietario de esta obra o que tengo autorización para publicarla y acreditar a sus participantes.'));
-
-        function selectedOption(){ return options.find(o=>o.value===sourceSelect.value) || options[0]; }
-        function updatePreview(){
-            previewBox.innerHTML='';
-            const o=selectedOption();
-            const temp={ id:editPost?.id || o.item.id, title:titleInput.value || o.item.title, sourceType:o.type, sourceId:o.item.id, cover:selectedCoverData, videoUrl:videoInput.value.trim() };
-            previewBox.appendChild(stageBuildMedia(temp,'s936stage-media'));
-        }
-        function applyDefaults(force){
-            const o=selectedOption(); const d=stageSourceDefaults(o.type,o.item);
-            if(force || !titleInput.value) titleInput.value=d.title;
-            if(force || !authorInput.value) authorInput.value=d.author;
-            if(force || !genreInput.value) genreInput.value=d.genre;
-            updatePreview();
-        }
-        if(editPost){
-            titleInput.value=editPost.title || '';
-            authorInput.value=editPost.author || '';
-            descInput.value=editPost.description || '';
-            genreInput.value=editPost.genre || '';
-            videoInput.value=editPost.videoUrl || '';
-            visibility.value=editPost.visibility || 'private';
-            collab.checked=!!editPost.allowCollab;
-            download.checked=!!editPost.allowDownload;
-            rights.checked=!!editPost.rightsDeclared;
-        } else { visibility.value='private'; }
-        sourceSelect.onchange=()=>applyDefaults(true);
-        titleInput.oninput=updatePreview; videoInput.oninput=updatePreview;
-        coverInput.onchange=()=>{
-            const file=coverInput.files?.[0]; if(!file) return;
-            resizeImageToDataUrl(file,720,(data)=>{ selectedCoverData=data; updatePreview(); });
-        };
-        applyDefaults(!editing);
-
-        form.append(field('Obra original',sourceSelect),field('Título de publicación',titleInput),field('Artista / compositor',authorInput),field('Historia breve',descInput),field('Género o estilo',genreInput),field('Video opcional',videoInput),field('Visibilidad',visibility),field('Carátula opcional',coverInput),checks);
-        const actions=el('div','s936stage-modal-actions');
-        const cancel=el('button','s936stage-secondary','Cancelar'); cancel.onclick=closeModal;
-        const publish=el('button','s936stage-primary',editing ? 'Guardar cambios' : 'Publicar en Escenario');
-        publish.onclick=async()=>{
-            const o=selectedOption();
-            if(!titleInput.value.trim()){ await s936Alert('Escribe un título para la publicación.'); return; }
-            if(!rights.checked){ await s936Alert('Para publicar debes confirmar la declaración de derechos y autorizaciones.'); return; }
-            const now=Date.now();
-            const target=editPost || { id:uid('st'), publishedAt:now, applause:0, applauded:false, saved:false };
-            Object.assign(target,{ sourceType:o.type, sourceId:o.item.id, title:titleInput.value.trim(), author:authorInput.value.trim(), description:descInput.value.trim(), genre:genreInput.value.trim(), videoUrl:videoInput.value.trim(), visibility:visibility.value, cover:selectedCoverData, allowCollab:collab.checked, allowDownload:download.checked, rightsDeclared:true, updatedAt:now });
-            if(!editing) stagePosts().unshift(target);
-            saveStore(); closeModal(); tab='genres'; stageViewMode='portfolio'; localStorage.setItem(STAGE_VIEW_KEY,stageViewMode); bump();
-        };
-        actions.append(cancel,publish); form.appendChild(actions);
-        body.append(form,preview); modal.append(head,body); overlay.appendChild(modal); document.body.appendChild(overlay);
-        overlay.onclick=e=>{ if(e.target===overlay) closeModal(); };
-    }
-
-    function stageFilteredPosts(){
-        let posts=stagePosts().filter(post=>matchesSearch(post,[post.description,post.author,post.genre,stageVisibilityLabel(post.visibility)]));
-        if(stageViewMode==='private') posts=posts.filter(post=>post.visibility==='private');
-        if(stageViewMode==='saved') posts=posts.filter(post=>post.saved);
-        if(stageViewMode==='collab') posts=posts.filter(post=>post.allowCollab);
-        if(stageFilters.genre!=='all') posts=posts.filter(post=>String(post.genre||'').toLocaleLowerCase()===String(stageFilters.genre).toLocaleLowerCase());
-        if(stageFilters.source!=='all') posts=posts.filter(post=>post.sourceType===stageFilters.source);
-        if(stageFilters.visibility!=='all') posts=posts.filter(post=>post.visibility===stageFilters.visibility);
-        if(stageFilters.collab) posts=posts.filter(post=>post.allowCollab);
-        if(stageFilters.sort==='applause') return posts.sort((a,b)=>Number(b.applause||0)-Number(a.applause||0) || Number(b.updatedAt||b.publishedAt||0)-Number(a.updatedAt||a.publishedAt||0));
-        if(stageFilters.sort==='title') return posts.sort((a,b)=>String(a.title||'').localeCompare(String(b.title||''),undefined,{sensitivity:'base'}));
-        return posts.sort((a,b)=>Number(b.updatedAt||b.publishedAt||0)-Number(a.updatedAt||a.publishedAt||0));
-    }
-
-    function stageBuildCard(post){
-        const current=stagePostIsCurrent(post), playing=stagePostIsPlaying(post);
-        const card=el('article','s936stage-card'+(playing?' is-playing':''));
-        const media=stageBuildMedia(post,'s936stage-media');
-        const badges=el('div','s936stage-badges');
-        badges.append(el('span','s936stage-badge',stageSourceLabel(post)),el('span','s936stage-badge visibility',stageVisibilityLabel(post.visibility)));
-        if(post.videoUrl) badges.appendChild(el('span','s936stage-badge','VIDEO'));
-        if(post.allowCollab) badges.appendChild(el('span','s936stage-badge collab','COLABORACIÓN'));
-        const play=el('button','s936stage-play',playing?'Ⅱ':'▶'); play.title=playing?'Pausar':'Escuchar'; play.onclick=e=>{e.stopPropagation();stagePlayPost(post);};
-        media.append(badges,play);
-        const content=el('div','s936stage-body');
-        const titleLine=el('div','s936stage-titleline'); titleLine.appendChild(el('div','s936stage-cardtitle',post.title));
-        content.append(titleLine,el('div','s936stage-author',post.author||'Artista sin definir'),el('div','s936stage-desc',post.description||'Una obra creada y presentada desde Studio 936.'));
-        const meta=el('div','s936stage-meta');
-        if(post.genre) meta.appendChild(el('span','genre',post.genre));
-        meta.appendChild(el('span','',fmtDate(post.publishedAt||post.updatedAt)));
-        if(post.allowCollab) meta.appendChild(el('span','','· Abierta a colaboración'));
-        content.appendChild(meta);
-        const actions=el('div','s936stage-actions');
-        const listen=el('button','s936stage-action primary',playing?'Ⅱ Pausar':'▶ Escuchar'); listen.onclick=e=>{e.stopPropagation();stagePlayPost(post);};
-        const clap=el('button','s936stage-action'+(post.applauded?' active':''),`👏 ${Number(post.applause||0)}`); clap.title='Aplaudir'; clap.onclick=e=>{e.stopPropagation();stageToggleApplause(post);};
-        const save=el('button','s936stage-action'+(post.saved?' active':''),post.saved?'◆':'♡'); save.title=post.saved?'Guardada':'Guardar'; save.onclick=e=>{e.stopPropagation();stageToggleSaved(post);};
-        const share=el('button','s936stage-action','↗'); share.title='Compartir'; share.onclick=e=>{e.stopPropagation();stageShare(post);};
-        const menu=buildKebabMenu([
-            {icon:'✎',label:'Editar presentación',onClick:()=>openStagePublishModal(null,null,post)},
-            ...(post.videoUrl?[{icon:'▶',label:'Abrir video',onClick:()=>stageOpenVideo(post)}]:[]),
-            {icon:'⏏',label:'Abrir obra original',onClick:()=>{ tab=post.sourceType; bump(); }},
-            {icon:'✕',label:'Retirar de Escenario',danger:true,onClick:()=>stageDeletePost(post)}
-        ]);
-        menu.classList.add('s936stage-kebab');
-        actions.append(listen,clap,save,share,menu); content.appendChild(actions); card.append(media,content);
-        card.dataset.stageId=post.id; card.classList.toggle('is-current',current);
-        return card;
-    }
-
-    function renderGenres(body){
-        const posts=stageFilteredPosts();
-        const all=stagePosts();
-        const shell=el('div','s936stage-shell');
-
-        // Spotlight editorial: comunica, inspira y dirige acciones sin
-        // duplicar el botón principal “Publicar obra” de la barra superior.
-        const slides=stageSpotlightSlides(all);
-        stageSpotlightIndex=Math.min(stageSpotlightIndex,Math.max(0,slides.length-1));
-        const hero=el('section','s936stage-hero s936stage-spotlight');
-        const spotlightGrid=el('div','s936stage-spotlight-grid');
-        const main=el('div','s936stage-spotlight-main');
-        main.appendChild(el('div','s936stage-live-label','ESCENARIO 936 · SPOTLIGHT'));
-        const slidesWrap=el('div','s936stage-slides');
-        slides.forEach((slide,index)=>{
-            const node=el('article','s936stage-slide'+(index===stageSpotlightIndex?' active':''));
-            node.dataset.index=String(index); node.dataset.tone=slide.tone||'studio';
-            node.append(el('div','s936stage-slide-kicker',slide.kicker),el('div','s936stage-slide-title',slide.title),el('div','s936stage-slide-desc',slide.desc));
-            if(slide.cta){ const cta=el('button','s936stage-slide-action',slide.cta+'  →'); cta.onclick=slide.run; node.appendChild(cta); }
-            slidesWrap.appendChild(node);
-        });
-        main.appendChild(slidesWrap);
-        const nav=el('div','s936stage-spotlight-nav');
-        const prev=el('button','s936stage-spotlight-arrow','‹'); prev.title='Mensaje anterior'; prev.onclick=()=>stageSetSpotlightIndex(stageSpotlightIndex-1,slides.length,true);
-        const dots=el('div','s936stage-spotlight-dots');
-        slides.forEach((_,index)=>{ const dot=el('button','s936stage-spotlight-dot'+(index===stageSpotlightIndex?' active':'')); dot.title=`Ver mensaje ${index+1}`; dot.onclick=()=>stageSetSpotlightIndex(index,slides.length,true); dots.appendChild(dot); });
-        const next=el('button','s936stage-spotlight-arrow','›'); next.title='Mensaje siguiente'; next.onclick=()=>stageSetSpotlightIndex(stageSpotlightIndex+1,slides.length,true);
-        nav.append(prev,dots,next); main.appendChild(nav);
-        const progress=el('div','s936stage-spotlight-progress'); progress.appendChild(el('i')); main.appendChild(progress);
-
-        hero.dataset.tone=slides[stageSpotlightIndex]?.tone || 'studio';
-        spotlightGrid.append(main); hero.appendChild(spotlightGrid); shell.appendChild(hero);
-
-        // KPIs tipo BI: una sola línea compacta y accionable, fuera del
-        // banner para que no compita con el mensaje editorial.
-        const applauseTotal=all.reduce((n,p)=>n+Number(p.applause||0),0);
-        const savedTotal=all.filter(p=>p.saved).length;
-        const collabTotal=all.filter(p=>p.allowCollab).length;
-        const kpiStrip=el('div','s936stage-kpi-strip');
-        const kpiDefs=[
-            {icon:'▣',value:all.length,label:'Publicaciones',active:stageViewMode==='portfolio',run:()=>{stageViewMode='portfolio';stageFilters.sort='recent';localStorage.setItem(STAGE_VIEW_KEY,'portfolio');saveStageFilters();bump();}},
-            {icon:'👏',value:applauseTotal,label:'Aplausos',active:stageFilters.sort==='applause',run:()=>{stageViewMode='portfolio';stageFilters.sort='applause';localStorage.setItem(STAGE_VIEW_KEY,'portfolio');saveStageFilters();bump();}},
-            {icon:'♡',value:savedTotal,label:'Guardadas',active:stageViewMode==='saved',run:()=>{stageViewMode='saved';localStorage.setItem(STAGE_VIEW_KEY,'saved');bump();}},
-            {icon:'◇',value:collabTotal,label:'Colaboraciones',active:stageViewMode==='collab',run:()=>{stageViewMode='collab';localStorage.setItem(STAGE_VIEW_KEY,'collab');bump();}}
-        ];
-        kpiDefs.forEach(def=>{
-            const btn=el('button','s936stage-kpi'+(def.active?' active':''));
-            btn.title=`Ver ${def.label.toLocaleLowerCase()}`;
-            btn.append(el('i','s936stage-kpi-icon',def.icon),el('strong','',String(def.value)),el('span','',def.label));
-            btn.onclick=def.run; kpiStrip.appendChild(btn);
-        });
-        shell.appendChild(kpiStrip);
-        hero.onmouseenter=stopStageSpotlightTimer;
-        hero.onmouseleave=()=>startStageSpotlightTimer(slides.length);
-        hero.onfocusin=stopStageSpotlightTimer;
-        hero.onfocusout=()=>startStageSpotlightTimer(slides.length);
-
-        const bar=el('div','s936stage-bar');
-        const tabs=el('div','s936stage-tabs');
-        const tabDefs=[
-            ['portfolio','Mi escenario',all.length],
-            ['private','Privadas',all.filter(p=>p.visibility==='private').length],
-            ['saved','Guardadas',all.filter(p=>p.saved).length],
-            ['collab','Colaboraciones',all.filter(p=>p.allowCollab).length]
-        ];
-        tabDefs.forEach(([key,label,count])=>{ const btn=el('button','s936stage-tab'+(stageViewMode===key?' active':''),`${label} · ${count}`); btn.onclick=()=>{stageViewMode=key;localStorage.setItem(STAGE_VIEW_KEY,key);bump();}; tabs.appendChild(btn); });
-        const right=el('div','s936stage-bar-right');
-        const summary=el('div','s936stage-filter-summary');
-        if(stageFilters.genre!=='all') summary.appendChild(el('span','s936stage-filter-pill',stageFilters.genre));
-        if(stageFilters.source!=='all') summary.appendChild(el('span','s936stage-filter-pill',stageFilters.source==='compositions'?'Composiciones':'Audio MP3'));
-        if(stageFilters.visibility!=='all') summary.appendChild(el('span','s936stage-filter-pill',stageVisibilityLabel(stageFilters.visibility)));
-        if(stageFilters.collab) summary.appendChild(el('span','s936stage-filter-pill','Solo colaboración'));
-        if(stageFilters.sort!=='recent') summary.appendChild(el('span','s936stage-filter-pill',stageFilters.sort==='applause'?'Más aplaudidas':'Título A–Z'));
-        right.append(summary,el('div','s936stage-resultcount',`${posts.length} ${posts.length===1?'obra visible':'obras visibles'}`));
-        bar.append(tabs,right); shell.appendChild(bar);
-
-        if(posts.length){ const grid=el('div','s936stage-grid');posts.forEach(post=>grid.appendChild(stageBuildCard(post)));shell.appendChild(grid); }
-        else {
-            const empty=el('div','s936stage-empty');
-            const title=all.length ? 'No hay obras con estos filtros' : 'Tu escenario está listo';
-            const desc=all.length ? 'Cambia la vista o restablece los filtros para volver a encontrar tus publicaciones.' : 'Publica una composición o un audio terminado. Podrás presentarlo con portada, historia, créditos, video y visibilidad, sin alterar el archivo original.';
-            empty.append(el('div','s936stage-emptyicon','✦'),el('div','s936stage-emptytitle',title),el('div','s936stage-emptydesc',desc));
-            const cta=el('button','s936stage-primary',all.length?'Restablecer filtros':'Preparar primera publicación');
-            cta.onclick=()=>{ if(all.length){stageFilters={genre:'all',source:'all',visibility:'all',collab:false,sort:'recent'};stageViewMode='portfolio';saveStageFilters();localStorage.setItem(STAGE_VIEW_KEY,'portfolio');bump();}else openStagePublishModal(); };
-            empty.appendChild(cta); shell.appendChild(empty);
-        }
-        const community=el('div','s936stage-community');
-        community.append(el('div','s936stage-communityicon','◎'));
-        const communityCopy=el('div',''); communityCopy.append(el('div','s936stage-communitytitle','Comunidad Studio 936'),el('div','s936stage-communitydesc','Esta interfaz ya está preparada para perfiles de artistas, descubrimiento, aplausos públicos, colaboración y enlaces reales cuando se conecten cuentas y almacenamiento en nube.'));
-        community.append(communityCopy,el('div','s936stage-soon','PRÓXIMA ETAPA')); shell.appendChild(community);
-        body.appendChild(shell);
-        requestAnimationFrame(()=>startStageSpotlightTimer(slides.length));
-    }
-
-    // ---------------------------------------------------------------
     // La ventana: completa, o chica flotando si se cierra con música sonando
     // ---------------------------------------------------------------
     let box = null, isOpen = false, mini = false, paint = null, painted = false;
@@ -1917,7 +1381,7 @@
         const was = isOpen && !mini; isOpen = true; mini = false; show(); loadKaraokes(); lookSplit(); if(!was) s936CheckSession();
     }
     function close(){
-        closeAnyOpenMenu(); stopStageSpotlightTimer(); dialog = null;
+        dialog = null;
         if(!mini && now && (status === 'playing' || status === 'loading')){ mini = true; return show(); }
         if(mini) silence(); isOpen = mini = false; show();
     }
@@ -1942,15 +1406,14 @@
             subscribe: (f) => { watchers.add(f); return () => watchers.delete(f); }, version: () => version, bump,
             get store(){ return store; }, get karaokes(){ return karaokeList; }, get canSplit(){ return canSplit; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
             get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get door(){ return door; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
-            go(t){ tab = t; searchQuery = ''; if(t !== 'genres') stopStageSpotlightTimer(); bump(); }, search(q){ searchQuery = q; bump(); }, setView(v){ viewMode = v; localStorage.setItem(VIEW_MODE_KEY, v); bump(); }, ask, shut: () => ask(null), setAgain(v){ again = v; bump(); },
+            go(t){ tab = t; searchQuery = ''; bump(); }, search(q){ searchQuery = q; bump(); }, setView(v){ viewMode = v; localStorage.setItem(VIEW_MODE_KEY, v); bump(); }, ask, confirm: s936Confirm, shut: () => ask(null), setAgain(v){ again = v; bump(); },
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
             face: (id) => faces[id] || null, setFace, dropFace, getAlbum, albumSongs, createAlbum, deleteAlbum, toAlbum, moveInAlbum, workAlbum,
-            change, remove, duplicate: duplicateComposition, publish: publishComposition, toStage: (kind, id) => openStagePublishModal(kind, id, stagePosts().find((p) => p.sourceType === kind && p.sourceId === id)), openComposition,
-            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), stageKey: () => stageViewMode + JSON.stringify(stageFilters), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
+            change, remove, duplicate: duplicateComposition, publish: publishComposition, openComposition,
+            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
             importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
             cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, syncNow: s936SyncCompositionsOnLogin,
-            ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); },
-            stage(body){ body.innerHTML = ''; renderGenres(body); }, stagePublish: () => openStagePublishModal(), stageFilter: openStageFilterPopover, stageFilterCount: stageActiveFilterCount
+            ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); }
         }
     };
 })();

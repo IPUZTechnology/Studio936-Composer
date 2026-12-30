@@ -16,10 +16,9 @@ function App() {
   useEffect(() => { if (shown && M.door) { setMenu(null); setBig(false); setDesk('studio'); } }, [shown, M.door]);
   useEffect(() => { if (!shown) { setBig(false); setMenu(null); setDesk(false); free(); } }, [shown]);
   useEffect(() => { if (!shown) return; const key = (e) => {
-    const layer = document.querySelector('.s936stage-filter-layer'); if (layer) { if (e.key === 'Escape') { e.stopPropagation(); layer.remove(); } return; }
-    if (document.querySelector('#s936KaraokeMp3:not([style*="none"]),.s936stage-modal-overlay')) return; const typing = e.target.closest?.('input:not([type=range]),textarea,select');
+    if (document.querySelector('#s936KaraokeMp3:not([style*="none"])')) return; const typing = e.target.closest?.('input:not([type=range]),textarea,select');
     if (desk && !menu && !M.dialog && (e.key === 'Escape' ? !busy() : !typing)) { if (e.key === 'Escape') { e.stopPropagation(); return app.dj(null); } if (!(e.key === ' ' && e.target.closest?.('button')) && deskKey(e)) { e.preventDefault(); e.stopPropagation(); } return; }
-    if (e.key === 'Escape') { e.stopPropagation(); if (menu) setMenu(null); else if (M.dialog) M.shut(); else if (isBig) setBig(false); else if (desk) return; else if (albumId && M.tab === 'albums') album(null); else app.leave(); }
+    if (e.key === 'Escape') { e.stopPropagation(); if (menu) setMenu(null); else if (document.querySelector('.l-box.is-busy')) return; else if (M.dialog) M.shut(); else if (isBig) setBig(false); else if (desk) return; else if (albumId && M.tab === 'albums') album(null); else app.leave(); }
     else if (e.key === ' ' && !typing && !e.target.closest?.('button,[role=dialog]') && M.now) { e.preventDefault(); e.stopPropagation(); M.toggle(); } };
     document.addEventListener('keydown', key, true); document.addEventListener('keyup', deskUp, true); return () => { document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', deskUp, true); }; }, [shown, isBig, menu, albumId, desk]);
   if (!M.isOpen) return null;

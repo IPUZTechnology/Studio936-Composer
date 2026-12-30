@@ -1,7 +1,7 @@
 // La Librería: el menú, el inicio, cada sección, los álbumes y la barra de lo que suena.
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { M, KINDS, see, seeAlbum, isNow, sings, many, clock, color, bath, useColors, Cover, Sleeve, Ico, Btn, Key, Play, Wave, Clock, Volume, Screen } from './piezas.jsx';
-
+import { Escenario } from './Escenario.jsx';
 const MENU = [['recent', 'Inicio', 'inicio'], ['compositions', 'Composiciones', 'comp'], ['albums', 'Álbumes', 'album'], ['audios', 'Audios', 'audio'], ['karaokes', 'Karaokes', 'kara'], ['youtube', 'Rockola', 'rock'], ['radio', 'Radio', 'radio'], ['genres', 'Escenario', 'esc']];
 const plain = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 const listOf = (kind) => (kind === 'karaokes' ? M.karaokes || [] : kind === 'audios' ? M.store.audios.filter((a) => !a.made) : M.store[kind] || []).map((i) => see(kind, i));
@@ -21,7 +21,7 @@ export function menuOf(x, app) {
   if (kind === 'youtube') out.push(['fuera', 'Abrir en YouTube', () => window.open(item.url, '_blank', 'noopener')]);
   out.push(['editar', 'Nombre y datos', () => M.ask({ type: 'edit', kind, id })]);
   if (kind !== 'youtube') out.push(['paleta', 'Portada', () => M.ask({ type: 'cover', kind, id })]);
-  if (kind === 'compositions' || kind === 'audios') out.push(['esc', 'Publicar en Escenario', () => M.toStage(kind, id)]);
+  if (['compositions', 'audios', 'karaokes'].includes(kind)) out.push(['esc', 'Subir al escenario', () => M.ask({ type: 'stage', kind, id })]);
   if (kind === 'compositions') out.push(['copia', 'Duplicar', () => M.duplicate(id)]);
   if (x.inAlbum) out.push(['cerrar', 'Sacar del álbum', () => M.toAlbum(kind, id, null)]);
   out.push(['basura', kind === 'compositions' ? 'Borrar' : 'Quitar', () => M.remove(kind, id), true]); return out;
@@ -91,11 +91,6 @@ function Albums({ app }) {
   return <section className="l-row"><div className="l-head"><h2>Álbumes</h2><Btn n="mas" onClick={() => M.ask({ type: 'album' })}>Crear un álbum</Btn></div><div className="l-cards">{list.map((a) => <Album key={a.id} a={a} app={app} />)}</div></section>;
 }
 // Escenario se dibuja en el motor (js/suite-pro-library.js); aquí se le da su cuadro.
-function Stage() {
-  const ref = useRef(null), print = JSON.stringify([M.store.stagePosts, M.query, M.now, M.status === 'playing', M.stageKey()]);
-  useLayoutEffect(() => { const s = ref.current.parentNode, y = s.scrollTop; M.stage(ref.current); s.scrollTop = y; }, [print]);
-  return <div className="l-stage" ref={ref} />;
-}
 function Bar({ app }) {
   if (!M.now) return null; const x = see(M.now.kind, M.find(M.now.kind, M.now.id) || {}); return <BarOf x={x} app={app} />;
 }
@@ -118,9 +113,9 @@ export function Library({ app }) {
     <div className="l-body" role="main"><div className="l-top"><button type="button" className="l-back" onClick={() => (album ? app.album(null) : app.leave())}><Ico n="volver" />{album ? 'Volver · Álbumes' : 'Volver · Estudio'}</button>
       <label className="l-find"><Ico n="buscar" /><input value={query} onChange={(e) => { app.album(null); M.search(e.target.value); }} placeholder={tab === 'recent' ? 'Busca en toda tu música' : 'Busca aquí'} aria-label="Buscar" />{query && <button type="button" aria-label="Borrar la búsqueda" onClick={() => M.search('')}><Ico n="cerrar" /></button>}</label>
       {cards && <div className="l-seg" role="group" aria-label="Cómo se ven"><button type="button" aria-label="Tarjetas" aria-pressed={M.view === 'grid'} className={M.view === 'grid' ? 'is-on' : ''} onClick={() => M.setView('grid')}><Ico n="cuadros" /></button><button type="button" aria-label="Lista" aria-pressed={M.view === 'list'} className={M.view === 'list' ? 'is-on' : ''} onClick={() => M.setView('list')}><Ico n="lista" /></button></div>}
-      {tab === 'genres' ? <><Btn n="filtro" onClick={(e) => M.stageFilter(e.currentTarget)}>{'Filtros' + (M.stageFilterCount() ? ' · ' + M.stageFilterCount() : '')}</Btn><Btn main n="mas" onClick={M.stagePublish}>Publicar</Btn></> : <Btn main n="mas" className="l-add" onClick={() => M.ask({ type: 'add', way: { audios: 'mp3', karaokes: 'kara', youtube: 'youtube', radio: 'radio' }[tab] })}>Traer música</Btn>}</div>
+      {tab === 'genres' ? <Btn main n="mas" className="l-add" onClick={() => M.ask({ type: 'stage' })}>Subir al escenario</Btn> : <Btn main n="mas" className="l-add" onClick={() => M.ask({ type: 'add', way: { audios: 'mp3', karaokes: 'kara', youtube: 'youtube', radio: 'radio' }[tab] })}>Traer música</Btn>}</div>
       {tab === 'youtube' && tv && !app.isBig && <div className="l-rock"><Screen x={tv} /><div className="l-say"><p>En la rockola</p><h1>{tv.title}</h1>{M.why && <p className="l-meta">{M.why}</p>}</div></div>}
-      <div className="l-scroll" key={tab + (album ? album.id : '')}>{hits ? (hits.length ? <Row title={'Resultados de «' + query + '»'}><Cards list={hits} app={app} /></Row> : <p className="l-none">No encontré nada con «{query}».</p>) : tab === 'recent' ? <Home app={app} marks={marks} /> : album ? <AlbumPage a={album} app={app} /> : tab === 'albums' ? <Albums app={app} /> : tab === 'genres' ? <Stage /> : <Section key={tab} kind={tab} app={app} marks={marks} />}</div></div>
+      <div className="l-scroll" key={tab + (album ? album.id : '')}>{hits ? (hits.length ? <Row title={'Resultados de «' + query + '»'}><Cards list={hits} app={app} /></Row> : <p className="l-none">No encontré nada con «{query}».</p>) : tab === 'recent' ? <Home app={app} marks={marks} /> : album ? <AlbumPage a={album} app={app} /> : tab === 'albums' ? <Albums app={app} /> : tab === 'genres' ? <Escenario app={app} /> : <Section key={tab} kind={tab} app={app} marks={marks} />}</div></div>
     <Bar app={app} />{tv && tab !== 'youtube' && !app.isBig && <Screen className="is-float" x={tv} />}
   </div>;
 }
