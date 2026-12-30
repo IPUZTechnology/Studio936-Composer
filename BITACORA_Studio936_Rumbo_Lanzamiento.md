@@ -902,7 +902,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
-### Práctica: instrumento arriba y secciones que se deslizan — construido, por publicar (30 dic 2026)
+### Práctica: instrumento arriba y secciones que se deslizan — publicado (30 dic 2026)
 - El instrumento sube a la barra de la canción, junto a Estilo y Clave. «Compases» pasa a la izquierda de las secciones, al lado de «Toda la canción», y se queda fijo (apagado si no hay nada escogido).
 - Si no caben todas las secciones, la fila se desliza suave: flechas, rueda, dedo o arrastrando. Los bordes se desvanecen y la sección que suena se trae sola a la vista. Si caben, no sale nada.
 - `js/practica.js` (`rail()`). En iPad parado y celular la fila va en su propia línea.
