@@ -101,7 +101,7 @@ function drop() { const r = S.rec; S.rec = null; if (r && !S.L) S.on = false; bu
 export const cancel = () => { if (S.rec) { const alone = empty(); drop(); if (alone && S.on) { S.on = false; S.count = 0; } bump(); } };
 // La vuelta suena de una vez; un instante después llega completa (con su borde) y queda guardada.
 function commit(r, j, x, until) {
-  const l = { id: 'lazo' + uid(), x, pos: (r.pos + j * r.n) % (r.n || 1), mic: r.t.src === 'micro' }, t = r.t; if (!S.tracks.includes(t)) return; r.ear.hold = performance.now() + 1500; if (t.turn) bake(t); t.layers.push(l); t.redo = []; render(t);
+  const l = { id: 'lazo' + uid(), x, pos: (r.pos + j * r.n) % (r.n || 1), mic: r.t.src === 'micro' }, t = r.t; if (!S.tracks.includes(t)) return; r.ear.hold = performance.now() + 1500; if (t.turn) bake(t); const sc = S.scenes.find((s) => s.id === S.scene); if (sc && !t.mute && !sc.on.includes(t.id)) sc.on.push(t.id); /* lo que se graba con una escena prendida es de esa escena */ t.layers.push(l); t.redo = []; render(t);
   setTimeout(async () => { l.x = cut(r, j, until); if (S.tracks.includes(t) && t.layers.includes(l)) render(t); bump(); const ok = await store(l); if (!ok) tell('«' + t.name + '» suena, pero no quedó guardada: el navegador no tiene espacio.', true); save(); }, (PAD + r.late + .12) * 1000); save();
 }
 // Con un efecto puesto, lo de antes queda como suena y lo nuevo entra normal.
