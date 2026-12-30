@@ -6,7 +6,7 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **«Separar canales» no salía** (el Owner subió un WAV de 24 bits, 30 dic): el archivo está bien; el botón se escondía sin avisar cuando no había sesión o fallaba la conexión. Ahora sale igual y dice qué falta; solo se esconde en cuentas sin ese permiso. Construido en la rama de trabajo; espera su sí para publicar. Falta que el Owner confirme si ese era su caso. Prueba: `pruebas/pantalla/separar.pantalla.js`.
+- **«Separar canales» no salía** (el Owner subió un WAV de 24 bits, 30 dic): el archivo está bien; el botón se escondía sin avisar cuando no había sesión o fallaba la conexión. Ahora sale igual y dice qué falta; solo se esconde en cuentas sin ese permiso. Publicado (30 dic). Falta que el Owner confirme si ese era su caso. Prueba: `pruebas/pantalla/separar.pantalla.js`.
 - **Todos los formatos de audio y video** (pedido del Owner, 30 dic): publicado (30 dic); falta probar un M4A y un MP4 de iPhone. La misma lista en Librería, Karaoke, Traer archivo, Cántalo, bienvenida, Caja y sala de producción. Suenan: WAV (16, 24 y 32), MP3, OGG, OPUS (nota de voz), FLAC, WEBM, MKV y MP4. WMA, AVI, AIFF y videos sin sonido: la Librería avisa y no los guarda mudos. Prueba: `pruebas/pantalla/formatos.pantalla.js`.
 - **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: publicada (30 dic); falta el oído del Owner y probar un MP4 de iPhone. Sección «Caja de ritmos».
 - **La batería puesta no sigue un cambio de velocidad** (pregunta del Owner, 30 dic): el audio queda a la velocidad con la que se puso y hay que volver a ponerla. Se puede rehacer sola, porque su ritmo está guardado. Tampoco se mueven con la clave los pads de bajo, la kalimba ni el balafón.
