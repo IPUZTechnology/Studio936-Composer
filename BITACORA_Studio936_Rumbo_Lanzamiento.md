@@ -902,6 +902,15 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Cántalo en el Looper — construido, por publicar (30 dic 2026)
+- **Pedido del Owner:** hacer todos los instrumentos cantando, sin conectar nada. Cada pista vacía trae tres botones en su tarjeta: **Cantarlo**, **Tocarlo** y **Micrófono**. La primera vez que se escoge Cantarlo, todas las pistas quedan para cantarlas, menos la voz.
+- Se canta una nota a la vez y la vuelta siguiente ya suena con el instrumento, desde el primer tiempo (se prepara un poco antes de cerrar). En «Libre», la primera vuelta tarda un momento, porque no se sabe cuándo va a cerrar. La batería se hace con la boca: pum, ts y ka.
+- En los tres puntos: sonido (cambia lo ya cantado), ajuste (Como lo canté, Suave, Exacto), altura, una nota o un acorde (el de la canción en ese compás, o el que manda la nota) y oír la voz original, que siempre queda guardada.
+- En el centro sale la nota que se está cantando, y en la tarjeta se ven las notas que entendió.
+- `libreria/src/canta.mjs` (cuentas), `looper.js` («Cántalo»), `Looper.jsx` (`How`), `js/oido-canta.js` (usa el detector de Cántalo). Pruebas: `pruebas/canta-looper.prueba.mjs`.
+- **Falta probar** con voz y micrófono reales. Con parlantes, el micrófono oye la banda: se recomienda usar audífonos.
+- **Ideas:** tiple colombiano. El Owner mandó tres grabaciones de referencia (solo para estudiar el sonido, no se usan ni se suben): hay notas muy altas y armónicos. Para que suene igual: grabar un tiple real, con notas normales, armónicos y rasgueo.
+
 ### Soy el líder, trompetas de jazz y otros sonidos — publicado (30 dic 2026)
 - **Acompaño / Soy el líder**, junto al instrumento de la práctica. Acompaño: los acordes, como siempre. Líder: se ve y **se oye** la melodía con ese instrumento, al frente; la banda baja. Guitarra Lead abre de líder. Si el instrumento está grabado, el líder es la grabación. Sin melodía escrita ni canal, el botón queda apagado y lo explica. Se quitó «Acordes / Punteo» de Ver: era lo mismo.
 - Código: `forward()`, `lift()` y `papel()` en `js/practica.js`; `setFront()` en `js/suite-pro-track-recorder.js`.

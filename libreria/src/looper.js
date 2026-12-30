@@ -1,8 +1,9 @@
 // El Looper por dentro: graba vueltas, las repite todas con el mismo reloj, y arma la canción. La pantalla está en Looper.jsx y las cuentas en vueltas.mjs.
 // Todo suena en el audio del estudio (window.__studio936AudioCtx): así sirven sus instrumentos, su batería y las entradas de siempre.
 import { PAD, guess, samples, lay, turn, peak, peaks, song, sections } from './vueltas.mjs';
+import { CHORDS, lift, keyOf, shape, wrap, pad, noteName } from './canta.mjs';
 
-const W = window, KEY = 's936_looper_v1', PEDAL = 's936_looper_pedal_v1', LATE = 's936_capas_gusto_v1', SONGS = 's936_looper_cancion_v1', CELLS = 192;
+const W = window, KEY = 's936_looper_v1', PEDAL = 's936_looper_pedal_v1', LATE = 's936_capas_gusto_v1', SONGS = 's936_looper_cancion_v1', HOW = 's936_looper_como_v1', CELLS = 192;
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (_) { return d; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (_) { return false; } };
 const T = () => W.Studio936TrackRecorder, B = () => W.Studio936AppBridge, chart = () => W.Studio936SuiteProChart, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // Los instrumentos: nombre, dibujo, sonido, cómo se toca por costumbre, canal del estudio y color.
@@ -10,9 +11,11 @@ export const INST = { bateria: ['Batería', 'bateria', '', 'toca', 'bateria', 'b
 export const SOUNDS = { bajo: ['bass', 'bajoSub', 'bajoAcido', 'bajoReese', 'bajoWobble'], guitarra: ['guitarElectric', 'guitar', 'guitarSteel', 'lead', 'ukulele', 'banjo', 'tres'], rhodes: ['rhodes', 'epiano', 'organ'], piano: ['piano', 'epiano'], sinte: ['synth', 'stab', 'pluck', 'colchon'], cuerdas: ['cuerdas', 'violin', 'cello'], vientos: ['metales', 'trumpet', 'sordina', 'sordinaRecta', 'trombones', 'sax', 'acordeon', 'gaita', 'gaitaMacho', 'millo'], otro: ['piano', 'acordeon', 'organ'] };
 export const soundName = (v) => [...(document.getElementById('instrumentSelect')?.options || [])].find((o) => o.value === v)?.textContent.trim() || v;
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-const track = (kind, list = []) => { const same = list.filter((t) => t.kind === kind).length, free = list.map((t) => t.c), c = INST[kind][6]; return { id: 't' + uid(), kind, name: INST[kind][0] + (same ? ' ' + (same + 1) : ''), src: INST[kind][3], ch: 0, inst: INST[kind][2], c: free.includes(c) ? ['#7fb8ff', '#c9ef6a', '#f0a878', '#ffd98a', '#b9cbd0', '#ff8fc4'].find((x) => !free.includes(x)) || c : c, vol: .8, mute: false, turn: '', k: 1, layers: [], redo: [], buf: null, wave: null }; };
+const track = (kind, list = []) => { const same = list.filter((t) => t.kind === kind).length, free = list.map((t) => t.c), c = INST[kind][6]; return { fit: 'suave', full: false, up: 0, own: false, id: 't' + uid(), kind, name: INST[kind][0] + (same ? ' ' + (same + 1) : ''), src: INST[kind][3], ch: 0, inst: INST[kind][2], c: free.includes(c) ? ['#7fb8ff', '#c9ef6a', '#f0a878', '#ffd98a', '#b9cbd0', '#ff8fc4'].find((x) => !free.includes(x)) || c : c, vol: .8, mute: false, turn: '', k: 1, layers: [], redo: [], buf: null, wave: null }; };
 const fresh = () => { const l = []; ['bateria', 'bajo', 'guitarra', 'rhodes', 'voz'].forEach((k) => l.push(track(k, l))); return l; };
 
+// Cómo se graba cada pista: 'canta' (con la boca), 'toca' (con un sonido del estudio) o 'micro' (tal como entra). Las dos primeras opciones necesitan un sonido; 'canta' y 'micro', el micrófono.
+export const air = (t) => t.src !== 'toca', sung = (t) => t.layers.some((l) => l.heard), sings = (t) => t.src === 'canta', chordy = (t) => CHORDS.includes(t.kind);
 export const S = { ready: false, tracks: fresh(), sel: '', L: 0, bars: 0, bpm: 0, mode: 'libre', want: { bpm: 95, bars: 4 }, song: null, click: false, on: false, state: '', count: 0, say: '', bad: false, scenes: [], scene: '', wait: '', midi: null, learn: '', keys: false, input: '', busy: '', rec: null, undo: null, brought: [], mix: {}, load: '', ofSong: false };
 // slot: qué Looper está puesto ('' el de la Librería; si no, una parte de una canción). door: con qué se entró desde la práctica.
 let slot = '', door = null, job = null; export const own = () => S.tracks.filter((t) => !t.song), max = () => (S.ofSong ? 10 : 8);
@@ -24,8 +27,9 @@ let sayT = 0; export function tell(t, bad) { S.say = t; S.bad = !!bad; clearTime
 // ── El sonido ──
 let N = null, t0 = 0, clock = 0, nextTick = 0; const ctx = () => W.__studio936AudioCtx, R = () => ctx().sampleRate, late = () => (Number(read(LATE, {}).late) || 0), outLate = () => ctx().outputLatency || ctx().baseLatency || 0;
 // Los largos que caben en un tempo que el estudio acepta (60 a 160).
+export const rate = () => R();
 export const lengths = () => (S.L ? [1, 2, 3, 4, 6, 8, 12, 16, 24, 32].filter((b) => { const v = b * 240 * R() / S.L; return b === S.bars || (v >= 60 && v <= 160); }) : []);
-export const nudge = () => late(); export function setNudge(ms) { const g = read(LATE, {}); g.late = clamp(Math.round(ms), -200, 200); write(LATE, g); S.tracks.forEach((t) => t.layers.some((l) => l.mic) && render(t)); bump(); }
+export const nudge = () => late(); export function setNudge(ms) { const g = read(LATE, {}); g.late = clamp(Math.round(ms), -200, 200); write(LATE, g); S.tracks.forEach((t) => (sung(t) ? reshape(t) : t.layers.some((l) => l.mic) && render(t))); bump(); }
 function boot() { const c = ctx(); if (N) return; const G = (v = 1) => { const g = c.createGain(); g.gain.value = v; return g; }; N = { out: G(), live: G(), eye: c.createAnalyser(), gains: new Map(), voices: new Map() }; N.eye.fftSize = 512; N.out.connect(W.__studio936MasterBus || c.destination); N.live.connect(N.out); }
 const gainOf = (t) => { let g = N.gains.get(t.id); if (!g) { g = ctx().createGain(); g.gain.value = t.mute ? 0 : t.vol ** 2 * 1.4; g.connect(N.out); N.gains.set(t.id, g); } return g; };
 const level = (t, at) => { if (N && !at) gainOf(t).gain.cancelScheduledValues(ctx().currentTime); if (N) gainOf(t).gain.setTargetAtTime(t.mute ? 0 : t.vol ** 2 * 1.4, at || ctx().currentTime, .008); };
@@ -48,7 +52,7 @@ function tick(when, strong) { const c = ctx(), o = c.createOscillator(), g = c.c
 const beat = () => 60 / S.bpm, bar = () => 240 / S.bpm;
 function loop() {
   if (!N) return; const c = ctx(), t = c.currentTime; if (S.on && S.bpm) { const b = beat(); while (t0 + nextTick * b < t + .12) { const at = t0 + nextTick * b, i = ((nextTick % 4) + 4) % 4; if (at > t && (S.click || nextTick < 0)) tick(at, i === 0); nextTick++; } const left = t0 - t; const n = left > 0 ? Math.min(4, Math.ceil(left / b)) : 0; if (n !== S.count) { S.count = n; bump(); } }
-  const r = S.rec; if (r && r.free) { if (t - r.at > 60) stomp(); } else if (r) { if (!r.live && t >= r.at) { r.live = true; bump(); } if (t >= r.at + (r.j + 1) * r.n / R()) segment(); }
+  const r = S.rec; if (r && r.free) { if (t - r.at > 60) stomp(); } else if (r) { early(r, t); if (!r.live && t >= r.at) { r.live = true; bump(); } if (t >= r.at + (r.j + 1) * r.n / R()) segment(); }
   if (S.wait && t >= S.wait.at) { const w = S.wait; S.wait = ''; S.scene = w.id; bump(); }
 }
 async function start(count) {
@@ -70,12 +74,12 @@ function deaf(only) { for (const [id, e] of ears) { if (only && !id.startsWith(o
 // Abre la entrada (el Flow 8, un cable o el micrófono). Devuelve si quedó oyendo.
 export async function mic(again) {
   if (stream && !again) return true; if (opening) return opening; opening = (async () => { try {
-    ctx().resume(); boot(); const En = W.Studio936Entrada, what = { title: '¿Por dónde entra el sonido?', go: 'Listo' }, s = again ? await En.ask(what) : await En.open(what); if (!s) return false; if (!open) { s.getTracks().forEach((t) => t.stop()); return false; } deaf('mic'); stream = s; src = ctx().createMediaStreamSource(s); S.input = En.name(s); S.stereo = (s.getAudioTracks()[0]?.getSettings?.().channelCount || src.channelCount || 1) > 1; s.getAudioTracks()[0].onended = () => { if (stream === s) { if (S.rec?.t.src === 'micro') drop(); deaf('mic'); tell('Se desconectó la entrada. Revisa el cable y vuelve a pisar Grabar.', true); } }; bump(); return true;
+    ctx().resume(); boot(); const En = W.Studio936Entrada, what = { title: '¿Por dónde entra el sonido?', go: 'Listo' }, s = again ? await En.ask(what) : await En.open(what); if (!s) return false; if (!open) { s.getTracks().forEach((t) => t.stop()); return false; } deaf('mic'); stream = s; src = ctx().createMediaStreamSource(s); S.input = En.name(s); S.stereo = (s.getAudioTracks()[0]?.getSettings?.().channelCount || src.channelCount || 1) > 1; s.getAudioTracks()[0].onended = () => { if (stream === s) { if (S.rec && air(S.rec.t)) drop(); deaf('mic'); tell('Se desconectó la entrada. Revisa el cable y vuelve a pisar Grabar.', true); } }; bump(); return true;
   } catch (e) { console.warn('[Looper]', e); tell('No se pudo abrir la entrada. Dale permiso al navegador y prueba otra vez.', true); return false; } finally { opening = null; } })(); return opening;
 }
 
 // ── Grabar ──
-const inLate = (t) => (t.src === 'micro' ? Number(stream?.getAudioTracks()[0]?.getSettings?.().latency) || 0 : 0);
+const inLate = (t) => (air(t) ? Number(stream?.getAudioTracks()[0]?.getSettings?.().latency) || 0 : 0);
 const cut = (r, j, until) => { const x = W.Studio936Bloques.trim(r.ear.chunks, R(), r.at + j * r.n / R() + r.late - PAD, r.n / R() + 2 * PAD); if (until != null) { const e = Math.round((until + PAD) * R()), f = Math.round(.015 * R()); for (let i = Math.max(0, e - f); i < x.length; i++) x[i] *= i < e ? (e - i) / f : 0; } return x; };
 // El pedal grande. at: el momento exacto en que se pisó.
 let pressing = false;
@@ -83,7 +87,7 @@ export async function stomp(when) {
   if (pressing || S.load) return; const t = now(), r = S.rec; if (!t) return; const c = ctx(), at = when ? c.currentTime - clamp((performance.now() - when) / 1000, 0, .15) : c.currentTime;
   if (r) return r.free ? close(at) : at < r.at ? drop() : finish(at);
   pressing = true; try {
-    if (t.src === 'micro' && !stream) { const ok = await mic(); if (ok) { await ear(t); tell('Te estoy oyendo. Pisa Grabar cuando quieras.'); } return; } // la primera vez hay que dar permiso: se graba en la siguiente pisada
+    if (sings(t)) warmUp(t).catch(() => {}); if (air(t) && !stream) { const ok = await mic(); if (ok) { await ear(t); tell(sings(t) ? 'Te estoy oyendo. Pisa Cantar cuando quieras. Con audífonos queda mejor.' : 'Te estoy oyendo. Pisa Grabar cuando quieras.'); } return; } // la primera vez hay que dar permiso: se graba en la siguiente pisada
     await c.resume(); boot(); const ready = ears.has(t.src === 'toca' ? 'toca' : 'mic' + t.ch), e = await ear(t); S.say = ''; S.undo = null; dropRedo(t); if (S.mode === 'mia' && empty() && !S.song) return tell('Escoge primero una parte de tu canción.', true);
     if (S.mode === 'libre' && empty()) { S.L = 0; S.on = false; t.k = 1; S.rec = { t, ear: e, free: true, at: ready ? at : c.currentTime + .02, live: true, n: 0, late: inLate(t), j: 0 }; return bump(); }
     if (empty()) { const w = S.mode === 'mia' ? S.song : S.want; S.bars = w.bars; S.bpm = w.bpm; S.L = samples(w.bars, w.bpm, R()); }
@@ -93,40 +97,41 @@ export async function stomp(when) {
 // La primera vuelta libre: la segunda pisada dice cuánto dura, y de ahí sale el tempo.
 function close(at) {
   const r = S.rec, sec = at - r.at; if (sec < 1.2) { drop(); return tell('Muy corta para una vuelta. Pisa Grabar, toca, y pisa otra vez justo donde vuelve a empezar.', true); }
-  const g = guess(sec); S.bars = g.bars; S.bpm = g.bpm; S.L = r.n = Math.round(sec * R()); r.pos = 0; const raw = cut(r, 0); if (peak(raw) < .003) { S.L = S.bars = S.bpm = 0; drop(); return tell(r.t.src === 'micro' ? 'No llegó sonido. Revisa el micrófono o la entrada del Flow 8.' : 'No tocaste nada en esa vuelta.', true); }
+  const g = guess(sec); S.bars = g.bars; S.bpm = g.bpm; S.L = r.n = Math.round(sec * R()); r.pos = 0; const raw = cut(r, 0); if (peak(raw) < .003) { S.L = S.bars = S.bpm = 0; drop(); return tell(air(r.t) ? 'No llegó sonido. Revisa el micrófono o la entrada del Flow 8.' : 'No tocaste nada en esa vuelta.', true); }
   t0 = at - outLate(); nextTick = Math.ceil((ctx().currentTime - t0) / beat()); S.on = true; S.rec = null; commit(r, 0, raw); bump();
 }
 function segment() { // se cerró una vuelta completa
   const r = S.rec, j = r.j, x = cut(r, j), quiet = peak(x) < (j || r.more ? .008 : .003); if (r.more) { r.j++; if (!quiet) commit(r, j, x); const keep = r.at + r.j * r.n / R() - 3 * PAD - .5; setTimeout(() => { if (r.ear.chunks[0]?.t < keep) r.ear.chunks = r.ear.chunks.filter((c) => c.t > keep); }, 900); return bump(); }
-  S.rec = null; if (quiet) return tell(r.t.src === 'micro' ? 'No llegó sonido. Revisa el micrófono o la entrada del Flow 8.' : 'No tocaste nada en esta vuelta.', true); commit(r, j, x); bump();
+  S.rec = null; if (quiet) return tell(air(r.t) ? 'No llegó sonido. Revisa el micrófono o la entrada del Flow 8.' : 'No tocaste nada en esta vuelta.', true); commit(r, j, x); bump();
 }
 function finish(at) { const r = S.rec; if (!r) return; if (r.free) return at - r.at > 1.2 ? close(at) : drop(); const until = at - r.at - r.j * r.n / R(); S.rec = null; if (until > .12) { const x = cut(r, r.j, until + .02); if (peak(x) > .006) commit(r, r.j, x, until + .02); } bump(); }
 function drop() { const r = S.rec; S.rec = null; if (r && !S.L) S.on = false; bump(); }
 export const cancel = () => { if (S.rec) { const alone = empty(); drop(); if (alone && S.on) { S.on = false; S.count = 0; } bump(); } };
 // La vuelta suena de una vez; un instante después llega completa (con su borde) y queda guardada.
 function commit(r, j, x, until) {
-  const l = { id: 'lazo' + uid(), x, pos: (r.pos + j * r.n) % (r.n || 1), mic: r.t.src === 'micro' }, t = r.t; if (!S.tracks.includes(t)) return; r.ear.hold = performance.now() + 1500; if (t.turn) bake(t); const sc = S.scenes.find((s) => s.id === S.scene); if (sc && !t.mute && !sc.on.includes(t.id)) sc.on.push(t.id); /* lo que se graba con una escena prendida es de esa escena */ t.layers.push(l); t.redo = []; render(t);
-  setTimeout(async () => { l.x = cut(r, j, until); if (S.tracks.includes(t) && t.layers.includes(l)) render(t); bump(); const ok = await store(l); if (!ok) tell('«' + t.name + '» suena, pero no quedó guardada: el navegador no tiene espacio.', true); save(); }, (PAD + r.late + .12) * 1000); save();
+  const l = { id: 'lazo' + uid(), x, pos: (r.pos + j * r.n) % (r.n || 1), mic: r.t.src === 'micro' }, t = r.t, voice2 = sings(t); if (voice2) { l.x = r.pre?.[j] || new Float32Array(x.length); l.wait = true; l.turnOf = r; l.j = j; } if (!S.tracks.includes(t)) return; r.ear.hold = performance.now() + 1500; if (t.turn) bake(t); const sc = S.scenes.find((s) => s.id === S.scene); if (sc && !t.mute && !sc.on.includes(t.id)) sc.on.push(t.id); /* lo que se graba con una escena prendida es de esa escena */ t.layers.push(l); t.redo = []; render(t);
+  setTimeout(async () => { if (voice2) return hearing(l, t, cut(r, j, until), until); l.x = cut(r, j, until); if (S.tracks.includes(t) && t.layers.includes(l)) render(t); bump(); const ok = await store(l); if (!ok) tell('«' + t.name + '» suena, pero no quedó guardada: el navegador no tiene espacio.', true); save(); }, (PAD + r.late + .12) * 1000); save();
 }
 // Con un efecto puesto, lo de antes queda como suena y lo nuevo entra normal.
-function bake(t) { const n = S.L * t.k, x = turn(lay(t.layers, n, R(), (l) => (l.mic ? late() / 1000 : 0)), t.turn), k = x.length / S.L; if (k > 8) { t.turn = ''; return; } t.k = Math.max(t.k, k); const m = S.L * t.k, p = Math.round(PAD * R()), y = new Float32Array(m + 2 * p); for (let i = 0; i < y.length; i++) y[i] = x[(((i - p) % x.length) + x.length) % x.length]; const old = t.layers, l = { id: 'lazo' + uid(), x: y, pos: 0, mic: false }; t.layers = [l]; t.turn = ''; old.forEach((o) => T().forgetAudio(o.id)); store(l).then(save); }
+function bake(t) { const n = S.L * t.k, x = turn(lay(t.layers, n, R(), (l) => (l.mic ? late() / 1000 : 0)), t.turn), k = x.length / S.L; if (k > 8) { t.turn = ''; return; } t.k = Math.max(t.k, k); const m = S.L * t.k, p = Math.round(PAD * R()), y = new Float32Array(m + 2 * p); for (let i = 0; i < y.length; i++) y[i] = x[(((i - p) % x.length) + x.length) % x.length]; const old = t.layers, l = { id: 'lazo' + uid(), x: y, pos: 0, mic: false }; t.layers = [l]; t.turn = ''; old.forEach(toss); store(l).then(save); }
 const wavOf = (x) => { const b = ctx().createBuffer(1, x.length, R()); b.copyToChannel(x, 0); return T().wav(b); }, store = (l) => T().keepAudio(l.id, wavOf(l.x)).catch(() => false);
-function dropRedo(t) { t.redo.forEach((l) => T().forgetAudio(l.id)); t.redo = []; }
+const toss = (l) => { T().forgetAudio(l.id); if (l.raw) T().forgetAudio(l.raw); };
+function dropRedo(t) { t.redo.forEach(toss); t.redo = []; }
 
 // ── Arreglar ──
 export function undo() { if (S.rec) return cancel(); const t = now(); if (!t || !has(t)) return; t.redo.push(t.layers.pop()); render(t); if (!has(t)) t.turn = ''; if (empty()) { S.on = false; } save(); bump(); }
 export function redo(t = now()) { if (!t?.redo.length || S.rec) return; t.layers.push(t.redo.pop()); render(t); save(); bump(); }
-export function pick(id) { if (find(id).song) return mute(id); if (S.rec && S.rec.t.id !== id) finish(ctx().currentTime); S.sel = id; const t = find(id); if (N && (t.src === 'toca' || stream)) ear(t).catch(() => {}); if (t.src === 'toca') warm(t); save(); bump(); }
+export function pick(id) { if (find(id).song) return mute(id); if (S.rec && S.rec.t.id !== id) finish(ctx().currentTime); S.sel = id; const t = find(id); if (N && (t.src === 'toca' || stream)) ear(t).catch(() => {}); if (t.src !== 'micro') warm(t); save(); bump(); }
 export const next = () => { const l = own(), i = l.findIndex((t) => t.id === S.sel); pick(l[(i + 1) % l.length].id); };
 export function mute(id) { const t = find(id); t.mute = !t.mute; level(t); S.scene = ''; save(); bump(); }
 export function volume(id, v) { const t = find(id); t.vol = clamp(v, 0, 1); level(t); save(); bump(); }
 export function spin(how) { const t = now(); if (!has(t) || S.rec) return; t.turn = t.turn === how ? '' : how; render(t); save(); bump(); }
-export function change(id, o) { const t = find(id); if (S.rec?.t === t) return; if ('k' in o && has(t)) return; Object.assign(t, o); if (t.src === 'toca') warm(t); if (N && (t.src === 'toca' || stream)) ear(t).catch(() => {}); save(); bump(); }
-export function add(kind) { if (S.tracks.length >= max()) return; const t = door ? Object.assign(mineFor(Object.keys(KIND).find((k) => KIND[k] === kind) || kind), { mine: true }) : track(kind, S.tracks); S.tracks.push(t); pick(t.id); }
-export function clear(id) { const t = find(id); if (S.rec?.t === t) cancel(); const was = t.layers, turned = t.turn; if (!was.length) return; t.layers = []; t.turn = ''; render(t); if (empty()) S.on = false; offer('Vaciaste «' + t.name + '».', () => { t.layers = was; t.turn = turned; render(t); }, () => was.forEach((l) => T().forgetAudio(l.id))); }
-export function remove(id) { if (own().length < 2) return; const t = find(id), i = S.tracks.indexOf(t); if (S.rec?.t === t) cancel(); hush2(t); S.tracks.splice(i, 1); if (S.sel === id) S.sel = (find(S.tracks[Math.min(i, S.tracks.length - 1)].id).song ? own()[0] : S.tracks[Math.min(i, S.tracks.length - 1)]).id; if (empty()) S.on = false; offer('Quitaste «' + t.name + '».', () => { S.tracks.splice(i, 0, t); render(t); }, () => [...t.layers, ...t.redo].forEach((l) => T().forgetAudio(l.id))); }
+export function change(id, o) { const t = find(id); if (S.rec?.t === t) return; if ('k' in o && has(t)) return; Object.assign(t, o); if (t.src !== 'micro') warm(t); if (sung(t) && ['inst', 'fit', 'full', 'up', 'own'].some((k) => k in o)) reshape(t); if (N && (t.src === 'toca' || stream)) ear(t).catch(() => {}); save(); bump(); }
+export function add(kind) { if (S.tracks.length >= max()) return; const t = door ? Object.assign(mineFor(Object.keys(KIND).find((k) => KIND[k] === kind) || kind), { mine: true }) : track(kind, S.tracks); if (t.kind !== 'voz' && read(HOW, {}).canta) t.src = 'canta'; S.tracks.push(t); pick(t.id); }
+export function clear(id) { const t = find(id); if (S.rec?.t === t) cancel(); const was = t.layers, turned = t.turn; if (!was.length) return; t.layers = []; t.turn = ''; render(t); if (empty()) S.on = false; offer('Vaciaste «' + t.name + '».', () => { t.layers = was; t.turn = turned; render(t); }, () => was.forEach(toss)); }
+export function remove(id) { if (own().length < 2) return; const t = find(id), i = S.tracks.indexOf(t); if (S.rec?.t === t) cancel(); hush2(t); S.tracks.splice(i, 1); if (S.sel === id) S.sel = (find(S.tracks[Math.min(i, S.tracks.length - 1)].id).song ? own()[0] : S.tracks[Math.min(i, S.tracks.length - 1)]).id; if (empty()) S.on = false; offer('Quitaste «' + t.name + '».', () => { S.tracks.splice(i, 0, t); render(t); }, () => [...t.layers, ...t.redo].forEach(toss)); }
 const hush2 = (t) => { if (N) hush(t); };
-export function reset() { cancel(); if (S.on) stop(); const was = { tracks: S.tracks, sel: S.sel, L: S.L, bars: S.bars, bpm: S.bpm, scenes: S.scenes, scene: S.scene, mode: S.mode, song: S.song, click: S.click }; S.tracks.forEach(hush2); if (S.ofSong) { S.tracks = S.tracks.filter((t) => t.song); [door.inst, 'voz'].forEach((k, i) => { if (!i || kindFor(door.inst) !== 'voz') S.tracks.push(Object.assign(mineFor(k), { mine: true })); }); Object.assign(S, { scenes: [], scene: '' }); S.sel = own()[0].id; } else { Object.assign(S, { tracks: fresh(), L: 0, bars: 0, bpm: 0, scenes: [], scene: '', mode: 'libre', song: null, click: false }); S.sel = S.tracks[2].id; } offer('Empezaste de nuevo.', () => { S.tracks.forEach(hush2); Object.assign(S, was); S.tracks.forEach(render); }, () => was.tracks.forEach((t) => { if (!t.song) [...t.layers, ...t.redo].forEach((l) => T().forgetAudio(l.id)); })); }
+export function reset() { cancel(); if (S.on) stop(); const was = { tracks: S.tracks, sel: S.sel, L: S.L, bars: S.bars, bpm: S.bpm, scenes: S.scenes, scene: S.scene, mode: S.mode, song: S.song, click: S.click }; S.tracks.forEach(hush2); if (S.ofSong) { S.tracks = S.tracks.filter((t) => t.song); [door.inst, 'voz'].forEach((k, i) => { if (!i || kindFor(door.inst) !== 'voz') S.tracks.push(Object.assign(mineFor(k), { mine: true })); }); Object.assign(S, { scenes: [], scene: '' }); S.sel = own()[0].id; } else { Object.assign(S, { tracks: fresh(), L: 0, bars: 0, bpm: 0, scenes: [], scene: '', mode: 'libre', song: null, click: false }); S.sel = S.tracks[2].id; } offer('Empezaste de nuevo.', () => { S.tracks.forEach(hush2); Object.assign(S, was); S.tracks.forEach(render); }, () => was.tracks.forEach((t) => { if (!t.song) [...t.layers, ...t.redo].forEach(toss); })); }
 function offer(say, back, end) { S.undo?.end(); const u = { say, back() { S.undo = null; clearTimeout(u.t); back(); save(); bump(); }, end() { clearTimeout(u.t); if (S.undo === u) S.undo = null; end(); } }; u.t = setTimeout(() => { u.end(); bump(); }, 12000); S.undo = u; save(); bump(); }
 export function mode(m) { if (!empty() || S.rec) return; S.mode = m; S.click = m !== 'libre'; if (m === 'mia') { const l = parts(); if (!S.song || !l.some((p) => p.key === S.song.key)) S.song = l[0] ? part(l[0].key) : null; } save(); bump(); }
 export function want(o) { S.want = { bpm: clamp(Math.round(o.bpm ?? S.want.bpm), 60, 160), bars: o.bars ?? S.want.bars }; save(); bump(); }
@@ -162,6 +167,56 @@ export async function groove(genre) {
   } catch (e) { console.warn('[Looper]', e); if (empty()) { S.L = S.bars = S.bpm = 0; } tell('No se pudo armar el ritmo. Prueba otra vez.', true); } finally { S.busy = ''; bump(); }
 }
 
+// ── Cántalo ── Se canta (o se hace la batería con la boca) y la vuelta siguiente ya suena con el instrumento. La voz original queda guardada.
+let ear2 = null, asks = 0; const waits = new Map(), D = () => W.CantaloDetector;
+const detector = () => (D() ? Promise.resolve() : (detector.p ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cantalo/detector.js?v=8'; s.onload = ok; s.onerror = () => { detector.p = null; no(new Error('detector')); }; document.head.append(s); })));
+function listen2(x, drums) {
+  if (!ear2) { ear2 = new Worker('js/oido-canta.js?v=1'); ear2.onmessage = ({ data }) => { const w = waits.get(data.id); waits.delete(data.id); if (w) data.error ? w[1](new Error(data.error)) : w[0](data.notes); }; ear2.onerror = () => { ear2 = null; [...waits.values()].forEach((w) => w[1](new Error('oido'))); waits.clear(); }; }
+  return new Promise((ok, no) => { const id = ++asks; waits.set(id, [ok, no]); ear2.postMessage({ id, x, rate: R(), drums }); });
+}
+const warmUp = async (t) => { listen2(new Float32Array(1600), true).catch(() => {}); await detector(); if (t.kind === 'bateria') await W.Studio936Tambores.load('studio'); else if (!await W.Studio936SampleEngine.load(ctx(), t.inst)) throw new Error('sonido'); };
+const words = () => (S.mode === 'mia' && S.song?.chords?.length ? S.song.chords.map((b) => b.map((c) => W.Studio936Orquesta?.pcs(c) || []).filter((c) => c.length)) : []);
+// Toca las notas sin que se oigan y devuelve la capa hecha. n: muestras de la pista donde cae.
+function notesOf(t, heard, pos, n, bpm) {
+  const drums = t.kind === 'bateria', first = t.layers.find((l) => l.heard)?.heard || heard, chords = drums ? [] : words(), all = own().filter((x) => x.kind !== 'bateria').flatMap((x) => x.layers.flatMap((l) => l.heard || [])), sec = n / R();
+  return shape(D(), heard.map((q) => ({ ...q, start: q.start - late() / 1000 })), { sec, pos: pos / R(), bpm, fit: t.fit, drums, full: t.full && chordy(t), key: drums ? null : keyOf(D(), chords, all.includes(heard[0]) ? all : [...all, ...heard]), up: lift(first, t.kind, t.inst) + 12 * t.up, chords });
+}
+async function play2(t, heard, pos, n, bpm) {
+  await warmUp(t); const drums = t.kind === 'bateria', sec = n / R(), notes = notesOf(t, heard, pos, n, bpm); if (!notes.length) return null;
+  const off = new OfflineAudioContext(1, n + Math.round(2.5 * R()), R()), out = off.createGain(); out.connect(off.destination); off.resume = () => Promise.resolve();
+  notes.forEach((q) => { if (drums) W.Studio936Tambores.hit(off, out, NOTE()[q.midi] || 'snare', q.vel, q.at, 'studio'); else W.Studio936SampleEngine.playSampledNote(off, out, t.inst, q.midi, Math.max(.08, q.dur), .15 + q.vel * .65, q.at); });
+  const x = wrap((await off.startRendering()).getChannelData(0), n), top = peak(x), g = top > 1e-4 ? (drums ? .7 : .5) / top : 1; for (let i = 0; i < n; i++) x[i] *= g; return { x: pad(x, Math.round(PAD * R())), notes, sec };
+}
+// Un poco antes de cerrar la vuelta ya se oyó casi todo: se prepara, para que el instrumento entre sin hueco.
+function early(r, t) {
+  if (!sings(r.t) || !r.n || r.pres === r.j) return; const sec = r.n / R(), end = r.at + (r.j + 1) * sec, ahead = Math.min(1.3, sec * .35); if (t < end - ahead) return; r.pres = r.j; const j = r.j, x = cut(r, j), pos = (r.pos + j * r.n) % r.n; if (peak(x) < .003) return;
+  const from = performance.now(); listen2(x, r.t.kind === 'bateria').then((h) => { const last = sec - ahead - r.late - .15; return play2(r.t, h.map((q) => ({ ...q, start: q.start - PAD })).filter((q) => q.start < last), pos, r.n, S.bpm); }).then((g) => { if (g) { (r.pre ||= {})[j] = g.x; const l = r.t.layers.find((q) => q.wait && q.turnOf === r && q.j === j); if (l) { l.x = g.x; render(r.t); } } r.took = performance.now() - from; }).catch(() => {});
+}
+async function hearing(l, t, raw, until) {
+  const fail = (text) => { const i = t.layers.indexOf(l); if (i >= 0) t.layers.splice(i, 1); render(t); if (empty()) { S.on = false; } save(); tell(text, true); };
+  try {
+    const n = S.L * t.k, heard = (await listen2(raw, t.kind === 'bateria')).map((q) => ({ start: +(q.start - PAD).toFixed(3), dur: +q.dur.toFixed(3), pitch: +q.pitch.toFixed(2), vel: q.vel })).filter((q) => until == null || q.start < until); if (!t.layers.includes(l)) return;
+    const g = heard.length ? await play2(t, heard, l.pos, n, S.bpm) : null; if (!t.layers.includes(l)) return; if (!g) return fail(t.kind === 'bateria' ? 'No oí golpes. Prueba con «pum», «ts» y «ka», más cerca del micrófono.' : 'No pude oír notas claras. Canta con «la» o «ta», una nota a la vez, y con audífonos.');
+    const raw2 = 'boca' + uid(); Object.assign(l, { heard, raw: raw2, bpm: S.bpm, len: n, notes: g.notes, x: t.own ? raw : g.x, wait: false }); render(t); bump(); const o = [await T().keepAudio(raw2, wavOf(raw)).catch(() => false), await store({ id: l.id, x: g.x })]; if (o.includes(false)) tell('«' + t.name + '» suena, pero no quedó guardada: el navegador no tiene espacio.', true); else { const k = heard.length; tell(t.kind === 'bateria' ? 'Oí ' + k + (k === 1 ? ' golpe' : ' golpes') + ' y ya suenan en la batería.' : 'Oí ' + k + (k === 1 ? ' nota' : ' notas') + ' y ya suena' + (k === 1 ? '' : 'n') + ' en ' + soundName(t.inst) + '.'); } save();
+  } catch (e) { console.warn('[Looper]', e); if (t.layers.includes(l)) fail(e?.message === 'sonido' ? 'No pude cargar el sonido de «' + t.name + '». Revisa el internet y prueba otra vez.' : 'No pude convertir lo que cantaste. Prueba otra vez.'); }
+}
+// Otro sonido, otra octava u otro ajuste para lo que ya se cantó. No hay que volver a cantar.
+async function reshape(t) {
+  const me = t.shaping = {}; bump(); try { for (const l of [...t.layers]) {
+    if (!l.heard) continue; let x; if (t.own) { const b = await T().getTakeBuffer({ id: l.raw, savedLocal: true }).catch(() => null); x = b?.getChannelData(0).slice(); if (!x) { t.own = false; tell('Tu voz original ya no está en este equipo.', true); } }
+    const g = x ? null : await play2(t, l.heard, l.pos, l.len, l.bpm); if (t.shaping !== me) return; if (g) { x = g.x; l.notes = g.notes; } if (!x || !t.layers.includes(l)) continue; const was = l.id; l.x = x; l.id = 'lazo' + uid(); T().forgetAudio(was); store(l).then(save);
+  } } catch (e) { console.warn('[Looper]', e); if (t.shaping === me) tell('No pude cargar ese sonido. Revisa el internet y prueba otra vez.', true); } if (t.shaping === me) { t.shaping = null; render(t); save(); } bump();
+}
+// Desde la tarjeta. La primera vez que se escoge cantar, todas las pistas vacías quedan para cantarlas (menos la voz).
+export function how(id, src) {
+  const t = find(id), all = src === 'canta' && !own().some(has) && !own().some(sings); change(id, { src }); write(HOW, { canta: src === 'canta' }); if (src === 'canta') { if (all) { own().forEach((x) => { if (x !== t && x.kind !== 'voz') x.src = 'canta'; }); tell('Todas las pistas quedan para cantarlas. Tu voz sigue normal.'); } showKeys(false); warmUp(t).catch(() => {}); } else if (src === 'toca') showKeys(true); else showKeys(false); save(); bump();
+}
+// La nota que se está cantando en este momento.
+export function singing() {
+  const r = S.rec, e = r?.ear; if (!e || !sings(r.t) || !r.live) return ''; if (r.t.kind === 'bateria') return meter() > .12 ? 'golpe' : ''; if (!D()) return ''; const n = Math.round(R() * .1), x = new Float32Array(n); let at = n; for (let i = e.chunks.length - 1; i >= 0 && at > 0; i--) { const c = e.chunks[i].x, k = Math.min(at, c.length); x.set(c.subarray(c.length - k), at - k); at -= k; }
+  const v = D().live(x, R()); return v.midi ? noteName(v.midi) : '';
+}
+
 // ── El teclado y el pedal MIDI ──
 let access = null, ports = [], map = read(PEDAL, {}); export const ACTS = { rec: 'Grabar', play: 'Parar o tocar', undo: 'Deshacer', next: 'Siguiente pista' };
 const names = () => [...access.inputs.values()].filter((p) => p.state !== 'disconnected' && !/through/i.test(p.name || ''));
@@ -176,15 +231,15 @@ export function onMidi(e) {
 export const taught = (id) => Object.values(map).includes(id), pedal = () => Object.keys(map).length > 0, teach = (id) => { S.learn = S.learn === id ? '' : id; bump(); }, forget = () => { map = {}; write(PEDAL, map); bump(); };
 
 // ── Guardar ── Todo queda como se dejó.
-const slim = (t) => ({ id: t.id, mine: !!t.mine, kind: t.kind, name: t.name, src: t.src, ch: t.ch, inst: t.inst, c: t.c, vol: t.vol, mute: t.mute, turn: t.turn, k: t.k, layers: t.layers.map((l) => ({ id: l.id, pos: l.pos, mic: l.mic })) });
+const slim = (t) => ({ id: t.id, mine: !!t.mine, kind: t.kind, name: t.name, src: t.src, ch: t.ch, inst: t.inst, c: t.c, vol: t.vol, mute: t.mute, turn: t.turn, k: t.k, fit: t.fit, full: t.full, up: t.up, own: t.own, layers: t.layers.filter((l) => !l.wait).map((l) => ({ id: l.id, pos: l.pos, mic: l.mic, ...(l.heard ? { raw: l.raw, bpm: l.bpm, len: l.len / R(), heard: l.heard } : {}) })) });
 let saveT = 0; function save() { clearTimeout(saveT); saveT = setTimeout(flush, 250); } const flush = () => { clearTimeout(saveT); if (S.ready) put({ rate: R(), mix: { ...S.mix, ...Object.fromEntries(S.tracks.filter((t) => t.song).map((t) => [t.id, { vol: t.vol, mute: t.mute }])) }, L: S.L, bars: S.bars, bpm: S.bpm, mode: S.mode, want: S.want, song: S.song, click: S.click, sel: S.sel, scenes: S.scenes, scene: S.scene, brought: S.brought, tracks: own().map(slim) }); };
 // Las partes de canciones con algo grabado se quedan siempre; de las que no, solo las últimas.
 function put(d) { if (!slot) return write(KEY, d); const l = (read(SONGS, null)?.list || []).filter((x) => x.slot !== slot), full = (x) => x.d.tracks.some((t) => t.layers.length), light = l.filter((x) => !full(x)).slice(0, 20); return write(SONGS, { list: [{ slot, d }, ...l.filter((x) => full(x) || light.includes(x))] }); }
 const take = () => (slot ? (read(SONGS, null)?.list || []).find((x) => x.slot === slot)?.d : read(KEY, null));
 async function restore() {
   const d = take(); if (!d || !Array.isArray(d.tracks) || !d.tracks.length) return; let lost = 0; const list = [];
-  for (const t of d.tracks.slice(0, 10)) { if (!INST[t.kind]) continue; const o = { ...track(t.kind), ...t, c: /^#[0-9a-f]{6}$/i.test(t.c) ? t.c : INST[t.kind][6], vol: clamp(Number(t.vol) || 0, 0, 1), k: clamp(Math.round(t.k) || 1, 1, 8), layers: [], redo: [] }; for (const l of t.layers || []) { const b = await T().getTakeBuffer({ id: l.id, savedLocal: true }).catch(() => null); if (!b) { lost++; continue; } o.layers.push({ ...l, x: b.getChannelData(0).slice(), pos: Math.round((l.pos || 0) * R() / d.rate) }); } list.push(o); }
-  if (!list.length) return; Object.assign(S, { tracks: list, sel: list.some((t) => t.id === d.sel) ? d.sel : list[0].id, L: Math.round((d.L || 0) * R() / d.rate), bars: d.bars || 0, bpm: d.bpm || 0, mode: d.mode || 'libre', want: d.want || S.want, song: d.song || null, click: !!d.click, scenes: d.scenes || [], scene: d.scene || '', brought: d.brought || [], mix: d.mix || {} }); if (empty()) { S.L = S.bars = S.bpm = 0; } S.tracks.forEach(render); if (lost) tell(lost === 1 ? 'Una capa ya no está en este equipo.' : lost + ' capas ya no están en este equipo.', true);
+  for (const t of d.tracks.slice(0, 10)) { if (!INST[t.kind]) continue; const o = { ...track(t.kind), ...t, c: /^#[0-9a-f]{6}$/i.test(t.c) ? t.c : INST[t.kind][6], vol: clamp(Number(t.vol) || 0, 0, 1), k: clamp(Math.round(t.k) || 1, 1, 8), layers: [], redo: [] }; for (const l of t.layers || []) { const b = await T().getTakeBuffer({ id: l.id, savedLocal: true }).catch(() => null); if (!b) { lost++; continue; } o.layers.push({ ...l, x: b.getChannelData(0).slice(), pos: Math.round((l.pos || 0) * R() / d.rate), ...(l.heard ? { len: Math.round(l.len * R()) } : {}) }); } list.push(o); }
+  if (!list.length) return; Object.assign(S, { tracks: list, sel: list.some((t) => t.id === d.sel) ? d.sel : list[0].id, L: Math.round((d.L || 0) * R() / d.rate), bars: d.bars || 0, bpm: d.bpm || 0, mode: d.mode || 'libre', want: d.want || S.want, song: d.song || null, click: !!d.click, scenes: d.scenes || [], scene: d.scene || '', brought: d.brought || [], mix: d.mix || {} }); if (empty()) { S.L = S.bars = S.bpm = 0; } S.tracks.forEach(render); if (own().some(sung)) detector().then(() => { own().forEach((t) => t.layers.forEach((l) => { if (l.heard && !l.notes) l.notes = notesOf(t, l.heard, l.pos, l.len, l.bpm); })); bump(); }).catch(() => {}); if (lost) tell(lost === 1 ? 'Una capa ya no está en este equipo.' : lost + ' capas ya no están en este equipo.', true);
 }
 // Dos puertas. Desde la Librería: un Looper propio, desde cero. Desde la práctica: llega cargado con los canales de la parte que se practica, y cada parte guarda lo suyo aparte.
 export async function enter(from) {
@@ -212,7 +267,7 @@ async function bring(parts, layers) {
 }
 // Hasta seis canales de la canción: si hay más, los últimos van juntos.
 function few(list) { const order = ['bateria', 'bajo', 'guitarra', 'piano', 'rhodes', 'sinte', 'cuerdas', 'vientos', 'otro', 'voz'], l = [...list].sort((a, b) => order.indexOf(kindFor(a.sound)) - order.indexOf(kindFor(b.sound)) || (a.id === 'banda:perc') - (b.id === 'banda:perc')); if (l.length <= 6) return l; const last = l.filter((t) => kindFor(t.sound) !== 'voz').slice(-(l.length - 5)), x = new Float32Array(last[0].x.length); last.forEach((t) => { if (!t.mute) for (let i = 0; i < x.length; i++) x[i] += t.x[i] * t.vol; }); return [...l.filter((t) => !last.includes(t)), { id: 'juntos', name: 'Lo demás', sound: 'otro', x, vol: 1, mute: false }]; }
-export function leave() { open = false; if (job) { job.off = true; job.stop?.(); job = null; } S.load = ''; cancel(); if (S.on) stop(); letGo(); clearInterval(clock); S.undo?.end(); S.learn = ''; S.keys = false; if (access) { ports.forEach((p) => p.removeEventListener('midimessage', onMidi)); ports = []; } deaf(); flush(); }
+export function leave() { open = false; if (job) { job.off = true; job.stop?.(); job = null; } S.load = ''; cancel(); if (S.on) stop(); letGo(); clearInterval(clock); S.undo?.end(); S.learn = ''; S.keys = false; ear2?.terminate(); ear2 = null; waits.clear(); if (access) { ports.forEach((p) => p.removeEventListener('midimessage', onMidi)); ports = []; } deaf(); flush(); }
 
 // ── Hacer la canción ──
 const loops = () => S.tracks.filter(has).map((t) => ({ t, id: t.id, x: lap(t) }));
