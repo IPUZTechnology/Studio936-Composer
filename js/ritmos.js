@@ -3,8 +3,9 @@
 (function (root) {
   'use strict';
   const PIECES = [['crash', 'Crash'], ['ride', 'Ride'], ['hatOpen', 'Hi-hat abierto'], ['hatClosed', 'Hi-hat'], ['tomHigh', 'Tom alto'], ['tomMid', 'Tom medio'], ['tomLow', 'Tom de piso'], ['snare', 'Redoblante'], ['aro', 'Aro'], ['kick', 'Bombo'],
-    ['conga', 'Conga'], ['tumba', 'Tumba'], ['bongo', 'Bongó'], ['cowbell', 'Campana'], ['claves', 'Claves'], ['shaker', 'Maraca'], ['guiro', 'Güiro'], ['tambourine', 'Pandereta'], ['clap', 'Palmas']];
-  const IDS = PIECES.map((p) => p[0]), KIT = IDS.slice(0, 10), PERC = IDS.slice(10);
+    ['conga', 'Conga'], ['tumba', 'Tumba'], ['bongo', 'Bongó'], ['cowbell', 'Campana'], ['claves', 'Claves'], ['shaker', 'Maraca'], ['guiro', 'Güiro'], ['tambourine', 'Pandereta'], ['clap', 'Palmas'],
+    ['congaQuemado', 'Conga quemada'], ['congaTapada', 'Conga tapada'], ['bongoBajo', 'Bongó hembra'], ['bongoTapado', 'Bongó tapado'], ['timbal', 'Timbal'], ['timbalBajo', 'Timbal bajo'], ['cascara', 'Cáscara'], ['campana', 'Campana de mano'], ['llamador', 'Llamador'], ['alegre', 'Alegre'], ['alegreQuemado', 'Alegre quemado'], ['alegreBajo', 'Alegre bajo'], ['tambora', 'Tambora'], ['tamboraPalo', 'Tambora, palo'], ['guacharaca', 'Guacharaca'], ['guacharacaCorta', 'Guacharaca corta'], ['maracon', 'Maracón']];
+  const IDS = PIECES.map((p) => p[0]), KIT = IDS.slice(0, 10), PERC = IDS.slice(10), LATIN = IDS.slice(19);
   const KITS = [['studio', 'Acústica'], ['rock', 'Rock'], ['soft', 'Suave'], ['electronic', 'Electrónica']];
   // Fuerzas: g fantasma, o suave, x normal, X fuerte.
   const V = { g: .24, o: .42, x: .68, X: .94 };
@@ -42,16 +43,16 @@
       Normal: { kick: 'x.....x.x.....x.', aro: 'x..x..x...x..x..', shaker: H16, hatClosed: 'o...o...o...o...' },
       Samba: { kick: 'o..oX..oo..oX..o', aro: 'x.x..x.x..x.x.x.', shaker: H16, tambourine: 'x..x..x.x..x..x.' } }],
     ['salsa', 'Salsa', { kit: 'studio' }, {
-      Suave: { claves: 'x.....x.....x.......x...x.......', conga: '....x.......x.x.....x.......x.x.', shaker: H8 },
-      Normal: { claves: 'x.....x.....x.......x...x.......', conga: '....X.......x.x.....X.......x.x.', tumba: '......................x.x.......', bongo: 'x.o.o.o.x.o.x.o.', guiro: 'X...x.x.X...x.x.', kick: '......x.....x...' },
-      Montuno: { cowbell: 'X...x.x.X...x.x.', claves: 'x.....x.....x.......x...x.......', conga: '....X.......X.X.....X.......X.X.', tumba: '......................X.X.......', guiro: 'X...x.x.X...x.x.', shaker: H8, kick: '......x.....X...' } }],
+      Suave: { claves: '..x.x...x..x..x.', conga: '......xx......xx', congaTapada: 'og.goo..og..oo..', shaker: 'x.o.x.o.x.o.x.o.', bongo: 'x...o...x...o...', bongoTapado: '.ggg.ggg.ggg.ggg' },
+      Normal: { claves: '..x.x...x..x..x.', congaTapada: 'og.goo..og..oo..', congaQuemado: '..X.......X.....', conga: '......xX......xX', tumba: '...........X....', cascara: 'X.oX.o.Xx.o.Xo.X', bongo: 'X...o...X...o...', bongoBajo: '......x.......x.', bongoTapado: '.ggg.g.g.ggg.g.g', shaker: 'x.o.x.o.x.o.x.o.' },
+      Montuno: { claves: '..x.x...x..x..x.', congaTapada: 'og.goo..og..oo..', congaQuemado: '..X.......X.....', conga: '......xX......xX', tumba: '...........X....', cowbell: 'X.oX.o.Xx.o.Xo.X', campana: 'X...x...X...x...', guiro: 'x.......x.......', shaker: 'x.o.x.o.x.o.x.o.' } }],
     ['cumbia', 'Cumbia', { kit: 'studio' }, {
-      Suave: { guiro: 'x.gox.gox.gox.go', kick: 'x.......x.......', conga: '..x...x...x...x.' },
-      Normal: { guiro: 'X.oxX.oxX.oxX.ox', kick: 'X...o...X...o...', conga: '..x...x...x...xx', cowbell: H4 },
-      Fuerte: { guiro: 'X.xxX.xxX.xxX.xx', kick: 'X...x...X...x...', snare: '..x...x...x...x.', conga: '..X...X...X..xXx', cowbell: 'X.o.X.o.X.o.X.o.', tomLow: '..............x.' } }],
+      Suave: { llamador: '..x...x...x...x.', guacharaca: 'x...x...x...x...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..x...x...x...x.' },
+      Normal: { llamador: '..X...X...X...X.', guacharaca: 'X...X...X...X...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..X...X...X...X.', tamboraPalo: 'x.oxx.oxx.ox....', tambora: '............x.X.', alegreQuemado: 'X...x...X...x...', alegre: '..xx..xx..xx..x.', alegreBajo: '...............x' },
+      Revuelo: { llamador: '..X...X...X...X.', guacharaca: 'X...X...X...X...', guacharacaCorta: '..xx..xx..xx..xx', maracon: '..X...X...X...X.', tamboraPalo: 'x.oxx.oxx.ox....x.oxx.oxx.ox....', tambora: '............x.X.....x.x.....x.X.', alegreQuemado: 'X...x...X...x...X..X..X..X..XX..', alegre: '..xx..xx..xx..x..xx.xx.xx.xx..XX' } }],
     ['bolero', 'Bolero', { kit: 'soft' }, {
-      Suave: { bongo: 'x.o.o.o.x.o.o.o.', shaker: 'x.o.o.o.x.o.o.o.', kick: 'o.......o.......' },
-      Normal: { bongo: 'x.oox.o.x.o.x.o.', conga: '............x.x.', shaker: H8, aro: 'x.....x.....x...', kick: 'x.......x.......' } }],
+      Suave: { bongo: 'x...o...x...o...', bongoTapado: '.ggg.ggg.ggg.ggg', shaker: 'o.x.o.x.o.x.o.x.' },
+      Normal: { shaker: 'o.x.o.x.o.x.o.x.', bongo: 'X...o...X.......', bongoTapado: '..oo..o...oo..o.', bongoBajo: '............x...', congaTapada: 'o.....o.o.......', congaQuemado: '....o...........', tumba: '..........o.....', conga: '............x.x.' } }],
     ['reggae', 'Reggae', { kit: 'studio', swing: 'swing' }, {
       Suave: { kick: '........x.......', aro: '........x.......', hatClosed: '..x...x...x...x.' },
       Normal: { kick: '........X.......', snare: '........X.......', hatClosed: 'o.x.o.x.o.x.o.xg' },
@@ -110,6 +111,9 @@
   // El redoble con que se pasa a la parte que sigue: con lo que ya suena en ese ritmo.
   function fillAt(p, s) {
     const up = (from) => .5 + .45 * (s - from) / (15 - from), has = (id) => !!p.hits[id];
+    // Cada familia remata con lo suyo: el timbal en la salsa, el alegre en la cumbia.
+    if (has('cascara') || has('campana')) return s < 10 ? null : [[s === 10 ? 'timbalBajo' : 'timbal', up(8)]];
+    if (has('llamador')) return s < 8 ? null : [[s % 3 === 2 ? 'alegreQuemado' : 'alegre', up(8)], ...(s % 4 === 2 ? [['llamador', .9]] : [])];
     if (!KIT.some((id) => id !== 'kick' && id !== 'aro' && has(id)) && PERC.some(has)) return s < 12 && p.fill === 1 ? null : [[s % 4 < 2 ? 'bongo' : 'conga', up(8)]].concat(s === 8 || s === 12 ? [['tumba', .8]] : []);
     if (p.kit === 'electronic') return p.fill === 2 && s < 12 && s % 2 ? [] : [['snare', up(8)]].concat(s % 4 === 0 ? [['kick', .85]] : []);
     if (p.fill === 1) return [[['snare', 'snare', 'tomHigh', 'tomLow'][s - 12], up(12)]].concat(s === 12 ? [['kick', .85]] : []);
@@ -127,13 +131,13 @@
   // En qué paso cae un golpe tocado a mano, contando el vaivén del ritmo.
   function nearest(p, pos) { const n = p.bars * 16; let best = 0, d = 9; for (let s = Math.floor(pos) - 1; s <= Math.floor(pos) + 2; s++) { const k = Math.abs(((s % 16) + 16) % 16 >= 0 ? s + late(p.swing, ((s % 16) + 16) % 16) - pos : 9); if (k < d) { d = k; best = s; } } return ((best % n) + n) % n; }
   // Lo hecho con la boca en Cántalo (o tocado en un teclado) entra encima de lo que ya hay. notes: [{ beat, midi, vel }].
-  const NOTE = { 35: 'kick', 36: 'kick', 37: 'aro', 38: 'snare', 39: 'clap', 40: 'snare', 41: 'tomLow', 42: 'hatClosed', 43: 'tomLow', 44: 'hatClosed', 45: 'tomMid', 46: 'hatOpen', 47: 'tomMid', 48: 'tomHigh', 49: 'crash', 50: 'tomHigh', 51: 'ride', 53: 'ride', 54: 'tambourine', 55: 'crash', 56: 'cowbell', 57: 'crash', 59: 'ride', 60: 'bongo', 61: 'bongo', 62: 'conga', 63: 'conga', 64: 'tumba', 70: 'shaker', 73: 'guiro', 74: 'guiro', 75: 'claves', 82: 'shaker' };
+  const NOTE = { 35: 'kick', 36: 'kick', 37: 'aro', 38: 'snare', 39: 'clap', 40: 'snare', 41: 'tomLow', 42: 'hatClosed', 43: 'tomLow', 44: 'hatClosed', 45: 'tomMid', 46: 'hatOpen', 47: 'tomMid', 48: 'tomHigh', 49: 'crash', 50: 'tomHigh', 51: 'ride', 53: 'ride', 54: 'tambourine', 55: 'crash', 56: 'cowbell', 57: 'crash', 59: 'ride', 60: 'bongo', 61: 'bongo', 62: 'congaQuemado', 63: 'conga', 64: 'tumba', 70: 'shaker', 65: 'timbal', 66: 'timbalBajo', 69: 'maracon', 73: 'guiro', 74: 'guacharaca', 75: 'claves', 82: 'shaker' };
   function pour(p, notes) {
     const q = notes.map((n) => ({ s: Math.max(0, Math.round(n.beat * 4)), id: NOTE[Math.round(n.midi)], vel: Math.max(.2, Math.min(1, n.vel == null ? .8 : n.vel)) })).filter((n) => n.id), end = Math.max(0, ...q.map((n) => n.s)) + 1, need = end <= 16 ? 1 : end <= 32 ? 2 : 4;
     const out = need > p.bars ? resize(p, need) : { ...p, hits: JSON.parse(JSON.stringify(p.hits)) }; let left = 0;
     // Una idea más corta que el ritmo se repite hasta llenarlo.
     q.forEach((n) => { if (n.s >= 64) { left++; return; } for (let k = n.s; k < out.bars * 16; k += need * 16) (out.hits[n.id] = out.hits[n.id] || {})[k] = n.vel; }); return { pattern: out, added: q.length - left, left };
   }
-  const API = { PIECES, KIT, PERC, KITS, GENRES: G.map(([id, name, , v]) => ({ id, name, variants: Object.keys(v) })), NOTE, blank, preset, clean, count, resize, at, expand, nearest, pour, genreFor };
+  const API = { PIECES, KIT, PERC, LATIN, KITS, GENRES: G.map(([id, name, , v]) => ({ id, name, variants: Object.keys(v) })), NOTE, blank, preset, clean, count, resize, at, expand, nearest, pour, genreFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Studio936Ritmos = API;
 })(typeof window !== 'undefined' ? window : globalThis);

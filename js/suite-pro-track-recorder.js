@@ -2012,7 +2012,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   // ── Melodía guía: la partitura de la canción, tocada con el instrumento que se elija ──
   // Es un canal más de la mezcla (volumen, solo, L/R) y se guarda con la canción. Empieza en silencio.
-  const GUIA = 'guia', GUIA_INST = [['piano', '🎹', 'Piano'], ['epiano', '🎹', 'Piano eléctrico'], ['guitar', '🎸', 'Guitarra'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['sax', '🎷', 'Saxo'], ['violin', '🎻', 'Violín'], ['cello', '🎻', 'Chelo'], ['trumpet', '🎺', 'Trompeta'], ['organ', '🎛️', 'Órgano'], ['synth', '🎚️', 'Sintetizador'], ['pluck', '✨', 'Notas con eco'], ['ukulele', '🎸', 'Ukelele'], ['acordeon', '🪗', 'Acordeón']];
+  const GUIA = 'guia', GUIA_INST = [['piano', '🎹', 'Piano'], ['epiano', '🎹', 'Piano eléctrico'], ['guitar', '🎸', 'Guitarra'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['sax', '🎷', 'Saxo'], ['violin', '🎻', 'Violín'], ['cello', '🎻', 'Chelo'], ['trumpet', '🎺', 'Trompeta'], ['sordina', '🎺', 'Trompeta con sordina'], ['acordeon', '🪗', 'Acordeón vallenato'], ['gaita', '🪈', 'Gaita hembra'], ['millo', '🪈', 'Flauta de millo'], ['organ', '🎛️', 'Órgano'], ['synth', '🎚️', 'Sintetizador'], ['pluck', '✨', 'Notas con eco'], ['ukulele', '🎸', 'Ukelele'], ['acordeon', '🪗', 'Acordeón']];
   const guideState = () => getLaneState('', GUIA);
   function setGuide(patch) { laneMuteSolo['*'][GUIA] = Object.assign({}, guideState(), patch); refreshLivePlaybackGains(''); if (patch.inst) { window.Studio936AppBridge?.warmInstrument?.(patch.inst); if (playRun) startGuide(playRun); } }
   // Un solo instrumento para la melodía: lo cambian la fila, el editor grande y el teclado.

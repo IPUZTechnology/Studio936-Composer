@@ -1,5 +1,6 @@
 - `studio.mp3` y casi toda `percusion.mp3`: Virtuosity Drums, de Versilian Studios y Karoryfer (https://github.com/sfzinstruments/virtuosity_drums), dominio público (CC0 1.0).
 - Palmas de `percusion.mp3`: Body Percussion (https://github.com/sfzinstruments/body_percussion), CC0 1.0.
 - `rock.mp3`: MuldjordKit, de Lars Muldjord (https://www.drumgizmo.org), versión estéreo de FreePats, licencia CC BY 4.0. Cambios: se eligieron golpes, se ecualizaron y se pasaron a MP3. **Obliga a dar crédito**: toda canción publicada con esta batería debe llevar en sus créditos «Drum samples provided by DrumGizmo.org».
+- `latina.mp3`: VCSL, de Versilian Studios (https://github.com/sgossner/VCSL), CC0 1.0. El timbal sale de un redoblante sin bordonera, el alegre y el llamador de un quinto, y la tambora de un bombo. La guacharaca está fabricada raya por raya.
 
-Se rehacen con `herramientas/baterias.py`.
+Se rehacen con `herramientas/baterias.py`; la latina, con `herramientas/latinos.py`.

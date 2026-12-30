@@ -323,7 +323,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
   }
 
   // ── Los instrumentos: nueve a la vista; los parecidos se escogen dentro del suyo ──
-  const FAMILY = [['piano', 'Piano', ['piano']], ['guitar', 'Guitarra', ['guitar', 'guitarSteel', 'guitarElectric', 'lead', 'banjo']], ['bass', 'Bajo', ['bass', 'bajoSub', 'bajoAcido', 'bajoReese', 'bajoWobble']], ['ukulele', 'Ukelele', ['ukulele']], ['violin', 'Cuerdas', ['violin', 'cello', 'cuerdas']], ['sax', 'Vientos', ['sax', 'trumpet', 'metales', 'acordeon']], ['epiano', 'Teclado', ['epiano', 'rhodes', 'organ', 'synth', 'stab', 'pluck', 'colchon']]];
+  const FAMILY = [['piano', 'Piano', ['piano']], ['guitar', 'Guitarra', ['guitar', 'guitarSteel', 'guitarElectric', 'lead', 'banjo', 'tres']], ['bass', 'Bajo', ['bass', 'bajoSub', 'bajoAcido', 'bajoReese', 'bajoWobble']], ['ukulele', 'Ukelele', ['ukulele']], ['violin', 'Cuerdas', ['violin', 'cello', 'cuerdas']], ['sax', 'Vientos', ['sax', 'trumpet', 'sordina', 'trombones', 'metales', 'acordeon', 'gaita', 'gaitaMacho', 'millo']], ['epiano', 'Teclado', ['epiano', 'rhodes', 'organ', 'synth', 'stab', 'pluck', 'colchon']]];
   function instrument(id) { const mix = $('instrumentSelect'); again(() => { prefs.face = ''; if (mix && mix.value !== id) { mix.value = id; mix.dispatchEvent(new Event('change', { bubbles: true })); } save(); hear(); view(); }); }
   function look(id) { again(() => { const mix = $('instrumentSelect'); if (mix?.value === 'drums') { mix.value = 'piano'; mix.dispatchEvent(new Event('change', { bubbles: true })); } prefs.face = id; save(); view(); }); }
   function tiles() {

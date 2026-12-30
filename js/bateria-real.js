@@ -5,10 +5,11 @@
   const bufs = {}, loads = {}, last = {}, open = new WeakMap(), rooms = new WeakMap();
   const map = () => window.Studio936BateriasMapa || {};
   // Qué tan fuerte va cada pieza en la mezcla, en decibeles.
-  const MIX = { kick: 1, snare: 0, aro: -5, hatClosed: -13, hatOpen: -11, tomHigh: -2, tomMid: -2, tomLow: -1, crash: -7, ride: -13, conga: -4, tumba: -3, bongo: -5, cowbell: -9, claves: -9, shaker: -13, guiro: -10, tambourine: -10, clap: -4 };
-  const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'];
+  const MIX = { kick: 1, snare: 0, aro: -5, hatClosed: -13, hatOpen: -11, tomHigh: -2, tomMid: -2, tomLow: -1, crash: -7, ride: -13, conga: -4, tumba: -3, bongo: -5, cowbell: -9, claves: -9, shaker: -13, guiro: -10, tambourine: -10, clap: -4,
+    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -7, alegre: -4, alegreQuemado: -8, alegreBajo: -7, tambora: -1, tamboraPalo: -13, guacharaca: -11, guacharacaCorta: -12, maracon: -13 };
+  const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
   // La batería «electrónica» sigue con su sonido de máquina: esa es su gracia.
-  const fileOf = (lane, kit) => (kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
+  const fileOf = (lane, kit) => (LATIN.includes(lane) ? 'latina' : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
 
   function load(ctx, file) {
     if (!map()[file]) return Promise.reject(new Error('Batería desconocida'));
@@ -28,7 +29,7 @@
     }
     return loads[file];
   }
-  const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion'].filter(Boolean).map((f) => load(ctx, f)));
+  const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion', 'latina'].filter(Boolean).map((f) => load(ctx, f)));
 
   function room(ctx, out) {
     let r = rooms.get(ctx); if (r) return r;
@@ -54,7 +55,7 @@
     if (lane === 'hatClosed' || lane === 'hatOpen') { const was = open.get(ctx); if (was && was.when < when) was.h.stop(when); open.set(ctx, lane === 'hatOpen' ? { h, when } : null); }
     return h;
   }
-  const NOTE = { 36: 'kick', 38: 'snare', 37: 'aro', 42: 'hatClosed', 46: 'hatOpen', 45: 'tomMid', 48: 'tomHigh', 41: 'tomLow', 39: 'clap', 49: 'crash', 51: 'ride', 56: 'cowbell', 63: 'conga', 64: 'tumba', 60: 'bongo', 70: 'shaker', 73: 'guiro', 75: 'claves', 54: 'tambourine' };
+  const NOTE = { 36: 'kick', 38: 'snare', 37: 'aro', 42: 'hatClosed', 46: 'hatOpen', 45: 'tomMid', 48: 'tomHigh', 41: 'tomLow', 39: 'clap', 49: 'crash', 51: 'ride', 56: 'cowbell', 63: 'conga', 64: 'tumba', 60: 'bongo', 70: 'shaker', 73: 'guiro', 75: 'claves', 54: 'tambourine', 62: 'congaQuemado', 61: 'bongoBajo', 65: 'timbal', 66: 'timbalBajo', 74: 'guacharaca', 69: 'maracon' };
   window.Studio936Bateria = { load, loadKit, hit, NOTE, ready: (f) => !!bufs[f] };
 
   // En la app: se trae al primer toque, para que el ritmo ya empiece con la batería de verdad.

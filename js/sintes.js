@@ -16,7 +16,6 @@
     colchon: { w: 'sawtooth', n: 3, spread: 17, wide: .9, q: .7, f: [450, 1900, 1500], fa: 1.1, fd: .9, a: .35, d: 1, s: .9, r: .45, rev: .5, g: .3, hp: 170 },
     cuerdas: { w: 'sawtooth', n: 4, spread: 13, wide: .8, q: .5, f: [900, 3000, 2500], fa: .35, fd: .6, a: .17, d: .6, s: .9, r: .28, rev: .45, g: .3, hp: 190, vib: 7 },
     metales: { w: 'sawtooth', n: 3, spread: 9, wide: .5, q: .9, f: [500, 4300, 2500], fa: .045, fd: .16, a: .022, d: .16, s: .75, r: .07, rev: .3, g: .42, hp: 170, vib: 5 },
-    acordeon: { w: 'square', n: 3, spread: 11, wide: .3, q: .6, f: [2400, 3300, 3000], fd: .2, a: .03, d: .2, s: .92, r: .06, rev: .16, g: .3, hp: 230 },
     organo: { organ: 1, a: .006, r: .05, rev: .2, g: .4 },
     rhodes: { fm: 1, a: .003, r: .16, rev: .24, g: .75 }
   };
@@ -34,7 +33,7 @@
   function tempo(ctx, bpm) { const r = fx.get(ctx); if (r && bpm && r.bpm !== bpm) { r.bpm = bpm; r.eco.delayTime.setTargetAtTime(Math.min(1.4, 45 / bpm), ctx.currentTime, .05); } }
 
   // Para que todos queden a la altura de los instrumentos grabados (medido con pruebas de nivel).
-  const EVEN = { bajoSub: .42, bajoAcido: .66, bajoReese: .55, bajoWobble: .45, rhodes: .34, acordeon: .66, pluck: .75, stab: .72, metales: .85, cuerdas: 1.2 };
+  const EVEN = { bajoSub: .42, bajoAcido: .66, bajoReese: .55, bajoWobble: .45, rhodes: .34, pluck: .75, stab: .72, metales: .85, cuerdas: 1.2 };
   // o: { midi, dur, vel (0 a 1), volume, when, roomOut, bpm }
   function play(ctx, dest, id, o) {
     const p = V[id]; if (!p) return null;

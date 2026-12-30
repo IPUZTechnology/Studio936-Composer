@@ -10,6 +10,8 @@ const p = R.preset('rock', 'Normal');
 const f = { ...p, fill: 2, crash: true }, a = R.expand(p, 4), b = R.expand(f, 4), cut = (l) => l.filter((h) => h.at > 0 && h.at < 56);
 assert.deepStrictEqual(cut(a), cut(b)); assert(b.some((h) => h.id === 'crash' && h.at === 0)); assert(b.some((h) => h.id === 'tomLow' && h.at >= 60)); assert(!a.some((h) => h.id === 'tomLow'));
 assert(R.expand({ ...R.preset('salsa', 'Suave'), fill: 1 }, 2).filter((h) => h.at >= 28).every((h) => ['bongo', 'conga', 'tumba'].includes(h.id)));
+assert(R.expand({ ...R.preset('salsa', 'Normal'), fill: 1 }, 2).filter((h) => h.at >= 28).every((h) => h.id === 'timbal'));
+assert(['salsa', 'cumbia', 'bolero'].every((g) => R.GENRES.find((x) => x.id === g).variants.every((v) => ['kick', 'snare'].every((id) => !R.preset(g, v).hits[id])))); // sin batería de rock
 // Alargar repite, acortar deja el comienzo.
 const two = R.resize(p, 2); assert.strictEqual(R.count(two), R.count(p) * 2); assert.deepStrictEqual(R.resize(two, 1).hits, p.hits);
 // El vaivén: a tresillo, la segunda corchea cae a dos tercios del pulso.

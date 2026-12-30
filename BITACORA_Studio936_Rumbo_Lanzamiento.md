@@ -852,3 +852,15 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Error corregido (pérdida de trabajo):** «Nueva canción» del menú y abrir un JSON dejaban marcada como abierta la canción anterior; al guardar, la nueva reemplazaba a la vieja en la Librería. Ahora la nueva se guarda aparte.
 - Cantar lee lo guardado; la espera dice «Abriendo tu karaoke guardado…» en vez de «Abriendo batería · 0 de 5».
 - Los avisos se apilan: ninguno tapa a otro.
+
+### Salsa, cumbia y bolero de verdad (30 dic 2026)
+
+- Owner (músico y bailarín de salsa y cumbia): los latinos sonaban «muy maluquitos». Causa: el estudio ponía una batería de rock (bombo, redoblante y platillo) debajo de las congas, y la clave iba a mitad de velocidad.
+- **Sin batería de rock** en los tres: la percusión la lleva la orquesta. Si está apagada, suena la misma percusión. Lo que alguien escribió en su batería se respeta.
+- **Salsa:** clave 2-3; bongó y cáscara en el verso, campanas en el coro, abanico del timbal cada cuatro compases, montuno en octavas que se adelanta al acorde, moña de trombones y trompetas. **Tres cubano** para el tumbao.
+- **Cumbia:** gaita hembra y macho, millo, llamador, alegre, tambora, guacharaca y maracón. **Acordeón vallenato:** un Hohner de botones grabado (reemplaza al sintético).
+- **Bolero y jazz:** trompeta con sordina.
+- Funk, rock, pop, balada, jazz, blues y reggae: la batería automática usa ahora los ritmos de `js/ritmos.js`, suave en la intro, más fuerte en el coro y con redoble cada cuatro compases.
+- Panel de batería: «Tambores latinos», 17 golpes nuevos; salsa, cumbia y bolero rehechos.
+- Sonidos de dominio público; se rehacen con `herramientas/latinos.py`. Gaitas, millo, guacharaca, timbal y tres son aproximaciones: faltan grabaciones reales.
+- Pidió después: heavy metal; mejores pop, rock y funk; electrónica mejor; en la consola, escoger un ritmo de la banda y ver la letra del karaoke para cantar como DJ.

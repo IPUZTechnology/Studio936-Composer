@@ -180,7 +180,7 @@
   // enqueueLoad() para no competir con otros instrumentos/la batería
   // por el mismo loader compartido.
   // Guitarras, ukelele, piano y bajo usan grabaciones reales (js/guitarras-reales.js). Si no cargan, sigue el sonido de antes.
-  const REAL_GUITARS = { guitar: 'espanola', guitarSteel: 'acero', guitarElectric: 'electrica', ukulele: 'ukelele', piano: 'piano', bass: 'bajo' };
+  const REAL_GUITARS = { guitar: 'espanola', guitarSteel: 'acero', guitarElectric: 'electrica', ukulele: 'ukelele', piano: 'piano', bass: 'bajo', acordeon: 'acordeon', tres: 'tres', sordina: 'sordina', trombones: 'trombones', gaita: 'gaita', gaitaMacho: 'gaitaMacho', millo: 'millo' };
   const realGuitarFailed = {};
   const realGuitar = (id) => { const g = REAL_GUITARS[id], G = global.Studio936Guitarras; return g && G && G.has(g) && !realGuitarFailed[id] ? g : null; };
 

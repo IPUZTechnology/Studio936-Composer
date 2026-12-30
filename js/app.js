@@ -1011,10 +1011,25 @@ function playSongDrumLane(laneId,velocity,pattern,when){
             break;
     }
 }
-function scheduleSongDrums(sectionKey,step,when){
+// La batería que pone el estudio cuando nadie escribió una: los ritmos de js/ritmos.js, más suaves o más fuertes según la parte, con redoble cada cuatro compases.
+// En salsa, cumbia y bolero no hay batería: la percusión la lleva la orquesta, y si está apagada suena aquí. null: sigue la de siempre.
+const AUTO_DRUMS = ['funk','rock','pop','ballad','jazz','blues','reggae'];
+function autoDrums(sectionKey,step,bar){
+    const style = practiceStyle || project.style, R = window.Studio936Ritmos, orq = window.Studio936Orquesta;
+    if(Object.values(project.drumPatterns?.[sectionKey]?.lanes || {}).some(lane=>Object.keys(lane?.hits || {}).length)) return null;
+    const s = ((Number(step)||0)%16+16)%16, at = Number(bar)||0, key = String(sectionKey||'').replace(/\d+$/,'');
+    if(orq?.BANDS[style]?.sinKit) return orq.on() ? {kit:'studio',hits:[]} : {kit:'studio',hits:orq.percAt(style,sectionKey,at,s).map(([laneId,velocity])=>({laneId,velocity:velocity*.72}))};
+    if(!R || !AUTO_DRUMS.includes(style)) return null;
+    const force = /intro|outro/.test(key) ? 0 : /chorus|solo/.test(key) && !/prechorus/.test(key) ? 2 : 1, all = R.GENRES.find(g=>g.id===style).variants, p = R.preset(style,all[Math.min(force,all.length-1)]);
+    const list = R.at({...p, fill:force ? (at%8===7 ? 2 : 1) : 0, crash:force===2 && at%8===0}, at%4*16+s, 4), late = orq?.on() ? 0 : 15/(project.bpm||95);
+    return {kit:p.kit === 'soft' ? 'soft' : 'studio', hits:list.map(h=>({laneId:h.id,velocity:h.vel*(style === 'jazz' ? 1 : .72),late:h.late*late}))};
+}
+function scheduleSongDrums(sectionKey,step,when,bar){
     if(channelMix.drums.mute) return [];
     const pattern = defaultDrumPattern(sectionKey);
     if(pattern?.enabled === false || project.drumsEnabled === false) return [];
+    const auto = autoDrums(String(sectionKey || currentSectionKey() || 'intro'),step,bar);
+    if(auto){ auto.hits.forEach(hit=>{ playSongDrumLane(hit.laneId,hit.velocity,{...pattern,kit:auto.kit},when+(hit.late||0)); if(project.instrument === 'drums') setVisual(when,()=>window.Studio936DrumSurface?.flashLane?.(hit.laneId,hit.velocity,170)); }); return auto.hits; }
     const hits = DrumPatterns?.hitsAtStep ? DrumPatterns.hitsAtStep(pattern,step) : [];
     hits.forEach((hit,index) => {
         const offset = Math.max(0,index * .006);
@@ -1670,7 +1685,7 @@ function scheduleStep(time){
         } catch(_) {}
     });
     if(metroEnabled && stepBar%4===0){ playMetronomeClick(stepBar===0,time); setVisual(time,()=>pulseMetro()); }
-    if(!band || !orq.silent('drums')) scheduleSongDrums(section,stepInChord,when);
+    if(!band || !orq.silent('drums')) scheduleSongDrums(section,stepInChord,when,barNum-1+chordIdx);
 
     if(st.bass.includes(stepBar) && !channelMix.bass.mute){
         const bassChoice = bassPatternNote(bass,chordNotes,stepBar,project.style);
@@ -2691,8 +2706,8 @@ function installStudio936AppBridge(){
     // solo tocaba bajo/acordes/arpegio/click, sin percusión, por eso sonaba
     // "sin groove" comparado con Main. Este método reutiliza el motor de
     // batería REAL de Main (mismo kit, mismo patrón por sección/estilo).
-    function scheduleDrumStep(sectionKey, step, when){
-        return safe(() => scheduleSongDrums(String(sectionKey || currentSectionKey()), Number(step) || 0, Number(when) || audioCtx.currentTime) || [], []);
+    function scheduleDrumStep(sectionKey, step, when, bar){
+        return safe(() => scheduleSongDrums(String(sectionKey || currentSectionKey()), Number(step) || 0, Number(when) || audioCtx.currentTime, bar) || [], []);
     }
     function getProjectJson(){
         syncProjectFromControls(false);

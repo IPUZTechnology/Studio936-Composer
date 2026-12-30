@@ -9,7 +9,7 @@ styles.forEach((style) => ['piano', 'guitarElectric', 'bass'].forEach((mine) => 
     const c = A.parse(chord), n = A.parse(prog[(bar + 1) % prog.length]), slash = chord === 'C/E' ? 4 : c.root;
     ev.forEach((e) => { roles[e.role] = (roles[e.role] || 0) + 1; count[style] = (count[style] || 0) + 1; if (e.lane) return; const pc = e.midi % 12;
       if (e.role === 'bajo') { if (first == null) first = [step, pc]; if (e.midi < 28 || e.midi > 51) low.push(style + e.midi); if (!c.tones.has(pc) && step < 12 && pc !== (c.root + 9) % 12 && !(/^(minor|dom)$/.test(c.kind) && pc === (c.root + 10) % 12)) wrong.push(style + ' bajo ' + chord + step + ':' + e.midi); }
-      else if (e.role !== 'tu') { if (!c.tones.has(pc)) wrong.push(style + ' ' + e.role + ' ' + chord + ':' + e.midi); if (e.midi < 40 || e.midi > 90) high.push(style + e.role + e.midi); }
+      else if (e.role !== 'tu') { const paso = e.role === 'adorno' && O.BANDS[style].adorno[1] === 'frase' && step % 4 && e.dur <= 3; /* nota de paso, corta y fuera del pulso */ if (!c.tones.has(pc) && !paso) wrong.push(style + ' ' + e.role + ' ' + chord + ':' + e.midi); if (e.midi < 40 || e.midi > 90) high.push(style + e.role + e.midi); }
       if (e.role !== 'bajo' && step + e.dur > 16.01) cruce.push(style + e.role); if (!(e.dur > 0) || !(e.vel > 0)) wrong.push('NaN ' + style + e.role); }); }
     if (first && first[0] === 0 && first[1] !== (chord === 'C/E' ? 4 : A.parse(chord).root)) raiz.push(style + chord); });
   Object.keys(cast).filter((r) => cast[r] && !roles[r]).forEach((r) => mudos.push(style + ':' + r + ':' + mine));

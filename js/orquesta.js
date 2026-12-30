@@ -4,7 +4,7 @@
   'use strict';
   const mod = (n, m = 12) => ((n % m) + m) % m, clamp = (x, a, b) => Math.max(a, Math.min(b, x));
   const ROLES = [['tu', 'Tu instrumento'], ['bajo', 'Bajo'], ['acomp', 'Acompañante'], ['adorno', 'Adornos'], ['colchon', 'Fondo'], ['perc', 'Percusión'], ['drums', 'Batería']];
-  const KEYS = [['piano', '🎹', 'Piano'], ['rhodes', '🎹', 'Rhodes'], ['organo', '🎛️', 'Órgano'], ['acordeon', '🪗', 'Acordeón'], ['guitar', '🎸', 'Guitarra española'], ['guitarSteel', '🎸', 'Guitarra acústica'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['ukulele', '🎸', 'Ukelele'], ['cuerdas', '🎻', 'Cuerdas'], ['metales', '🎺', 'Metales'], ['sinteAncho', '🎚️', 'Sintetizador ancho'], ['stab', '🎚️', 'Golpe electrónico'], ['pluck', '✨', 'Notas con eco'], ['colchon', '🌫️', 'Colchón']];
+  const KEYS = [['piano', '🎹', 'Piano'], ['rhodes', '🎹', 'Rhodes'], ['organo', '🎛️', 'Órgano'], ['acordeon', '🪗', 'Acordeón vallenato'], ['tres', '🎸', 'Tres cubano'], ['guitar', '🎸', 'Guitarra española'], ['guitarSteel', '🎸', 'Guitarra acústica'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['ukulele', '🎸', 'Ukelele'], ['cuerdas', '🎻', 'Cuerdas'], ['trombones', '🎺', 'Trombones y trompetas'], ['sordina', '🎺', 'Trompeta con sordina'], ['metales', '🎺', 'Metales de sintetizador'], ['gaita', '🪈', 'Gaita hembra'], ['gaitaMacho', '🪈', 'Gaita macho'], ['millo', '🪈', 'Flauta de millo'], ['sinteAncho', '🎚️', 'Sintetizador ancho'], ['stab', '🎚️', 'Golpe electrónico'], ['pluck', '✨', 'Notas con eco'], ['colchon', '🌫️', 'Colchón']];
   const BASSES = [['bass', '🎸', 'Bajo eléctrico'], ['bajoSub', '🔊', 'Bajo profundo'], ['bajoAcido', '🔊', 'Bajo ácido'], ['bajoReese', '🔊', 'Bajo rugoso'], ['bajoWobble', '🔊', 'Bajo ondulante']];
   const LEVEL = { tu: .9, bajo: .95, acomp: .62, adorno: .5, colchon: .42, perc: .6, drums: 1 }, PAN = { acomp: -.35, adorno: .35, perc: .28 };
   const GUITARS = { guitar: 1, guitarSteel: 1, guitarElectric: 1 }, same = (a, b) => a === b || (GUITARS[a] && GUITARS[b]) || (a === 'epiano' && b === 'rhodes') || (a === 'organ' && b === 'organo') || (a === 'synth' && b === 'sinteAncho');
@@ -14,16 +14,23 @@
   // corto: qué tanto se corta cada acorde (1 = ligado) y max su duración máxima. sw: atraso de los contratiempos (sw8 corcheas, sw16 semicorcheas).
   const four = (v) => [[0, v], [4, v], [8, v], [12, v]], every = (n, a, b) => Array.from({ length: 16 / n }, (_, i) => [i * n, i % 2 ? b : a]);
   const B = {
-    funk: { sw16: .12, tu: [.55, 2], bajo: ['bass', [[0, 'R', 2.4, .95], [3, '8', .8, .55], [6, '5', 1.6, .7], [8, 'R', 1.4, .8], [10, '7', 1.2, .65], [11, '8', 1, .7], [14, 'A', 1.6, .7]], [[0, 'R', 3, .95], [6, '5', 1.4, .7], [7, '7', 1, .6], [10, '8', 1.6, .8], [14, 'A', 1.6, .7]]], acomp: [['guitarElectric', 'rhodes'], [2, 3, 6, 10, 11, 14], .4, 1], adorno: ['metales', 'golpe', [[7, 1], [10, 2.6]], 2], fondo: 'organo', perc: { tambourine: [[4, .5], [12, .55]], cowbell: [[2, .3], [10, .3]] } },
+    funk: { sw16: .12, tu: [.55, 2], bajo: ['bass', [[0, 'R', 2.4, .95], [3, '8', .8, .55], [6, '5', 1.6, .7], [8, 'R', 1.4, .8], [10, '7', 1.2, .65], [11, '8', 1, .7], [14, 'A', 1.6, .7]], [[0, 'R', 3, .95], [6, '5', 1.4, .7], [7, '7', 1, .6], [10, '8', 1.6, .8], [14, 'A', 1.6, .7]]], acomp: [['guitarElectric', 'rhodes'], [2, 3, 6, 10, 11, 14], .4, 1], adorno: ['trombones', 'golpe', [[7, 1], [10, 2.6]], 2], fondo: 'organo', perc: { tambourine: [[4, .5], [12, .55]], cowbell: [[2, .3], [10, .3]] } },
     rock: { tu: [.8, 2], bajo: ['bass', [[0, 'R', 1.9, .95], [2, 'R', 1.8, .7], [4, 'R', 1.8, .85], [6, 'R', 1.8, .7], [8, 'R', 1.8, .9], [10, 'R', 1.8, .7], [12, '5', 1.8, .85], [14, 'A', 1.8, .75]]], acomp: [['guitarElectric', 'organo'], [0, 6, 8, 14], .95, 6], adorno: ['guitarSteel', 'arpegio', [0, 2, 4, 6, 8, 10, 12, 14], 1, .9], fondo: 'organo' },
     ballad: { tu: [1, 8], bajo: ['bass', [[0, 'R', 7.6, .8], [8, '5', 5.6, .6], [14, 'A', 1.9, .5]]], acomp: [['guitarSteel', 'piano'], 'arpegio', 1.6, 4], adorno: ['pluck', 'arpegio', [4, 7, 10, 12], 2, 2], fondo: 'cuerdas' },
     bossa: { tu: [.92, 4], bajo: ['bass', [[0, 'R', 5.4, .8], [6, '5', 1.8, .55], [8, '5', 5.4, .7], [14, 'A', 1.8, .55]]], acomp: [['guitar', 'piano'], [0, 3, 6, 10, 12], .9, 4], adorno: ['rhodes', 'acorde', [[3, 5], [10, 2]], 1], fondo: 'cuerdas', perc: { shaker: every(2, .5, .32) } },
-    jazz: { sw8: .62, tu: [.7, 4], bajo: ['bass', 'caminante'], acomp: [['piano', 'guitarElectric'], [0, 6], .8, 4, [6, 14]], adorno: ['metales', 'golpe', [[6, 1], [12, 3]], 4], fondo: null },
-    blues: { sw8: .64, tu: [.7, 4], bajo: ['bass', [[0, 'R', 3.6, .9], [4, '3', 3.4, .75], [8, '5', 3.6, .85], [12, '6', 2.4, .75], [14, 'A', 1.6, .65]]], acomp: [['organo', 'guitarElectric'], [0, 6], 1, 6], adorno: ['metales', 'golpe', [[6, 1.4], [8, 4]], 2], fondo: null },
+    jazz: { sw8: .62, tu: [.7, 4], bajo: ['bass', 'caminante'], acomp: [['piano', 'guitarElectric'], [0, 6], .8, 4, [6, 14]], adorno: [['sordina', 'trombones'], 'frase', 'jazz', 64], fondo: null },
+    blues: { sw8: .64, tu: [.7, 4], bajo: ['bass', [[0, 'R', 3.6, .9], [4, '3', 3.4, .75], [8, '5', 3.6, .85], [12, '6', 2.4, .75], [14, 'A', 1.6, .65]]], acomp: [['organo', 'guitarElectric'], [0, 6], 1, 6], adorno: ['trombones', 'golpe', [[6, 1.4], [8, 4]], 2], fondo: null },
     pop: { tu: [.9, 4], bajo: ['bass', [[0, 'R', 5.4, .85], [6, 'R', 1.8, .7], [8, 'R', 3.6, .8], [12, '5', 1.8, .65], [14, 'A', 1.8, .65]]], acomp: [['guitarSteel', 'piano'], [0, 4, 6, 10, 12, 14], .95, 4], adorno: ['pluck', 'arpegio', [0, 3, 6, 8, 11, 14], 1, 1.4], fondo: 'colchon', perc: { shaker: every(2, .34, .24) } },
-    bolero: { tu: [.9, 4], bajo: ['bass', [[0, 'R', 7, .8], [8, '5', 3.6, .65], [12, 'A', 3.6, .65]]], acomp: [['guitar', 'piano'], 'arpegio', 1.4, 3], adorno: ['piano', 'acorde', [[6, 2], [14, 2]], 2], fondo: 'cuerdas', perc: { bongo: [[0, .6], [2, .32], [4, .42], [6, .32], [8, .55], [10, .32], [12, .42], [14, .4]], shaker: every(2, .4, .28) } },
-    salsa: { tu: [.6, 2], bajo: ['bass', [[3, '5', 2.7, .85], [6, 'R', 4.6, .85], [11, '5', 2.7, .85], [14, 'N', 2, .9]]], acomp: [['piano', 'guitar'], 'montuno', .9, 2], adorno: ['metales', 'golpe', [[3, 1], [6, 1], [11, 3]], 2], fondo: null, perc: { conga: [[0, .3], [2, .75], [4, .3], [10, .75], [12, .3]], tumba: [[6, .75], [7, .7], [14, .75], [15, .7]], claves: [[2, .7], [4, .7], [8, .75], [11, .75], [14, .75]], cowbell: four(.45), guiro: [[0, .4], [8, .4]] } },
-    cumbia: { sw8: .08, tu: [.55, 2], bajo: ['bass', [[0, 'R', 5.4, .9], [8, '3', 3, .75], [12, '5', 3, .75]]], acomp: [['acordeon', 'guitar'], [2, 6, 10, 14], .75, 2], adorno: ['guitarElectric', 'arpegio', [0, 3, 6, 8, 11, 14], 2, .8], fondo: null, perc: { guiro: [[0, .6], [2, .3], [3, .34], [4, .6], [6, .3], [7, .34], [8, .6], [10, .3], [11, .34], [12, .6], [14, .3], [15, .34]], conga: [[2, .4], [6, .7], [10, .4], [14, .7]], cowbell: four(.38) } },
+    bolero: { sinKit: 1, percVol: 1.7, tu: [.9, 4], bajo: ['bass', [[0, 'R', 7, .8], [8, '5', 3.6, .65], [12, 'A', 3.6, .65]]], acomp: [['guitar', 'piano'], 'arpegio', 1.4, 3], adorno: [['sordina', 'piano'], 'frase', 'bolero', 64], fondo: 'cuerdas', perc: {
+      siempre: { shaker: 'o.x.o.x.o.x.o.x.', bongo: 'X...o...X.......', bongoTapado: '..oo..o...oo..o.', bongoBajo: '............x...', congaTapada: 'o.....o.o.......', congaQuemado: '....o...........', tumba: '..........o.....', conga: '............x.x.' }, coro: { claves: '..o.o...o..o..o.' } } },
+    // La clave 2-3 manda: el piano, el bajo, la cáscara y la moña caen con ella. Un compás de aquí son los dos de la clave.
+    salsa: { sinKit: 1, percVol: 1.45, tu: [.6, 2], bajo: ['bass', [[3, '5', 2.7, .85], [6, 'R', 4.6, .85], [11, '5', 2.7, .85], [14, 'N', 2, .9]]], acomp: [['piano', 'tres'], 'montuno', .9, 2], adorno: [['trombones'], 'mona'], fondo: null, perc: {
+      siempre: { claves: '..x.x...x..x..x.', congaTapada: 'og.goo..og..oo..', congaQuemado: '..X.......X.....', conga: '......xX......xX', tumba: '...........X....', shaker: 'x.o.x.o.x.o.x.o.', guiro: 'x.......x.......' },
+      verso: { cascara: 'X.oX.o.Xx.o.Xo.X', bongo: 'X...o...X...o...', bongoBajo: '......x.......x.', bongoTapado: '.ggg.g.g.ggg.g.g' }, coro: { cowbell: 'x.ox.o.oX.o.Xo.o', campana: 'X...x...X...x...' }, remate: { timbalBajo: '..........x.....', timbal: '...........xxxXX' } } },
+    // Cumbia de gaitas: el llamador siempre a contratiempo, la tambora contesta al final y el alegre revuela cada cuatro compases.
+    cumbia: { sinKit: 1, percVol: 1.2, sw16: .12, tu: [.55, 2], bajo: ['bass', [[0, 'R', 5.4, .9], [8, '3', 3, .75], [12, '5', 3, .75]]], acomp: [['gaitaMacho', 'acordeon'], [2, 6, 10, 14], .75, 2], solo: 'acordeon', adorno: [['gaita', 'millo'], 'frase', 'cumbia', 67], fondo: null, perc: {
+      siempre: { llamador: '..X...X...X...X.', guacharaca: 'X...X...X...X...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..X...X...X...X.', shaker: 'o..oo..oo..oo..o', tamboraPalo: 'x.oxx.oxx.ox....', tambora: ['............x.X.', '....x.x.....x.X.', '............x.X.', '............x.X.'], alegreQuemado: 'X...x...X...x...', alegre: '..xx..xx..xx..x.', alegreBajo: '...............x' },
+      remate: { alegreQuemado: 'X..X..X..X..XX..', alegre: '.xx.xx.xx.xx..XX', alegreBajo: '' } } },
     reggae: { sw8: .1, tu: [.4, 1.4], bajo: ['bass', [[0, 'R', 3.2, .95], [6, 'R', 1.6, .75], [8, '5', 2.8, .85], [11, '3', 1.4, .7], [14, 'A', 1.6, .7]], [[3, 'R', 2, .8], [6, '3', 1.6, .75], [8, '5', 3, .9], [14, 'A', 1.6, .7]]], acomp: [['organo', 'guitarElectric'], [2, 4, 6, 10, 12, 14], .45, 1], adorno: ['guitarElectric', 'golpe', [[4, .7], [12, .7]], 1], fondo: null },
     trance: { e: 1, tu: [.7, 2], bajo: ['bajoAcido', [2, 3, 6, 7, 10, 11, 14, 15].map((s) => [s, 'R', .8, s % 4 === 2 ? .9 : .65])], acomp: [['sinteAncho', 'stab'], [0, 3, 6, 8, 11, 14], .7, 2], adorno: ['pluck', 'arpegio', Array.from({ length: 16 }, (_, i) => i), 1, .5], fondo: 'colchon' },
     eurotrance: { e: 1, tu: [.7, 2], bajo: ['bajoAcido', [2, 6, 10, 14].map((s) => [s, 'R', 1.6, .95])], acomp: [['sinteAncho', 'stab'], [0, 3, 6, 9, 12, 14], .8, 3], adorno: ['pluck', 'arpegio', [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], 1, .6], fondo: 'colchon' },
@@ -36,8 +43,28 @@
     afrobeats: { e: 1, sw16: .1, tu: [.7, 3], bajo: ['bajoSub', [[0, 'R', 2.4, .78], [3, 'R', 1.8, .6], [6, '5', 2.2, .66], [10, '8', 1.5, .58], [12, 'R', 2.4, .7]]], acomp: [['guitar', 'pluck'], 'arpegio', 1.2, 2], adorno: ['rhodes', 'acorde', [[2, 3], [9, 4]], 1], fondo: 'colchon', perc: { shaker: every(1, .34, .2), conga: [[3, .5], [6, .6], [10, .5], [14, .6]], claves: [[0, .4], [3, .4], [6, .4], [10, .4], [12, .4]] } },
     dembow: { e: 1, tu: [.6, 3], bajo: ['bajoSub', [[0, 'R', 2.4, .66], [3, 'R', 2.2, .5], [6, '5', 1.5, .52], [8, 'R', 2.4, .64], [11, 'R', 2.2, .5], [14, 'A', 1.5, .52]]], acomp: [['pluck', 'guitar'], [0, 3, 6, 8, 11, 14], .5, 1.4], adorno: ['stab', 'golpe', [[3, 1], [11, 1]], 2], fondo: 'colchon' }
   };
+  // Melodías de los vientos, cuatro compases: [paso, escalón, duración]. Los escalones suben por el acorde que suene, así siempre quedan en tono.
+  const FRASES = {
+    cumbia: [[[[0, 5, 3], [3, 4, 1], [4, 5, 2], [6, 6, 2], [8, 5, 3], [11, 4, 1], [12, 3, 4]], [[2, 4, 2], [4, 5, 2], [6, 4, 2], [8, 3, 2], [10, 2, 2], [12, 3, 4]], [[0, 3, 2], [2, 4, 2], [4, 5, 3], [7, 4, 1], [8, 3, 2], [10, 2, 2], [12, 1, 2], [14, 2, 2]], [[0, 3, 2], [2, 2, 2], [4, 1, 2], [6, 2, 2], [8, 0, 7]]],
+      [[[0, 3, 2], [2, 5, 2], [4, 6, 3], [7, 5, 1], [8, 5, 2], [10, 6, 2], [12, 5, 4]], [[0, 4, 1], [1, 5, 1], [2, 4, 2], [4, 3, 4], [8, 4, 1], [9, 5, 1], [10, 4, 2], [12, 3, 4]], [[2, 5, 2], [4, 4, 2], [6, 3, 2], [8, 4, 2], [10, 3, 2], [12, 2, 2], [14, 1, 2]], [[0, 2, 2], [2, 3, 2], [4, 2, 1], [5, 1, 1], [6, 1, 2], [8, 0, 7]]]],
+    bolero: [[[[2, 3, 2], [4, 4, 2], [6, 5, 2], [8, 6, 7.6]], [[0, 5, 9], [12, 3, 2], [14, 4, 2]], [[0, 4, 5], [6, 4, 2], [8, 5, 4], [12, 2, 4]], [[0, 3, 11]]], [[[0, 5, 6], [6, 4, 2], [8, 3, 7]], [[2, 2, 2], [4, 3, 2], [6, 4, 2], [8, 5, 7]], [[0, 6, 5], [6, 5, 2], [8, 4, 4], [12, 3, 4]], [[0, 1, 11]]]],
+    jazz: [[[[6, 4, 2], [8, 5, 6]], [[0, 3, 2], [2, 4, 2], [4, 5, 2], [6, 4, 7]], [[2, 6, 2], [4, 5, 2], [6, 4, 2], [8, 3, 6]], [[6, 2, 2], [8, 0, 7]]], [[[0, 5, 3], [6, 6, 8]], [[4, 5, 2], [6, 4, 2], [8, 3, 2], [10, 4, 5]], [[0, 2, 2], [2, 3, 2], [6, 5, 8]], [[4, 4, 2], [6, 2, 2], [8, 1, 7]]]]
+  };
+  // La moña de los metales: [paso, escalón de la voz de arriba, duración], en dos compases.
+  const MONA = [[[2, 2, 1.2], [4, 2, 1.2], [7, 3, 2.6], [11, 3, 1.1], [12, 2, 1.1], [14, 1, 2]], [[2, 1, 1.2], [4, 0, 1.2], [7, 0, 2.6], [11, 0, 1.1], [12, 1, 1.1], [14, 2, 2]]];
+  const FUERZA = { g: .24, o: .42, x: .68, X: .94 }, ladder = (pcs, from) => { const out = []; for (let m = from; m < from + 30 && out.length < 8; m++) if (pcs.has(mod(m))) out.push(m); return out; };
+  // Con un acorde mayor, menor o de séptima, la frase usa además las notas de paso que siempre le quedan bien.
+  const steps5 = (c) => { const has = (i) => c.tones.includes(mod(c.r + i)), more = has(3) && has(7) ? [5, 10].filter((i) => i === 5 || !(has(11) || has(9))) : has(4) && has(7) && !has(10) ? [2, 9] : []; return new Set([...c.tones, ...more.map((i) => mod(c.r + i))]); };
+  // La percusión de un compás: lo de siempre, lo del verso o el coro, y el remate cada cuatro compases.
+  function percAt(style, section, bar, s) {
+    const P = (B[style] || {}).perc, out = []; if (!P) return out; if (!P.siempre) { Object.entries(P).forEach(([lane, hits]) => { const h = hits.find((x) => x[0] === s); if (h) out.push([lane, h[1]]); }); return out; }
+    const big = energy(section) >= 1, all = { ...P.siempre, ...(big ? P.coro : P.verso), ...(bar % 4 === 3 ? P.remate : null) };
+    Object.entries(all).forEach(([lane, l]) => { const v = FUERZA[(Array.isArray(l) ? l[bar % l.length] : l)[s]]; if (v) out.push([lane, v]); }); return out;
+  }
   const ARP = [0, 2, 3, 1, 2, 4, 3, 1], MONTUNO = [0, 2, 3, 5, 7, 9, 11, 13, 15];
   const ENERGY = { intro: .74, outro: .7, prechorus: .94, chorus: 1.06, bridge: .88, interlude: .9, solo: 1 };
+
+  const energy = (section) => ENERGY[section] || (/^chorus/.test(section || '') ? 1.06 : .86);
 
   let parse = null, mapas = null;
   const info = {}, chordOf = (name) => {
@@ -64,7 +91,7 @@
   // mine (instrumento elegido), notes (sus notas, con el mapa del Chart), steps y ghost (golpes del ritmo), cast (instrumento por músico), mem (memoria entre pasos).
   function events(o) {
     const S = B[o.style] || B.pop, c = chordOf(o.chord), out = []; if (!c) return out;
-    const s = o.step, mem = o.mem || {}, next = o.next && chordOf(o.next), en = (ENERGY[o.section] || (/^chorus/.test(o.section || '') ? 1.06 : .86)), cast = o.cast || {}, left = Math.max(1, o.left || 16 - s), odd = (o.bar || 0) % 2;
+    const s = o.step, mem = o.mem || {}, next = o.next && chordOf(o.next), en = energy(o.section), cast = o.cast || {}, left = Math.max(1, o.left || 16 - s), odd = (o.bar || 0) % 2;
     if (mem.chord !== o.chord) { mem.chord = o.chord; mem.v = mem.v || {}; mem.fresh = {}; }
     const voice = (role, inst, center) => { if (!mem.fresh[role]) { mem.v[role] = voiceFor(o.chord, inst, center, mem.v[role]); mem.fresh[role] = 1; } return mem.v[role]; };
     const put = (role, inst, midi, dur, vel, off) => out.push({ role, inst, midi, dur: Math.max(.2, Math.min(dur, left - .06)), vel: clamp(vel * en, .06, 1), off: off || 0 });
@@ -94,28 +121,42 @@
     const arp = (role, inst, v, len, vel, octave) => { const all = [...v, ...v.slice(0, 2).map((m) => m + 12)], i = mem['i' + role] = o.since ? (mem['i' + role] || 0) + 1 : 0; put(role, inst, all[ARP[i % 8] % all.length] + octave, len, vel); };
     if (cast.acomp && S.acomp) {
       const [, steps, cut, max, alt] = S.acomp, inst = cast.acomp, v = voice('acomp', inst, 63), list = odd && alt ? alt : steps;
-      if (steps === 'arpegio') { if (s % 2 === 0) arp('acomp', inst, v, cut * 2.4, s % 8 ? .42 : .55, 0); }
+      if (inst === 'gaitaMacho') { const i = [0, 3, 4, 6, 8, 11, 12, 14].indexOf(s), L = ladder(new Set([c.r, mod(c.r + c.fifth)]), odd ? 62 : 64); if (i >= 0) put('acomp', inst, L[i % 4 === 2 ? 0 : 1], s % 4 === 3 ? .9 : 1.8, .5); }
+      else if (steps === 'arpegio') { if (s % 2 === 0) arp('acomp', inst, v, cut * 2.4, s % 8 ? .42 : .55, 0); }
       else if (steps === 'montuno') {
-        if (MONTUNO.includes(s)) { const k = MONTUNO.indexOf(s), top = keysVoice({ ...c, tones: c.tones.slice(0, 4) }, 66, mem.mo); mem.mo = top; const line = [mod(c.r - 60) + 60, top[1], mod(c.r + c.third - 60) + 60, top[2] || top[0]], m = line[k % 4]; put('acomp', inst, m, 1.1, k % 2 ? .4 : .55); if (k % 2 === 0) put('acomp', inst, m + 12, 1.1, .5); }
+        if (MONTUNO.includes(s)) {
+          const k = MONTUNO.indexOf(s), L = ladder(new Set(c.tones.length > 4 ? [c.r, mod(c.r + c.third), mod(c.r + c.fifth)] : c.tones), 55), strong = [0, 3, 7, 11, 15].includes(s);
+          // El piano: octavas en los golpes de la clave y terceras entre medio. El tres (y los demás), su guajeo de una sola voz.
+          if (inst === 'piano') { if (strong) [0, 12, 24].forEach((d) => put('acomp', inst, L[0] + d, 1.2, d ? .5 : .4)); else [L[1], L[2]].forEach((m) => [0, 12].forEach((d) => put('acomp', inst, m + d, .95, .34))); }
+          else put('acomp', inst, L[[0, 1, 2, 1, 0, 1, 2, 3, 2][k]] + (inst === 'tres' ? 12 : 0), 1.5, strong ? .6 : .48);
+        }
       } else if (list.includes(s)) strum('acomp', inst, v, Math.min(until(list) * cut, max), s % 8 ? .4 : .48, s % 4 === 2);
     }
     // Los adornos esperan: en los versos entran de a poco y en el coro van completos.
-    if (cast.adorno && S.adorno) {
-      const [, kind, steps, every, len] = S.adorno, inst = cast.adorno, big = en >= 1, turn = kind === 'arpegio' && every === 1 ? (big || (o.bar || 0) % 4 > 1) : (o.bar || 0) % (big ? Math.max(1, every / 2) : every) === (big ? 0 : every - 1), v = turn && voice('adorno', inst, kind === 'arpegio' ? 69 : inst === 'metales' ? 67 : 65);
+    if (cast.adorno && S.adorno && S.adorno[1] === 'frase') {
+      // En el verso solo contesta en el último compás de cada cuatro, para no pisar a quien canta.
+      const inst = cast.adorno, bar = o.bar || 0, free = en >= 1 || ['intro', 'interlude', 'outro'].includes(o.section), n = (free || bar % 4 === 3) && FRASES[S.adorno[2]][Math.floor(bar / 4) % 2][bar % 4].find((x) => x[0] === s);
+      if (n) { const L = ladder(steps5(c), S.adorno[3]), home = (m) => c.tones.includes(mod(m)); let m = L[Math.min(n[1], L.length - 1)]; if ((s % 4 === 0 || n[2] > 3) && !home(m)) m = L.filter(home).reduce((p, q) => (Math.abs(q - m) < Math.abs(p - m) ? q : p)); put('adorno', inst, m, n[2] * .95, n[2] > 3 ? .56 : .5); if (inst === 'acordeon') { const up = L.concat(L.map((x) => x + 12)).find((x) => x > m + 2 && home(x)); if (up) put('adorno', inst, up, n[2] * .95, .4); } }
+    } else if (cast.adorno && S.adorno && S.adorno[1] === 'mona') {
+      const bar = o.bar || 0, inst = cast.adorno, h = MONA[bar % 2].find((x) => x[0] === s && (en >= 1 || (bar % 4 === 3 && s > 8)));
+      // La fuerza escoge la grabación: golpe corto o nota larga. A los cuatro compases del coro entran las trompetas encima.
+      if (h) { const L = ladder(new Set(c.tones), 53), v = [h[1] + 2, h[1] + 1, h[1]].map((i) => L[i]).filter(Boolean); if (en >= 1 && bar % 8 > 3) v.push(...v.slice(0, 2).map((m) => m + 12)); v.forEach((m, i) => put('adorno', inst, m, h[2] * .92, h[2] > 2 ? .42 : i > 2 ? .54 : .6, i * .004)); }
+    } else if (cast.adorno && S.adorno) {
+      const [, kind, steps, every, len] = S.adorno, inst = cast.adorno, big = en >= 1, turn = kind === 'arpegio' && every === 1 ? (big || (o.bar || 0) % 4 > 1) : (o.bar || 0) % (big ? Math.max(1, every / 2) : every) === (big ? 0 : every - 1), v = turn && voice('adorno', inst, kind === 'arpegio' ? 69 : inst === 'metales' || inst === 'trombones' ? 67 : 65);
       if (turn && kind === 'arpegio' && steps.includes(s)) arp('adorno', inst, v, len || 1, s % 4 ? .36 : .46, GUITARS[inst] ? 0 : 0);
       else if (turn && kind !== 'arpegio') { const h = steps.find((x) => x[0] === s); if (h) strum('adorno', inst, v, h[1], kind === 'golpe' ? .5 : .36); }
     }
     if (cast.colchon && (s === 0 || !o.since)) { const v = voice('colchon', cast.colchon, 65); v.forEach((m) => put('colchon', cast.colchon, m, left, .4)); }
-    if (S.perc && cast.perc) Object.entries(S.perc).forEach(([lane, hits]) => { const h = hits.find((x) => x[0] === s); if (h) out.push({ role: 'perc', lane, vel: clamp(h[1] * (.8 + en * .2), .05, 1), off: 0 }); });
+    if (S.perc && cast.perc) percAt(o.style, o.section, o.bar || 0, s).forEach(([lane, v]) => out.push({ role: 'perc', lane, vel: clamp(v * (.8 + en * .2), .05, 1), off: 0 }));
     return out;
   }
   const swing = (style, s, bpm) => { const S = B[style] || {}, six = 15 / (bpm || 95); return (S.sw8 && s % 4 === 2 ? S.sw8 : S.sw8 && s % 2 ? S.sw8 / 2 : S.sw16 && s % 2 ? S.sw16 : 0) * six; };
   // La banda se arma alrededor del instrumento de quien toca: nunca pone dos iguales.
   function castFor(style, mine, own) {
     const S = B[style] || B.pop, o = own || {}, first = (l) => l.find((x) => !same(x, mine)) || l[0], pick = (r, d) => (o[r] && o[r].inst) || d;
-    return { tu: mine === 'drums' || BASSES.some((b) => b[0] === mine) ? null : mine, bajo: pick('bajo', BASSES.some((b) => b[0] === mine) ? mine : S.bajo[0]), acomp: S.acomp ? pick('acomp', first(S.acomp[0])) : null, adorno: S.adorno ? pick('adorno', S.adorno[0]) : null, colchon: pick('colchon', S.fondo || null), perc: S.perc ? 1 : null };
+    return { tu: mine === 'drums' || BASSES.some((b) => b[0] === mine) ? null : mine, bajo: pick('bajo', BASSES.some((b) => b[0] === mine) ? mine : S.bajo[0]), acomp: S.acomp ? pick('acomp', S.solo && (mine === 'drums' || S.acomp[0].includes(mine) || S.adorno[0].includes(mine) || BASSES.some((b) => b[0] === mine)) && !same(S.solo, mine) ? S.solo : first(S.acomp[0])) : null, adorno: S.adorno ? pick('adorno', first([].concat(S.adorno[0]))) : null, colchon: pick('colchon', S.fondo || null), perc: S.perc ? 1 : null };
   }
-  const API = { events, castFor, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
+  const API = { events, percAt, castFor, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ── Sonido ──
@@ -134,7 +175,7 @@
   const channel = { bajo: 'bass', perc: 'drums', drums: 'drums' };
   // Practicar: qué se calla sin tocar la mezcla de la canción.
   let quiet = {}; const who = (role) => role === 'tu' ? 'tu' : role === 'drums' || role === 'perc' ? 'bateria' : 'banda', hushed = (role) => !!quiet[who(role)];
-  function gainOf(style, role, mix) { if (hushed(role)) return 0; const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : (quiet.vol?.[who(role)] ?? 1) * LEVEL[role] * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
+  function gainOf(style, role, mix) { if (hushed(role)) return 0; const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : (quiet.vol?.[who(role)] ?? 1) * LEVEL[role] * (role === 'perc' && (B[style] || {}).percVol || 1) * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
   function strip(style, role) {
     if (strips[role]) return strips[role].g; const c = ctx(), g = c.createGain(), p = c.createStereoPanner(); p.pan.value = PAN[role] || 0; g.gain.value = gainOf(style, role, bridge().getChannelMix()); g.connect(p);
     if (!pump) { pump = c.createGain(); bridge().connectOut(pump, 'music'); } if (role === 'perc' || role === 'bajo') bridge().connectOut(p, 'music'); else p.connect(pump);
@@ -189,9 +230,9 @@
     if (!live) { panel.append(el('p', '', 'Suena como antes: el instrumento que elegiste hace el bajo, los acordes y los adornos, con la batería.')); return; }
     const list = el('div', 's936oq-list'), sel = document.getElementById('instrumentSelect');
     ROLES.forEach(([role, title]) => {
-      if (role === 'drums' ? false : role === 'colchon' ? false : !cast[role]) return; const p = part(style, role), row = el('div', 's936oq-row' + (p.mute ? ' is-off' : '')), line = el('div', 's936oq-top'), who = el('div', 's936oq-who'), id = cast[role], k = role === 'tu' ? null : name(id); who.append(el('b', '', title));
+      if (role === 'drums' ? !!B[style].sinKit : role === 'colchon' ? false : !cast[role]) return; const p = part(style, role), row = el('div', 's936oq-row' + (p.mute ? ' is-off' : '')), line = el('div', 's936oq-top'), who = el('div', 's936oq-who'), id = cast[role], k = role === 'tu' ? null : name(id); who.append(el('b', '', title));
       const icon = role === 'drums' ? '🥁' : role === 'perc' ? '🪘' : k ? k[1] : role === 'tu' ? '⭐' : '—';
-      if (role === 'tu') who.append(el('span', '', sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : id)); else if (role === 'perc') who.append(el('span', '', Object.keys(B[style].perc).map((l) => ({ shaker: 'Shaker', conga: 'Conga', tumba: 'Tumbadora', bongo: 'Bongó', claves: 'Claves', cowbell: 'Campana', guiro: 'Güiro', tambourine: 'Pandereta' }[l])).join(', '))); else if (role === 'drums') who.append(el('span', '', 'La del ritmo')); else {
+      if (role === 'tu') who.append(el('span', '', sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : id)); else if (role === 'perc') who.append(el('span', '', [...new Set((B[style].perc.siempre ? Object.values(B[style].perc).flatMap((x) => Object.keys(x)) : Object.keys(B[style].perc)).map((l) => ({ shaker: 'Maracas', conga: 'Congas', congaQuemado: 'Congas', congaTapada: 'Congas', tumba: 'Congas', bongo: 'Bongó', bongoBajo: 'Bongó', bongoTapado: 'Bongó', claves: 'Clave', cowbell: 'Campana', campana: 'Campana', guiro: 'Güiro', tambourine: 'Pandereta', cascara: 'Timbal', timbal: 'Timbal', timbalBajo: 'Timbal', llamador: 'Llamador', alegre: 'Alegre', alegreQuemado: 'Alegre', alegreBajo: 'Alegre', tambora: 'Tambora', tamboraPalo: 'Tambora', guacharaca: 'Guacharaca', guacharacaCorta: 'Guacharaca', maracon: 'Maracón' }[l])))].join(', '))); else if (role === 'drums') who.append(el('span', '', 'La del ritmo')); else {
         const s = el('select'); s.setAttribute('aria-label', 'Sonido de ' + title); if (role === 'colchon' && !B[style].fondo) s.append(new Option('Ninguno', '')); (role === 'bajo' ? BASSES : KEYS).forEach((o) => s.append(new Option(o[2], o[0]))); s.value = id || ''; s.onchange = () => { setPart(style, role, { inst: s.value || undefined }); mem = {}; draw(); warm(); }; who.append(s); }
       const mix = bridge()?.getChannelMix?.() || {}, mute = role === 'drums' ? !!mix.drums?.mute : !!p.mute, m = el('button', 's936oq-b' + (mute ? ' is-mute' : ''), mute ? '🔇' : '🔊'), so = el('button', 's936oq-b' + (solo === role ? ' is-on' : ''), '🎧'); m.setAttribute('aria-label', (mute ? 'Activar ' : 'Apagar ') + title); so.setAttribute('aria-label', 'Oír solo ' + title);
       m.onclick = () => { if (role === 'drums') bridge()?.setChannelMute?.('drums', !mute); else setPart(style, role, { mute: !mute }); draw(); }; so.onclick = () => { solo = solo === role ? null : role; level(style); draw(); }; line.append(el('span', 's936oq-ico', icon), who); if (role !== 'drums') line.append(so); line.append(m);
