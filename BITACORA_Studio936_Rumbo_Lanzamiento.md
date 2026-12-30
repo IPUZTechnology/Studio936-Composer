@@ -902,7 +902,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
-### Grabar mi voz en la práctica — construido, por publicar (30 dic 2026)
+### Grabar mi voz en la práctica — publicado (30 dic 2026)
 - **Pedido del Owner:** al escoger «Voz» no se sabía dónde conectar el micrófono, y al grabar la letra se quedaba quieta.
 - Al escoger Voz sale una barra: botón del micrófono (Flow 8 u otra entrada), la barrita de volumen, la nota que se canta y qué tan afinada va. El ● de arriba es el único que graba: cuenta cuatro y arrancan juntas la banda, la letra y la grabación. Se para con ●, con ▶ o sola al final.
 - Graba la canción desde donde va la línea, o solo la parte o los compases marcados. Sobre la partitura queda pintado por dónde fue la voz: aguamarina afinada, amarillo alta o baja.
