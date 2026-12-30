@@ -864,3 +864,9 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Panel de batería: «Tambores latinos», 17 golpes nuevos; salsa, cumbia y bolero rehechos.
 - Sonidos de dominio público; se rehacen con `herramientas/latinos.py`. Gaitas, millo, guacharaca, timbal y tres son aproximaciones: faltan grabaciones reales.
 - Pidió después: heavy metal; mejores pop, rock y funk; electrónica mejor; en la consola, escoger un ritmo de la banda y ver la letra del karaoke para cantar como DJ.
+
+### Consola en vivo — maqueta, sin aprobar (30 dic 2026)
+
+- Owner: cantar como DJ viendo el karaoke, tocar encima de una banda, encolar canciones separadas y grabar. «Una súper arma» para computador o iPad.
+- Maqueta en `maquetas/consola-en-vivo/` (reemplaza `Consola.jsx` y `consola.css` de `libreria/src` para verla): letra y micrófono arriba, la banda como disco en un plato, «Tocar en vivo» en la clave de la canción, y cola con los canales que entran de cada canción.
+- Pendiente al construir: en el iPad acostado los botones de los platos se montan; hay que ajustar la altura.
