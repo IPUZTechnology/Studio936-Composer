@@ -889,3 +889,10 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Lo que se toca con el teclado MIDI o las teclas de la pantalla se graba con la mezcla: ahí no se puede correr después. Con audífonos de cable el retraso es mínimo; con Bluetooth, no.
 - Sin probar: el Flow 8, el MIDI y el micrófono del Owner (queda para el 31 dic).
 - Pruebas: `pruebas/orquesta.prueba.js`, `pruebas/retraso.prueba.mjs`.
+
+### Escenario — revisado, maqueta sin aprobar (30 dic 2026)
+
+- Owner: no lo entiende, trató de publicar algo; quiere que sea el sitio más bonito para mostrar la música y que se conecte con YouTube si la persona quiere.
+- **Lo que se encontró:** «Publicar» solo guarda en ese navegador (`stagePosts` en `js/suite-pro-library.js`). «Comunidad» y «Solo con enlace» no hacen nada, el botón de compartir manda la dirección del estudio y los aplausos son de la misma persona. El servidor no tiene nada del Escenario.
+- **Propuesta** (`maquetas/escenario/`): «Descubrir» (la canción en una pantalla de concierto, con su letra), «Mi escenario» (perfil, canciones y canal de YouTube), subir en tres pasos y la página que abre el enlace, sin necesidad de cuenta.
+- **Por decidir y resolver antes de abrirlo a todos:** reportar y retirar canciones ajenas, y condiciones de uso. YouTube: pegar el video y mostrar el canal es sencillo; subir videos al canal desde el estudio exige permiso y revisión de Google.
