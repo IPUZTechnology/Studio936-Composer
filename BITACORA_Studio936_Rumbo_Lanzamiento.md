@@ -7,7 +7,7 @@
 
 **Esperan el sí del Owner**
 - **Sala de producción (Mezclar y Masterizar)**: publicada (30 dic); falta que el Owner la oiga. Sección «Sala de producción». El tercer paso, Publicar, espera al distribuidor.
-- **Entrada en video** (idea del Owner, 30 dic): 8 segundos hechos en Google Flow, con el logo puesto por la aplicación encima del anillo. El Owner hace el video y escribió cómo se porta: en silencio, «Saltar» desde el primer segundo, completa una vez al día y después 2 segundos, sonido a gusto de cada persona, versión de computador y de celular (menos de 4 MB), entrar directo si falla o tarda más de 3 segundos, y logo quieto con «reducir movimiento». Falta el video.
+- **Entrada en video**: construida con el video del Owner (30 dic), falta el sí para publicarla. Sección «Entrada en video».
 - **Un puerto del Flow 8 para cada canal** (idea del Owner, 30 dic): hoy se escoge el aparato, no el puerto. Falta ver con el Flow 8 conectado si el navegador entrega los puertos separados.
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA. Too Lost (30 dic, leído por buscador; su portal no deja entrar a programas): OAuth 2.0 con autorización de la persona, base `api.toolost.com/v1`, permisos `read:catalog`, `read:earnings` y `write:releases`, audio WAV, FLAC o MP3. **Decidido por el Owner (30 dic): una sola cuenta de Studio 9:36** publica por todos los artistas; el estudio revisa, recibe, descuenta su comisión y le paga a cada uno. Falta que el distribuidor lo confirme por escrito. No se publica nada de verdad hasta tener ese acuerdo. **Precio de la API (documentación, 30 dic):** gratis hasta 5.000 llamadas al mes (60 por minuto; al llegar al tope se bloquea), 99 USD con 250.000 y 999 USD con 3.000.000. Ambiente de pruebas gratis y sin medir en `api-sandbox.toolost.com/v1`, con sus propias credenciales. Falta la lista de operaciones y leer el «API Agreement».
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
@@ -565,6 +565,17 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Los íconos son los mismos dibujos de los canales. Sale tenue lo que está puesto sin grabar o cuyo sonido no está en este equipo.
 - Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
 - El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
+
+## Entrada en video (2026-12-30) — construida, sin publicar
+
+El Owner hizo el video en Google Flow (4 segundos, un estudio frente al mar) y escribió cómo se porta. El video no trae texto: el logo y «Composer Station» los pone la aplicación encima.
+
+- **Cuándo sale:** completa la primera vez del día (unos 6 segundos), después una de 2 segundos con la última imagen y el logo. Una vez por pestaña: abrir otra canción recarga la página y no la repite. «Saltar», Escape, Enter o espacio la cierran.
+- **Si algo falla:** si el video no carga o tarda más de 3 segundos, se entra directo. Con «reducir movimiento», solo el logo quieto.
+- **Ajustes** (menú de visuales, «Entrada en video»): apagarla, sin sonido (de fábrica), el sonido del video o «Mi música», con el segundo en que empieza. La canción se queda en el equipo (IndexedDB `s936_bienvenida`) y pide confirmar que se puede usar.
+- **Archivos:** `js/bienvenida.js` (va de primero en la página) e `img/entrada/`, cada video en WebM y MP4 con menos de 4 MB. El de celular es un recorte vertical del mismo video. El ajuste se llama `studio936_entrada`, sin `s936_`, porque «Canción nueva» borra lo que empieza así.
+- **Marca del piano:** en la imagen fija que mandó el Owner se lee la marca; por eso no se usa. En el video no se alcanza a leer.
+- **Pruebas:** `pruebas/bienvenida.prueba.js` y `pruebas/pantalla/bienvenida.pantalla.js`. Las demás pruebas de pantalla la saltan (`correr.js`).
 
 ## Sala de producción: mezclar y masterizar (2026-12-30) — publicado
 
