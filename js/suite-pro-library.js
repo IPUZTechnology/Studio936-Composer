@@ -1295,8 +1295,13 @@
         try { karaokeList = await window.Studio936KaraokeDaw.songs(); } catch(e) { console.warn('karaokes', e); karaokeList = karaokeList || []; }
         bump();
     }
-    // Separar canales: solo sale si la cuenta lo tiene (js/separar.js). Pasa en la pantalla del karaoke.
-    let canSplit = false; async function lookSplit(){ const s = await window.Studio936Separar?.state().catch(() => null); if(!!s?.allowed !== canSplit){ canSplit = !canSplit; bump(); } }
+    // Separar canales (js/separar.js) pasa en la pantalla del karaoke. Si falta entrar o no hay conexión, el botón sale igual y dice qué falta; solo se esconde en las cuentas que no lo tienen.
+    let canSplit = false; async function lookSplit(){ const s = await window.Studio936Separar?.state().catch(() => null), can = !!s && s.why !== 'plan'; if(can !== canSplit){ canSplit = can; bump(); } }
+    async function split(kind, id){
+        const s = await window.Studio936Separar.state(true); if(s.allowed) return kind === 'karaokes' ? singKaraoke(id, 'cantar', true) : audioToKaraoke(id, true);
+        if(s.why === 'sin_sesion'){ s936CloudToast('Para separar canales, entra a tu cuenta.', false); return ask({ type:'account' }); }
+        s936CloudToast(s.why === 'red' ? 'No pude confirmar tu cuenta. Revisa tu internet y prueba otra vez.' : 'Tu cuenta todavía no tiene la separación de canales.', false); lookSplit();
+    }
     function singKaraoke(id, view, split){ silence(); if(now && now.kind === 'karaokes'){ now = null; status = 'idle'; } window.Studio936KaraokeMp3.open({ id, view, split }); }
     async function karaokeToDaw(id){
         const song = find('karaokes', id); if(karaokeBusy || !song) return;
@@ -1417,7 +1422,7 @@
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
             face: (id) => faces[id] || null, setFace, dropFace, getAlbum, albumSongs, createAlbum, deleteAlbum, toAlbum, moveInAlbum, workAlbum,
             change, remove, duplicate: duplicateComposition, publish: publishComposition, openComposition,
-            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), makeSound, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
+            saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), makeSound, split, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
             importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
             cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); }

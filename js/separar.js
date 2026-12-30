@@ -9,8 +9,8 @@
   const run1 = async (mode, f) => { const t = (await base()).transaction(['files'], mode), q = f(t.objectStore('files')); return new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); };
   const model = () => run1('readonly', (s) => s.get(ENGINE.id)).catch(() => null);
   // Solo las cuentas que ya tienen la IA del estudio.
-  const allowed = async () => { try { return !!(await root.Studio936IA.state()).tasks?.includes('letra'); } catch (_) { return false; } };
-  const state = async () => ({ allowed: await allowed(), ready: !!await model() });
+  // why: qué falta cuando no se puede («sin_sesion», «red» o «plan»), para decirlo en vez de esconder el botón.
+  const state = async (fresh) => { let s = null; try { s = await root.Studio936IA.state(fresh); } catch (_) {} const allowed = !!s?.tasks?.includes('letra'); return { allowed, why: allowed ? '' : !s || s.reason === 'red' ? 'red' : s.reason === 'sin_sesion' ? 'sin_sesion' : 'plan', ready: !!await model() }; };
   async function install(file) {
     const wrong = { says: 'Ese no es el archivo del motor. Es «motor-demucs.onnx», el que te mandaron en el chat.' }; if (!file || file.size !== ENGINE.size) throw wrong;
     const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map((x) => x.toString(16).padStart(2, '0')).join(''); if (sum !== ENGINE.sha) throw wrong;

@@ -99,7 +99,7 @@ export const act = {
   // De la canción completa a sus canales, aquí mismo. Entran igual que si se hubieran traído de afuera, y la canción original se conserva.
   async split() {
     const S = host.Studio936Separar, song = m.song, at = song?.stems.findIndex((s) => s.role === 'mezcla'); if (!S || !song?.id || at < 0 || m.stems.length > 1 || m.busy) return;
-    const mine = turn, st = await S.state(); put({ split: st }); if (!st.allowed) return tell('Tu cuenta todavía no tiene la separación de canales.', true); if (!st.ready) return put({ split: { ...st, ask: true } });
+    const mine = turn, st = await S.state(true); put({ split: st }); if (!st.allowed) return tell({ sin_sesion: 'Para separar canales, entra a tu cuenta desde la Librería.', red: 'No pude confirmar tu cuenta. Revisa tu internet y prueba otra vez.' }[st.why] || 'Tu cuenta todavía no tiene la separación de canales.', true); if (!st.ready) return put({ split: { ...st, ask: true } });
     play(false); const c = new AbortController(); stop = c; let screen = null; try { put({ busy: { what: 'Preparando el motor', done: 0, total: 100, soft: true } }); screen = await navigator.wakeLock?.request('screen').catch(() => null);
       const blob = await run(['audio'], 'readonly', (t) => t.objectStore('audio').get(song.id + '/' + at)); if (!blob) throw { says: 'El audio de esta canción ya no está en este equipo.' };
       const out = await S.run(blob, (part, left) => mine === turn && put({ busy: { what: 'Separando los canales', done: part * 100, total: 100, soft: true, note: left == null ? 'calculando cuánto falta' : left < 1 ? 'falta menos de un minuto' : 'faltan unos ' + Math.ceil(left) + ' minutos' } }), c.signal);
