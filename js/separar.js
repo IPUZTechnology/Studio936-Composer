@@ -7,10 +7,11 @@
   const ENGINE = { id: 'demucs-6', name: 'Demucs', size: 59791752, sha: '8183344840a04b9d3618a762d8c7723eeffcaa137a67ff2478c8296a5b745bf6' }, RATE = 44100;
   let db = null; const base = () => db || (db = new Promise((ok, no) => { const r = indexedDB.open('s936_motor', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => { db = null; no(r.error); }; }));
   const run1 = async (mode, f) => { const t = (await base()).transaction(['files'], mode), q = f(t.objectStore('files')); return new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); };
-  const model = () => run1('readonly', (s) => s.get(ENGINE.id)).catch(() => null);
+  const model = () => Promise.race([run1('readonly', (s) => s.get(ENGINE.id)).catch(() => null), new Promise((ok) => setTimeout(ok, 5000, null))]); // si otra pestaña lo tiene ocupado, no se queda esperando
   // Solo las cuentas que ya tienen la IA del estudio.
   // why: qué falta cuando no se puede («sin_sesion», «red» o «plan»), para decirlo en vez de esconder el botón.
   const state = async (fresh) => { let s = null; try { s = await root.Studio936IA.state(fresh); } catch (_) {} const allowed = !!s?.tasks?.includes('letra'); return { allowed, why: allowed ? '' : !s || s.reason === 'red' ? 'red' : s.reason === 'sin_sesion' ? 'sin_sesion' : 'plan', ready: !!await model() }; };
+  const says = (why) => { const u = root.Studio936Library?.getCurrentUser?.(); return why === 'sin_sesion' ? 'Para separar canales, entra a tu cuenta desde la Librería.' : why === 'red' ? 'No pude confirmar tu cuenta. Revisa tu internet y prueba otra vez.' : 'Entraste con ' + (u?.email || 'una cuenta') + ', y esa cuenta no tiene permiso para separar canales. Si tienes otra, entra con ella.'; };
   async function install(file) {
     const wrong = { says: 'Ese no es el archivo del motor. Es «motor-demucs.onnx», el que te mandaron en el chat.' }; if (!file || file.size !== ENGINE.size) throw wrong;
     const sum = [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map((x) => x.toString(16).padStart(2, '0')).join(''); if (sum !== ENGINE.sha) throw wrong;
@@ -28,5 +29,5 @@
     let stems; try { stems = await go(false); } catch (e) { if (e.gone) throw e; console.warn('[Separar]', e.why); if (!e.gpu) throw { says: 'Este equipo no pudo separar la canción. Cierra otras pestañas y prueba otra vez.' }; try { stems = await go(true); } catch (x) { if (x.gone) throw x; console.warn('[Separar]', x.why); throw { says: 'Este equipo no pudo separar la canción. Cierra otras pestañas y prueba otra vez.' }; } }
     const top = Math.max(...stems.map((s) => s.loud)); return stems.filter((s) => s.loud > Math.max(1e-4, top * .02)); // un instrumento que no está en la canción no trae canal
   }
-  root.Studio936Separar = { state, install, run, engine: ENGINE.name };
+  root.Studio936Separar = { state, says, install, run, engine: ENGINE.name };
 })(window);

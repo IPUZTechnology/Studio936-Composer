@@ -74,7 +74,7 @@
         } catch(_) {
             currentUser = null;
         }
-        bump(); lookSplit();
+        bump();
         if(currentUser) s936SyncCompositionsOnLogin();
     }
 
@@ -87,7 +87,7 @@
         });
         const data = await resp.json().catch(() => ({}));
         if(!resp.ok) throw new Error(data.message || 'Correo o contraseña incorrectos.');
-        currentUser = data.user; lookSplit();
+        currentUser = data.user;
         bump();
         s936SyncCompositionsOnLogin();
         return data;
@@ -102,7 +102,7 @@
         });
         const data = await resp.json().catch(() => ({}));
         if(!resp.ok) throw new Error(data.message || 'No se pudo crear la cuenta.');
-        currentUser = data.user; lookSplit();
+        currentUser = data.user;
         bump();
         s936SyncCompositionsOnLogin();
         return data;
@@ -112,7 +112,7 @@
         try {
             await fetch(S936_API_BASE + '/api/auth/sign-out', { method: 'POST', credentials: 'include' });
         } catch(_) { /* si falla la petición, igual cerramos sesión localmente */ }
-        currentUser = null; lastSync = 0; cloudFailed = false; lookSplit();
+        currentUser = null; lastSync = 0; cloudFailed = false;
         bump();
     }
 
@@ -1295,12 +1295,10 @@
         try { karaokeList = await window.Studio936KaraokeDaw.songs(); } catch(e) { console.warn('karaokes', e); karaokeList = karaokeList || []; }
         bump();
     }
-    // Separar canales (js/separar.js) pasa en la pantalla del karaoke. Si falta entrar o no hay conexión, el botón sale igual y dice qué falta; solo se esconde en las cuentas que no lo tienen.
-    let canSplit = false; async function lookSplit(){ const s = await window.Studio936Separar?.state().catch(() => null), can = !!s && s.why !== 'plan'; if(can !== canSplit){ canSplit = can; bump(); } }
+    // Separar canales (js/separar.js) pasa en la pantalla del karaoke. El botón sale siempre; si no se puede, al tocarlo dice por qué.
     async function split(kind, id){
         const s = await window.Studio936Separar.state(true); if(s.allowed) return kind === 'karaokes' ? singKaraoke(id, 'cantar', true) : audioToKaraoke(id, true);
-        if(s.why === 'sin_sesion'){ s936CloudToast('Para separar canales, entra a tu cuenta.', false); return ask({ type:'account' }); }
-        s936CloudToast(s.why === 'red' ? 'No pude confirmar tu cuenta. Revisa tu internet y prueba otra vez.' : 'Tu cuenta todavía no tiene la separación de canales.', false); lookSplit();
+        s936CloudToast(window.Studio936Separar.says(s.why), false, s.why === 'plan' ? { label:'Mi cuenta', run:() => ask({ type:'account' }) } : null); if(s.why === 'sin_sesion') ask({ type:'account' });
     }
     function singKaraoke(id, view, split){ silence(); if(now && now.kind === 'karaokes'){ now = null; status = 'idle'; } window.Studio936KaraokeMp3.open({ id, view, split }); }
     async function karaokeToDaw(id){
@@ -1390,7 +1388,7 @@
     function open(to){
         door = to && to.desk ? {} : to && to.looper ? { looper: to.looper } : null;
         if(to && to.tab){ tab = to.tab; searchQuery = ''; }
-        const was = isOpen && !mini; isOpen = true; mini = false; show(); loadKaraokes(); lookSplit(); if(!was) s936CheckSession();
+        const was = isOpen && !mini; isOpen = true; mini = false; show(); loadKaraokes(); if(!was) s936CheckSession();
     }
     function close(){
         dialog = null;
@@ -1416,7 +1414,7 @@
         motor: {
             mount(f){ paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
             subscribe: (f) => { watchers.add(f); return () => watchers.delete(f); }, version: () => version, bump,
-            get store(){ return store; }, get karaokes(){ return karaokeList; }, get canSplit(){ return canSplit; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
+            get store(){ return store; }, get karaokes(){ return karaokeList; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
             get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get door(){ return door; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
             go(t){ tab = t; searchQuery = ''; bump(); }, search(q){ searchQuery = q; bump(); }, setView(v){ viewMode = v; localStorage.setItem(VIEW_MODE_KEY, v); bump(); }, ask, confirm: s936Confirm, shut: () => ask(null), setAgain(v){ again = v; bump(); },
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
