@@ -878,7 +878,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Sin probar: micrófono, guitarra y retraso de la voz con equipo real; iPad real. Dos entradas a la vez por el mismo aparato (Flow 8) llegan mezcladas si el navegador no las separa.
 - Pruebas: `pruebas/banda.prueba.mjs`.
 
-### Pop, rock, funk y jazz rehechos, y retraso medido — sin publicar (30 dic 2026)
+### Pop, rock, funk y jazz rehechos, y retraso medido — publicado (30 dic 2026)
 
 - Owner: el jazz le sonaba a música folclórica, y el funk, el pop y el rock no lo convencían. Eligió «Mejorar esos ritmos».
 - **Jazz**: contrabajo de verdad (`js/guitarras/contrabajo-1.mp3`, VSCO 2 CE, CC0) caminando hacia el acorde que viene; el piano suma séptimas y novenas según las notas de la canción (`colored` en `js/orquesta.js`) y no acompaña dos compases seguidos igual; la trompeta entra por medio tono. El bolero usa el mismo contrabajo.
