@@ -902,6 +902,11 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Práctica: instrumento arriba y secciones que se deslizan — construido, por publicar (30 dic 2026)
+- El instrumento sube a la barra de la canción, junto a Estilo y Clave. «Compases» pasa a la izquierda de las secciones, al lado de «Toda la canción», y se queda fijo (apagado si no hay nada escogido).
+- Si no caben todas las secciones, la fila se desliza suave: flechas, rueda, dedo o arrastrando. Los bordes se desvanecen y la sección que suena se trae sola a la vista. Si caben, no sale nada.
+- `js/practica.js` (`rail()`). En iPad parado y celular la fila va en su propia línea.
+
 ### Looper — publicado (30 dic 2026)
 - **Pedido del Owner:** que «Tus capas» sea un looper de verdad, como el Grand Canyon y los que ya usa, para practicar, crear y pasar a canción. Maqueta aprobada: `maquetas/looper/`.
 - **Dos entradas, un solo Looper:** en la práctica, la barra de antes se llama «Looper» y hay un botón «Looper» al lado de Oír; en la Librería, «Looper» debajo de «Consola DJ». Si hay una parte completa marcada, el Looper abre con ella y con las capas que ya tenga (a la velocidad y en el tono de la canción).
