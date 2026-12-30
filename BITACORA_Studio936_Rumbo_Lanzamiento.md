@@ -6,7 +6,6 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- Publicar **Limpiar mi voz** (construido).
 - **Cántalo más limpio**: propuesta en `maquetas/cantalo/`. El Owner dijo que hay demasiados elementos a la vez.
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - Biblioteca de ritmos de batería para buscar en el panel (Groove MIDI, CC BY 4.0, 1.150 ritmos, 3,3 MB).
@@ -929,7 +928,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
-### Limpiar mi voz — construido, por publicar (30 dic 2026)
+### Limpiar mi voz — publicado (30 dic 2026)
 - **Pedido del Owner:** quitar los ruidos de fondo y las respiraciones mal hechas.
 - Está en la misma pantalla de Afinar, con dos pestañas: **Limpiar** y **Afinar**. Al terminar de grabar hay un botón para cada una; en los canales se entra por el diapasón. Primero se limpia y después se afina, sobre la misma voz.
 - **Ruido de fondo:** aprende cómo suena el cuarto en las pausas y lo resta. Debajo de la voz resta menos, para no apagar el timbre. Si no hay una pausa callada, lo dice y no inventa.
