@@ -72,7 +72,7 @@
   // En el mástil o las teclas van los acordes, lo que toca, o la voz. Si el instrumento está grabado, abre en lo que toca.
   const N = () => root.Studio936OidoNotas, inst = () => $('instrumentSelect')?.value || 'piano', own = () => (face() ? null : N().laneOf(inst())), plays = () => (face() === 'bateria' ? 'acordes' : prefs.toca[inst()] || (inst() === 'lead' || own() ? 'suyo' : 'acordes'));
   // Acompaño: los acordes con la banda. Soy el líder: la melodía al frente, y la banda le abre espacio.
-  const HOME = { lead: 70, trumpet: 69, sordina: 69, sordinaRecta: 69, sax: 62, violin: 74, cello: 55, cuerdas: 67, bass: 43, contrabajo: 43, bajoSub: 40, bajoAcido: 40, bajoReese: 40, bajoWobble: 40, gaitaMacho: 67 };
+  const HOME = { lead: 70, trumpet: 69, sordina: 69, sordinaRecta: 69, sax: 62, violin: 74, cello: 55, cuerdas: 67, bass: 43, contrabajo: 43, bajoSub: 40, bajoAcido: 40, bajoReese: 40, bajoWobble: 40, bajo70: 40, bajo80: 40, gaitaMacho: 67 };
   const leading = () => (!face() && plays() !== 'acordes' && line().groups.length ? line() : null), canLead = () => !face() && (!!own() || !!song?.tune.length);
   const lift = () => { if (!song?.tune.length) return 0; const m = song.tune.map((n) => n.midi).sort((a, b) => a - b), mid = m[m.length >> 1]; return 12 * Math.round(((HOME[inst()] || 67) - mid) / 12); };
   function forward() {
@@ -372,7 +372,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
   }
 
   // ── Los instrumentos: nueve a la vista; los parecidos se escogen dentro del suyo ──
-  const FAMILY = [['piano', 'Piano', ['piano']], ['guitar', 'Guitarra', ['guitar', 'guitarSteel', 'guitarElectric', 'lead', 'banjo', 'tres']], ['bass', 'Bajo', ['bass', 'contrabajo', 'bajoSub', 'bajoAcido', 'bajoReese', 'bajoWobble']], ['ukulele', 'Ukelele', ['ukulele']], ['violin', 'Cuerdas', ['violin', 'cello', 'cuerdas']], ['trumpet', 'Vientos', ['trumpet', 'sordina', 'sordinaRecta', 'sax', 'trombones', 'metales', 'acordeon', 'gaita', 'gaitaMacho', 'millo']], ['epiano', 'Teclado', ['epiano', 'rhodes', 'organ', 'synth', 'stab', 'pluck', 'colchon']]];
+  const FAMILY = [['piano', 'Piano', ['piano']], ['guitar', 'Guitarra', ['guitar', 'guitarSteel', 'guitarElectric', 'lead', 'banjo', 'tres']], ['bass', 'Bajo', ['bass', 'contrabajo', 'bajoSub', 'bajoAcido', 'bajoReese', 'bajoWobble', 'bajo70', 'bajo80']], ['ukulele', 'Ukelele', ['ukulele']], ['violin', 'Cuerdas', ['violin', 'cello', 'cuerdas']], ['trumpet', 'Vientos', ['trumpet', 'sordina', 'sordinaRecta', 'sax', 'trombones', 'metales', 'acordeon', 'gaita', 'gaitaMacho', 'millo']], ['epiano', 'Teclado', ['epiano', 'rhodes', 'organ', 'synth', 'stab', 'pluck', 'colchon', 'rhodes70', 'rhodesFase', 'clavi', 'cuerdas70', 'metales80', 'cristal80', 'campanas80', 'colchon80', 'lider80']]];
   function instrument(id) { const mix = $('instrumentSelect'); again(() => { prefs.face = ''; if (mix && mix.value !== id) { mix.value = id; mix.dispatchEvent(new Event('change', { bubbles: true })); } save(); hear(); view(); }); }
   function look(id) { again(() => { const mix = $('instrumentSelect'); if (mix?.value === 'drums') { mix.value = 'piano'; mix.dispatchEvent(new Event('change', { bubbles: true })); } prefs.face = id; save(); view(); }); }
   function tiles() {

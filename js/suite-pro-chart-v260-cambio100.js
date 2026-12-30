@@ -30,7 +30,7 @@ window.Studio936SuiteProChart = (() => {
     guitarelectric: "guitar",
     ukulele: "ukulele",
     bass: "bass",
-    bajoSub: "bass", bajoAcido: "bass", bajoReese: "bass", bajoWobble: "bass"
+    bajoSub: "bass", bajoAcido: "bass", bajoReese: "bass", bajoWobble: "bass", bajo70: "bass", bajo80: "bass"
   };
 
   function normalizeChartInstrumentId(value) {

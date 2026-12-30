@@ -46,7 +46,7 @@ export async function tags(blob) {
     }
   } catch (_) {} return out;
 }
-export const isAudio = (name) => /\.(mp3|wav|m4a|aac|aiff?|ogg|flac|mp4)$/i.test(name) && !/(^|\/)(\._|__MACOSX)/.test(name);
+export const isAudio = (name) => /\.(mp3|wav|m4a|aac|aiff?|ogg|flac|mp4|mov)$/i.test(name) && !/(^|\/)(\._|__MACOSX)/.test(name);
 export async function unzip(blob) {
   const b = new Uint8Array(await blob.arrayBuffer()), v = new DataView(b.buffer), out = []; let e = b.length - 22; while (e >= 0 && v.getUint32(e, true) !== 0x06054b50) e--; if (e < 0) throw new Error('zip');
   let p = v.getUint32(e + 16, true), n = v.getUint16(e + 10, true); if (p === 0xffffffff || n > 200) throw new Error('zip');

@@ -1176,10 +1176,15 @@
     // ---------------------------------------------------------------
     // Traer audios: el nombre, el artista y la portada salen del mismo archivo
     // ---------------------------------------------------------------
+    // De un video se queda solo el sonido, si así ocupa menos. Si el navegador no lo puede leer, queda el archivo como llegó.
+    async function soundOnly(file){
+        const wav = window.Studio936TrackRecorder?.wav; if(!wav || file.size < 2e6 || !(/^video\//.test(file.type) || /\.(mp4|mov)$/i.test(file.name))) return file;
+        try { const c = window.__studio936AudioCtx || new OfflineAudioContext(2, 1, 44100), out = wav(await c.decodeAudioData(await file.arrayBuffer())); return out.size < file.size ? new File([out], file.name.replace(/\.\w+$/, '.wav'), { type:'audio/wav' }) : file; } catch(_) { return file; }
+    }
     async function importAudioFiles(fileList){
-        const files = Array.from(fileList || []).filter((f) => /^(audio|video)\//.test(f.type) || /\.(mp3|mp4|wav|m4a|aac|ogg|flac|aiff?)$/i.test(f.name)), T = window.Studio936LibreriaApp, got = [];
-        for(const file of files){
-            const id = uid('a'), own = T ? await T.tags(file) : {}, guess = T ? T.infoOf(file.name) : {};
+        const files = Array.from(fileList || []).filter((f) => /^(audio|video)\//.test(f.type) || /\.(mp3|mp4|mov|wav|m4a|aac|ogg|flac|aiff?)$/i.test(f.name)), T = window.Studio936LibreriaApp, got = [];
+        for(let file of files){
+            file = await soundOnly(file); const id = uid('a'), own = T ? await T.tags(file) : {}, guess = T ? T.infoOf(file.name) : {};
             const item = { id, title:own.title || guess.title || file.name.replace(/\.\w+$/, ''), author:own.artist || '', fileName:file.name, genre:'', playlists:[], addedAt:Date.now() };
             if(guess.bpm) item.bpm = guess.bpm; if(guess.key) item.key = guess.key;
             await keepAudio(id, file); if(own.cover) await setFace(id, own.cover); store.audios.unshift(item); got.push(item);

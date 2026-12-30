@@ -6,7 +6,9 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Caja de ritmos con 16 pads** (pregunta del Owner, 30 dic): hoy hay sonidos de ese estilo (Urbana y Club), pero no la máquina con pads, sonidos propios cargados y perillas por pad. Falta su sí.
+- **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: construida (30 dic), en la rama de trabajo. Espera su sí para publicar. Sección «Caja de ritmos».
+- **La batería puesta no sigue un cambio de velocidad** (pregunta del Owner, 30 dic): el audio queda a la velocidad con la que se puso y hay que volver a ponerla. Se puede rehacer sola, porque su ritmo está guardado. Tampoco se mueven con la clave los pads de bajo, la kalimba ni el balafón.
+- **Bandas de los 70 y los 80 en Estilo** (disco, synthpop, boogie): hoy hay sonidos y ritmos, pero la banda automática no tiene esos estilos.
 - **Cajón, bongó y electrónica**: publicada (30 dic) junto con «Bateristas reales»; falta el oído del Owner. Sección «Cajón, bongó y electrónica».
 - **Sala de producción (Mezclar y Masterizar)**: publicada (30 dic); falta que el Owner la oiga. Sección «Sala de producción». El tercer paso, Publicar, espera al distribuidor.
 - **Entrada en video**: publicada con el video del Owner (30 dic); falta verla en un iPhone y un iPad de verdad. Sección «Entrada en video».
@@ -643,6 +645,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Barras de desplazamiento finas en todo el estudio.
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
+
+## Caja de ritmos (2026-12-30, construida, sin publicar)
+
+- **Dónde:** Batería → «Tambores | Caja de ritmos». React en `caja/` (`patron.mjs` cuentas, `motor.js` sonido, `main.jsx` pantalla); la abre `js/caja.js`. Lo que se hizo en la Caja y ya está en el canal se vuelve a abrir en la Caja (`drums.caja`).
+- **Ocho cajas:** Urbana, Club, Setentera, Años 80, Lo-fi, Dura, Latina y África, de 14 sonidos cada una más dos pads libres. Las hace `herramientas/cajas.py`. La Latina reúsa las grabaciones CC0 del estudio; las demás son fabricadas (las palmas de África también son grabadas).
+- **Cada pad:** tono, largo, filtro, fuerza, lugar, volumen, silenciar, oír solo y repetir (1/8, 1/16, 1/32, tresillo). **Sonidos propios:** con el micrófono, o un pedazo de un archivo de audio o video; se guardan en este navegador (`s936_caja`), no en la nube.
+- **Ritmos A a D** encadenados, de 1 a 4 golpes por paso, grabar golpes con teclado, dedos o MIDI (notas 36 a 51).
+- **Ritmos nuevos** (también en Tambores): disco, soul 70, boogie, synthpop, italo, rap 80, freestyle, new jack swing, afrobeat 70, highlife, soukous y djembé.
+- **Once sonidos nuevos** en `js/sintes.js`: Rhodes de los 70 con trémolo, Rhodes con phaser, clavinete, cuerdas de máquina, metales, piano de cristal, campanas, colchón, sinte líder y dos bajos. Están en el selector, la práctica, la orquesta, el Looper y la consola.
+- **MP4 y MOV:** ya se pueden escoger en Librería, Karaoke, Traer archivo, la bienvenida y la Caja. De un video la Librería guarda solo el sonido, si así ocupa menos. Separar canales sigue con tope de 15 minutos por archivo.
+- **Pruebas:** `pruebas/caja.prueba.mjs`, `pruebas/pantalla/caja.pantalla.js`, `pruebas/pantalla/sintes-80.pantalla.js`. Sin probar: oído, controlador MIDI e iPad reales, y un MP4 de iPhone (el navegador de pruebas no lee AAC; se probó con otro sonido dentro del MP4).
+- **Looper:** la batería de la Caja llega por el canal, al abrir el Looper desde la práctica. No hay botón directo.
 
 ## Traer archivo: audio y MIDI a los canales (2026-12-28)
 

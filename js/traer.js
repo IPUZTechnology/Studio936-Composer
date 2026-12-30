@@ -73,7 +73,7 @@
   const T = () => root.Studio936TrackRecorder, P = () => root.Studio936Pentagram, ctx = () => root.__studio936AudioCtx, wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const button = (text, title, fn, cls) => { const b = el('button', cls || '', text); b.type = 'button'; b.title = title; if (!/[a-z]/i.test(text)) b.setAttribute('aria-label', title); b.onclick = fn; return b; };
-  const SOUNDS = [['piano', 'Piano'], ['rhodes', 'Rhodes'], ['organo', 'Órgano'], ['acordeon', 'Acordeón vallenato'], ['guitar', 'Guitarra española'], ['guitarSteel', 'Guitarra acústica'], ['guitarElectric', 'Guitarra eléctrica'], ['ukulele', 'Ukelele'], ['bass', 'Bajo eléctrico'], ['contrabajo', 'Contrabajo'], ['bajoSub', 'Bajo profundo'], ['violin', 'Violín'], ['cello', 'Chelo'], ['cuerdas', 'Cuerdas'], ['trumpet', 'Trompeta de jazz'], ['sordina', 'Trompeta mute (sordina)'], ['sordinaRecta', 'Trompeta mute años 20'], ['trombones', 'Trombones y trompetas'], ['gaita', 'Gaita hembra'], ['millo', 'Flauta de millo'], ['tres', 'Tres cubano'], ['metales', 'Metales de sintetizador'], ['sax', 'Saxo'], ['sinteAncho', 'Sintetizador ancho'], ['pluck', 'Notas con eco'], ['colchon', 'Colchón'], ['bateria', 'Batería']];
+  const SOUNDS = [['piano', 'Piano'], ['rhodes', 'Rhodes'], ['organo', 'Órgano'], ['acordeon', 'Acordeón vallenato'], ['guitar', 'Guitarra española'], ['guitarSteel', 'Guitarra acústica'], ['guitarElectric', 'Guitarra eléctrica'], ['ukulele', 'Ukelele'], ['bass', 'Bajo eléctrico'], ['contrabajo', 'Contrabajo'], ['bajoSub', 'Bajo profundo'], ['violin', 'Violín'], ['cello', 'Chelo'], ['cuerdas', 'Cuerdas'], ['trumpet', 'Trompeta de jazz'], ['sordina', 'Trompeta mute (sordina)'], ['sordinaRecta', 'Trompeta mute años 20'], ['trombones', 'Trombones y trompetas'], ['gaita', 'Gaita hembra'], ['millo', 'Flauta de millo'], ['tres', 'Tres cubano'], ['metales', 'Metales de sintetizador'], ['sax', 'Saxo'], ['sinteAncho', 'Sintetizador ancho'], ['pluck', 'Notas con eco'], ['colchon', 'Colchón'], ['rhodes70', 'Rhodes de los 70 (trémolo)'], ['rhodesFase', 'Rhodes con phaser'], ['clavi', 'Clavinete funk (70)'], ['cuerdas70', 'Cuerdas de máquina (70)'], ['metales80', 'Metales de sinte (80)'], ['cristal80', 'Piano de cristal (80)'], ['campanas80', 'Campanas digitales (80)'], ['colchon80', 'Colchón analógico (80)'], ['lider80', 'Sinte líder (80)'], ['bajo70', 'Bajo redondo (70)'], ['bajo80', 'Bajo digital (80)'], ['bateria', 'Batería']];
   let D = null; // { box, rows, key, bar, trim, busy, done, undo, play }
 
   function styles() {
@@ -121,7 +121,7 @@
   function close() { if (D && !D.busy) D.box.close(); }
 
   // ── Leer lo que llega ──
-  function pick() { const i = el('input'); i.type = 'file'; i.multiple = true; i.accept = 'audio/*,.wav,.mp3,.m4a,.aac,.aif,.aiff,.ogg,.flac,.mid,.midi,audio/midi,audio/x-midi'; i.style.display = 'none'; i.onchange = () => { take([...i.files]); i.remove(); }; D.box.append(i); i.click(); }
+  function pick() { const i = el('input'); i.type = 'file'; i.multiple = true; i.accept = 'audio/*,video/mp4,video/quicktime,.mp4,.mov,.wav,.mp3,.m4a,.aac,.aif,.aiff,.ogg,.flac,.mid,.midi,audio/midi,audio/x-midi'; i.style.display = 'none'; i.onchange = () => { take([...i.files]); i.remove(); }; D.box.append(i); i.click(); }
   const decode = async (file) => ctx().decodeAudioData(await file.arrayBuffer());
   async function take(files) {
     if (!files.length || !D) return; const me = D; me.busy = 'Leyendo…'; me.bad = []; draw();
@@ -138,7 +138,7 @@
           if (i >= x.length) throw new Error('mudo'); me.rows.push({ kind: 'audio', name, file: name, blob: f, to: me.to || guess(name), first: Math.max(0, i / b.sampleRate - .005), end: b.duration });
         }
       } catch (e) {
-        const w = e && e.message; me.bad.push('«' + f.name + '»: ' + (w === 'proyecto' ? 'es un proyecto completo y no se puede abrir aquí. En GarageBand comparte la canción como WAV, o guarda cada pista como audio, y trae esos archivos.' : w === 'vacio' ? 'no trae notas.' : w === 'mudo' ? 'está en silencio.' : /\.aiff?$/i.test(f.name) ? 'este navegador no lee AIFF. Guárdalo como WAV o MP3.' : 'no lo pude leer. Sirven WAV, MP3, M4A y MIDI.'));
+        const w = e && e.message; me.bad.push('«' + f.name + '»: ' + (w === 'proyecto' ? 'es un proyecto completo y no se puede abrir aquí. En GarageBand comparte la canción como WAV, o guarda cada pista como audio, y trae esos archivos.' : w === 'vacio' ? 'no trae notas.' : w === 'mudo' ? 'está en silencio.' : /\.aiff?$/i.test(f.name) ? 'este navegador no lee AIFF. Guárdalo como WAV o MP3.' : 'no lo pude leer. Sirven WAV, MP3, M4A, MP4 y MIDI.'));
       }
       if (D !== me) return;
     }

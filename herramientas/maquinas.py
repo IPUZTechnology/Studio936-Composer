@@ -2,7 +2,7 @@
 # Uso: python3 herramientas/maquinas.py <VCSL>     VCSL (https://github.com/sgossner/VCSL) es de dominio público (CC0). Las dos electrónicas se fabrican aquí, onda por onda: no llevan grabaciones de nadie.
 import glob, json, os, re, subprocess, sys
 import numpy as np
-V = sys.argv[1] + '/Idiophones/Struck Idiophones/'; JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'baterias'); SR = 44100; rng = np.random.default_rng(936)
+V = (sys.argv[1] if len(sys.argv) > 1 else '') + '/Idiophones/Struck Idiophones/'; JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'js', 'baterias'); SR = 44100; rng = np.random.default_rng(936)
 
 def read(p):
     x = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(float)
@@ -49,15 +49,18 @@ def machine(club):
     return {a: ([l], d) for a, (l, d) in k.items()}
 
 def loud(x): w = min(len(x), int(.06 * SR)); c = np.concatenate([[0], np.cumsum(x ** 2)]); return float(np.sqrt((c[w:] - c[:-w]).max() / w)) if len(x) > w else float(np.sqrt((x ** 2).mean()))
-def save(name, lanes, rate):
+def save(name, lanes, rate, least=2):
     out, t, rows = [], 0, {}
     for lane, (layers, dur) in lanes.items():
         rows[lane] = []
         for l in layers:
-            assert len(l) > 1, lane; row = []
+            assert len(l) >= least, lane; row = []
             for x in l:
                 n = min(len(x), int(dur * SR)); y = x[:n].copy(); f = int(n * .3); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2; y *= .88 / np.abs(y).max(); out += [np.zeros(int(.1 * SR)), y]; row.append([round(t + .1, 4), round(n / SR, 3), round(.2 / loud(y), 3)]); t += (int(.1 * SR) + n) / SR
             rows[lane].append(row)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'libmp3lame', '-b:a', rate, '-map_metadata', '-1', os.path.join(JS, name + '.mp3')], input=np.concatenate(out).astype(np.float32).tobytes(), check=True); return rows
-more = dict(cajon=save('cajon', cajon(), '128k'), urbana=save('urbana', machine(False), '128k'), club=save('club', machine(True), '128k'))
-p = os.path.join(JS, 'mapa.js'); s = open(p).read(); m = re.search(r'= (\{.*\});', s); t = json.loads(m[1]); t.update(more); open(p, 'w').write(s[:m.start()] + '= ' + json.dumps(t, separators=(',', ':')) + s[m.end() - 1:])
+def main():
+    more = dict(cajon=save('cajon', cajon(), '128k'), urbana=save('urbana', machine(False), '128k'), club=save('club', machine(True), '128k'))
+    p = os.path.join(JS, 'mapa.js'); s = open(p).read(); m = re.search(r'= (\{.*\});', s); t = json.loads(m[1]); t.update(more); open(p, 'w').write(s[:m.start()] + '= ' + json.dumps(t, separators=(',', ':')) + s[m.end() - 1:])
+
+if __name__ == '__main__': main()

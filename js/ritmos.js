@@ -104,6 +104,18 @@
     ['afro', 'Afrobeats', { kit: 'electronic' }, {
       Suave: { kick: 'x.....x...x.....', aro: '...x..x....x..x.', shaker: H16 },
       Normal: { kick: 'X..x..x...x..x..', aro: 'x..x..x...x..x..', shaker: H16, conga: '..x...x..x....xx', clap: '........x.......' } }],
+    ['afrobeat70', 'Afrobeat (70)', { kit: 'soft' }, {
+      Normal: { kick: 'X.....x.x..x....', snare: '....x..x....x..x', hatClosed: H8, hatOpen: '......x.......x.', shaker: H16, conga: '..x..xx...x..xx.' },
+      Fuerte: { kick: 'X..x..x.x..x..x.', snare: '....X..x..x.X..x', hatClosed: H16, shaker: H16, conga: '..x..xx...x..xx.', tumba: 'x.......x.......', claves: 'x..x...x..x.x...' } }],
+    ['highlife', 'Highlife', { kit: 'soft' }, {
+      Normal: { kick: 'x.......x.......', aro: 'x..x..x...x.x...', shaker: H16, conga: '..x...xx..x...xx', cowbell: 'x.x.x.xx.x.x.x.x' },
+      Fuerte: { kick: 'X.....x.X.....x.', snare: B24, shaker: H16, conga: '..x...xx..x...xx', tumba: 'x...x...x...x...', cowbell: 'X.x.x.xX.x.x.x.x' } }],
+    ['soukous', 'Soukous', { kit: 'studio' }, {
+      Normal: { kick: FOUR, snare: '...x..x...x.x...', hatClosed: H16, shaker: H16 },
+      Fuerte: { kick: FOUR, snare: 'x..x..x...x.xx.x', hatOpen: '..x...x...x...x.', shaker: H16, conga: 'x.xxx.xxx.xxx.xx', tomHigh: '..............xx' } }],
+    ['djembe', 'Djembé', { kit: 'studio', swing: 'shuffle' }, {
+      Doce: { cowbell: P12('X.x.xx.x.x.x'), tumba: P12('X.....X.....'), conga: P12('..xx....xx..'), congaQuemado: P12('.x...X.x...X'), tomLow: P12('x..x.xx..x.x'), shaker: P12('x.ox.ox.ox.o') },
+      Fiesta: { cowbell: P12('X.x.xx.x.x.x'), kick: P12('X.....X..x..'), tumba: P12('X..x..X..x..'), conga: P12('.xx.x..xx.x.'), congaQuemado: P12('.....X.....X'), tomLow: P12('x.xx.xx.xx.x'), shaker: P12('xoxxoxxoxxox'), clap: P12('x..x..x..x..') } }],
     ['dnb', 'Drum & bass', { kit: 'electronic' }, {
       Normal: { kick: 'X.........X.....', snare: '....X..g.g..X..g', hatClosed: H8 },
       Fuerte: { kick: 'X.X.......X.....X.X....X..X.....', snare: '....X..g.g..X..g....X..g.g..X.xg', ride: H8, hatClosed: H16 } }],
@@ -132,6 +144,34 @@
       Normal: { kick: 'X......x..X.....', snare: B24, hatClosed: H8 },
       Perezoso: { kick: 'X..x......X....xX.....x...X.....', snare: B24, aro: '...............o', hatClosed: 'x.ogx.o.x.ogx.oo' },
       Duro: { kick: 'X.X....X..X..x..', snare: B24, clap: R24, hatClosed: H8, hatOpen: '..............x.' } }],
+    ['disco', 'Disco (70)', { kit: 'studio' }, {
+      Suave: { kick: 'x...x...x...x...', hatOpen: '..x...x...x...x.', aro: R24 },
+      Normal: { kick: FOUR, snare: B24, hatClosed: 'x.gox.gox.gox.go', hatOpen: '..X...X...X...X.' },
+      Fuerte: { kick: FOUR, snare: '....X.......X..x....X..x....X.xx', clap: R24, hatClosed: 'xo.oxo.oxo.oxo.o', hatOpen: '..X...X...X...X.', conga: '...x..xx...x..xx', tambourine: H8 } }],
+    ['soul70', 'Soul (70)', { kit: 'soft' }, {
+      Cajita: { kick: 'x.....x.x.......', aro: '....x..x..x.x...', shaker: H16, conga: '..............xx' },
+      Normal: { kick: 'X..x....x.x.....', snare: '....X..g.g..X..g', hatClosed: H8, hatOpen: '..............o.' },
+      Fuerte: { kick: 'X..x..x..xx....x', snare: '....X..g.g..X.g.', hatClosed: H16, tambourine: R24, conga: '...x..x....x..xx' } }],
+    ['boogie', 'Boogie funk (80)', { kit: 'club' }, {
+      Suave: { kick: 'X.....x...x.....', clap: B24, hatClosed: H8 },
+      Normal: { kick: 'X..x..x...x..x..', snare: B24, clap: B24, hatClosed: H16, cowbell: '..x..x....x..x..' },
+      Fuerte: { kick: 'X..x..x.X.x..x..', snare: B24, clap: '....X..x....X...', hatClosed: H16, hatOpen: '......x.......x.', cowbell: 'x..x..x...x.x...', tomLow: '.............x.x' } }],
+    ['synthpop', 'Synthpop (80)', { kit: 'club' }, {
+      Suave: { kick: 'x.......x.x.....', snare: R24, hatClosed: H8 },
+      Normal: { kick: 'X.....x.X.x.....', snare: B24, clap: R24, hatClosed: H16 },
+      Fuerte: { kick: 'X..x..x.X.x...x.', snare: B24, clap: B24, hatClosed: H16, hatOpen: '..............x.', tomHigh: '..........................xx....', tomLow: '............................xxxx' } }],
+    ['italo', 'Italo disco (80)', { kit: 'club' }, {
+      Normal: { kick: FOUR, snare: B24, hatClosed: H16, hatOpen: '..x...x...x...x.', cowbell: '..............x.' },
+      Fuerte: { kick: FOUR, snare: B24, clap: '....X.......X.xx', hatClosed: H16, hatOpen: '..X...X...X...X.', cowbell: 'x..x..x...x..x..', tomLow: '..............................xx' } }],
+    ['rap80', 'Rap (80)', { kit: 'urban' }, {
+      Normal: { kick: 'X......X..X.....', snare: B24, clap: B24, hatClosed: H8 },
+      Fuerte: { kick: 'X.X....X..XX....', snare: '....X.......X..x', clap: B24, hatClosed: H16, cowbell: 'x..x..x.x..x..x.', tomLow: '.............x..' } }],
+    ['freestyle', 'Freestyle (80)', { kit: 'urban' }, {
+      Normal: { kick: 'X.....X...x.....X..x..X...x.....', snare: B24, hatClosed: H16, cowbell: '..x..x..x..x..x.' },
+      Fuerte: { kick: 'X..x..X...x..x..', snare: '....X..x.x..X..x', clap: B24, hatClosed: H16, hatOpen: '..x.......x.....', cowbell: 'x.xx.x.xx.xx.x.x', tomHigh: '..............x.' } }],
+    ['newjack', 'New jack swing (80)', { kit: 'club', swing: 'shuffle' }, {
+      Normal: { kick: 'X.....x..xx.....', snare: B24, clap: B24, hatClosed: 'x.ox.xo.x.ox.xo.' },
+      Fuerte: { kick: 'X..x..x..xX..x..', snare: '....X..g.g..X..x', clap: B24, hatClosed: 'xxoxxxoxxxoxxxox', cowbell: '......x.......x.' } }],
     ['drill', 'Drill', { kit: 'urban' }, {
       Normal: { kick: 'X.....x.........X..x......x.....', snare: '........X.............X.........', clap: '........x.............x.........', hatClosed: 'x..x..x.x..x..x.', aro: '..............o.' },
       Fuerte: { kick: 'X.....x...x.....X..x......x..x..', snare: '........X.............X.......x.', clap: '........X.............X.........', hatClosed: 'x..x..x.x..xooo.x..x..xoo..x..xx', hatOpen: '..............x.', cowbell: '....o.....o.....' } }],

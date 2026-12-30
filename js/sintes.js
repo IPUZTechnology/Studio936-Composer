@@ -17,9 +17,34 @@
     cuerdas: { w: 'sawtooth', n: 4, spread: 13, wide: .8, q: .5, f: [900, 3000, 2500], fa: .35, fd: .6, a: .17, d: .6, s: .9, r: .28, rev: .45, g: .3, hp: 190, vib: 7 },
     metales: { w: 'sawtooth', n: 3, spread: 9, wide: .5, q: .9, f: [500, 4300, 2500], fa: .045, fd: .16, a: .022, d: .16, s: .75, r: .07, rev: .3, g: .42, hp: 170, vib: 5 },
     organo: { organ: 1, a: .006, r: .05, rev: .2, g: .4 },
-    rhodes: { fm: 1, a: .003, r: .16, rev: .24, g: .75 }
+    rhodes: { fm: 1, a: .003, r: .16, rev: .24, g: .75 },
+    // Los 70 y los 80. ops: pares que se modulan [altura, modulador, brillo suave, brillo al tocar fuerte, caída del brillo, nivel, desafinación, caída propia].
+    // sat calienta; cho ensancha con copias que bailan; fase es el phaser; trem pasea el sonido de un parlante al otro (vueltas por segundo).
+    rhodes70: { ops: [[1, 1, .3, 1.5, 1.1, .8], [1, 14, .1, .55, .13, .3], [2, 1, .1, .5, .5, .13, 3, .5]], a: .003, ring: 1.8, r: .17, sat: 1.7, trem: [4.6, .6], rev: .2, g: .75 },
+    rhodesFase: { ops: [[1, 1, .4, 2.1, 1.3, .8], [1, 14, .12, .6, .16, .32], [2, 1, .2, .7, .5, .16, 4, .5]], a: .003, ring: 1.9, r: .17, sat: 2.1, fase: .42, rev: .22, g: .75 },
+    clavi: { w: 'square', n: 2, spread: 3, q: 3.2, f: [3800, 5600, 760], fd: .16, a: .0015, d: .26, s: .04, r: .025, sat: 2.2, rev: .08, g: .5, hp: 230, low: .35 },
+    cuerdas70: { w: 'sawtooth', n: 2, spread: 4, up: .55, q: .5, f: [1800, 4300, 4000], fa: .1, fd: .5, a: .07, d: .4, s: .92, r: .34, cho: 1, rev: .38, g: .36, hp: 260 },
+    metales80: { w: 'sawtooth', n: 4, spread: 11, wide: .7, q: 1.1, f: [380, 6800, 3400], fa: .06, fd: .24, a: .02, d: .3, s: .82, r: .13, slide: -35, cho: .6, rev: .34, g: .36, hp: 120 },
+    cristal80: { ops: [[1, 1, .25, 1.1, 1.4, .7], [1, 14, .25, 1.05, .22, .42, 5], [1, 1, .2, .8, 1.2, .5, -6]], a: .002, ring: 2.1, r: .22, cho: .8, rev: .34, g: .7 },
+    campanas80: { ops: [[1, 3.5, .5, 1.6, .9, .7], [2, 3.5, .3, .9, .4, .22, 4], [.5, 1, .1, .2, .8, .3]], a: .002, ring: 1.7, r: .5, cho: .4, rev: .5, eco: .25, g: .6 },
+    colchon80: { w: 'sawtooth', n: 4, spread: 10, wide: .8, q: .9, f: [420, 2100, 1350], fa: .7, fd: 1, a: .2, d: .8, s: .9, r: .55, cho: 1, rev: .5, g: .34, hp: 130 },
+    lider80: { w: 'sawtooth', n: 2, spread: 8, low: .5, q: 3, f: [1100, 6200, 2900], fd: .3, a: .006, d: .25, s: .8, r: .09, slide: -90, vib: 14, sat: 1.5, rev: .22, eco: .34, g: .4, hp: 110 },
+    bajo70: { w: 'sawtooth', n: 2, spread: 5, low: .75, q: 3.4, f: [170, 1150, 300], fd: .15, a: .004, d: .3, s: .75, r: .045, sub: .4, sat: 1.6, g: .42 },
+    bajo80: { ops: [[1, 1, .9, 3, .13, .8], [1, 3, .2, 1.3, .05, .35], [.5, .5, .1, .4, .3, .35]], a: .002, ring: .8, r: .04, sat: 1.7, g: .6 }
   };
-  const fx = new WeakMap();
+  const fx = new WeakMap(), bends = {}, waves = new WeakMap(), TAU = Math.PI * 2;
+  const bend = (k) => { if (!bends[k]) { const c = bends[k] = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * k) / Math.tanh(k); } return bends[k]; };
+  // Una onda lenta que arranca donde iría si llevara sonando desde el comienzo: así todas las notas de un acorde se mecen juntas.
+  function slow(ctx, hz, turn, at, src) { const a = TAU * ((at * hz + turn) % 1), o = ctx.createOscillator(); o.setPeriodicWave(ctx.createPeriodicWave(new Float32Array([0, Math.sin(a)]), new Float32Array([0, Math.cos(a)]), { disableNormalization: true })); o.frequency.value = hz; src.push(o); return o; }
+  // Lo que va después del volumen de cada nota. Devuelve por dónde sale.
+  function dress(ctx, p, env, t, src, last) {
+    let out = env; const G = (x) => { const g = ctx.createGain(); g.gain.value = x; return g; }, join = (a, b) => { a.connect(b); return b; };
+    if (p.sat) { const w = ctx.createWaveShaper(), g = G((last || 1) / Math.sqrt(p.sat)); w.curve = bend(p.sat); join(join(out, w), g); out = g; }
+    if (p.fase) { const mix = G(.72), wet = G(1); let x = out; const l = slow(ctx, p.fase, 0, t, src), deep = G(620); l.connect(deep); [420, 760, 1200, 1900].forEach((f) => { const a = ctx.createBiquadFilter(); a.type = 'allpass'; a.frequency.value = f + 640; a.Q.value = .6; deep.connect(a.frequency); x = join(x, a); }); out.connect(mix); join(x, wet).connect(mix); out = mix; }
+    if (p.cho) { const mix = G(.8); out.connect(mix); [[.55, 0, -1], [.62, .33, 1], [5.6, .6, 0]].forEach(([hz, turn, side]) => { const d = ctx.createDelay(.05), k = G(side ? .0026 : .00022), n = ctx.createStereoPanner(), g = G(.55 * p.cho); d.delayTime.value = .009 + turn * .009; n.pan.value = side * .85; slow(ctx, hz, turn, t, src).connect(k); k.connect(d.delayTime); join(join(join(out, d), n), g).connect(mix); }); out = mix; }
+    if (p.trem) { const n = ctx.createStereoPanner(), k = G(p.trem[1]); slow(ctx, p.trem[0], 0, t, src).connect(k); k.connect(n.pan); out = join(out, n); }
+    return out;
+  }
   let noise = null;
   function room(ctx, out) {
     let r = fx.get(out); if (r) return r;
@@ -33,13 +58,20 @@
   function tempo(ctx, r, bpm) { if (r && bpm && r.bpm !== bpm) { r.bpm = bpm; r.eco.delayTime.setTargetAtTime(Math.min(1.4, 45 / bpm), ctx.currentTime, .05); } }
 
   // Para que todos queden a la altura de los instrumentos grabados (medido con pruebas de nivel).
-  const EVEN = { bajoSub: .42, bajoAcido: .66, bajoReese: .55, bajoWobble: .45, rhodes: .34, pluck: .75, stab: .72, metales: .85, cuerdas: 1.2 };
+  const EVEN = { bajoSub: .42, bajoAcido: .66, bajoReese: .55, bajoWobble: .45, rhodes: .34, pluck: .75, stab: .72, metales: .85, cuerdas: 1.2, cuerdas70: .78, metales80: 1.12, cristal80: .24, campanas80: .6 };
+  const LAST = { rhodes70: .3, rhodesFase: .34, clavi: .3, lider80: .54, bajo70: .38, bajo80: .4 }; // los que se calientan se nivelan después, para no perder el calor
   // o: { midi, dur, vel (0 a 1), volume, when, roomOut, bpm }
   function play(ctx, dest, id, o) {
     const p = V[id]; if (!p) return null;
     const t = Math.max(o.when || 0, ctx.currentTime), dur = Math.max(.04, o.dur), v = Math.max(.05, Math.min(1, o.vel)), f = hz(o.midi), g = p.g * (EVEN[id] || 1) * (o.volume == null ? v : o.volume), end = t + dur, off = end + p.r * 6, src = [], env = ctx.createGain();
     const osc = (type, freq, cents, to) => { const s = ctx.createOscillator(); s.type = type; s.frequency.value = freq; if (cents) s.detune.value = cents; if (to) s.connect(to); src.push(s); return s; }, gain = (x, to) => { const k = ctx.createGain(); k.gain.value = x; if (to) k.connect(to); return k; };
-    if (p.fm) {
+    if (p.ops) {
+      const high = Math.min(1, 900 / f); p.ops.forEach(([c, m, soft, hard, fall, amp, cents, own]) => {
+        const e = gain(amp, env), car = osc('sine', f * c, cents || 0, e), dev = gain(0, car.frequency); if (f * m > ctx.sampleRate * .45) return; osc('sine', f * m, cents || 0, dev); const top = f * m * (soft + hard * v * v) * (m > 4 ? high : 1);
+        dev.gain.setValueAtTime(top, t); dev.gain.setTargetAtTime(top * .07, t, fall * .5); if (own) { e.gain.setValueAtTime(amp, t); e.gain.setTargetAtTime(0, t, own); }
+      });
+      env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(g, t + p.a); env.gain.setTargetAtTime(0, t + p.a, Math.max(.18, p.ring * (1 - (o.midi - 48) * .011)));
+    } else if (p.fm) {
       // Barra que vibra y campanita del martillo: abre al tocar fuerte.
       const body = osc('sine', f, 0, gain(.8, env)), m = osc('sine', f), mg = gain(0, body.frequency), bell = osc('sine', f, 0, gain(.3, env)), b = osc('sine', f * 14), bg = gain(0, bell.frequency); m.connect(mg); b.connect(bg);
       mg.gain.setValueAtTime(f * (.35 + 1.9 * v * v), t); mg.gain.exponentialRampToValueAtTime(f * .1, t + 1.4); bg.gain.setValueAtTime(f * v * Math.min(1, 700 / f), t); bg.gain.exponentialRampToValueAtTime(.01, t + .28);
@@ -54,13 +86,15 @@
       if (p.hp) { const h = ctx.createBiquadFilter(); h.type = 'highpass'; h.frequency.value = p.hp; lp.connect(h); out = h; } out.connect(env);
       const main = []; for (let i = 0; i < n; i++) { const u = n > 1 ? i / (n - 1) * 2 - 1 : 0; let to = gain(1 / Math.sqrt(n), lp); if (p.wide && u) { const q = ctx.createStereoPanner(); q.pan.value = u * p.wide; q.connect(to); to = q; } main.push(osc(p.w, f, u * p.spread + (n > 1 ? Math.random() * 4 - 2 : 0), to)); }
       if (p.sub) osc('sine', f, 0, gain(p.sub, env));
+      if (p.low) main.push(osc('square', f / 2, 0, gain(p.low * .6, lp))); if (p.up) [-5, 6].forEach((c) => main.push(osc(p.w, f * 2, c, gain(p.up * .6, lp))));
+      if (p.slide) main.forEach((s) => { const d = s.detune.value; s.detune.setValueAtTime(d + p.slide, t); s.detune.linearRampToValueAtTime(d, t + .045); });
       if (p.vib) { const l = osc('sine', 5.2), k = gain(0); k.gain.setValueAtTime(0, t + .15); k.gain.linearRampToValueAtTime(p.vib, t + .6); l.connect(k); main.forEach((s) => k.connect(s.detune)); }
       env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(g, t + p.a); env.gain.setTargetAtTime(g * p.s, t + p.a, p.d);
     }
     // Se suelta la nota desde donde esté su volumen.
     if (env.gain.cancelAndHoldAtTime) env.gain.cancelAndHoldAtTime(end); env.gain.setTargetAtTime(0, end, p.r);
-    env.connect(dest); if (o.roomOut) { const r = room(ctx, o.roomOut); tempo(ctx, r, o.bpm); if (p.rev) { const k = gain(p.rev, r.rev); env.connect(k); } if (p.eco) { const k = gain(p.eco, r.eco); env.connect(k); } }
-    src.forEach((s) => { s.start(t); s.stop(off); }); src[0].onended = () => { try { env.disconnect(); } catch (_) {} };
+    const outer = dress(ctx, p, env, t, src, LAST[id]); outer.connect(dest); if (o.roomOut) { const r = room(ctx, o.roomOut); tempo(ctx, r, o.bpm); if (p.rev) { const k = gain(p.rev, r.rev); outer.connect(k); } if (p.eco) { const k = gain(p.eco, r.eco); outer.connect(k); } }
+    src.forEach((s) => { s.start(t); s.stop(off); }); src[0].onended = () => { try { env.disconnect(); outer.disconnect(); } catch (_) {} };
     return { env, stop(at) { try { env.gain.cancelScheduledValues(at); env.gain.setTargetAtTime(0, at, .03); src.forEach((s) => s.stop(at + .3)); } catch (_) {} } };
   }
 

@@ -78,8 +78,8 @@ export const act = {
   // later: la letra se saca después, de la voz ya separada.
   async bring(input, base, later, from) {
     const mine = ++turn; try {
-      tell(''); put({ busy: { what: 'Mirando los archivos', done: 0, total: 1 } }); let files = []; for (const f of input) { if (/\.zip$/i.test(f.name)) { try { files.push(...await unzip(f)); } catch (_) { throw { says: 'No pude abrir ese .zip. Descomprímelo y trae los archivos.' }; } } else if (isAudio(f.name) || /^audio\//.test(f.type)) files.push(f); }
-      if (!files.length) throw { says: 'Ahí no hay audio. Trae un MP3, WAV o M4A, o el .zip con los canales.' }; if (files.length > 16) throw { says: 'Son demasiados archivos. Trae los canales de una sola canción.' };
+      tell(''); put({ busy: { what: 'Mirando los archivos', done: 0, total: 1 } }); let files = []; for (const f of input) { if (/\.zip$/i.test(f.name)) { try { files.push(...await unzip(f)); } catch (_) { throw { says: 'No pude abrir ese .zip. Descomprímelo y trae los archivos.' }; } } else if (isAudio(f.name) || /^(audio|video)\//.test(f.type)) files.push(f); }
+      if (!files.length) throw { says: 'Ahí no hay audio. Trae un MP3, WAV, M4A o MP4, o el .zip con los canales.' }; if (files.length > 16) throw { says: 'Son demasiados archivos. Trae los canales de una sola canción.' };
       const list = files.map((f) => ({ name: f.name, role: files.length > 1 ? roleOf(f.name) : 'mezcla', blob: f })), info = files.map((f) => infoOf(f.name));
       if (base) { if (list.length < 2 && list[0].role === 'mezcla') list[0].role = roleOf(list[0].name); if (list.every((f) => f.role === 'mezcla')) throw { says: 'Ese archivo no parece un canal. Trae los de Moises: la voz, la guitarra, la batería…' }; if (!list.some((f) => f.role === 'mezcla')) { const old = base.stems.findIndex((s) => s.role === 'mezcla'), blob = old < 0 || !base.id ? null : await run(['audio'], 'readonly', (t) => t.objectStore('audio').get(base.id + '/' + old)); if (blob) list.push({ name: 'La canción', role: 'mezcla', blob }); } }
       const id = crypto.randomUUID(), pick = (k) => info.map((x) => x[k]).find(Boolean) || null;

@@ -7,7 +7,7 @@
   const FILES = ['a-cuerdas', 'a-cello', 'a-piano', 'a-guitarra', 'a-violin', 'a-bajo', 'a-teclado', 'a-bateria', 'voz', 'piano', 'guitarra', 'violin', 'bajo'];
   const ARTIST = { cuerdas: 'a-cuerdas', cello: 'a-cello', piano: 'a-piano', guitarra: 'a-guitarra', acustica: 'a-guitarra', violin: 'a-violin', bajo: 'a-bajo', teclado: 'a-teclado', pads: 'a-teclado', bateria: 'a-bateria' };
   const KIND = {
-    epiano: 'teclado', rhodes: 'teclado', organ: 'teclado', synth: 'teclado', pluck: 'teclado', colchon: 'teclado', tecladomidi: 'teclado', sintetizador: 'teclado', stab: 'pads', setelectronico: 'pads',
+    epiano: 'teclado', rhodes: 'teclado', organ: 'teclado', synth: 'teclado', pluck: 'teclado', colchon: 'teclado', tecladomidi: 'teclado', sintetizador: 'teclado', stab: 'pads', setelectronico: 'pads', rhodes70: 'teclado', rhodesFase: 'teclado', clavi: 'teclado', cuerdas70: 'teclado', metales80: 'teclado', cristal80: 'teclado', campanas80: 'teclado', colchon80: 'teclado', lider80: 'teclado', bajo70: 'bajo', bajo80: 'bajo',
     guitar: 'acustica', guitarSteel: 'acustica', guitarElectric: 'guitarra', lead: 'guitarra', bass: 'bajo', contrabajo: 'bajo', bajoSub: 'bajo', bajoAcido: 'bajo', bajoReese: 'bajo', bajoWobble: 'bajo',
     drums: 'bateria', sax: 'saxo', trumpet: 'trompeta', metales: 'trompeta', sordina: 'trompeta', sordinaRecta: 'trompeta', trombones: 'trompeta', tres: 'acustica', gaita: 'gaita', gaitaMacho: 'gaita', millo: 'gaita'
   };

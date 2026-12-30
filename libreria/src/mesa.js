@@ -299,7 +299,7 @@ function tick() {
 }
 
 // ── Tocar en vivo encima ──
-const held = new Map(); export const LIVE = [['sinteAncho', 'Sinte ancho', 60], ['stab', 'Golpe', 60], ['pluck', 'Notas con eco', 60], ['bajoSub', 'Bajo profundo', 36], ['colchon', 'Colchón', 57], ['piano', 'Piano', 57], ['acordeon', 'Acordeón', 60], ['trombones', 'Trompetas', 60]];
+const held = new Map(); export const LIVE = [['sinteAncho', 'Sinte ancho', 60], ['stab', 'Golpe', 60], ['pluck', 'Notas con eco', 60], ['bajoSub', 'Bajo profundo', 36], ['colchon', 'Colchón', 57], ['rhodes70', 'Rhodes 70', 57], ['metales80', 'Metales 80', 60], ['lider80', 'Líder 80', 72], ['piano', 'Piano', 57], ['acordeon', 'Acordeón', 60], ['trombones', 'Trompetas', 60]];
 S.sound = 'sinteAncho'; S.how = 'acordes'; S.liveVol = 70;
 export const liveKey = () => { const L = leader(); return (L && keyOf(L)) || SIDES.map((s) => S[s].song && keyOf(s)).find(Boolean) || { pc: 9, minor: true }; };
 export const liveSteps = () => B.steps(liveKey(), LIVE.find((l) => l[0] === S.sound)[2]);
