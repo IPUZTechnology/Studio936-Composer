@@ -1,0 +1,39 @@
+# Studio 936 Composer — léeme primero
+
+Esta guía es la memoria del proyecto. Una sesión nueva, de cualquier cuenta de Claude, arranca aquí y sigue donde vamos.
+**El repositorio es público:** aquí no se escriben claves, correos, letras privadas ni canciones de otros.
+
+## Qué es
+Un estudio para componer en el navegador: se canta o se toca una idea y queda en instrumentos, con acordes, letra y melodía. Tiene canales de grabación (el DAW), práctica con karaoke, Cántalo (cantar y que suene un instrumento), Looper, consola de DJ en vivo, Librería y Escenario. Al dueño le importa que se vea y suene excelente: se va a vender.
+
+- Página: https://ipuztechnology.github.io/Studio936-Composer/ (GitHub Pages; publica sola la rama `refactor/js-modules`).
+- Servidor: repositorio `studio936-composer-api` (Cloudflare Worker; publica sola la rama `main`). Lleva las cuentas, el Escenario y la IA.
+- Hermano mayor: `bitrix-convertalk-ai-middleware` (Convertalk Autopilot). Es otro proyecto, con sus reglas en su `AGENTS.md`; no se toca desde aquí.
+
+## Cómo trabaja el dueño
+- Habla en español y muchas veces dicta: «DAO» es DAW, «chat» es Chart, «boss» es voz, «Reflex» es React y flex. Se le responde en español sencillo, corto, y con una sola pregunta al final solo si la decisión es suya.
+- **Nada se construye sin su sí, y publicar siempre necesita otro sí**, después de mostrarle capturas de pantalla completa (nunca recortes).
+- **React y flex siempre.** Botones del mismo tamaño, sin controles repetidos, cada cosa con su botón preciso. «Que sea wow.» «Esto no es un player, es un composer.» De lo global a lo fácil.
+- Lo que alguien graba nunca se pierde: el original queda guardado y todo se puede deshacer.
+- Decirle con claridad qué no se pudo probar. Claude no oye: el oído es el del dueño.
+
+## Dónde está cada cosa
+- `BITACORA_Studio936_Rumbo_Lanzamiento.md`: todo lo hecho, con fecha y por qué. Lo reciente está al final, y la lista «Lo que sigue» manda.
+- `js/`: el estudio. Canales `suite-pro-track-recorder.js`, acordes y reproducción `suite-pro-chart-*.js`, práctica `practica.js`, grabar la voz `mi-voz.js`, limpiar y afinar `afinar.js` (cuentas en `limpiar-cuentas.js` y `afinar-cuentas.js`), tambores, Librería, pedales.
+- `cantalo/`, `karaoke/`, `libreria/`: aplicaciones en React. En cada una: `npm install` y `npm run build`; el `app.js` compilado sí va en git.
+- `sw.js` y `herramientas/sin-internet.js`: que abra sin internet. Correr esa herramienta al cambiar sonidos o imágenes.
+- `maquetas/`: propuestas de pantalla. Los demás documentos viejos (HANDOFF, PLAN, COMMIT) son historia.
+
+## Cómo se trabaja
+1. Rama propia `claude/...` a partir de `refactor/js-modules`.
+2. Al cambiar un archivo de `js/` o `css/`, subir su `?v=` en `index.html`; si no, el navegador muestra lo viejo.
+3. Pruebas: `for f in pruebas/*.prueba.*js cantalo/pruebas/*.js; do node "$f" || echo "FALLA $f"; done`. `publicado.prueba.js` exige que los archivos nuevos ya estén en git.
+4. Pruebas de pantalla: `node pruebas/pantalla/<nombre>.pantalla.js`. Abren el estudio en Chromium con una voz falsa que canta. Necesitan Playwright y el servidor clonado al lado (o `API=/ruta/studio936-composer-api`). Las fotos quedan en `pruebas/pantalla/fotos/` y no van en git.
+5. Cada cambio: su prueba, su sección en la bitácora y capturas para el dueño.
+6. Publicar, solo con su sí: la rama ya probada se sube a `refactor/js-modules` sin forzar, y se espera a que GitHub Actions diga que terminó bien.
+
+## Lo que nunca va en el repositorio
+- Claves y secretos: el dueño los carga en Cloudflare.
+- El motor de separar canales (`*.onnx` de Demucs): su licencia es solo para investigar. Hay que cambiarlo antes de vender.
+- Canciones, letras o grabaciones con derechos de otros. Las pruebas usan letra inventada.
+- Todo sonido o código de terceros lleva su crédito y una licencia que permita vender.

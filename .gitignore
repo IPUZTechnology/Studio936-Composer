@@ -4,3 +4,5 @@
 # Este sí va: Basic Pitch es Apache 2.0 y se puede usar en un producto que se vende.
 !vendor/basic-pitch/nmp.onnx
 *.th
+
+pruebas/pantalla/fotos/

@@ -1,7 +1,34 @@
 # BITÁCORA — Studio 936 Composer
 ## Rumbo a lanzamiento (meta: 3 meses)
 
-**Última actualización:** 24 septiembre 2026 — agregada la sesión de Vista Continua en vivo (grabación + edición de audio real) y de "Voz" (pentagrama real integrado al DAW, editor grande), 22 al 24 de septiembre. Esta sesión no usó la numeración "Cambio N" de las anteriores (se trabajó por commits de git descriptivos en `refactor/js-modules`); el último "Cambio N" documentado sigue siendo el **474** (sesión de instrumentos/mixer/pads, más abajo).
+**Última actualización:** 30 diciembre 2026. Una sesión nueva empieza por `CLAUDE.md`. Lo vigente es «Lo que sigue», aquí abajo, y las secciones de diciembre 2026; el plan de septiembre que viene después es historia.
+
+## Lo que sigue (30 dic 2026)
+
+**Esperan el sí del Owner**
+- Publicar **Limpiar mi voz** (construido).
+- **Cántalo más limpio**: propuesta en `maquetas/cantalo/`. El Owner dijo que hay demasiados elementos a la vez.
+- **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
+- Biblioteca de ritmos de batería para buscar en el panel (Groove MIDI, CC BY 4.0, 1.150 ritmos, 3,3 MB).
+- Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
+
+**Lo prueba el Owner**
+- Su voz con micrófono, Flow 8 y audífonos: grabar, limpiar y afinar.
+- Teclado MIDI, pedales, batería electrónica y el retraso real de su equipo; iPad.
+- Oído: acordeón, tiple, trompetas, ritmos nuevos y Cántalo en el Looper.
+- Revisar «Despertar de un Sueño» en su Librería y cantarla. Decidir si se quedan los solos.
+- Cargar en Cloudflare las claves de IA y `STUDIO_STAGE_ADMINS`.
+
+**Antes de vender**
+- Cambiar el motor de separar canales por uno con licencia comercial.
+- Recuperar contraseña, verificar correo, planes y pagos; dominio propio.
+- Karaokes, audios y álbumes en la nube.
+
+**Más adelante**
+- Reguetón, afro, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
+- Copiloto de composición, conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
+
+---
 
 **Fuentes usadas para armar esta bitácora:**
 - `HANDOFF_Sesion_VistaContinua_Cambio371_430.md` (subido al proyecto)
@@ -902,6 +929,15 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Limpiar mi voz — construido, por publicar (30 dic 2026)
+- **Pedido del Owner:** quitar los ruidos de fondo y las respiraciones mal hechas.
+- Está en la misma pantalla de Afinar, con dos pestañas: **Limpiar** y **Afinar**. Al terminar de grabar hay un botón para cada una; en los canales se entra por el diapasón. Primero se limpia y después se afina, sobre la misma voz.
+- **Ruido de fondo:** aprende cómo suena el cuarto en las pausas y lo resta. Debajo de la voz resta menos, para no apagar el timbre. Si no hay una pausa callada, lo dice y no inventa.
+- **Respiraciones:** las marca en lila y se dejan, se bajan o se quitan, todas o una por una. «Limpiar todo» las baja, no las quita: una voz sin respirar suena falsa. **Marcar un ruido** borra a mano un golpe o un chasquido.
+- La voz se dibuja por fuerza: en ámbar queda lo que se quitó. «Como canté / Limpia» compara con la banda. Lo cantado sigue guardado como original.
+- Al dejar una segunda toma en los mismos compases, ahora avisa que ya había una voz ahí y que las dos suenan a la vez.
+- `js/limpiar-cuentas.js` (nuevo), `js/afinar.js`, `js/afinar-trabajo.js`, `js/mi-voz.js`. Pruebas: `pruebas/limpiar.prueba.js` y `pruebas/pantalla/limpiar.pantalla.js`. Con una voz real y ruido agregado: el fondo bajó unos 20 dB, 12 de 12 respiraciones encontradas y ninguna «s» confundida. **Límite:** no quita una banda o un metrónomo que se metió por el micrófono; para eso, audífonos. **Falta** el oído del Owner.
+
 ### Afinar mi voz — publicado (30 dic 2026)
 - **Pedido del Owner:** ver la afinación, poder editarla y que el autotune la deje perfecta. Sin IA: la nota sale de la vibración de la onda.
 - Se abre con **Afinar** al terminar de grabar la voz en la práctica, o con el botón del diapasón en cualquier canal de voz que ya tenga grabación (también las traídas o separadas de una canción). En ese canal, «por dónde entra tu voz» pasa al menú ⋮; en uno vacío sigue a la vista.
@@ -910,7 +946,6 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Cambia la nota sin cambiar el timbre ni la duración, y las consonantes y respiros no se tocan. Corre en segundo plano, en el equipo de la persona.
 - Lo cantado queda guardado como «original» de la toma, con fecha y huella; se puede reabrir, cambiar o volver a como se cantó, y Ctrl Z lo deshace.
 - `js/afinar.js`, `js/afinar-cuentas.js`, `js/afinar-trabajo.js` (nuevos), `js/mi-voz.js`, `js/suite-pro-track-recorder.js` (`laneTakes`, `retune`). Prueba: `pruebas/afinar.prueba.js`. Medido con una voz real de práctica (Vocadito, CC BY 4.0; no está en el repositorio): de 13 a 28 notas en su sitio, de 28. **Falta** el oído del Owner y su voz.
-- **Idea (Owner):** «Limpiar» la voz junto a Afinar: quitar el ruido de fondo y bajar o quitar las respiraciones, una por una.
 - **Idea (pregunta del Owner):** autotune en vivo como efecto de la consola y de la entrada del micrófono, guiado por la clave.
 
 ### Grabar mi voz en la práctica — publicado (30 dic 2026)
