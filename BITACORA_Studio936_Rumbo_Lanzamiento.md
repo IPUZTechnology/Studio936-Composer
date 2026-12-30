@@ -6,7 +6,7 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Cajón, bongó y electrónica**: construida (30 dic), sin publicar. Sale junto con «Bateristas reales». Sección «Cajón, bongó y electrónica».
+- **Cajón, bongó y electrónica**: publicada (30 dic) junto con «Bateristas reales»; falta el oído del Owner. Sección «Cajón, bongó y electrónica».
 - **Sala de producción (Mezclar y Masterizar)**: publicada (30 dic); falta que el Owner la oiga. Sección «Sala de producción». El tercer paso, Publicar, espera al distribuidor.
 - **Entrada en video**: publicada con el video del Owner (30 dic); falta verla en un iPhone y un iPad de verdad. Sección «Entrada en video».
 - **Un puerto del Flow 8 para cada canal** (idea del Owner, 30 dic): hoy se escoge el aparato, no el puerto. Falta ver con el Flow 8 conectado si el navegador entrega los puertos separados.
@@ -567,7 +567,7 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
 - El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
 
-## Cajón, bongó y electrónica (2026-12-30) — construida, sin publicar
+## Cajón, bongó y electrónica (2026-12-30) — publicada
 
 Pedido del Owner: cajón peruano con bulerías y flamenco, más bongó en salsa y bolero, y mejor música electrónica.
 
@@ -578,7 +578,7 @@ Pedido del Owner: cajón peruano con bulerías y flamenco, más bongó en salsa 
 - **Arreglos:** el botón «Bateristas reales» se desbordaba y la fila de baterías se salía en el celular.
 - **Pruebas:** `ritmos`, `ritmos-idea`, `pantalla/cajon`. Falta el oído del Owner.
 
-## Bateristas reales (2026-12-30) — construida, sin publicar
+## Bateristas reales (2026-12-30) — publicada
 
 Pedida por el Owner: buscar baterías ya tocadas y ponerlas. Se abre en el panel de batería, encima de «Ritmos listos».
 
