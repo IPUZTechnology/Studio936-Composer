@@ -183,7 +183,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   let over = null;
   function screen() {
     // En qué canal entra lo que se grabe: el que está escogido.
-    const layer = window.Studio936Capas?.into() || '', lane = layer ? layer[0].toUpperCase() + layer.slice(1) : api()?.active() ? rec()?.recordTarget?.() || '' : '', red = $('mainRecBtn'), say = layer ? 'Grabar una ' + layer : lane ? 'Grabar en ' + lane : 'Grabar';
+    const own = window.Studio936MiVoz?.into() || '', layer = own ? '' : window.Studio936Capas?.into() || '', lane = own || (layer ? layer[0].toUpperCase() + layer.slice(1) : api()?.active() ? rec()?.recordTarget?.() || '' : ''), red = $('mainRecBtn'), say = own ? 'Grabar mi voz' : layer ? 'Grabar una ' + layer : lane ? 'Grabar en ' + lane : 'Grabar';
     if (red && red.dataset.tip !== say) { red.dataset.tip = say; red.setAttribute('aria-label', say); } if (into.textContent !== lane) into.textContent = lane; into.hidden = !lane || !!over;
     const at = api()?.active() ? api().place() : null, text = over?.dataset.tip || (at ? at.label + ' · compás ' + at.bar : ''), time = at ? min(at.sec) + ' / ' + min(at.total) : ($('bpmDisplay')?.textContent || '') + ' BPM';
     if (mid.textContent !== text) mid.textContent = text; if (clock.textContent !== time) clock.textContent = time;

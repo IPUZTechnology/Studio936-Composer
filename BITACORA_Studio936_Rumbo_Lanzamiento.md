@@ -902,6 +902,17 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Grabar mi voz en la práctica — construido, por publicar (30 dic 2026)
+- **Pedido del Owner:** al escoger «Voz» no se sabía dónde conectar el micrófono, y al grabar la letra se quedaba quieta.
+- Al escoger Voz sale una barra: botón del micrófono (Flow 8 u otra entrada), la barrita de volumen, la nota que se canta y qué tan afinada va. El ● de arriba es el único que graba: cuenta cuatro y arrancan juntas la banda, la letra y la grabación. Se para con ●, con ▶ o sola al final.
+- Graba la canción desde donde va la línea, o solo la parte o los compases marcados. Sobre la partitura queda pintado por dónde fue la voz: aguamarina afinada, amarillo alta o baja.
+- Al parar: oírla con la banda, volumen, correrla de a 10 ms, porcentaje de afinación, Botar o Dejarla. Si se graba otra, se puede volver a la toma anterior. Queda en un canal de voz propio: nunca encima de la voz que traía la canción. Si ya había una mía en esos compases, se escoge entre cambiarla o dejar las dos. Si se sale sin decidir, se guarda sola.
+- Con la canción lenta o en otro tono no graba: ofrece ponerla como es.
+- **Con Voz escogida, ● ya no graba una capa:** las capas de voz se hacen en el Looper.
+- **Arreglo del reloj:** el reloj del Chart redondeaba cada tiempo y en una canción larga la banda se corría frente a los canales grabados (en 100 compases a 95, unos 0,17 s). Ahora cada tiempo se cita contra el reloj de audio.
+- `js/mi-voz.js` (nuevo), `js/practica.js`, `js/suite-pro-chart-v260-cambio100.js` (reloj), `js/suite-pro-pentagram.js` (`spot`), `js/mandos.js`. Prueba: `pruebas/mi-voz.prueba.js`. **Falta probar** con voz, Flow 8 y audífonos reales.
+- **Ideas (batería, preguntas del Owner):** buscador de ritmos tocados por bateristas reales con Groove MIDI Dataset (1.150 grabaciones, 13,6 horas, licencia CC BY 4.0: se puede vender dando crédito a Google Magenta).
+
 ### Cántalo en el Looper — publicado (30 dic 2026)
 - **Pedido del Owner:** hacer todos los instrumentos cantando, sin conectar nada. Cada pista vacía trae tres botones en su tarjeta: **Cantarlo**, **Tocarlo** y **Micrófono**. La primera vez que se escoge Cantarlo, todas las pistas quedan para cantarlas, menos la voz.
 - Se canta una nota a la vez y la vuelta siguiente ya suena con el instrumento, desde el primer tiempo (se prepara un poco antes de cerrar). En «Libre», la primera vuelta tarda un momento, porque no se sabe cuándo va a cerrar. La batería se hace con la boca: pum, ts y ka.

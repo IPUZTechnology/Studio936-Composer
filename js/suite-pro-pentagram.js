@@ -507,7 +507,7 @@
     // Voz muy grave (por debajo del Do 3): clave de sol con un 8 debajo, como en
     // las partituras de tenor; se escribe una octava más arriba y se lee cómoda.
     const octave = notes.some((n) => n.midi < 48) ? 12 : 0;
-    canvas._octave = octave;
+    canvas._octave = octave; canvas._place = { geo: { ...geo }, bars: totalBars, from: opts.barOffset || 0, key: opts.sectionKey };
     const drawClef = opts.drawClef !== false || !!octave;
     const barOffset = opts.barOffset || 0;
     const dpr = opts.dpr || window.devicePixelRatio || 1;
@@ -1875,6 +1875,12 @@ Return strictly valid JSON and nothing else.`;
     ensureFiguresToolbar();
   }
 
+  // Dónde cae en la hoja un momento de la canción, a la altura de esa nota. Lo usa la voz que se graba (js/mi-voz.js).
+  function spot(canvas, key, bar, beat, midi) {
+    const p = canvas._place, b = p ? bar - p.from : -1; if (!p || p.key !== key || b < 0 || b >= p.bars) return null; const { geo } = p, lead = b === 0 ? canvas._leadPx || 0 : 0;
+    return { x: b * geo.pxPerBar + lead + beat * (geo.pxPerBar - lead) / 4 + 18 * geo.scale, y: geo.topPad + 5 * geo.lineGap - noteStep({ midi }, { octave: canvas._octave }) * geo.lineGap / 2 };
+  }
+
   // Para papel (js/hoja.js): el mismo pentagrama, en tinta negra y nítido al imprimir.
   function paper(canvas, sectionKey, { from, bars, width, first, tone = 0 }) {
     const geo = makeGeo(1), notes = getNotes(sectionKey); geo.pxPerBar = width / bars; canvas.style.width = width + 'px'; canvas.style.height = VOZ_ROW_HEIGHT + 'px';
@@ -1887,6 +1893,7 @@ Return strictly valid JSON and nothing else.`;
     paper,
     renderSectionPentagram,
     renderSheetLine,
+    spot,
     mountControls: (host) => { ensureVozPanel(); host.append(_vozPanelEl); _guide.paint(); },
     getNotes,
     setNotes,

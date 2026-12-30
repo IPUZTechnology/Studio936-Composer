@@ -1389,9 +1389,14 @@ window.Studio936SuiteProChart = (() => {
       }
     };
 
-    runStep();
-    const beatMs = Math.max(180, Math.round(60000 / (bridgeState.bpm || getCurrentChartBpm())));
-    _chartRhythmTimer = setInterval(runStep, beatMs);
+    // Cada tiempo se cita contra el reloj de audio, sin redondear: en una canción larga la banda sigue pegada a los canales y a la voz que se graba.
+    const beatMs = Math.max(180, 60000 / (bridgeState.bpm || getCurrentChartBpm())), audio = getMainAudioCtx(), now = () => (audio && audio.state === "running" ? audio.currentTime * 1000 : performance.now());
+    let sounding = audio?.state, due = now() + beatMs; runStep();
+    const tick = () => {
+      const mine = _chartRhythmTimer; if (audio?.state !== sounding) { sounding = audio?.state; due = now(); } runStep(); if (_chartRhythmTimer !== mine) return;
+      due += beatMs; if (now() - due > 2000) due = now() + beatMs; _chartRhythmTimer = setTimeout(tick, Math.max(0, due - now()));
+    };
+    _chartRhythmTimer = setTimeout(tick, beatMs);
     _lastPracticeStartOptions = { withPulse, scope, section, instance, range, sourceLabel, loop, fromLine, marked };
     return true;
   }
