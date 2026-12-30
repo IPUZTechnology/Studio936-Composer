@@ -6,7 +6,9 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **«Separar canales» no salía** (WAV de 24 bits del Owner, 30 dic): el archivo está bien. El primer arreglo (publicado) mostró el botón sin sesión o sin conexión, pero al Owner le siguió faltando. El único otro motivo es que su cuenta no esté en `STUDIO_AI_ACCOUNTS` del servidor, o que el navegador tenga la versión vieja; falta confirmarlo. Segundo arreglo, publicado (30 dic): el botón sale siempre y dice con qué correo entró. Prueba: `pruebas/pantalla/separar.pantalla.js`.
+- **Cuentas y permisos**: construida (30 dic) en las ramas de trabajo del estudio (`claude/cantalo-prueba`) y del servidor (`claude/cuentas`); espera su sí para publicar. **Orden:** primero el servidor, después el secreto `STUDIO_OWNERS`, después el estudio. Sección «Cuentas y permisos».
+- **Modelo completo de usuarios, permisos y planes** (Owner, 30 dic: «ahorita me interesa tener más la herramienta y ese módulo lo miramos posteriormente»): después.
+- **«Separar canales» no salía** (30 dic): era la cuenta, que no estaba en `STUDIO_AI_ACCOUNTS`; el Owner dijo que ya la puso. Falta que confirme que separó su canción.
 - **Todos los formatos de audio y video** (pedido del Owner, 30 dic): publicado (30 dic); falta probar un M4A y un MP4 de iPhone. La misma lista en Librería, Karaoke, Traer archivo, Cántalo, bienvenida, Caja y sala de producción. Suenan: WAV (16, 24 y 32), MP3, OGG, OPUS (nota de voz), FLAC, WEBM, MKV y MP4. WMA, AVI, AIFF y videos sin sonido: la Librería avisa y no los guarda mudos. Prueba: `pruebas/pantalla/formatos.pantalla.js`.
 - **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: publicada (30 dic); falta el oído del Owner y probar un MP4 de iPhone. Sección «Caja de ritmos».
 - **La batería puesta no sigue un cambio de velocidad** (pregunta del Owner, 30 dic): el audio queda a la velocidad con la que se puso y hay que volver a ponerla. Se puede rehacer sola, porque su ritmo está guardado. Tampoco se mueven con la clave los pads de bajo, la kalimba ni el balafón.
@@ -647,6 +649,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Barras de desplazamiento finas en todo el estudio.
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
+
+## Cuentas y permisos (2026-12-30, construida, sin publicar)
+
+- **Dónde:** Librería, abajo, junto a la cuenta (no en el menú de la música). Solo la ve el dueño. React en `libreria/src/Cuentas.jsx` y `cuentas.css`.
+- **Qué hace:** lista de cuentas con buscador y grupos (Dueño, Equipo, Cliente); prender y apagar IA para componer, letra automática y separar canales; créditos y minutos al mes por cuenta; agregar un correo que todavía no se ha registrado.
+- **Quién decide:** el servidor, en una sola función (`accessOf`, `src/cuentas.js`). La pantalla solo muestra. Guardado en la tabla `ai_access`, que se crea sola.
+- **Dueños:** secreto `STUDIO_OWNERS` en Cloudflare. Desde la pantalla nadie se nombra dueño. El correo tiene que estar registrado antes de ponerlo ahí.
+- **Las cuentas de `STUDIO_AI_ACCOUNTS`** siguen valiendo mientras no se les cambie nada en la pantalla; lo guardado en la pantalla manda.
+- **Separar canales no se le puede dar a un cliente** hasta tener un motor con licencia comercial: lo impiden la pantalla y el servidor. Hoy el navegador hace la separación, así que el permiso guarda la entrada, no el motor.
+- **Límite conocido:** el registro no verifica correos. Un permiso que espera a alguien lo toma quien se registre primero con ese correo. Verificar correos va antes de vender.
+- El tope de 10 dólares de IA al mes sigue siendo de todo el estudio, aunque a las cuentas se les den más créditos.
+- **Pruebas:** `pruebas/cuentas.prueba.mjs` en el servidor y `pruebas/pantalla/cuentas.pantalla.js`, contra el código real del servidor. Sin probar: la base real de Cloudflare.
 
 ## Caja de ritmos (2026-12-30, publicada)
 

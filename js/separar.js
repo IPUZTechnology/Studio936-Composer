@@ -8,9 +8,9 @@
   let db = null; const base = () => db || (db = new Promise((ok, no) => { const r = indexedDB.open('s936_motor', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => { db = null; no(r.error); }; }));
   const run1 = async (mode, f) => { const t = (await base()).transaction(['files'], mode), q = f(t.objectStore('files')); return new Promise((ok, no) => { t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); };
   const model = () => Promise.race([run1('readonly', (s) => s.get(ENGINE.id)).catch(() => null), new Promise((ok) => setTimeout(ok, 5000, null))]); // si otra pestaña lo tiene ocupado, no se queda esperando
-  // Solo las cuentas que ya tienen la IA del estudio.
+  // El permiso lo da el dueño en Cuentas y permisos; lo dice el servidor.
   // why: qué falta cuando no se puede («sin_sesion», «red» o «plan»), para decirlo en vez de esconder el botón.
-  const state = async (fresh) => { let s = null; try { s = await root.Studio936IA.state(fresh); } catch (_) {} const allowed = !!s?.tasks?.includes('letra'); return { allowed, why: allowed ? '' : !s || s.reason === 'red' ? 'red' : s.reason === 'sin_sesion' ? 'sin_sesion' : 'plan', ready: !!await model() }; };
+  const state = async (fresh) => { let s = null; try { s = await root.Studio936IA.state(fresh); } catch (_) {} const allowed = !!s?.tasks?.includes('canales'); return { allowed, why: allowed ? '' : !s || s.reason === 'red' ? 'red' : s.reason === 'sin_sesion' ? 'sin_sesion' : 'plan', ready: !!await model() }; };
   const says = (why) => { const u = root.Studio936Library?.getCurrentUser?.(); return why === 'sin_sesion' ? 'Para separar canales, entra a tu cuenta desde la Librería.' : why === 'red' ? 'No pude confirmar tu cuenta. Revisa tu internet y prueba otra vez.' : 'Entraste con ' + (u?.email || 'una cuenta') + ', y esa cuenta no tiene permiso para separar canales. Si tienes otra, entra con ella.'; };
   async function install(file) {
     const wrong = { says: 'Ese no es el archivo del motor. Es «motor-demucs.onnx», el que te mandaron en el chat.' }; if (!file || file.size !== ENGINE.size) throw wrong;

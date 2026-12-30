@@ -2,6 +2,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { M, see, seeAlbum, many, clock, Cover, Ico, Btn } from './piezas.jsx';
 import { COLORES, ESCENAS } from './portadas.mjs';
+import { AddAccount } from './Cuentas.jsx';
 import { Publish, Artist } from './Escenario.jsx';
 
 const AUDIO = 'audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.m4v,.aac,.flac,.ogg,.oga,.opus,.webm,.weba,.mkv,.3gp,.avi,.aif,.aiff,.caf,.amr,.wma';
@@ -68,7 +69,7 @@ function Account({ then }) {
 }
 export function Dialog({ app }) {
   const d = M.dialog; if (!d) return null; const has = d.type === 'cover' && d.kind === 'album' ? M.getAlbum(d.id) : d.type === 'edit' || d.type === 'cover' ? M.find(d.kind, d.id) : d.type === 'sound' ? M.find('compositions', d.id) : d.type === 'lost' ? M.find('audios', d.id) : true; if (!has) return null;
-  const T = { add: Add, edit: Edit, cover: CoverStudio, sound: Sound, lost: Lost, album: AlbumBox, pick: PickSongs, account: Account, stage: Publish, artist: Artist }[d.type]; return <T key={d.type + (d.id || '') + (d.way || '')} {...d} app={app} Box={Box} />;
+  const T = { add: Add, edit: Edit, cover: CoverStudio, sound: Sound, lost: Lost, album: AlbumBox, pick: PickSongs, account: Account, stage: Publish, artist: Artist, newAccount: AddAccount }[d.type]; return <T key={d.type + (d.id || '') + (d.way || '')} {...d} app={app} Box={Box} />;
 }
 export function Menu({ m, shut }) {
   const ref = useRef(null), [at, set] = useState(null);

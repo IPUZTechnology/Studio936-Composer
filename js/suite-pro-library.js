@@ -67,6 +67,8 @@
         } catch(_) { /* nunca romper el flujo por un aviso */ }
     }
 
+    // El dueño ve Cuentas y permisos. Esto solo muestra el botón: quien decide es el servidor.
+    let owner = false; async function lookOwner(){ const who = currentUser?.id, s = who ? await window.Studio936IA?.state(true).catch(() => null) : null; if(currentUser?.id !== who) return; if(owner !== !!s?.owner){ owner = !owner; bump(); } }
     async function s936CheckSession(){
         try {
             const resp = await fetch(S936_API_BASE + '/api/me', { credentials: 'include' });
@@ -74,7 +76,7 @@
         } catch(_) {
             currentUser = null;
         }
-        bump();
+        bump(); lookOwner();
         if(currentUser) s936SyncCompositionsOnLogin();
     }
 
@@ -88,7 +90,7 @@
         const data = await resp.json().catch(() => ({}));
         if(!resp.ok) throw new Error(data.message || 'Correo o contraseña incorrectos.');
         currentUser = data.user;
-        bump();
+        bump(); lookOwner();
         s936SyncCompositionsOnLogin();
         return data;
     }
@@ -103,7 +105,7 @@
         const data = await resp.json().catch(() => ({}));
         if(!resp.ok) throw new Error(data.message || 'No se pudo crear la cuenta.');
         currentUser = data.user;
-        bump();
+        bump(); lookOwner();
         s936SyncCompositionsOnLogin();
         return data;
     }
@@ -112,7 +114,7 @@
         try {
             await fetch(S936_API_BASE + '/api/auth/sign-out', { method: 'POST', credentials: 'include' });
         } catch(_) { /* si falla la petición, igual cerramos sesión localmente */ }
-        currentUser = null; lastSync = 0; cloudFailed = false;
+        currentUser = null; owner = false; lastSync = 0; cloudFailed = false;
         bump();
     }
 
@@ -1414,7 +1416,7 @@
         motor: {
             mount(f){ paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
             subscribe: (f) => { watchers.add(f); return () => watchers.delete(f); }, version: () => version, bump,
-            get store(){ return store; }, get karaokes(){ return karaokeList; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
+            get store(){ return store; }, get karaokes(){ return karaokeList; }, get owner(){ return owner; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
             get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get door(){ return door; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
             go(t){ tab = t; searchQuery = ''; bump(); }, search(q){ searchQuery = q; bump(); }, setView(v){ viewMode = v; localStorage.setItem(VIEW_MODE_KEY, v); bump(); }, ask, confirm: s936Confirm, shut: () => ask(null), setAgain(v){ again = v; bump(); },
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
