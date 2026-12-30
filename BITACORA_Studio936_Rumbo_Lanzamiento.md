@@ -6,13 +6,14 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Caja de ritmos con 16 pads** (pregunta del Owner, 30 dic): hoy hay sonidos de ese estilo (Urbana y Club), pero no la máquina con pads, sonidos propios cargados y perillas por pad. Falta su sí.
 - **Cajón, bongó y electrónica**: publicada (30 dic) junto con «Bateristas reales»; falta el oído del Owner. Sección «Cajón, bongó y electrónica».
 - **Sala de producción (Mezclar y Masterizar)**: publicada (30 dic); falta que el Owner la oiga. Sección «Sala de producción». El tercer paso, Publicar, espera al distribuidor.
 - **Entrada en video**: publicada con el video del Owner (30 dic); falta verla en un iPhone y un iPad de verdad. Sección «Entrada en video».
 - **Un puerto del Flow 8 para cada canal** (idea del Owner, 30 dic): hoy se escoge el aparato, no el puerto. Falta ver con el Flow 8 conectado si el navegador entrega los puertos separados.
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA. Too Lost (30 dic, leído por buscador; su portal no deja entrar a programas): OAuth 2.0 con autorización de la persona, base `api.toolost.com/v1`, permisos `read:catalog`, `read:earnings` y `write:releases`, audio WAV, FLAC o MP3. **Decidido por el Owner (30 dic): una sola cuenta de Studio 9:36** publica por todos los artistas; el estudio revisa, recibe, descuenta su comisión y le paga a cada uno. Falta que el distribuidor lo confirme por escrito. No se publica nada de verdad hasta tener ese acuerdo. **Precio de la API (documentación, 30 dic):** gratis hasta 5.000 llamadas al mes (60 por minuto; al llegar al tope se bloquea), 99 USD con 250.000 y 999 USD con 3.000.000. Ambiente de pruebas gratis y sin medir en `api-sandbox.toolost.com/v1`, con sus propias credenciales. Falta la lista de operaciones y leer el «API Agreement».
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
-- **Bateristas reales**: construida (30 dic), falta el sí para publicarla. Sección «Bateristas reales».
+- **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 
 **Lo prueba el Owner**
