@@ -10,10 +10,10 @@ export const nameOf = (id) => ALL[id]?.[1] || id, bpmFor = (id) => ALL[id]?.[2] 
 export const FORCE = ['Suave', 'Normal', 'Fuerte'], ACTS = ['Redoble', 'Corte', 'Subida', 'Final'];
 const PART = ['verse', 'solo', 'chorus'], mod = (n, m = 12) => ((n % m) + m) % m;
 // Cómo se llama y se dibuja cada músico.
-const WHO = { bass: ['Bajo', 'bass'], piano: ['Piano', 'piano'], rhodes: ['Rhodes', 'rhodes'], organo: ['Órgano', 'organ'], acordeon: ['Acordeón', 'acordeon'], tres: ['Tres', 'tres'], guitar: ['Guitarra', 'guitar'], guitarSteel: ['Acústica', 'guitarSteel'], guitarElectric: ['Guitarra', 'guitarElectric'], ukulele: ['Ukelele', 'ukulele'], cuerdas: ['Cuerdas', 'violin'], trombones: ['Metales', 'trombones'], metales: ['Metales', 'metales'], sordina: ['Trompeta', 'sordina'], gaita: ['Gaita', 'gaita'], gaitaMacho: ['Gaita', 'gaitaMacho'], millo: ['Millo', 'millo'], sinteAncho: ['Sinte', 'synth'], stab: ['Golpes', 'synth'], pluck: ['Notas', 'pluck'], colchon: ['Fondo', 'colchon'] };
+const WHO = { bass: ['Bajo', 'bass'], contrabajo: ['Contrabajo', 'bass'], piano: ['Piano', 'piano'], rhodes: ['Rhodes', 'rhodes'], organo: ['Órgano', 'organ'], acordeon: ['Acordeón', 'acordeon'], tres: ['Tres', 'tres'], guitar: ['Guitarra', 'guitar'], guitarSteel: ['Acústica', 'guitarSteel'], guitarElectric: ['Guitarra', 'guitarElectric'], ukulele: ['Ukelele', 'ukulele'], cuerdas: ['Cuerdas', 'violin'], trombones: ['Metales', 'trombones'], metales: ['Metales', 'metales'], sordina: ['Trompeta', 'sordina'], gaita: ['Gaita', 'gaita'], gaitaMacho: ['Gaita', 'gaitaMacho'], millo: ['Millo', 'millo'], sinteAncho: ['Sinte', 'synth'], stab: ['Golpes', 'synth'], pluck: ['Notas', 'pluck'], colchon: ['Fondo', 'colchon'] };
 export function players(style, cast, O) {
   const kit = !O.BANDS[style].sinKit, out = [], put = (id, name, art) => out.push({ id, name, art }); if (kit) put('drums', 'Batería', 'drums'); if (cast.perc) put('perc', kit ? 'Percusión' : 'Tambores', 'drums');
-  ['bajo', 'acomp', 'adorno', 'colchon'].forEach((r) => { if (!cast[r]) return; const [n, a] = WHO[cast[r]] || (r === 'bajo' ? ['Bajo', 'bass'] : [cast[r], 'synth']); put(r, r === 'adorno' && style === 'metal' ? 'Solos' : r === 'colchon' ? 'Fondo' : n, a); }); return out;
+  ['bajo', 'acomp', 'adorno', 'colchon'].forEach((r) => { if (!cast[r]) return; const [n, a] = WHO[cast[r]] || (r === 'bajo' ? ['Bajo', 'bass'] : [cast[r], 'synth']); put(r, r === 'adorno' && style === 'metal' ? 'Solos' : r === 'adorno' && style === 'rock' ? 'Arpegios' : r === 'colchon' ? 'Fondo' : n, a); }); return out;
 }
 
 // ── Acordes ──
@@ -82,7 +82,7 @@ let hiss = null;
 export function group(c, out) {
   const O = w().Studio936Orquesta; let rows = {}, bus = null, pump = null, cut = null; const room = c.createGain(); room.connect(out);
   const open = () => { bus = c.createGain(); cut = c.createGain(); pump = c.createGain(); pump.connect(cut); cut.connect(bus); bus.connect(out); };
-  const row = (style, role, off) => { const dirt = !!O.BANDS[style].sucio?.[role], r = rows[role]; if (r && r.dirt === dirt) return r; const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = off ? 0 : gain(style, role); p.pan.value = O.PAN[role] || 0; g.connect(p); p.connect(role === 'drums' || role === 'perc' || role === 'bajo' || role === 'efecto' ? cut : pump); return (rows[role] = { g, p, dirt, in: dirt ? O.dirty(c, g) : g }); };
+  const row = (style, role, off) => { const dirt = O.BANDS[style].sucio?.[role] || 0, r = rows[role]; if (r && r.dirt === dirt) return r; const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = off ? 0 : gain(style, role); p.pan.value = O.PAN[role] || 0; g.connect(p); p.connect(role === 'drums' || role === 'perc' || role === 'bajo' || role === 'efecto' ? cut : pump); return (rows[role] = { g, p, dirt, in: dirt ? O.dirty(c, g, dirt) : g }); };
   const gain = (style, role) => (O.LEVEL[role] ?? .5) * (role === 'perc' && O.BANDS[style].percVol || 1);
   return {
     hush() { if (!bus) return; const b = bus; b.gain.setTargetAtTime(0, c.currentTime, .02); setTimeout(() => b.disconnect(), 400); bus = null; rows = {}; },

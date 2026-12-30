@@ -4,6 +4,7 @@ import { RATE, split, leftover } from '../../karaoke/src/canales.mjs';
 import { plan } from '../../karaoke/src/archivos.mjs';
 import { file } from './canales.js';
 import { bands, small, fold, wavHead, FPS } from './onda.mjs';
+import { compare } from './retraso.mjs';
 import * as B from './banda.mjs';
 import { fromKaraoke, fromSong } from './letra.mjs';
 import { seeAlbum } from './piezas.jsx';
@@ -17,7 +18,7 @@ const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } 
 const empty = () => ({ song: null, status: 'vacio', say: '', on: false, pct: 0, hold: true, grid: null, fold: 1, dur: 0, parts: [], bands: null, trim: 1, cues: [null, null, null, null], cue: 0, loop: 0, sync: false, vol: 82, alto: 50, medio: 50, grave: 50, filtro: 50, band: null, chords: null, heard: null, ear: null, hearing: false });
 
 const VOZ = 's936_consola_voz_v1', MINE = read(VOZ), mine_ = () => write(VOZ, { me: S.me, vol: S.micVol, letra: S.letra, axFx: S.axFx, axVol: S.axVol, axHear: S.axHear });
-export const S = { A: empty(), B: empty(), cross: 50, fx: 'Eco', to: 'Todo', stay: false, xy: [60, 40], fxOn: false, beat: null, beatVol: 70, beatBusy: false, rec: null, saving: false, tape: null, midi: null, learn: false, picked: '', heard: '', mic: null, me: MINE.me || 'no', micVol: MINE.vol ?? 80, ax: null, axFx: MINE.axFx || 'Guitarra limpia', axVol: MINE.axVol ?? 80, axHear: MINE.axHear !== false, words: 'auto', letra: MINE.letra !== false, live: false, queue: [], auto: false, cross8: 8 };
+export const S = { A: empty(), B: empty(), cross: 50, fx: 'Eco', to: 'Todo', stay: false, xy: [60, 40], fxOn: false, beat: null, beatVol: 70, beatBusy: false, rec: null, saving: false, tape: null, midi: null, learn: false, picked: '', heard: '', mic: null, gauge: null, me: MINE.me || 'no', micVol: MINE.vol ?? 80, ax: null, axFx: MINE.axFx || 'Guitarra limpia', axVol: MINE.axVol ?? 80, axHear: MINE.axHear !== false, words: 'auto', letra: MINE.letra !== false, live: false, queue: [], auto: false, cross8: 8 };
 let watchers = new Set(), version = 0, ctx = null, node = null, tape = null, N = null, last = { d: [0, 1, 2].map(() => ({ at: 0, v: 0, on: false, len: 0 })), t: 0 }, saved = read(KEY), booting = null;
 export const subscribe = (f) => { watchers.add(f); return () => watchers.delete(f); }, getVersion = () => version, bump = () => { version++; watchers.forEach((f) => f()); };
 const tell = (m) => { if (!node) return; node.port.postMessage(m); if (ctx.state === 'suspended') { ctx.resume(); rest(); } }, idx = (side) => SIDES.indexOf(side), other = (side) => (side === 'A' ? 'B' : 'A'), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), glide = (p, v, t = .015) => p.setTargetAtTime(v, ctx.currentTime, t);
@@ -46,8 +47,8 @@ async function boot() {
     // Tu guitarra o tu teclado con cable: igual que la voz, con los pedales del estudio.
     const ax = { in: G(), eye: c.createAnalyser(), mix: G(), mon: G(0), top: 0 }; ax.eye.fftSize = 512; ax.in.connect(ax.eye); ax.mix.connect(ax.mon); ax.mon.connect(out);
     // Cada cinta: a un lado como entra y al otro como se oye, sin lo que se está mezclando.
-    [['mic', voz], ['ax', ax]].forEach(([k, v]) => { const two = c.createChannelMerger(2), one = G(); one.channelCount = 1; one.channelCountMode = 'explicit'; v.mix.connect(one); v.in.connect(two, 0, 0); one.connect(two, 0, 1); const n = new AudioWorkletNode(c, 's936-cinta', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }), T = own[k] = { node: n, blobs: [], done: null }; two.connect(n); n.port.onmessage = ({ data }) => { T.blobs.push(new Blob([S.rec?.own[k] || data.last ? data.b : new Int16Array(data.b.length)])); if (data.last) T.done?.(); }; });
-    ctx = c; N = { master, out, eye, fx, line, voz, ax }; node = w; me(); board(); SIDES.forEach(knobs); mix(); loud(); })();
+    [['mic', voz], ['ax', ax]].forEach(([k, v]) => { const two = c.createChannelMerger(2), one = G(); one.channelCount = 1; one.channelCountMode = 'explicit'; v.mix.connect(one); v.in.connect(two, 0, 0); one.connect(two, 0, 1); const n = new AudioWorkletNode(c, 's936-cinta', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }), T = own[k] = { node: n, blobs: [], done: null }; two.connect(n); n.port.onmessage = ({ data }) => { T.blobs.push(new Blob([S.rec?.own[k] || S.gauge?.busy || data.last ? data.b : new Int16Array(data.b.length)])); if (data.last) T.done?.(); }; });
+    ctx = c; N = { master, out, eye, fx, line, voz, ax, limit }; node = w; me(); board(); SIDES.forEach(knobs); mix(); loud(); })();
   try { await booting; } finally { booting = null; }
 }
 let sleep = 0; const rest = () => { clearTimeout(sleep); sleep = setTimeout(() => { if (!S.A.on && !S.B.on && !S.beat && !S.rec && !S.fxOn && !S.mic && !S.ax && !S.live) ctx?.suspend(); }, 6000); };
@@ -161,8 +162,8 @@ function onTape({ data }) { piece.push(data.b); frames += data.b.length / 2; if 
 const guard = (e) => { e.preventDefault(); e.returnValue = ''; };
 export const recTime = () => (S.rec ? frames / RATE : 0);
 export async function record() {
-  if (S.saving) return null; if (!S.rec) { await wake(); blobs = []; piece = []; frames = 0; Object.values(own).forEach((o) => { o.blobs = []; }); S.rec = { since: Date.now(), own: { mic: !!S.mic?.on, ax: !!S.ax?.on } }; tape.port.postMessage({ on: true }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: true })); addEventListener('beforeunload', guard); bump(); return null; }
-  const who = S.rec.own, late = { mic: S.mic?.late ?? lateOf(null), ax: S.ax?.late ?? lateOf(null) }, axRole = S.axFx === TECLADO ? 'teclas' : 'guitarra'; S.rec = null; S.saving = true; bump(); const end = Promise.all([new Promise((r) => { done = r; }), ...Object.values(own).map((o) => new Promise((r) => { o.done = r; }))]); tape.port.postMessage({ on: false }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: false })); await end; removeEventListener('beforeunload', guard);
+  if (S.saving || S.gauge?.busy) return null; if (!S.rec) { await wake(); blobs = []; piece = []; frames = 0; Object.values(own).forEach((o) => { o.blobs = []; }); S.rec = { since: Date.now(), own: { mic: !!S.mic?.on, ax: !!S.ax?.on } }; tape.port.postMessage({ on: true }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: true })); addEventListener('beforeunload', guard); bump(); return null; }
+  const who = S.rec.own, late = { mic: lateness('mic'), ax: lateness('ax') }, axRole = S.axFx === TECLADO ? 'teclas' : 'guitarra'; S.rec = null; S.saving = true; bump(); const end = Promise.all([new Promise((r) => { done = r; }), ...Object.values(own).map((o) => new Promise((r) => { o.done = r; }))]); tape.port.postMessage({ on: false }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: false })); await end; removeEventListener('beforeunload', guard);
   let three = null; const mine = ['mic', 'ax'].filter((k) => who[k]); if (mine.length && frames > RATE) try { three = await together(new Blob(blobs), mine.map((k) => ({ role: k === 'mic' ? 'voz' : axRole, blob: new Blob(own[k].blobs), late: Math.round(late[k] * RATE) }))); } catch (e) { console.warn('canales', e); } Object.values(own).forEach((o) => { o.blobs = []; });
   const blob = new Blob([wavHead(frames), ...(three ? three.mix : blobs)], { type: 'audio/wav' }), when = new Date(), L = leader(), dur = frames / RATE; blobs = []; if (dur < 1) { S.saving = false; bump(); return null; }
   const title = 'Mezcla del ' + when.toLocaleDateString('es', { day: 'numeric', month: 'long' }) + ', ' + when.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }), bpm = L && S[L].grid ? Math.round(bpmOf(L) * 100) / 100 : undefined, r = await M.addAudio({ title, blob, dur, bpm, mix: true }); if (three) try { await keepApart(r.id, title, three, dur, bpm, L ? keyOf(L) : null); } catch (e) { console.warn('voz', e); }
@@ -189,11 +190,27 @@ async function keepApart(from, title, t, dur, bpm, key) {
 // ── La voz de quien canta ──
 const lateOf = (track) => (ctx ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : 0) + (track?.getSettings?.().latency || .01);
 function me() { if (!N) return; const v = N.voz, on = S.mic?.on ? 1 : 0; glide(v.in.gain, (S.micVol / 80) ** 2); glide(v.eco.gain, S.me === 'eco' ? .55 : 0); glide(v.sala.gain, S.me === 'sala' ? 1.1 : 0); glide(v.mon.gain, on && S.me !== 'no' ? 1 : 0); const L = leader(); v.d.delayTime.value = Math.min(.9, (L && bpmOf(L) ? 60 / bpmOf(L) : .5) * .75); }
+// El retraso medido en este equipo, por entrada. Si después cambia la salida (otros audífonos), se corrige con lo que el navegador diga que cambió.
+const DELAY = 's936_consola_retraso_v1', outNow = () => (ctx?.outputLatency || 0) + (ctx?.baseLatency || 0);
+export const measured = (k) => { const m = S[k]?.on && read(DELAY)[S[k].name || 'mic']; return m ? Math.max(0, m.late + outNow() - m.out) : null; };
+const lateness = (k) => measured(k) ?? S[k]?.late ?? lateOf(null);
+// Suenan ocho barridos cortos, entran otra vez por el micrófono y se compara dónde quedó cada uno en las dos cintas de la grabación.
+export async function gauge() {
+  if (!S.mic?.on || S.rec || S.saving || S.gauge?.busy) return; if (last.d.some((d) => d.on)) { S.gauge = { no: 'Pausa la música para medir' }; return bump(); }
+  S.gauge = { busy: true }; bump(); await wake(); const n = Math.round(.03 * RATE), buf = ctx.createBuffer(1, n, RATE), x = buf.getChannelData(0), T = own.mic; for (let i = 0; i < n; i++) { const t = i / RATE; x[i] = .7 * Math.sin(2 * Math.PI * (900 * t + 70000 * t * t)) * Math.sin(Math.PI * i / n) ** 2; }
+  try {
+    blobs = []; piece = []; frames = 0; T.blobs = []; tape.port.postMessage({ on: true }); T.node.port.postMessage({ on: true }); const g = ctx.createGain(); g.connect(N.limit); for (let k = 0; k < 8; k++) { const q = ctx.createBufferSource(); q.buffer = buf; q.connect(g); q.start(ctx.currentTime + .3 + k * .6); }
+    await new Promise((ok) => setTimeout(ok, 5600)); const end = Promise.all([new Promise((ok) => { done = ok; }), new Promise((ok) => { T.done = ok; })]); tape.port.postMessage({ on: false }); T.node.port.postMessage({ on: false }); await end; g.disconnect();
+    const late = compare(new Int16Array(await new Blob(blobs).arrayBuffer()), new Int16Array(await new Blob(T.blobs).arrayBuffer()), x); if (late == null) S.gauge = { no: 'No oí los golpes. Acerca los audífonos al micrófono' }; else { localStorage.setItem(DELAY, JSON.stringify({ ...read(DELAY), [S.mic?.name || 'mic']: { late: late / RATE, out: outNow() } })); S.gauge = null; }
+  } catch (e) { console.warn('retraso', e); S.gauge = { no: 'No pude medir. Prueba otra vez' }; }
+  blobs = []; T.blobs = []; bump();
+}
+
 // Abre o cierra una entrada: 'mic' es la voz y 'ax' lo que se toca.
 async function plug(k, to, title, no) {
   const was = S[k]; if (was?.busy) return; if (was?.on) { was.src.disconnect(); was.stream.getTracks().forEach((t) => t.stop()); S[k] = null; me(); board(); rest(); return bump(); }
   S[k] = { busy: true }; bump(); let stream = null;
-  try { await wake(); const way = window.Studio936Entrada, open = k === 'ax' || S.ax?.on ? way.ask : way.open; stream = await open({ title, go: 'Usar esta' }); if (stream) { const src = ctx.createMediaStreamSource(stream), t = stream.getAudioTracks()[0]; src.connect(N[to].in); S[k] = { on: true, src, stream, name: way.name(stream), late: lateOf(t) }; if (S.rec) S.rec.own[k] = true; t.onended = () => { if (S[k]?.stream === stream) plug(k); }; } else S[k] = null; }
+  try { await wake(); const way = window.Studio936Entrada, open = k === 'ax' || S.ax?.on ? way.ask : way.open; stream = await open({ title, go: 'Usar esta' }); if (stream) { const src = ctx.createMediaStreamSource(stream), t = stream.getAudioTracks()[0]; src.connect(N[to].in); S[k] = { on: true, src, stream, name: way.name(stream), late: lateOf(t) }; S.gauge = null; if (S.rec) S.rec.own[k] = true; t.onended = () => { if (S[k]?.stream === stream) plug(k); }; } else S[k] = null; }
   catch (e) { console.warn(title, e); stream?.getTracks().forEach((t) => t.stop()); S[k] = { no }; } me(); board(); bump();
 }
 export const mic = () => plug('mic', 'voz', '¿Por dónde entra tu voz?', 'No pude abrir el micrófono. Revisa el permiso en el candado de la dirección.');
@@ -220,7 +237,7 @@ export function wordSide() { const has = SIDES.filter((s) => words(s).length); i
 
 // ── La banda en un plato ──
 // Es un plato como los otros, con una pista en silencio que lleva la cuenta: por eso se iguala, se frena y se mezcla igual. Los músicos tocan encima (banda.mjs).
-const crew = {}; let ticking = 0; const O = () => window.Studio936Orquesta, R = () => window.Studio936Ritmos, LOUD = { afrobeats: 1.19, ballad: 1.36, blues: 1.3, bolero: 1.08, bossa: 1.36, cumbia: 1.26, deephouse: 1.17, dembow: 1.1, dnb: .81, dubstep: .95, electro: .89, eurotrance: .76, funk: 1.36, house: 1.12, jazz: 1.19, metal: .79, pop: 1.04, reggae: 1.4, rock: 1.23, salsa: .93, techno: 1.1, trance: .97 }; // medidos, para que todas suenen igual de fuerte que una canción
+const crew = {}; let ticking = 0; const O = () => window.Studio936Orquesta, R = () => window.Studio936Ritmos, LOUD = { afrobeats: 1.19, ballad: 1.36, blues: 1.3, bolero: 1.18, bossa: 1.36, cumbia: 1.26, deephouse: 1.17, dembow: 1.1, dnb: .81, dubstep: .95, electro: .89, eurotrance: .76, funk: 1.36, house: 1.12, jazz: 1.36, metal: .79, pop: 1.36, reggae: 1.4, rock: 1.23, salsa: .93, techno: 1.1, trance: .97 }; // medidos, para que todas suenen igual de fuerte que una canción
 export const itemKey = (x) => { if (!x || x.kind === 'banda') return null; const c = x.kind === 'compositions' && x.item.project?.clave; return c && Number.isFinite(c.root) ? { pc: c.root, minor: !!c.minor } : x.kind !== 'compositions' && x.item.key?.pc !== undefined ? { pc: ((x.item.key.pc % 12) + 12) % 12, minor: !!x.item.key.minor } : null; };
 export const songKey = (side) => (S[side].song && !S[side].band ? itemKey(S[side].song) || S[side].heard : null);
 // La clave de un plato. La banda usa la de la canción del otro plato, o la que se le escoja.

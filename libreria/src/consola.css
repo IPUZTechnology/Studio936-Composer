@@ -342,3 +342,4 @@
 @media(max-width:600px){#s936LibraryPanel{& .dj-l-side .l-seg0 button{flex:1;padding:0 4px;font-size:13px}}}
 #s936LibraryPanel{& .dj-acordes .is-on small{color:#0a1113;opacity:.8}}
 @media(min-width:601px){#s936LibraryPanel{& .dj-cola .dj-list{margin-top:3px}& .dj-cola .dj-it{height:38px}& .dj-cola .dj-it .l-cov{width:31px;height:31px}& .dj-cola .dj-it button{height:31px}& .dj-cola .dj-t{flex-direction:row;align-items:baseline;gap:10px}& .dj-cola .dj-t strong{flex:0 1 auto}& .dj-cola .dj-beatrow .l-seg0 button{min-height:34px}}}
+#s936LibraryPanel{& .dj-late{align-self:flex-end;padding:2px 0;font-size:13px;font-weight:600;line-height:1.3;color:#9fd8d0;text-decoration:underline;text-underline-offset:3px;text-align:right;background:none}& .dj-late:hover{color:#fff}& .dj-late:disabled{text-decoration:none;opacity:.8}& .dj-late.is-no{color:#ffc27a}}

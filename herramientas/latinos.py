@@ -1,5 +1,5 @@
 # Prepara la percusión latina (js/baterias/latina.mp3) y los vientos (js/guitarras/) a partir de grabaciones de dominio público (CC0).
-# Uso: python3 herramientas/latinos.py <VCSL> <VSCO-2-CE> <button-accordion-hn> [percusion|vientos|acordeon|tres]     Agrega lo suyo a los dos mapa.js; lo demás no se toca.
+# Uso: python3 herramientas/latinos.py <VCSL> <VSCO-2-CE> <button-accordion-hn> [percusion|vientos|acordeon|tres|contrabajo]     Agrega lo suyo a los dos mapa.js; lo demás no se toca.
 # No hay grabaciones libres de gaitas, flauta de millo ni guacharaca: las gaitas salen de flautas de pico, el millo de un saxelo y la
 # guacharaca se fabrica raya por raya. Cuando haya grabaciones propias, se cambian aquí y el resto de la aplicación queda igual.
 import glob, json, os, re, subprocess, sys
@@ -139,6 +139,19 @@ def tres():
     write('tres', notes)
 
 
+def contrabajo():
+    """Pulsado con los dedos. Se prefiere la toma fuerte; la biblioteca cuenta las octavas una más abajo."""
+    notes, seen = [], {}
+    for p in sorted(glob.glob(W + '/Strings/Solo Contrabass/Pizz/*_rr1.wav')):
+        n, o, v = re.search(r'Pizz_([A-G]#?)(\d)_v(\d)', p).groups(); k = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].index(n) + 12 * (int(o) + 2)
+        if k not in seen or v > seen[k][0]: seen[k] = (v, p)
+    for k, (_, p) in sorted(seen.items()):
+        x = read(p); y = x[int(.2 * SR):int(.7 * SR)]; F = np.abs(np.fft.rfft(y * np.hanning(len(y)), 2 ** 19)); f = np.arange(len(F)) * SR / 2 ** 19; f0 = 440 * 2 ** ((k - 69) / 12)
+        # La fundamental baila mientras la cuerda se asienta: la afinación es la del medio entre el segundo, el tercero y el cuarto armónico.
+        peak = [(lambda i: 12 * np.log2(f[i] / f0 / h))(int(np.argmax(F * ((f > f0 * h * .97) & (f < f0 * h * 1.03))))) for h in (2, 3, 4)]; q = k + float(np.median(peak)); notes.append((k, q, eq(hp(x, 34), (110, 2, .9), (900, 3, .8), (2600, 3, .8))[:int(3.2 * SR)]))
+    write('contrabajo', notes)
+
+
 def norm(x): return x / np.abs(x).max()
 
 
@@ -146,3 +159,4 @@ if WHAT in ('', 'percusion'): percusion()
 if WHAT in ('', 'vientos'): vientos()
 if WHAT in ('', 'acordeon'): acordeon()
 if WHAT in ('', 'tres'): tres()
+if WHAT in ('', 'contrabajo'): contrabajo()

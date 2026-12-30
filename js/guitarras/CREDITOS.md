@@ -8,6 +8,7 @@ Todos estos instrumentos son grabaciones de dominio público (CC0 1.0). No oblig
 - `acordeon-1`: acordeón diatónico de botones Hohner, grabado por Jeff Stauffer y preparado por FreePats (https://github.com/freepats/button-accordion-HN). Dos lengüetas por nota.
 - `tres-1`: tres cubano armado con las cuerdas de `acero-3`, en órdenes dobles. No es un tres grabado.
 - `sordina-1` (trompeta con sordina Harmon) y `trombones-*` (trombón tenor y trompeta): VSCO 2 CE, de Versilian Studios (https://github.com/sgossner/VSCO-2-CE).
+- `contrabajo-1`: contrabajo pulsado con los dedos (Solo Contrabass, Pizz), también de VSCO 2 CE.
 - `gaita-1`, `gaitaMacho-1` y `millo-1`: VCSL, de Versilian Studios (https://github.com/sgossner/VCSL). **No son gaitas ni millo grabados**: salen de flautas de pico y de un saxelo, trabajados para acercarlos.
 
 Los archivos 1, 2 y 3 son tocar suave, medio y fuerte. Se rehacen con `herramientas/guitarras.py`. Acordeón, tres, vientos y metales, con `herramientas/latinos.py`.

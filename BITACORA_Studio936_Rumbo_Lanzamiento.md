@@ -877,3 +877,15 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - La reverberación de cada motor va ahora por salida (`bateria-real`, `guitarras-reales`, `sintes`), para que cada plato tenga la suya.
 - Sin probar: micrófono, guitarra y retraso de la voz con equipo real; iPad real. Dos entradas a la vez por el mismo aparato (Flow 8) llegan mezcladas si el navegador no las separa.
 - Pruebas: `pruebas/banda.prueba.mjs`.
+
+### Pop, rock, funk y jazz rehechos, y retraso medido — sin publicar (30 dic 2026)
+
+- Owner: el jazz le sonaba a música folclórica, y el funk, el pop y el rock no lo convencían. Eligió «Mejorar esos ritmos».
+- **Jazz**: contrabajo de verdad (`js/guitarras/contrabajo-1.mp3`, VSCO 2 CE, CC0) caminando hacia el acorde que viene; el piano suma séptimas y novenas según las notas de la canción (`colored` en `js/orquesta.js`) y no acompaña dos compases seguidos igual; la trompeta entra por medio tono. El bolero usa el mismo contrabajo.
+- **Funk**: el bajo va con el bombo, la guitarra rasca semicorcheas con acordes de tres notas, los metales contestan y el Rhodes sostiene.
+- **Rock**: guitarra con distorsión moderada; apagada con la palma en el verso y abierta en el coro. La segunda guitarra hace arpegios limpios.
+- **Pop**: rasgueo con acentos, bajo con el bombo y piano en arpegios.
+- **Sincronización** (Owner: «es importante que se sincronice muy bien»): «Medir el retraso de mi equipo», junto al micrófono de la consola (`libreria/src/retraso.mjs`). Suenan ocho golpes y se mide cuánto tardan en volver; queda guardado por entrada y sirve también para el instrumento si entra por el mismo aparato. En la prueba, con 120 y 310 ms simulados, la voz queda a 0 ms de la música.
+- Lo que se toca con el teclado MIDI o las teclas de la pantalla se graba con la mezcla: ahí no se puede correr después. Con audífonos de cable el retraso es mínimo; con Bluetooth, no.
+- Sin probar: el Flow 8, el MIDI y el micrófono del Owner (queda para el 31 dic).
+- Pruebas: `pruebas/orquesta.prueba.js`, `pruebas/retraso.prueba.mjs`.

@@ -3,7 +3,7 @@
 (function () {
   const BASE = new URL('guitarras/', document.currentScript.src).href, V = '?v=1', WIND = { gaita: .5, gaitaMacho: .3, millo: .6, sordina: .35, trombones: .2 }, LOUD = { gaita: 2, gaitaMacho: 1.9, millo: 1.9, sordina: 2.1, trombones: .9 }; // cuánto sube la nota al entrar, en semitonos
   // Piano y bajo: siempre la grabación más cercana (alternar cambiaría el timbre) y sin desafinar al azar.
-  const STEADY = { piano: 1, bajo: 1, acordeon: 1, tres: 1, gaita: 1, gaitaMacho: 1, millo: 1, sordina: 1, trombones: 1 }, DAMP = { piano: .11, bajo: .05, acordeon: .025, gaita: .03, gaitaMacho: .03, millo: .03, sordina: .05, trombones: .04 };
+  const STEADY = { piano: 1, bajo: 1, contrabajo: 1, acordeon: 1, tres: 1, gaita: 1, gaitaMacho: 1, millo: 1, sordina: 1, trombones: 1 }, DAMP = { piano: .11, bajo: .05, contrabajo: .07, acordeon: .025, gaita: .03, gaitaMacho: .03, millo: .03, sordina: .05, trombones: .04 };
   const banks = {}, loads = {}, last = {}, rooms = new WeakMap();
   const map = () => window.Studio936GuitarrasMapa || {};
   const has = (id) => !!map()[id];
