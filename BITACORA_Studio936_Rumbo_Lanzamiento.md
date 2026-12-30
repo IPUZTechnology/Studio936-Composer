@@ -843,3 +843,8 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Medido con guitarras, bajo y piano de notas conocidas: halla el 84% y el 95% de lo que escribe es correcto; en arpegios y punteos, casi todo. En acordes rasgueados se le escapan notas dobladas. No se ha medido con distorsión.
 - Pendiente: corregir a mano una nota de la guitarra.
 - Arreglo (29 dic): la página decía «No pude oír este canal» porque el modelo quedó fuera del repositorio (`.gitignore` excluye `*.onnx`). Ya entra, y `pruebas/publicado.prueba.js` revisa que todo archivo que la aplicación pide esté en el repositorio. Todo instrumento grabado abre en lo que toca, directo en el mástil, y el aviso trae «Intentar otra vez».
+
+### Las canciones nuevas entran por la Librería (29 dic 2026)
+
+- Owner: en la Práctica no se suben canciones; se empieza por los audios y de ahí se convierte. Se quitó «Karaoke desde MP3» de la Práctica. Se entra por Librería → Audios (o Karaokes).
+- «Abrir en el DAW» de la canción que ya está abierta va directo a ella: no pregunta, no la vuelve a cargar y conserva los cambios sin guardar. Solo pregunta si la abierta es otra y tiene cambios.

@@ -850,7 +850,7 @@
         const [kind, id] = [...from][0].split(' '); return id ? { kind, id } : null;
     }
     // La canción del DAW que ya se hizo con este karaoke o este audio: la última que se trabajó.
-    const bornFrom = (kind, id) => store.compositions.filter((c) => takesIn(c).some(([, t]) => String(t.audio || '').startsWith(kind + '_' + id + '_'))).sort((a, b) => (b.updated || 0) - (a.updated || 0))[0] || null;
+    const bornFrom = (kind, id) => store.compositions.filter((c) => takesIn(c).some(([, t]) => String(t.audio || '').startsWith(kind + '_' + id + '_'))).sort((a, b) => (isOpenSong(b.id) - isOpenSong(a.id)) || (b.updated || 0) - (a.updated || 0))[0] || null; // si una de ellas ya está abierta, es esa
     // El karaoke que ya se hizo con este audio. Los de antes no lo tienen anotado: se reconocen por su nombre, su artista y lo que duran.
     const isSplit = (k) => !!k && k.stems.length > 1, same = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
     const karaokeOf = (a) => (karaokeList || []).filter((k) => k.from ? k.from === a.id : same(k.title, a.title) && same(k.artist, a.author) && (!a.dur || Math.abs(a.dur - k.dur) < 1.5)).sort((x, y) => isSplit(y) - isSplit(x))[0] || null;
@@ -1000,6 +1000,7 @@
         try { if(live() && live() === localStorage.getItem(SAVED_KEY)) return true; const B = window.Studio936AppBridge; return JSON.stringify(music(B.fillProject(item.project))) === JSON.stringify(music(B.getProjectSnapshot())); } catch(_) { return false; }
     }
 
+    const isOpenSong = (id) => !!id && getCurrentOpenCompositionId() === id;
     function getCurrentOpenCompositionId(){
         try { return localStorage.getItem(CURRENT_OPEN_KEY) || null; } catch(_) { return null; }
     }
@@ -1920,7 +1921,7 @@
     wakeStore().catch((e) => console.warn(e)).then(storeWake);
 
     window.Studio936Library = {
-        open, close, toggle: toggleWindow, hush, isSaved, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
+        open, close, toggle: toggleWindow, hush, isSaved, isOpenSong, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
         importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent, offerSaveVoz,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
         getCurrentOpenCompositionId, setCurrentOpenCompositionId,
