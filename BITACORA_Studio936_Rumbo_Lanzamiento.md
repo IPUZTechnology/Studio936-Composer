@@ -902,6 +902,12 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Looper — maqueta lista, por aprobar (30 dic 2026)
+- **Pedido del Owner:** que «Tus capas» sea un looper de verdad, como el Grand Canyon y los que ya usa, para practicar, crear y pasar a canción.
+- **Propuesta:** un solo motor con dos entradas. En la práctica, la barra de hoy con el nombre «Looper». En grande, `maquetas/looper/`: disco con un anillo por instrumento, pistas, pedalera (grabar/sumar, parar, deshacer, siguiente pista), escenas, vuelta al revés, a la mitad o al doble, y «Hacer la canción» con las escenas en orden.
+- Se empieza libre (la primera vuelta marca tempo y largo), con claqueta o con la canción abierta. Se maneja con el dedo, el teclado o un pedal que mande MIDI.
+- Por construir, con el sí del Owner. Depende de la prueba de tiempo con Flow 8 y teclado reales.
+
 ### Práctica más limpia — publicada (30 dic 2026)
 - **Instrumento fijo:** con la letra a la vista, el diapasón, el piano y la batería quedan siempre del mismo tamaño y abajo. Al quitar partitura o tablatura, el espacio pasa a la letra. «Solo instrumento» sigue usando toda la pantalla.
 - **Dos zonas en la barra:** «cómo practico» (instrumento, Ver y Oír en una sola pieza) y «qué parte toco» (toda la canción, secciones y Compases).
