@@ -118,18 +118,22 @@
     Object.entries(lanes).forEach(([id, s]) => { for (let i = 0; i < size; i++) { const v = V[s[i % s.length]]; if (v) (out.hits[id] = out.hits[id] || {})[i] = v; } });
     return out;
   }
+  // Lo tocado por una persona trae además su demora (lag, en pasos: -1 a 1) y puede traer un remate (tail): los golpes del último o de los dos últimos compases de la parte.
+  const cleanHits = (l, n, ok) => { const o = {}; IDS.forEach((id) => Object.entries(l && l[id] || {}).forEach(([s, v]) => { s = Number(s); if (Number.isInteger(s) && s >= 0 && s < n && Number.isFinite(v) && ok(v)) (o[id] = o[id] || {})[s] = v; })); return o; }, isLag = (v) => v && Math.abs(v) <= 1;
+  function cleanTail(t) { if (!t || typeof t !== 'object') return null; const bars = t.bars === 2 ? 2 : 1, hits = cleanHits(t.hits, bars * 16, (v) => v > 0 && v <= 1); return Object.keys(hits).length ? { bars, from: Math.max(0, Math.min(bars * 16 - 1, Math.floor(Number(t.from) || 0))), hits, lag: cleanHits(t.lag, bars * 16, isLag), name: String(t.name || '').slice(0, 60) } : null; }
   // Lo que llega guardado, o de otra versión, queda dentro de sus límites.
   function clean(p) {
     p = p && typeof p === 'object' ? p : {}; const bars = [1, 2, 4].includes(p.bars) ? p.bars : 1, out = blank({ bars, kit: KITS.some((k) => k[0] === p.kit) ? p.kit : 'studio', swing: ['swing', 'shuffle'].includes(p.swing) ? p.swing : 'recto', fill: [1, 2].includes(p.fill) ? p.fill : 0, crash: p.crash === true });
     if (typeof p.name === 'string') out.name = p.name.slice(0, 40);
     IDS.forEach((id) => Object.entries(p.hits && p.hits[id] || {}).forEach(([s, v]) => { s = Number(s); if (Number.isInteger(s) && s >= 0 && s < bars * 16 && Number.isFinite(v) && v > 0) (out.hits[id] = out.hits[id] || {})[s] = Math.min(1, v); }));
+    const lag = cleanHits(p.lag, bars * 16, isLag), tail = cleanTail(p.tail); if (Object.keys(lag).length) out.lag = lag; if (tail) out.tail = tail;
     return out;
   }
   const count = (p) => Object.values(p.hits).reduce((n, l) => n + Object.keys(l).length, 0);
   // Más o menos compases: al alargar, se repite lo que había; al acortar, queda el comienzo.
   function resize(p, bars) {
-    const out = { ...p, bars, hits: {} }, was = p.bars * 16;
-    Object.entries(p.hits).forEach(([id, l]) => { const to = {}; for (let i = 0; i < bars * 16; i++) if (l[i % was]) to[i] = l[i % was]; if (Object.keys(to).length) out.hits[id] = to; }); return out;
+    const was = p.bars * 16, more = (all) => { const o = {}; Object.entries(all).forEach(([id, l]) => { const to = {}; for (let i = 0; i < bars * 16; i++) if (l[i % was]) to[i] = l[i % was]; if (Object.keys(to).length) o[id] = to; }); return o; }, out = { ...p, bars, hits: more(p.hits) };
+    if (p.lag) out.lag = more(p.lag); return out;
   }
   // Cuánto se atrasa un paso, en pasos.
   const late = (swing, s) => (swing === 'swing' ? (s % 2 ? .28 : 0) : swing === 'shuffle' ? [0, 1 / 3, 2 / 3, 1 / 3][s % 4] : 0);
@@ -146,13 +150,14 @@
   }
   // Lo que suena en un paso de una parte de `bars` compases: [{ id, vel, late }].
   function at(p, step, bars) {
-    const s = step % 16, i = step % (p.bars * 16), out = [], add = (id, vel) => out.push({ id, vel, late: late(p.swing, s) });
-    if (p.fill && Math.floor(step / 16) === bars - 1 && s >= (p.fill === 1 ? 12 : 8)) { const f = fillAt(p, s); if (f) { f.forEach(([id, v]) => add(id, v)); return out; } }
-    IDS.forEach((id) => { const v = p.hits[id] && p.hits[id][i]; if (v) add(id, v); });
+    const s = step % 16, i = step % (p.bars * 16), out = [], add = (id, vel, lag) => out.push({ id, vel, late: late(p.swing, s) + (lag || 0) }), t = p.tail, k = t ? step - (bars - t.bars) * 16 : -1;
+    if (t && k >= t.from) { IDS.forEach((id) => { const v = t.hits[id] && t.hits[id][k]; if (v) out.push({ id, vel: v, late: t.lag[id] && t.lag[id][k] || 0 }); }); return out; }
+    if (!t && p.fill && Math.floor(step / 16) === bars - 1 && s >= (p.fill === 1 ? 12 : 8)) { const f = fillAt(p, s); if (f) { f.forEach(([id, v]) => add(id, v)); return out; } }
+    IDS.forEach((id) => { const v = p.hits[id] && p.hits[id][i]; if (v) add(id, v, p.lag && p.lag[id] && p.lag[id][i]); });
     if (p.crash && step === 0 && !out.some((h) => h.id === 'crash')) add('crash', .88);
     return out;
   }
-  const expand = (p, bars) => { const out = []; for (let s = 0; s < bars * 16; s++) at(p, s, bars).forEach((h) => out.push({ id: h.id, vel: h.vel, at: s + h.late })); return out; };
+  const expand = (p, bars) => { const out = []; for (let s = 0; s < bars * 16; s++) at(p, s, bars).forEach((h) => out.push({ id: h.id, vel: h.vel, at: Math.max(0, s + h.late) })); return out; };
   // En qué paso cae un golpe tocado a mano, contando el vaivén del ritmo.
   function nearest(p, pos) { const n = p.bars * 16; let best = 0, d = 9; for (let s = Math.floor(pos) - 1; s <= Math.floor(pos) + 2; s++) { const k = Math.abs(((s % 16) + 16) % 16 >= 0 ? s + late(p.swing, ((s % 16) + 16) % 16) - pos : 9); if (k < d) { d = k; best = s; } } return ((best % n) + n) % n; }
   // Lo hecho con la boca en Cántalo (o tocado en un teclado) entra encima de lo que ya hay. notes: [{ beat, midi, vel }].
@@ -163,6 +168,6 @@
     // Una idea más corta que el ritmo se repite hasta llenarlo.
     q.forEach((n) => { if (n.s >= 64) { left++; return; } for (let k = n.s; k < out.bars * 16; k += need * 16) (out.hits[n.id] = out.hits[n.id] || {})[k] = n.vel; }); return { pattern: out, added: q.length - left, left };
   }
-  const API = { PIECES, KIT, PERC, LATIN, KITS, GENRES: G.map(([id, name, , v]) => ({ id, name, variants: Object.keys(v) })), NOTE, blank, preset, clean, count, resize, at, expand, nearest, pour, genreFor };
+  const API = { PIECES, KIT, PERC, LATIN, KITS, GENRES: G.map(([id, name, , v]) => ({ id, name, variants: Object.keys(v) })), NOTE, blank, preset, clean, cleanTail, count, resize, at, expand, nearest, pour, genreFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Studio936Ritmos = API;
 })(typeof window !== 'undefined' ? window : globalThis);

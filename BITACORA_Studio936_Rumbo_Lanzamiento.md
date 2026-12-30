@@ -11,7 +11,7 @@
 - **Un puerto del Flow 8 para cada canal** (idea del Owner, 30 dic): hoy se escoge el aparato, no el puerto. Falta ver con el Flow 8 conectado si el navegador entrega los puertos separados.
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA. Too Lost (30 dic, leído por buscador; su portal no deja entrar a programas): OAuth 2.0 con autorización de la persona, base `api.toolost.com/v1`, permisos `read:catalog`, `read:earnings` y `write:releases`, audio WAV, FLAC o MP3. **Decidido por el Owner (30 dic): una sola cuenta de Studio 9:36** publica por todos los artistas; el estudio revisa, recibe, descuenta su comisión y le paga a cada uno. Falta que el distribuidor lo confirme por escrito. No se publica nada de verdad hasta tener ese acuerdo. **Precio de la API (documentación, 30 dic):** gratis hasta 5.000 llamadas al mes (60 por minuto; al llegar al tope se bloquea), 99 USD con 250.000 y 999 USD con 3.000.000. Ambiente de pruebas gratis y sin medir en `api-sandbox.toolost.com/v1`, con sus propias credenciales. Falta la lista de operaciones y leer el «API Agreement».
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
-- Biblioteca de ritmos de batería para buscar en el panel (Groove MIDI, CC BY 4.0, 1.150 ritmos, 3,3 MB).
+- **Bateristas reales**: construida (30 dic), falta el sí para publicarla. Sección «Bateristas reales».
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 
 **Lo prueba el Owner**
@@ -565,6 +565,17 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Los íconos son los mismos dibujos de los canales. Sale tenue lo que está puesto sin grabar o cuyo sonido no está en este equipo.
 - Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
 - El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
+
+## Bateristas reales (2026-12-30) — construida, sin publicar
+
+Pedida por el Owner: buscar baterías ya tocadas y ponerlas. Se abre en el panel de batería, encima de «Ritmos listos».
+
+- **Qué trae:** 487 ritmos y 646 remates (redobles) tocados por 10 bateristas. Se filtran por género, velocidad, fuerza y palabra; primero salen los de un tempo parecido al de la canción. Cada tarjeta dibuja platos, toms, redoblante y bombo. Un toque lo oye en bucle, al tempo de la canción; «Otro pedazo» trae otros compases de la misma toma.
+- **Remate:** se suma al ritmo que haya y suena al final de la parte («De baterista», en la barra). Escoger Sin redoble, Corto o Largo lo quita.
+- **Se siente tocado:** cada golpe guarda su fuerza y su demora (`lag`, en pasos). Si la toma entera iba corrida, se centra para que caiga con la banda. En la cuadrícula se edita igual; un golpe puesto a mano va sin demora.
+- **Fuente:** Groove MIDI Dataset v1.0.0, Google LLC, CC BY 4.0. El crédito está al pie de la biblioteca y en `js/baterias/CREDITOS.md`; no se quita. Quedan por fuera 12 tomas que no van en 4/4, 4 casi vacías y una repetida. Redobles más rápidos que la cuadrícula se simplifican.
+- **Por dentro:** `herramientas/bateristas.js` arma `js/baterias/bateristas.json` (0,5 MB, se baja al abrir la biblioteca); `js/bateristas.js` la muestra; `js/ritmos.js` entiende `lag` y `tail`.
+- **Pruebas:** `pruebas/bateristas.prueba.js` y `pruebas/pantalla/bateristas.pantalla.js`. Falta oírla con oído de músico.
 
 ## Entrada en video (2026-12-30) — publicado
 

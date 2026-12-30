@@ -108,14 +108,14 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   function strike(id, vel) {
     const c = ctx(); if (!c || !S) return; c.resume(); vel = vel || .85; const now = c.currentTime; hit(c, out(), id, vel, now, S.p.kit); flash(id);
     const r = S.run; if (!S.rec || !r || now < r.t0 - .12) return; const n = S.p.bars * 16, pos = (now - r.t0 - Math.min(.2, c.outputLatency || 0)) / r.step, s = R.nearest(S.p, pos); if (!S.pass) { S.undo.push(snap()); S.pass = true; }
-    (S.p.hits[id] = S.p.hits[id] || {})[s % n] = Math.round(vel * 100) / 100; delete S.p.name; r.skip.add(id + ':' + Math.round(pos)); keep(); draw();
+    if (S.p.lag?.[id]) delete S.p.lag[id][s % n]; (S.p.hits[id] = S.p.hits[id] || {})[s % n] = Math.round(vel * 100) / 100; delete S.p.name; r.skip.add(id + ':' + Math.round(pos)); keep(); draw();
   }
   // El reloj: programa un poquito adelante y lee el ritmo de ahora, así lo que se cambia se oye enseguida.
   function clock(t0, first) {
     const c = ctx(), r = S.run = { t0, step: 60 / bpm() / 4, i: first || 0, skip: new Set(), marks: [] }; r.timer = setInterval(tick, 25); tick(); requestAnimationFrame(follow); paintPlay();
     function tick() {
       if (!S || S.run !== r) return; const total = part().bars * 16;
-      while (r.t0 + r.i * r.step < c.currentTime + .13) {
+      while (r.t0 + r.i * r.step < c.currentTime + .13 + (S.p.lag || S.p.tail ? r.step * .8 : 0)) {
         const s = r.i % total, t = r.t0 + r.i * r.step; if (S.song && r.i >= r.end) break;
         R.at(S.p, s, part().bars).forEach((h) => { if (r.skip.delete(h.id + ':' + r.i)) return; hit(c, out(), h.id, h.vel, t + h.late * r.step, S.p.kit); r.marks.push([t + h.late * r.step, h.id]); });
         if (S.rec && !S.song && s % 4 === 0) click(t, s % 16 === 0); r.marks.push([t, null, s]); r.i++;
@@ -150,8 +150,8 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
     ui.kit.replaceChildren(seg('Batería', R.KITS, p.kit, (v) => { const q = { ...copy(p), kit: v }; load(v).catch(() => {}); change(q, 'El mismo ritmo, con batería ' + R.KITS.find((k) => k[0] === v)[1].toLowerCase() + '.'); }));
     ui.bars.replaceChildren(seg('Compases', [[1, '1'], [2, '2'], [4, '4']], p.bars, (v) => change(R.resize(p, v), v > p.bars ? 'Ahora dura ' + v + ' compases: cambia el final para que no se repita igual.' : 'Quedó el comienzo.')));
     ui.swing.replaceChildren(seg('Vaivén', [['recto', 'Recto', 'Todo parejo'], ['swing', 'Swing', 'Las semicorcheas se mecen un poco'], ['shuffle', 'Shuffle', 'A tresillo, como el blues y el jazz']], p.swing, (v) => change({ ...copy(p), swing: v })));
-    ui.fill.replaceChildren(seg('Redoble al final', [[0, 'Sin redoble'], [1, 'Corto'], [2, 'Largo']], p.fill, (v) => { change({ ...copy(p), fill: v }, v ? 'El redoble suena al final de ' + P.label + ', antes de la parte que sigue.' : 'Sin redoble.'); if (v && !S.song && !S.rec) play(Math.max(0, P.bars - 1) * 16); }));
-    ui.crash.setAttribute('aria-pressed', String(p.crash)); ui.undo.disabled = !S.undo.length; ui.clear.disabled = ui.put.disabled = !R.count(p);
+    ui.fill.replaceChildren(seg('Redoble al final', [[0, 'Sin redoble'], [1, 'Corto'], [2, 'Largo'], ...(p.tail ? [[9, 'De baterista', p.tail.name]] : [])], p.tail ? 9 : p.fill, (v) => { if (v === 9) { play(Math.max(0, P.bars - p.tail.bars - 1) * 16); return; } const q = { ...copy(p), fill: v }; delete q.tail; change(q, v ? 'El redoble suena al final de ' + P.label + ', antes de la parte que sigue.' : 'Sin redoble.'); if (v && !S.song && !S.rec) play(Math.max(0, P.bars - 1) * 16); }));
+    ui.crash.setAttribute('aria-pressed', String(p.crash)); ui.undo.disabled = !S.undo.length; ui.clear.disabled = ui.put.disabled = !R.count(p) && !p.tail;
     ui.brush.replaceChildren(seg('Fuerza del golpe', [[.42, 'Suave'], [.68, 'Normal'], [.94, 'Fuerte']], S.brush, (v) => { S.brush = v; draw(); }));
     ui.list.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.name === p.name)));
     // Al escoger un ritmo latino salen sus tambores.
@@ -163,7 +163,7 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   // Un cuadrito: vacío, pone; con otra fuerza, la cambia; igual, quita. Al arrastrar se sigue haciendo lo mismo.
   function cell(id, s, mode) {
     const l = S.p.hits[id] || {}, v = l[s]; mode = mode || (!v ? 'pon' : Math.abs(v - S.brush) > .13 ? 'pon' : 'quita'); if (mode === 'quita' ? !v : v === S.brush) return mode;
-    const p = copy(S.p); p.hits[id] = p.hits[id] || {}; if (mode === 'quita') { delete p.hits[id][s]; if (!Object.keys(p.hits[id]).length) delete p.hits[id]; } else p.hits[id][s] = S.brush; delete p.name; S.p = p; keep(); draw();
+    const p = copy(S.p); p.hits[id] = p.hits[id] || {}; if (p.lag?.[id]) delete p.lag[id][s]; if (mode === 'quita') { delete p.hits[id][s]; if (!Object.keys(p.hits[id]).length) delete p.hits[id]; } else p.hits[id][s] = S.brush; delete p.name; S.p = p; keep(); draw();
     if (mode === 'pon' && !S.run && ctx()) { ctx().resume(); hit(ctx(), out(), id, S.brush, ctx().currentTime, p.kit); flash(id); } return mode;
   }
   function menu(from, items) {
@@ -213,6 +213,13 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
     if (got) { change(got.pattern, got.says ? 'IA: ' + got.says : 'Listo, con ayuda de la IA.'); done(); } else fall(why);
   }
 
+  // ── Bateristas reales ── La biblioteca ocupa el sitio de los tambores (js/bateristas.js); la cuadrícula y el play siguen aquí.
+  function library() {
+    const me = S; window.Studio936Bateristas.open({ box: S.box, before: S.ui.bar, seg, bpm, style: styleNow(), close: () => { if (S === me) { S.lib = null; S.box.querySelector('.tb-real').focus({ preventScroll: true }); } },
+      beat: (p, words) => { p.fill = S.p.fill; p.crash = S.p.crash; if (S.p.tail) p.tail = copy(S.p.tail); S.src = null; load(p.kit).catch(() => {}); change(p, words); if (S.rec) { S.rec = false; stop(); } play(); },
+      tail: (t, words) => { change({ ...copy(S.p), tail: t }, R.count(S.p) ? words : 'Este es el remate solo. Escoge también un ritmo y lo oyes juntos.'); if (S.rec) { S.rec = false; stop(); } play(Math.max(0, part().bars - t.bars - (R.count(S.p) ? 1 : 0)) * 16); } }).then((c) => { if (S === me && S.box.classList.contains('is-lib')) S.lib = c; });
+  }
+
   // ── Con la boca ── Se hace en Cántalo, como siempre; lo que se entregue entra aquí, encima de lo que ya hay.
   function mouth() { stop(); window.Studio936Cantalo.open({ lane: LANE, key: part().key, bar: 0, panel: true }); }
   function receive(o) {
@@ -225,7 +232,7 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
   async function midiOn() { try { midi = midi || await navigator.requestMIDIAccess?.(); } catch (_) {} if (!midi || !S) return; const me = S, hook = () => { if (S !== me) return; midi.inputs.forEach((i) => { i.removeEventListener('midimessage', onMidi); i.addEventListener('midimessage', onMidi); }); }; midi.onstatechange = hook; hook(); if (midi.inputs.size) say('Tu teclado MIDI también toca los tambores.'); }
   function key(e) {
     if (!S || document.querySelector('#s936Cantalo')?.offsetWidth || e.ctrlKey && e.code !== 'KeyZ' || e.metaKey && e.code !== 'KeyZ' || e.altKey) return; const typing = e.target.closest?.('select,input'), eat = () => { e.preventDefault(); e.stopPropagation(); };
-    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && e.target !== S.ui.ask) { eat(); undo(); return; } if (e.key === 'Escape') { eat(); const m = document.querySelector('.tb-menu'); if (m) m.remove(); else close(); return; } if (typing) { e.stopPropagation(); return; }
+    if (e.code === 'KeyZ' && (e.ctrlKey || e.metaKey) && e.target !== S.ui.ask) { eat(); undo(); return; } if (e.key === 'Escape') { eat(); const m = document.querySelector('.tb-menu'); if (m) m.remove(); else if (S.lib) S.lib(); else close(); return; } if (typing) { e.stopPropagation(); return; }
     if (e.code === 'Space' && !e.target.closest('button')) { eat(); if (!e.repeat) S.run ? stop() : play(); return; }
     if (KEYS[e.code]) { eat(); if (!e.repeat) strike(KEYS[e.code]); return; }
     if (e.target.closest('.tb-p') && (e.key === 'Enter' || e.code === 'Space')) { eat(); strike(e.target.closest('.tb-p').dataset.hit); return; }
@@ -256,9 +263,10 @@ ${piece('hatClosed', plate(112, 206, 88) + plate(112, 194, 88), 112, 197, 94, 24
     const idea = el('div', 'tb-row tb-idea'), form = el('form', 'tb-ask'); ui.make = btn('', 'Hace una batería nueva para esta parte, con el estilo de tu canción', make, 'is-make'); ui.make.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M10 3l1.900 5.600L17.500 10.500l-5.600 1.900L10 18l-1.900-5.600L2.500 10.500l5.600-1.900zM18.500 14l.9 2.600 2.600.9-2.600.9-.9 2.600-.9-2.600-2.600-.9 2.600-.9z"/></svg><span></span>';
     idea.append(ui.make, btn('Toda la canción', 'Hace una para cada parte: suave en los versos y con fuerza en los coros', makeAll), btn('Mejórala', 'Le suma detalles a lo que tienes, sin quitar nada', better));
     ui.ask = el('input'); ui.ask.placeholder = 'Más suave, con conga…'; ui.ask.maxLength = 200; ui.ask.setAttribute('aria-label', 'Dile cómo la quieres'); ui.go = el('button', '', 'Hacerlo'); ui.go.type = 'submit'; form.append(ui.ask, ui.go); form.onsubmit = (e) => { e.preventDefault(); askFor(ui.ask.value); };
-    ui.list = el('div', 'tb-list'); const mine = R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''); [...R.GENRES].sort((a, b) => (b.id === mine) - (a.id === mine)).forEach((g) => { const r = el('div', 'tb-genre' + (g.id === mine ? ' is-song' : '')); r.append(el('b', '', g.name)); g.variants.forEach((v) => { const b = btn(v, g.name + ', ' + v.toLowerCase(), () => { const q = R.preset(g.id, v); S.genre = g.id; q.fill = S.p.fill; q.crash = S.p.crash; S.src = null; change(q, q.name + '. Suena en bucle: escoge otro o cámbialo a tu gusto.'); if (S.rec) { S.rec = false; stop(); } if (!S.run || S.run) play(); }); b.dataset.name = g.name + ' · ' + v; r.append(b); }); ui.list.append(r); });
-    side.append(el('h3', '', 'Hazla tú'), start, el('h3', '', 'Que la haga el estudio'), idea, form, el('h3', '', 'Ritmos listos'), ui.list); mid.append(stage, side);
-    const bar = el('div', 'tb-row'); ui.bars = el('div'); ui.swing = el('div'); ui.fill = el('div'); ui.brush = el('div'); ui.say = el('span', 'tb-say'); ui.say.setAttribute('role', 'status'); ui.crash = btn('Platillo al empezar', 'Un crash en el primer golpe de la parte', () => change({ ...copy(S.p), crash: !S.p.crash })); ui.crash.className = ''; const cr = el('div', 'tb-seg'); cr.append(ui.crash);
+    const real = btn('', 'Bateristas reales: buscar ritmos y remates tocados por personas', library, 'tb-real'); real.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#7df5ec" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="8" ry="3"/><path d="M4 13v5c0 1.700 3.600 3 8 3s8-1.300 8-3v-5M10 11 3 3M14 11l7-8"/></svg><span>Bateristas reales<small>487 ritmos y 646 remates para escoger</small></span>';
+    ui.list = el('div', 'tb-list'); const mine = R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''); [...R.GENRES].sort((a, b) => (b.id === mine) - (a.id === mine)).forEach((g) => { const r = el('div', 'tb-genre' + (g.id === mine ? ' is-song' : '')); r.append(el('b', '', g.name)); g.variants.forEach((v) => { const b = btn(v, g.name + ', ' + v.toLowerCase(), () => { const q = R.preset(g.id, v); S.genre = g.id; q.fill = S.p.fill; q.crash = S.p.crash; if (S.p.tail) q.tail = copy(S.p.tail); S.src = null; change(q, q.name + '. Suena en bucle: escoge otro o cámbialo a tu gusto.'); if (S.rec) { S.rec = false; stop(); } if (!S.run || S.run) play(); }); b.dataset.name = g.name + ' · ' + v; r.append(b); }); ui.list.append(r); });
+    side.append(el('h3', '', 'Hazla tú'), start, el('h3', '', 'Que la haga el estudio'), idea, form, el('h3', '', 'Ritmos listos'), real, ui.list); mid.append(stage, side);
+    const bar = ui.bar = el('div', 'tb-row'); ui.bars = el('div'); ui.swing = el('div'); ui.fill = el('div'); ui.brush = el('div'); ui.say = el('span', 'tb-say'); ui.say.setAttribute('role', 'status'); ui.crash = btn('Platillo al empezar', 'Un crash en el primer golpe de la parte', () => change({ ...copy(S.p), crash: !S.p.crash })); ui.crash.className = ''; const cr = el('div', 'tb-seg'); cr.append(ui.crash);
     ui.undo = btn('Deshacer', null, undo); ui.clear = btn('Vaciar', null, () => { stop(); S.src = null; change(R.blank({ kit: S.p.kit }), 'Vacía. Deshacer la trae de vuelta.'); }); bar.append(field('Compases', ui.bars), field('Fuerza', ui.brush), ui.swing, ui.fill, cr, ui.say, ui.undo, ui.clear);
     ui.grid = el('div', 'tb-grid'); ui.grid.tabIndex = 0; ui.grid.setAttribute('role', 'application'); ui.grid.setAttribute('aria-label', 'Cuadrícula: flechas para moverse, Enter para poner o quitar un golpe'); let paintMode = null, last = '';
     ui.grid.addEventListener('pointerdown', (e) => { const n = e.target.closest('[data-play]'); if (n) { strike(n.dataset.play); return; } const c = e.target.closest('[data-id]'); if (!c || e.button) return; S.cur = null; S.undo.push(snap()); last = c.dataset.id + c.dataset.s; paintMode = cell(c.dataset.id, +c.dataset.s); });

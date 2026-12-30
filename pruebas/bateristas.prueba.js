@@ -1,0 +1,13 @@
+// node pruebas/bateristas.prueba.js — los ritmos de bateristas reales: que estén bien leídos, y que la demora y el remate suenen donde deben.
+const assert = require('assert'), B = require('../js/bateristas.js'), R = require('../js/ritmos.js'), rows = require('../js/baterias/bateristas.json'), { grid, code } = require('../herramientas/bateristas.js'), l = B.read(rows);
+assert(l.length > 1100); const ids = new Set(B.GROUPS.map((g) => g[0]));
+l.forEach((x) => { assert(ids.has(x.group) && x.bpm > 30 && x.bpm < 300 && x.who >= 1 && x.who <= 10, x.i); assert(!/undefined|null/.test(x.text)); x.codes.forEach((c, k) => { if (x.fill) { const t = B.tail(x); assert(t && t.from < t.bars * 16, 'remate ' + x.i); } else { const p = B.groove(x, k); assert(R.count(p) >= p.bars * 5 && p.name.length <= 40, 'ritmo ' + x.i); R.expand(p, 4).forEach((h) => assert(h.at >= 0 && h.at < 65 && h.vel > 0 && h.vel <= 1)); } }); });
+// Ida y vuelta: un golpe un poco tarde y otro un poco antes conservan su sitio y su fuerza.
+const n = [{ s: 0, id: 'kick', v: .8 }, { s: 4.25, id: 'snare', v: 1 }, { s: 7.75, id: 'hatClosed', v: .4 }], p = R.clean({ ...B.decode(code(grid(n, 0, 1))), bars: 1 }), e = R.expand(p, 1); n.forEach((x) => { const h = e.find((y) => y.id === x.id); assert(Math.abs(h.at - x.s) < .02 && Math.abs(h.vel - x.v) < .02, x.id); });
+assert(R.expand(R.resize(p, 2), 2).some((h) => h.id === 'snare' && Math.abs(h.at - 20.25) < .02), 'al alargar sigue la demora');
+// El remate reemplaza el final de la parte, y solo el final.
+const q = R.clean({ ...R.preset('rock', 'Normal'), fill: 1, tail: { bars: 1, from: 8, hits: { tomLow: { 8: .9, 12: .9 } }, lag: {} } }), z = R.expand(q, 4); assert.deepStrictEqual(z.filter((h) => h.at >= 56).map((h) => h.id + h.at), ['tomLow56', 'tomLow60']); assert(!z.some((h) => h.id === 'tomLow' && h.at < 56) && z.some((h) => h.at === 48));
+assert.deepStrictEqual(R.clean(JSON.parse(JSON.stringify(q))), q); assert(!R.clean({ tail: { hits: { x: { 1: 1 } } } }).tail && !R.clean({ lag: { kick: { 0: 5 } } }).lag);
+const f = B.find(l, { fill: false, group: 'rock', speed: 'mia' }, 100); assert(f.length > 5 && f.every((x) => !x.fill && x.group === 'rock' && x.bpm > 87 && x.bpm < 115)); assert(B.find(l, { text: 'Baião' }, 100).length && B.find(l, { text: 'baiao ride' }, 100).every((x) => x.tags.includes('ride')));
+assert(require('fs').readFileSync(__dirname + '/../js/tambores.js', 'utf8').includes(l.filter((x) => !x.fill).length + ' ritmos y ' + l.filter((x) => x.fill).length + ' remates'), 'el botón dice cuántos hay');
+console.log('bateristas: todo bien (' + l.filter((x) => !x.fill).length + ' ritmos, ' + l.filter((x) => x.fill).length + ' remates)');
