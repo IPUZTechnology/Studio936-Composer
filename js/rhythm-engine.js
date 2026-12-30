@@ -17,6 +17,10 @@ window.Studio936Rhythms = {
         label:'Rock', swing:0, bass:[0,4,8,12], chord:[0,2,4,6,8,10,12,14], ghost:[1,3,5,7,9,11,13,15], arp:false,
         help:'Rock: bajo sólido en negras, guitarra rítmica en corcheas rectas con chugs apagados entre medio — el vaivén de power chords real, no un bloque plano.'
     },
+    metal:{
+        label:'Heavy metal', swing:0, bass:[0,4,8,12], chord:[0,2,3,4,6,7,8,10,11,12,14,15], ghost:[], arp:false,
+        help:'Heavy metal: guitarra distorsionada que galopa apagada en la cuerda grave, bajo pegado al bombo y doble bombo en el coro.'
+    },
     ballad:{
         label:'Balada', swing:0, bass:[0,8], chord:[0,8], ghost:[], arp:true,
         help:'Balada: acompañamiento abierto con arpegio. Menos golpes, más aire y sostén armónico.'

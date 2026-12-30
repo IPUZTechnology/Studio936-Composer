@@ -81,9 +81,34 @@
     ['dnb', 'Drum & bass', { kit: 'electronic' }, {
       Normal: { kick: 'X.........X.....', snare: '....X..g.g..X..g', hatClosed: H8 },
       Fuerte: { kick: 'X.X.......X.....X.X....X..X.....', snare: '....X..g.g..X..g....X..g.g..X.xg', ride: H8, hatClosed: H16 } }],
+    ['metal', 'Heavy metal', { kit: 'rock' }, {
+      Suave: { kick: 'X.......X.x.....', snare: B24, hatClosed: H8 },
+      Normal: { kick: 'X.xxX.xxX.xxX.xx', snare: B24, hatOpen: 'x...x...x...x...' },
+      Fuerte: { kick: 'XxxxXxxxXxxxXxxx', snare: '....X.......X.......X.......X.xx', ride: 'X...X...X...X...' },
+      Cabalgata: { kick: 'X.xxX.xxX.xxX.xx', snare: '..x...x...x...x.', hatClosed: H4 } }],
+    ['trance', 'Trance', { kit: 'electronic' }, {
+      Suave: { kick: 'x...x...x...x...', hatOpen: '..o...o...o...o.', shaker: H16 },
+      Normal: { kick: FOUR, clap: B24, hatOpen: '..X...X...X...X.', hatClosed: 'xgogxgogxgogxgog' },
+      Fuerte: { kick: FOUR + FOUR + FOUR + 'X...X...X...X.x.', clap: B24, hatOpen: '..X...X...X...X.', hatClosed: H16, ride: H4, tambourine: '..o...o...o...o.' } }],
+    ['eurotrance', 'Eurotrance', { kit: 'electronic' }, {
+      Suave: { kick: 'x...x...x...x...', hatOpen: '..o...o...o...o.', clap: '....o.......o...' },
+      Normal: { kick: FOUR, snare: 'g...o...g...o...', clap: B24, hatOpen: '..X...X...X...X.' },
+      Fuerte: { kick: FOUR, clap: B24, snare: '....x.......x...............x..x....x.......x.......x.....x.x.xx', hatOpen: '..X...X...X...X.', hatClosed: 'x.gxx.gxx.gxx.gx', tambourine: H8 } }],
+    ['electro', 'Electro', { kit: 'electronic' }, {
+      Suave: { kick: 'x.....x...x.....', clap: R24, hatClosed: H8 },
+      Normal: { kick: 'X.....X...X.....X..X..X...X.....', snare: B24, clap: B24, hatClosed: H16, cowbell: '..............x.' },
+      Fuerte: { kick: 'X..X..X...X..x..X..X..X..XX..x..', snare: '....X.......X..x....X.......X.xx', clap: B24, hatClosed: H16, hatOpen: '..x.......x.....', cowbell: 'x..x..x...x..x..', tomLow: '.............x.x' } }],
+    ['deephouse', 'Deep house', { kit: 'electronic' }, {
+      Suave: { kick: 'x...x...x...x...', shaker: H16, aro: '...o..o....o..o.' },
+      Normal: { kick: 'X...X...X...X...', clap: R24, hatOpen: '..o...o...o...o.', shaker: H16, conga: '.......o......x.' },
+      Fuerte: { kick: 'X...X...X...X..o', clap: B24, hatOpen: '..x...x...x...x.', shaker: H16, conga: '...o..x....o..xo', aro: '...x..x....x..x.' } }],
+    ['dubstep', 'Dubstep', { kit: 'electronic' }, {
+      Suave: { kick: 'X...............', snare: '........x.......', hatClosed: H8 },
+      Normal: { kick: 'X.....x.........X..x......x.....', snare: '........X...............X.......', clap: '........x...............x.......', hatClosed: 'x.o.x.ooo.x.o.oo' },
+      Fuerte: { kick: 'X.....x...x..x..X..x..x...x..xx.', snare: '........X...............X.......', clap: '........X...............X.......', hatClosed: 'xooxoox.xoxoxooo', hatOpen: '..............x.', tomLow: '............x.x.' } }],
   ];
   // Los estilos de la canción que no tienen uno propio usan el más parecido.
-  const NEAR = { trance: 'techno', eurotrance: 'techno', electro: 'house', deephouse: 'house', dubstep: 'trap', afrobeats: 'afro', worship: 'ballad', latin: 'salsa' };
+  const NEAR = { afrobeats: 'afro', worship: 'ballad', latin: 'salsa' };
   const genreFor = (style) => { const id = NEAR[style] || style; return G.some((g) => g[0] === id) ? id : 'pop'; };
   const blank = (more) => ({ kit: 'studio', bars: 1, swing: 'recto', hits: {}, fill: 0, crash: false, ...more });
 

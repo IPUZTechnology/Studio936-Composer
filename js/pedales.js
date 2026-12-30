@@ -223,5 +223,5 @@
   // Si hay alguno pisado, el botón del canal lleva una luz.
   function light(b, id) { if (boardOf(id)) { b.dataset.pedal = id; b.classList.toggle('has-pedals', active(fxOf(id))); } }
   { const s = el('style'); s.id = 's936pdCss'; s.textContent = CSS; document.head.append(s); }
-  root.Studio936Pedales = { boardOf, active, tail: (id, fx, bpm) => (boardOf(id) && active(fx) ? tail(boardOf(id), fx, bpm) : 0), tap, begin, refresh, offline, open, close, light, changed: () => { close(); refresh(); paint(); }, preset: (id, name) => preset(boardOf(id), name) };
+  root.Studio936Pedales = { boardOf, active, tail: (id, fx, bpm) => (boardOf(id) && active(fx) ? tail(boardOf(id), fx, bpm) : 0), tap, begin, refresh, offline, open, close, light, changed: () => { close(); refresh(); paint(); }, preset: (id, name) => preset(boardOf(id), name), names: (id) => Object.keys(BOARDS[boardOf(id)].presets) };
 })(typeof window !== 'undefined' ? window : globalThis);

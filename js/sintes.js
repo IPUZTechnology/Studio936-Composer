@@ -22,15 +22,15 @@
   const fx = new WeakMap();
   let noise = null;
   function room(ctx, out) {
-    let r = fx.get(ctx); if (r) return r;
+    let r = fx.get(out); if (r) return r;
     const len = Math.floor(ctx.sampleRate * 1.9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += .55 * ((Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2) - lp); d[i] = lp * .5; } }
     const rev = ctx.createConvolver(), eco = ctx.createDelay(1.5), back = ctx.createGain(), hp = ctx.createBiquadFilter(), pan = ctx.createStereoPanner(); rev.buffer = ir; rev.connect(out);
     eco.delayTime.value = .36; back.gain.value = .38; hp.type = 'highpass'; hp.frequency.value = 480; pan.pan.value = .35; eco.connect(hp); hp.connect(back); back.connect(eco); hp.connect(pan); pan.connect(out);
-    fx.set(ctx, r = { rev, eco }); return r;
+    fx.set(out, r = { rev, eco }); return r;
   }
   // El eco cae a tiempo con la canción (tres semicorcheas).
-  function tempo(ctx, bpm) { const r = fx.get(ctx); if (r && bpm && r.bpm !== bpm) { r.bpm = bpm; r.eco.delayTime.setTargetAtTime(Math.min(1.4, 45 / bpm), ctx.currentTime, .05); } }
+  function tempo(ctx, r, bpm) { if (r && bpm && r.bpm !== bpm) { r.bpm = bpm; r.eco.delayTime.setTargetAtTime(Math.min(1.4, 45 / bpm), ctx.currentTime, .05); } }
 
   // Para que todos queden a la altura de los instrumentos grabados (medido con pruebas de nivel).
   const EVEN = { bajoSub: .42, bajoAcido: .66, bajoReese: .55, bajoWobble: .45, rhodes: .34, pluck: .75, stab: .72, metales: .85, cuerdas: 1.2 };
@@ -59,7 +59,7 @@
     }
     // Se suelta la nota desde donde esté su volumen.
     if (env.gain.cancelAndHoldAtTime) env.gain.cancelAndHoldAtTime(end); env.gain.setTargetAtTime(0, end, p.r);
-    env.connect(dest); if (o.roomOut) { const r = room(ctx, o.roomOut); tempo(ctx, o.bpm); if (p.rev) { const k = gain(p.rev, r.rev); env.connect(k); } if (p.eco) { const k = gain(p.eco, r.eco); env.connect(k); } }
+    env.connect(dest); if (o.roomOut) { const r = room(ctx, o.roomOut); tempo(ctx, r, o.bpm); if (p.rev) { const k = gain(p.rev, r.rev); env.connect(k); } if (p.eco) { const k = gain(p.eco, r.eco); env.connect(k); } }
     src.forEach((s) => { s.start(t); s.stop(off); }); src[0].onended = () => { try { env.disconnect(); } catch (_) {} };
     return { env, stop(at) { try { env.gain.cancelScheduledValues(at); env.gain.setTargetAtTime(0, at, .03); src.forEach((s) => s.stop(at + .3)); } catch (_) {} } };
   }

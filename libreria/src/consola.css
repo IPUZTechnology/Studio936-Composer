@@ -220,3 +220,125 @@
   & .dj-foot{display:flex;align-items:center;gap:12px;flex:none}& .dj-foot .dj-cross{flex:1}& .dj-foot .l-key:nth-child(2){order:3}
   & .dj-pop.is-midi{position:fixed;left:16px;right:16px;top:64px;width:auto}& .dj-deck>.dj-pop{left:10px;right:10px;width:auto;top:120px}}}
 @media(prefers-reduced-motion:reduce){#s936LibraryPanel .dj-say em{animation:dj-gira 2s linear infinite!important}}
+/* La letra y el micrófono, arriba de todo. */
+#s936LibraryPanel{
+  & .dj-letra{display:flex;align-items:center;gap:20px;flex:none;height:120px;padding:8px 16px;border-radius:18px;background:radial-gradient(60% 120% at 50% 0,rgba(38,232,224,.16),transparent),linear-gradient(180deg,#141c20,#0b1013);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.07)}
+  & .dj-l-side{display:flex;flex-direction:column;gap:7px;flex:0 0 268px;font-size:13.5px;color:var(--suave);font-variant-numeric:tabular-nums}
+  & .dj-l-side>span{min-height:18px}
+  & .dj-l-side.is-mic{align-items:flex-end}
+  & .dj-l-mid{display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:3px;flex:1;min-width:0;container-type:inline-size}
+  & .dj-l-mid p{display:flex;justify-content:center;align-items:flex-end;white-space:pre;margin:0;overflow:hidden}
+  & .dj-l-mid p>span{display:flex;flex-direction:column}
+  & .dj-l-mid :is(i,em){font-style:normal}
+  & .is-now b{font-size:16px;line-height:1.2;color:#ffc24b}
+  & .is-now i{font-size:min(44px,calc(172cqw/var(--n)));line-height:1.12;font-weight:850;letter-spacing:-.015em;color:#fff}
+  & .is-now em{--g:0%;background:linear-gradient(90deg,#26e8e0 var(--g),#fff calc(var(--g) + .1%));-webkit-background-clip:text;background-clip:text;color:transparent}
+  & .is-next{opacity:.62;min-height:38px}
+  & .is-next b{font-size:12.5px;line-height:1.1;color:#ffc24b}
+  & .is-next i{font-size:min(22px,calc(172cqw/var(--n)));line-height:1.1;font-weight:700;color:#fff}
+  & .dj-l-mid .is-none{white-space:normal;text-align:center;font-size:17px;font-weight:600;color:var(--suave)}
+  & .dj-l-mic{display:flex;align-items:center;gap:10px;width:100%;justify-content:flex-end}
+  & .dj-l-mic .is-off{flex:0 1 auto;text-align:right}
+  & .dj-l-mic .dj-fader{flex:0 1 96px}
+  & .dj-micbtn{display:flex;align-items:center;justify-content:center;flex:none;width:48px;height:48px;border-radius:50%;background:rgba(255,255,255,.12);color:#fff}
+  & .dj-micbtn:hover{background:rgba(255,255,255,.2)}
+  & .dj-micbtn.is-on{background:#ff5f8f;color:#2a0312;box-shadow:0 0 22px rgba(255,95,143,.5)}
+  & .dj-micbtn svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+  & .dj-l-vu{display:flex;gap:2px}
+  & .dj-l-vu i{width:5px;height:24px;border-radius:3px;background:rgba(255,255,255,.12)}
+  & .dj-l-vu i.is-on{background:#ff5f8f}
+  & .dj-l-side .l-seg0 button{min-height:34px;padding:0 11px;white-space:nowrap}
+  & .dj-l-side .is-take{color:#ff9dbb;font-weight:650;white-space:nowrap;line-height:1;min-height:0}
+  & .dj:has(.dj-letra) .dj-strip{height:44px}
+}
+/* La banda en un plato. */
+#s936LibraryPanel{
+  & .dj-acordes{display:flex;gap:4px;flex:none;height:32px}
+  & .dj-acordes :is(span,button){display:flex;align-items:center;justify-content:center;gap:5px;flex:1 1 0;min-width:0;overflow:hidden;white-space:nowrap;border-radius:8px;background:rgba(0,0,0,.35);font-size:14px;font-weight:700;color:var(--suave)}
+  & .dj-acordes small{font-size:12px;opacity:.75}
+  & .dj-acordes .is-src{flex:0 0 122px;color:var(--t);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 55%,transparent);background:none;font-size:13px}
+  & .dj-acordes .is-src:hover{background:color-mix(in srgb,var(--t) 16%,transparent)}
+  & .dj-acordes .is-past{color:rgba(255,255,255,.38)}
+  & .dj-acordes .is-on{background:var(--t);color:#0a1113;font-weight:850}
+  & .dj-tempo.is-tied{background:color-mix(in srgb,var(--t) 18%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--t) 60%,transparent)}
+  & .is-key.dj-tempo{min-width:0}
+  & .dj-pop.is-clave{right:14px;top:64px}
+  & .dj-platter.is-fix{cursor:default}
+  & .is-banda .dj-grp .dj-pad{font-weight:800;font-size:14px;min-height:38px}
+  & .is-banda .dj-pad:disabled{opacity:.45;box-shadow:none}
+  & .dj-pad.is-asked{outline:3px solid #fff;outline-offset:-3px}
+  & .dj-bandas{display:flex;flex-direction:column;justify-content:space-between;gap:5px;flex:1;min-height:0;padding:7px 0 4px;overflow-y:auto;scrollbar-width:none}
+  & .dj-bandas :is(.dj-bfila button,.l-seg0 button){min-height:34px}
+  & .dj-bandas .dj-beatrow .dj-fader{height:34px}
+  & .dj-bfila{display:flex;align-items:center;gap:6px}
+  & .dj-bfila>b{flex:0 0 84px;font-size:14px;color:var(--p)}
+  & .dj-bfila>div{display:flex;flex-wrap:wrap;gap:6px;flex:1;min-width:0}
+  & .dj-bfila button{flex:1 1 auto;min-height:36px;padding:0 6px;border-radius:10px;font-size:14px;font-weight:650;white-space:nowrap;background:color-mix(in srgb,var(--p) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--p) 42%,transparent)}
+  & .dj-bfila button:hover{background:color-mix(in srgb,var(--p) 32%,transparent)}
+  & .dj-bfila button.is-on{background:var(--p);color:#0a0d12;font-weight:800}
+  & .dj-bandas .dj-beatrow .l-seg0{flex:none}
+  & .dj-tocar{display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;padding:8px 0 6px}
+  & .dj-sonidos{display:flex;gap:6px;flex:none}
+  & .dj-sonidos button{flex:1 1 auto;min-height:34px;padding:0 5px;border-radius:10px;font-size:14px;font-weight:650;color:var(--suave);background:var(--vidrio);white-space:nowrap}
+  & .dj-sonidos button.is-on{background:rgba(183,140,255,.28);color:#d9c4ff;box-shadow:inset 0 0 0 1.5px #b78cff}
+  & .dj-teclas{display:flex;gap:7px;flex:1;min-height:0}
+  & .dj-teclas button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:1 1 0;min-width:0;border-radius:13px;touch-action:none;background:linear-gradient(180deg,#3a2f52,#241d36);box-shadow:inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 0 1px rgba(183,140,255,.45),0 4px 0 #0c0912}
+  & .dj-teclas b{font-size:18px;font-weight:800;white-space:nowrap}
+  & .dj-teclas small{font-size:12.5px;color:#b9a8d8}
+  & .dj-teclas .is-on{background:linear-gradient(180deg,#d6bcff,#a274ff);color:#170a2b;box-shadow:0 0 26px rgba(183,140,255,.65)}
+  & .dj-teclas .is-on small{color:#3a2360}
+  & :is(.dj-tocar,.dj-cola) .dj-beatrow .l-seg0{flex:none}
+  & .dj-cola{display:flex;flex-direction:column;gap:4px;flex:1;min-height:0;padding-bottom:6px}
+  & .dj-cola .dj-it{height:44px;gap:9px}
+  & .dj-cola .dj-it .l-cov{width:36px;height:36px;flex:none}
+  & .dj-cola .is-n{flex:0 0 16px;font-size:16px;color:var(--luz);text-align:center}
+  & .dj-cola .dj-t{flex:1 1 90px}
+  & .dj-can{display:flex;gap:4px;flex:none}
+  & .dj-can button{width:auto;height:34px;padding:0 9px;border-radius:9px;font-size:13px;font-weight:650;color:rgba(255,255,255,.6);background:rgba(0,0,0,.35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+  & .dj-can .is-on{color:#06292b;background:#26e8e0}
+  & .dj-cola .is-ic{width:34px;height:36px;color:var(--suave);box-shadow:inset 0 0 0 1px var(--linea);font-size:16px}
+  & .dj-cola .is-ic:disabled{opacity:.35}
+  & .dj-cola .is-ya{color:#5fd97a;height:36px}
+  & .dj-it .is-q{width:40px;color:var(--suave);font-size:19px;box-shadow:inset 0 0 0 1px var(--linea)}
+  & .dj-it .is-q:hover{color:#fff;background:var(--vidrio)}
+}
+@media(max-width:1500px){#s936LibraryPanel{
+  & .dj-letra{gap:12px;height:106px;padding:6px 12px}& .is-now i{font-size:min(36px,calc(172cqw/var(--n)))}& .is-next i{font-size:min(19px,calc(172cqw/var(--n)))}& .dj-l-side{flex-basis:216px}& .dj-l-vu i{width:3px}& .dj-l-side .l-seg0{gap:3px}& .dj-l-side .l-seg0 button{padding:0 7px;font-size:13px}
+  & .dj-sonidos button,& .dj-bfila button{font-size:13px;padding:0 4px}& .dj-bfila{gap:4px}& .dj-bfila>div{gap:4px}& .dj-bfila>b{flex-basis:74px;font-size:13px}& .dj-acordes .is-src{flex-basis:104px}& .dj-acordes :is(span,button){font-size:13px}& .dj-l-mic{gap:7px}
+  & .is-banda .dj-stems .l-art{display:none}& .is-banda .dj-grp>div button{font-size:13px;padding:0 2px}& .dj-tocar .dj-beatrow p{display:none}& .dj-cola .is-key{display:none}& .dj-can button{padding:0 6px}& .dj-tabs>button{padding:0 10px}}}
+/* Los botones de cada plato se aprietan según el alto que les queda, para no taparse nunca con los canales. */
+@media(min-width:901px){
+  @container (max-height:264px){#s936LibraryPanel{& .dj-ctl{gap:5px}& .dj-ctl .l-key{width:54px!important;height:54px!important}& .dj-cue{width:48px;height:48px;font-size:14px}& .dj-grp{gap:2px;line-height:1.15}& .dj-grp>div{gap:5px}& .dj-ctl :is(.dj-sync,.dj-grp button,.dj-grp .dj-pad){min-height:32px}}}
+  @container (max-height:208px){#s936LibraryPanel{& .dj-ctl .dj-grp>span{display:none}& .dj-ctl .l-key{width:46px!important;height:46px!important}& .dj-cue{width:42px;height:42px;font-size:13px}}}
+  @container (max-height:162px){#s936LibraryPanel{& .dj-ctl{gap:4px}& .dj-ctl .l-key{width:38px!important;height:38px!important}& .dj-cue{width:36px;height:36px;font-size:12px}& .dj-ctl :is(.dj-sync,.dj-grp button,.dj-grp .dj-pad){min-height:27px;font-size:13px}}}
+}
+@media(min-width:901px) and (max-height:860px){#s936LibraryPanel{& .dj-letra{height:92px;padding:4px 12px}& .is-now i{font-size:min(30px,calc(172cqw/var(--n)))}& .is-now b{font-size:14px;line-height:1.1}& .is-next{min-height:30px}& .is-next i{font-size:min(17px,calc(172cqw/var(--n)))}& .dj-micbtn{width:40px;height:40px}& .dj:has(.dj-letra) .dj-strip{height:32px}}}
+@media(min-width:901px) and (max-height:760px){#s936LibraryPanel{& .dj-low{height:178px}& .dj-bandas{gap:4px;padding:5px 0 0}& .dj-bandas :is(.dj-bfila button,.l-seg0 button){min-height:27px}& .dj-bandas .dj-beatrow .dj-fader{height:27px}& .dj-tocar{gap:5px;padding:5px 0 2px}& .dj-tocar :is(.dj-sonidos,.l-seg0) button{min-height:28px}& .dj-teclas b{font-size:15px}& .dj-teclas button{gap:0}}}
+/* Guitarra o teclado con cable, en «Tocar en vivo». */
+#s936LibraryPanel{
+  & .dj-tocar .dj-beatrow{gap:9px}
+  & .dj-tocar .dj-beatrow .dj-fader{flex:0 1 110px}
+  & .dj-tocar .l-gap{flex:1}
+  & .dj-hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  & .dj-plugbtn{display:flex;align-items:center;gap:7px;flex:none;min-height:36px;padding:0 12px;border-radius:10px;font-size:14px;font-weight:650;color:#ffd9a8;white-space:nowrap;background:rgba(255,171,74,.14);box-shadow:inset 0 0 0 1px rgba(255,171,74,.5)}
+  & .dj-plugbtn:hover{background:rgba(255,171,74,.26)}
+  & .dj-plugbtn.is-on{background:#ffab4a;color:#231200}
+  & .dj-plugbtn.is-out{padding:0 12px;font-size:17px}
+  & .dj-plugbtn .l-art{width:24px;height:24px}
+  & .dj-sel{min-height:36px;max-width:150px;padding:0 8px;border:0;border-radius:10px;font:inherit;font-size:14px;font-weight:650;color:#fff;background:#2a2230;box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}
+}
+@media(max-width:1500px){#s936LibraryPanel{& .dj-tocar .dj-beatrow{gap:6px}& .dj-tocar .dj-beatrow .dj-fader{flex-basis:80px}& .dj-tocar .dj-plugbtn{padding:0 8px;font-size:13px}& .dj-sel{max-width:112px;font-size:13px}& .dj-tocar .dj-beatrow .l-seg0 button{padding:0 8px;font-size:13px}}}
+/* Teléfono: la letra entera y lo demás a lo ancho. */
+@media(max-width:600px){#s936LibraryPanel{
+  & .dj-letra{flex-wrap:wrap;height:auto;gap:6px;padding:8px 10px}& .dj-l-mid{flex:1 0 100%;order:-1}& .dj-l-side{flex:1 1 0}& .dj-l-side>span{display:none}& .dj-l-side.is-mic{flex:1.4 1 0}& .dj-l-mic{flex-wrap:wrap}& .dj:has(.dj-letra) .dj-strip{height:30px}
+  & .dj-letra .is-off{display:none}& .is-now i{font-size:min(30px,calc(172cqw/var(--n)))}
+  & .dj-tabs{flex-wrap:wrap}& .dj-bin .dj-tabs>button{flex:1 1 auto;padding:0 6px}& .dj-tabs>.l-find{flex:1 1 60%!important}
+  & .dj-bfila{flex-direction:column;align-items:stretch}& .dj-bfila>b{flex:none}& .dj-bfila button{min-height:42px}
+  & .dj-sonidos{flex-wrap:wrap}& .dj-sonidos button{flex:1 1 30%;min-height:40px}& .dj-teclas{flex-wrap:wrap;min-height:150px}& .dj-teclas button{flex:1 1 22%}& .dj-teclas small{display:none}
+  & .dj-cola .dj-it{flex-wrap:wrap;height:auto;padding:6px 0}& .dj-cola .dj-t{flex:1 1 40%}& .dj-can{order:5;flex:1 0 100%}& .dj-can button{flex:1}
+  & .dj-acordes{flex-wrap:wrap;height:auto}& .dj-acordes :is(span,button){flex:1 0 22%;min-height:32px}& .dj-acordes .is-src{flex:1 0 100%}
+  & .is-banda .dj-keys{display:none}}}
+@media(min-width:601px) and (max-width:1500px){#s936LibraryPanel{& .dj-l-side{gap:5px}& .dj-micbtn{width:40px;height:40px}& .dj-micbtn svg{width:21px;height:21px}& .dj-l-side .l-seg0 button{min-height:31px}& .dj-l-side .is-take{font-size:13px}}}
+@media(max-width:600px){#s936LibraryPanel{& .dj-l-side .l-seg0 button{flex:1;padding:0 4px;font-size:13px}}}
+#s936LibraryPanel{& .dj-acordes .is-on small{color:#0a1113;opacity:.8}}
+@media(min-width:601px){#s936LibraryPanel{& .dj-cola .dj-list{margin-top:3px}& .dj-cola .dj-it{height:38px}& .dj-cola .dj-it .l-cov{width:31px;height:31px}& .dj-cola .dj-it button{height:31px}& .dj-cola .dj-t{flex-direction:row;align-items:baseline;gap:10px}& .dj-cola .dj-t strong{flex:0 1 auto}& .dj-cola .dj-beatrow .l-seg0 button{min-height:34px}}}

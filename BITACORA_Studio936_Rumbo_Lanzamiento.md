@@ -865,8 +865,15 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Sonidos de dominio público; se rehacen con `herramientas/latinos.py`. Gaitas, millo, guacharaca, timbal y tres son aproximaciones: faltan grabaciones reales.
 - Pidió después: heavy metal; mejores pop, rock y funk; electrónica mejor; en la consola, escoger un ritmo de la banda y ver la letra del karaoke para cantar como DJ.
 
-### Consola en vivo — maqueta, sin aprobar (30 dic 2026)
+### Consola en vivo — aprobada y construida, sin publicar (30 dic 2026)
 
-- Owner: cantar como DJ viendo el karaoke, tocar encima de una banda, encolar canciones separadas y grabar. «Una súper arma» para computador o iPad.
-- Maqueta en `maquetas/consola-en-vivo/` (reemplaza `Consola.jsx` y `consola.css` de `libreria/src` para verla): letra y micrófono arriba, la banda como disco en un plato, «Tocar en vivo» en la clave de la canción, y cola con los canales que entran de cada canción.
-- Pendiente al construir: en el iPad acostado los botones de los platos se montan; hay que ajustar la altura.
+- Owner: cantar como DJ viendo el karaoke, tocar encima de una banda, encolar canciones separadas y grabar. «Una súper arma» para computador o iPad. Aprobó la maqueta (`maquetas/consola-en-vivo/`) y pidió además conectar su guitarra o su teclado ahí mismo.
+- **Letra y micrófono** (`letra.mjs`, `Letra` en `Consola.jsx`): la letra del karaoke con sus acordes encima. La voz sale con eco o sala; empieza en «No oírme» para que no pite.
+- **Banda en un plato** (`banda.mjs`): los 22 ritmos. Es un plato con una pista en silencio que lleva la cuenta, y por eso se iguala y se mezcla como los demás. Sigue los acordes y la clave de la canción del otro plato, o una de cuatro vueltas. Suave/Normal/Fuerte, Redoble, Corte, Subida, Final. Los acordes oídos quedan guardados por canción.
+- **Tocar en vivo**: ocho sonidos, ocho teclas en la clave (Z a la coma), teclado MIDI, y guitarra o teclado por cable con los pedales del estudio.
+- **Cola**: canciones con los canales que entran, o bandas. «Ya» entra igualada y en el uno; «Que mezcle solo» pasa en 4, 8 o 16 compases. En la maqueta decía «Entra en el coro»: se cambió por esos compases, porque un MP3 no dice dónde está el coro.
+- **Grabación**: la mezcla va a Audios y, si hubo voz o instrumento, queda también un karaoke con la música, la voz y el instrumento separados; «Mezcla al DAW» abre esos canales.
+- **Ritmos nuevos**: heavy metal (guitarra con distorsión, también en el estudio y al exportar) y baterías propias para trance, eurotrance, electro, deep house y dubstep.
+- La reverberación de cada motor va ahora por salida (`bateria-real`, `guitarras-reales`, `sintes`), para que cada plato tenga la suya.
+- Sin probar: micrófono, guitarra y retraso de la voz con equipo real; iPad real. Dos entradas a la vez por el mismo aparato (Flow 8) llegan mezcladas si el navegador no las separa.
+- Pruebas: `pruebas/banda.prueba.mjs`.

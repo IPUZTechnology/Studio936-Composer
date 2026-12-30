@@ -32,10 +32,10 @@
   const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion', 'latina'].filter(Boolean).map((f) => load(ctx, f)));
 
   function room(ctx, out) {
-    let r = rooms.get(ctx); if (r) return r;
+    let r = rooms.get(out); if (r) return r;
     const len = Math.floor(ctx.sampleRate * .7), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += .5 * ((Math.random() * 2 - 1) * Math.pow(1 - i / len, 4) - lp); d[i] = lp * .5; } }
-    r = ctx.createConvolver(); r.buffer = ir; r.connect(out); rooms.set(ctx, r); return r;
+    r = ctx.createConvolver(); r.buffer = ir; r.connect(out); rooms.set(out, r); return r;
   }
   // Un golpe. o: { vel (0 a 1), volume, when, kit, roomOut }. Devuelve cómo apagarlo, o null si todavía no cargó (y la pide).
   function hit(ctx, dest, lane, o) {

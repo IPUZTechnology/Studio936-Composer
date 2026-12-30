@@ -8,7 +8,7 @@ import { Dialog, Menu } from './Dialogos.jsx';
 import { diseno, portada } from './portadas.mjs';
 import { infoOf, tags } from '../../karaoke/src/archivos.mjs';
 import { reproductor } from './canales.js';
-import { Console, deskKey, busy, free, bring } from './Consola.jsx';
+import { Console, deskKey, deskUp, busy, free, bring } from './Consola.jsx';
 
 function App() {
   useMotor(); const [big, setBig] = useState(false), [albumId, album] = useState(null), [menu, setMenu] = useState(null), [over, setOver] = useState(false), [desk, setDesk] = useState(false), shown = M.isOpen && !M.mini, isBig = big && !!M.now;
@@ -21,7 +21,7 @@ function App() {
     if (desk && !menu && !M.dialog && (e.key === 'Escape' ? !busy() : !typing)) { if (e.key === 'Escape') { e.stopPropagation(); return app.dj(null); } if (!(e.key === ' ' && e.target.closest?.('button')) && deskKey(e)) { e.preventDefault(); e.stopPropagation(); } return; }
     if (e.key === 'Escape') { e.stopPropagation(); if (menu) setMenu(null); else if (M.dialog) M.shut(); else if (isBig) setBig(false); else if (desk) return; else if (albumId && M.tab === 'albums') album(null); else app.leave(); }
     else if (e.key === ' ' && !typing && !e.target.closest?.('button,[role=dialog]') && M.now) { e.preventDefault(); e.stopPropagation(); M.toggle(); } };
-    document.addEventListener('keydown', key, true); return () => document.removeEventListener('keydown', key, true); }, [shown, isBig, menu, albumId, desk]);
+    document.addEventListener('keydown', key, true); document.addEventListener('keyup', deskUp, true); return () => { document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', deskUp, true); }; }, [shown, isBig, menu, albumId, desk]);
   if (!M.isOpen) return null;
   return <><KeyInk />{M.mini ? <Mini /> : <div className={'l-full' + (M.job ? ' is-working' : '')} onDragOver={(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) setOver(false); }} onDrop={async (e) => { e.preventDefault(); setOver(false); const got = await M.importFiles([...e.dataTransfer.files]); if (got.length) { if (desk) return bring(see('audios', got[0])); setBig(false); M.go('audios'); } }}>
     {(M.job || M.karaokeBusy) && <div className="l-job" role="status">{M.job ? 'Haciendo el audio de «' + (M.find('compositions', M.job.id)?.title || '') + '»' : M.karaokeBusy.text}<i><b style={{ width: Math.round(((M.job || M.karaokeBusy).part || 0) * 100) + '%' }} /></i></div>}{desk ? <Console app={app} /> : isBig ? <Player app={app} /> : <Library app={app} />}{over && <div className="l-over">Suelta aquí tus audios</div>}</div>}{shown && <Dialog app={app} />}{menu && <Menu m={menu} shut={() => setMenu(null)} />}</>;

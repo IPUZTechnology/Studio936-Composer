@@ -35,10 +35,10 @@
     const n = (!STEADY[id] && near.find((q) => q !== last[key])) || near[0]; last[key] = n; return { l, n, one };
   }
   function room(ctx, out) {
-    let r = rooms.get(ctx); if (r) return r;
+    let r = rooms.get(out); if (r) return r;
     const len = Math.floor(ctx.sampleRate * .9), ir = ctx.createBuffer(2, len, ctx.sampleRate);
     for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let lp = 0; for (let i = 0; i < len; i++) { lp += .45 * ((Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.5) - lp); d[i] = lp * .5; } }
-    r = ctx.createConvolver(); r.buffer = ir; r.connect(out); rooms.set(ctx, r); return r;
+    r = ctx.createConvolver(); r.buffer = ir; r.connect(out); rooms.set(out, r); return r;
   }
   // Soplar: la nota llega desde un poco abajo y, si es larga, vibra.
   function breathe(ctx, src, rate, up, when, end) {

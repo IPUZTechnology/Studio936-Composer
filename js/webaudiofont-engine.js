@@ -303,6 +303,7 @@
 
   global.Studio936SampleEngine = {
     warmUp,
+    real: realGuitar, // cuál grabación usa cada instrumento, o null si es fabricado
     load,
     hasSample,
     hasDrumKit,
