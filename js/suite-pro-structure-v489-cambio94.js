@@ -5151,8 +5151,8 @@ html, body{
     const ddNueva = ctx.el("button", "s936-ckpt-dd-item", "✦ Nueva canción");
     ddNueva.onclick = () => {
       dropdown.classList.remove("open");
-      if (!window.confirm("¿Crear una nueva canción? Se perderán los cambios no guardados.")) return;
-      Promise.resolve(window.Studio936Library?.offerSaveVoz?.()).then(() => { try { window.Studio936AppBridge?.newSong?.(); } catch(_) {} });
+      if (!window.confirm("¿Crear una canción nueva?")) return;
+      Promise.resolve(window.Studio936Library?.beforeNewSong?.("la nueva")).then((go) => { if (go !== false) try { window.Studio936AppBridge?.newSong?.(); } catch(_) {} });
     };
 
     const ddAbrir = ctx.el("button", "s936-ckpt-dd-item", "📂 Abrir de librería");

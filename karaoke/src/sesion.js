@@ -39,7 +39,7 @@ const away = () => !!window.frameElement && !window.frameElement.offsetParent &&
 async function load(files, mine, id) {
   if (mine !== turn || away()) throw { gone: true }; // si ya se cerró esta pantalla, no le quita el sonido a la Librería
   S.take(hearing); put({ on: false, loop: -1 }); voice = null;
-  try { await S.load(id, files, (role, done, total) => mine === turn && put({ busy: { what: 'Abriendo ' + (ROLES[role] || ROLES.mezcla)[0].toLowerCase(), done, total } })); } catch (e) { if (mine !== turn) throw { gone: true }; throw e.file ? { says: 'No pude abrir «' + (e.file.name || ROLES[e.file.role][0]) + '». Prueba con MP3, WAV o M4A.' } : e; }
+  try { await S.load(id, files, (role, done, total) => mine === turn && put({ busy: id ? { what: 'Abriendo tu karaoke guardado', done: done / total * 100, total: 100, soft: true } : { what: 'Abriendo ' + (ROLES[role] || ROLES.mezcla)[0].toLowerCase(), done, total } })); } catch (e) { if (mine !== turn) throw { gone: true }; throw e.file ? { says: 'No pude abrir «' + (e.file.name || ROLES[e.file.role][0]) + '». Prueba con MP3, WAV o M4A.' } : e; }
   if (mine !== turn) throw { gone: true }; if (S.out) S.out.gain.value = 1;
   const seen = {}, out = S.stems.map((s) => { const n = seen[s.role] = (seen[s.role] || 0) + 1; return { role: s.role, label: ROLES[s.role][0] + (n > 1 ? ' ' + n : ''), art: ROLES[s.role][1] }; }); put({ stems: out, dur: S.dur, wave: S.sung });
 }
@@ -93,7 +93,7 @@ export const act = {
     } catch (e) { if (mine === turn) failed(e); }
   },
   async open(id) {
-    const mine = ++turn; try { tell(''); put({ busy: { what: 'Abriendo', done: 0, total: 1 } }); const song = await run(['songs'], 'readonly', (t) => t.objectStore('songs').get(id)), blobs = await Promise.all(song.stems.map((_, i) => run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + i)))); if (blobs.some((b) => !b)) throw { says: 'El audio de esta canción ya no está en este equipo.' };
+    const mine = ++turn; try { tell(''); put({ busy: { what: 'Abriendo tu karaoke guardado', done: 0, total: 100, soft: true } }); const song = await run(['songs'], 'readonly', (t) => t.objectStore('songs').get(id)), blobs = await Promise.all(song.stems.map((_, i) => run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + i)))); if (blobs.some((b) => !b)) throw { says: 'El audio de esta canción ya no está en este equipo.' };
       await load(song.stems.map((s, i) => ({ role: s.role, blob: blobs[i] })), mine, song.id); if (mine !== turn) return; put({ song: { ...song, used: Date.now() }, undo: [], view: 'cantar', busy: null }); save(); sound(); } catch (e) { if (mine === turn) failed(e); }
   },
   // De la canción completa a sus canales, aquí mismo. Entran igual que si se hubieran traído de afuera, y la canción original se conserva.

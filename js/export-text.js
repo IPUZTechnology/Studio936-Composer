@@ -40,6 +40,7 @@ function importFromFile(file, helpers){
             try{
                 const nextProject = helpers.modelNormalizeProject(JSON.parse(text), helpers.styles, helpers.instruments);
                 helpers.setProject(window.Studio936SongVoz.open(nextProject));
+                window.Studio936Library?.setCurrentOpenCompositionId?.(null); // lo que llega es otra canción: guardarla no pisa la que estaba abierta
                 helpers.renderAll();
                 helpers.saveProject(false);
                 try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail:{ full:true } })); } catch(_) {}

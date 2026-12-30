@@ -848,3 +848,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 
 - Owner: en la Práctica no se suben canciones; se empieza por los audios y de ahí se convierte. Se quitó «Karaoke desde MP3» de la Práctica. Se entra por Librería → Audios (o Karaokes).
 - «Abrir en el DAW» de la canción que ya está abierta va directo a ella: no pregunta, no la vuelve a cargar y conserva los cambios sin guardar. Solo pregunta si la abierta es otra y tiene cambios.
+- Cambiar de canción ya no pregunta: si la abierta está en la Librería, sus cambios se guardan solos y sale «Guardé los cambios de…» con **Deshacer** (12 segundos). Solo se pregunta por una canción que nunca se ha guardado.
+- **Error corregido (pérdida de trabajo):** «Nueva canción» del menú y abrir un JSON dejaban marcada como abierta la canción anterior; al guardar, la nueva reemplazaba a la vieja en la Librería. Ahora la nueva se guarda aparte.
+- Cantar lee lo guardado; la espera dice «Abriendo tu karaoke guardado…» en vez de «Abriendo batería · 0 de 5».
+- Los avisos se apilan: ninguno tapa a otro.

@@ -2282,6 +2282,7 @@ function importJson(file){
         .then(text => {
             try{
                 project = window.Studio936SongVoz.open(modelNormalizeProject(JSON.parse(text), styles, instruments));
+                window.Studio936Library?.setCurrentOpenCompositionId?.(null);
                 renderAll();
                 saveProject(false);
                 try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail:{ full:true } })); } catch(_) {}
@@ -3574,8 +3575,10 @@ function installStudio936AppBridge(){
             } catch(e) { console.warn('Cambio 247 · saveOrUpdateCurrent error:', e); }
             return true;
         },
-        newSong: (titleOverride, authorOverride) => {
+        // born: la canción nueva ya nació en la Librería y es la que queda abierta. Si no, la anterior deja de ser la abierta: guardar la nueva no la pisa.
+        newSong: (titleOverride, authorOverride, born) => {
             try {
+                if(!born) window.Studio936Library?.setCurrentOpenCompositionId?.(null);
                 const blank = {
                     isNewSong: true,
                     title: titleOverride || 'Nueva canción',

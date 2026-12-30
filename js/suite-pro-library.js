@@ -54,24 +54,26 @@
     // imposible de diagnosticar sin abrir Network. Este aviso es chiquito,
     // NO bloqueante (no pide clic, se borra solo a los ~3.5s), abajo a la
     // derecha, para no interrumpir el trabajo.
-    function s936CloudToast(message, ok){
+    function s936CloudToast(message, ok, act){
         try {
             const box = document.createElement('div');
             box.textContent = message;
-            box.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;' +
-                'background:linear-gradient(180deg,#161b1d,#0d1112);' +
+            box.style.cssText = 'pointer-events:auto;background:linear-gradient(180deg,#161b1d,#0d1112);' +
                 'border:1px solid ' + (ok ? 'rgba(0,255,204,.55)' : 'rgba(255,120,120,.6)') + ';' +
                 'color:' + (ok ? '#8ffce0' : '#ffb5b5') + ';' +
                 'padding:10px 14px;border-radius:10px;font-size:.74rem;font-weight:700;' +
                 'max-width:320px;line-height:1.4;box-shadow:0 12px 30px rgba(0,0,0,.45);' +
                 'opacity:0;transform:translateY(6px);transition:opacity .25s,transform .25s;';
-            document.body.appendChild(box);
+            if(act){ box.style.display = 'flex'; box.style.alignItems = 'center'; box.style.gap = '12px'; const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; b.style.cssText = 'flex:none;min-height:34px;padding:0 12px;border-radius:8px;border:1px solid currentColor;background:none;color:inherit;font:inherit;cursor:pointer'; b.onclick = () => { box.remove(); act.run(); }; box.append(b); }
+            // Uno encima del otro, sin taparse.
+            let pile = document.getElementById('s936Avisos'); if(!pile){ pile = document.createElement('div'); pile.id = 's936Avisos'; pile.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:2147483647;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none'; document.body.appendChild(pile); }
+            pile.appendChild(box);
             requestAnimationFrame(() => { box.style.opacity = '1'; box.style.transform = 'translateY(0)'; });
             setTimeout(() => {
                 box.style.opacity = '0';
                 box.style.transform = 'translateY(6px)';
                 setTimeout(() => box.remove(), 300);
-            }, 3500);
+            }, act ? 12000 : 3500);
         } catch(_) { /* nunca romper el flujo por un aviso */ }
     }
 
@@ -1005,17 +1007,38 @@
         try { return localStorage.getItem(CURRENT_OPEN_KEY) || null; } catch(_) { return null; }
     }
 
-    // Antes de que nazca una canción nueva encima de la que está abierta. Falso si la persona se arrepiente.
-    // again: la canción ya existe en Composiciones, solo se va a abrir. Si lo abierto ya está guardado, no se pregunta.
-    async function beforeNewSong(name, again){
+    // La canción de la Librería que está en el editor. Solo cuenta si de verdad es ella: el mismo nombre, o el mismo nombre y grabaciones en común.
+    const named = (c, title) => !!c && (c.title === title || c.project?.title === title);
+    function openItem(){
+        const p = window.Studio936AppBridge?.getProjectSnapshot?.(), title = p?.title || '', mine = store.compositions.find((c) => c.id === getCurrentOpenCompositionId());
+        if(named(mine, title)) return mine;
+        const keys = new Set(takesIn({ project:p }).map(([, t]) => t.audio || t.id)); if(!keys.size) return null;
+        const twin = store.compositions.find((c) => named(c, title) && takesIn(c).some(([, t]) => keys.has(t.audio || t.id))); if(twin) setCurrentOpenCompositionId(twin.id); return twin || null;
+    }
+    // Lo que se cambió queda guardado solo, con la puerta de vuelta: «Deshacer» deja la canción como estaba. Falso si no se pudo.
+    let undone = null;
+    function keepOpen(){
         if(isSaved()) return true;
+        const item = openItem(); if(!item) return false; if(isSaved()) return true;
+        const was = JSON.parse(JSON.stringify({ project:item.project, title:item.title, author:item.author, genre:item.genre })), n = store.compositions.length; undone = was.project;
+        window.Studio936AppBridge?.saveLocal?.(); if(!isSaved()) return false; if(store.compositions.length !== n) return true; // quedó aparte: ya se avisó
+        const mark = item.project;
+        s936CloudToast('Guardé los cambios de «' + item.title + '».', true, { label:'Deshacer', run(){
+            const now = store.compositions.find((c) => c.id === item.id); if(!now || now.project !== mark) return s936CloudToast('Ya no se puede: «' + item.title + '» cambió después.', false);
+            Object.assign(now, was, { updated:Date.now() }); saveStore(); s936UpdateCloudComposition(now, true); if(isOpenSong(now.id)){ window.Studio936AppBridge?.loadProject?.(now.project); setCurrentOpenCompositionId(now.id); markSaved(); settle(now.id); } bump(); s936CloudToast('«' + now.title + '» quedó como estaba.', true);
+        } });
+        return true;
+    }
+    // Antes de poner otra canción en el editor. Si la abierta está en la Librería, se guarda sola; solo se pregunta por una que nunca se ha guardado. Falso si la persona se arrepiente.
+    async function beforeNewSong(name){
+        if(keepOpen()) return true;
         const now = window.Studio936AppBridge?.getTitle?.() || 'la canción abierta';
-        const answer = await s936ModalBase((again ? 'Voy a abrir «' + name + '», que ya la tienes en Composiciones.' : '«' + name + '» se abre en el DAW como una canción nueva, con cada instrumento en su canal.') + '\n\n¿Guardo antes «' + now + '», que es la que tienes abierta?', [
+        const answer = await s936ModalBase('«' + now + '» no está guardada en tu Librería.\n\n¿La guardo antes de abrir «' + name + '»?', [
             { label:'Cancelar', value:false, primary:false },
             { label:'No guardar', value:'no', primary:false },
             { label:'Guardar y abrir', value:'si', primary:true }
         ]);
-        if(answer === 'si') window.Studio936AppBridge?.saveLocal?.();
+        if(answer === 'si'){ if(!openItem()) setCurrentOpenCompositionId(null); window.Studio936AppBridge?.saveLocal?.(); }
         return !!answer;
     }
 
@@ -1027,26 +1050,13 @@
     // nueva. Pensado para que el botón de guardar real (del lado del
     // editor, todavía pendiente de conectar) lo use en vez de duplicar
     // canciones cada vez que guardas la misma.
-    // Antes de cambiar de canción: si la melodía de Voz no está guardada, se ofrece guardarla.
-    async function offerSaveVoz(){
-        const openId = getCurrentOpenCompositionId();
-        const current = store.compositions.find(x => x.id === openId);
-        if(!window.Studio936SongVoz.hasUnsaved(current && current.project)) return;
-        const title = window.Studio936AppBridge?.getTitle?.() || (current && current.title) || 'esta canción';
-        const save = await s936ModalBase('"' + title + '" tiene melodía, acordes o grabaciones sin guardar. ¿La guardas antes de cambiar de canción?', [
-            { label:'No guardar', value:false, primary:false },
-            { label:'Guardar', value:true, primary:true }
-        ]);
-        if(save) window.Studio936AppBridge?.saveLocal?.();
-    }
-
     // Después de guardar: las grabaciones de los canales suben a la nube y la canción
     // anota dónde quedaron, para poder abrirla en otro equipo.
     async function s936SyncTakes(entry, saved){
         const recorder = window.Studio936TrackRecorder;
         if(!recorder?.uploadPendingTakes || !entry.project?.canales) return;
         try {
-            recorder.emptyTrash(store.compositions.map(x => x.project));
+            recorder.emptyTrash([...store.compositions.map(x => x.project), undone]);   // «Deshacer» todavía puede traerlas
             await saved;
             if(!currentUser || !Object.keys(entry.project.canales.takes).length) return;
             const project = entry.project;
@@ -1137,8 +1147,7 @@
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
         if(!sure && getCurrentOpenCompositionId() === id){ silence(); close(); return true; }
-        if(!sure && !isSaved() && !await s936Confirm('¿Abrir "' + item.title + '" en el editor? Se reemplaza lo que tengas ahí ahora mismo sin guardar (si no lo has guardado, se pierde).')) return;
-        if(!sure) await offerSaveVoz();
+        if(!sure && !await beforeNewSong(item.title)) return;
         const ok = window.Studio936AppBridge?.loadProject?.(item.project);
         if(ok === false){ await s936Alert('No se pudo abrir esta composición — el proyecto guardado parece dañado o incompleto.'); return; }
         setCurrentOpenCompositionId(id); markSaved(); settle(id);
@@ -1922,7 +1931,7 @@
 
     window.Studio936Library = {
         open, close, toggle: toggleWindow, hush, isSaved, isOpenSong, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
-        importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent, offerSaveVoz,
+        importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
         getCurrentOpenCompositionId, setCurrentOpenCompositionId,
         getAlbums: () => store.albums || [], getCurrentUser: () => currentUser || null, getCompositions: () => store.compositions || [],

@@ -881,7 +881,7 @@ html, body{
       const author = authorInp.value.trim();
 
       overlay.remove();
-      await window.Studio936Library?.offerSaveVoz?.();
+      if (await window.Studio936Library?.beforeNewSong?.(title) === false) return;
 
       if(tpl && _lastCtx){
         // Con plantilla: construir el proyecto completo con acordes reales
@@ -913,7 +913,7 @@ html, body{
           window.Studio936Library.setCurrentOpenCompositionId?.(null);
           window.Studio936Library.saveOrUpdateCurrent({ title, author, status:'draft', sections:{}, arrangement:[] });
         }
-        window.Studio936AppBridge?.newSong?.(title, author);
+        window.Studio936AppBridge?.newSong?.(title, author, true);
       }
     };
     btnRow.append(cancelBtn, createBtn);
