@@ -8,7 +8,7 @@
   const KIND = {
     epiano: 'teclado', rhodes: 'teclado', organ: 'teclado', synth: 'teclado', pluck: 'teclado', colchon: 'teclado', tecladomidi: 'teclado', sintetizador: 'teclado', stab: 'pads', setelectronico: 'pads',
     guitar: 'acustica', guitarSteel: 'acustica', guitarElectric: 'guitarra', lead: 'guitarra', bass: 'bajo', contrabajo: 'bajo', bajoSub: 'bajo', bajoAcido: 'bajo', bajoReese: 'bajo', bajoWobble: 'bajo',
-    drums: 'bateria', sax: 'saxo', trumpet: 'trompeta', metales: 'trompeta', sordina: 'trompeta', trombones: 'trompeta', tres: 'acustica', gaita: 'gaita', gaitaMacho: 'gaita', millo: 'gaita'
+    drums: 'bateria', sax: 'saxo', trumpet: 'trompeta', metales: 'trompeta', sordina: 'trompeta', sordinaRecta: 'trompeta', trombones: 'trompeta', tres: 'acustica', gaita: 'gaita', gaitaMacho: 'gaita', millo: 'gaita'
   };
   const rep = (l, f) => l.map(f).join(''), P = (d) => '<path d="' + d + '"/>', C = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>', E = (x, y, a, b) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '"/>', R = (x, y, w, h, r) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '"/>';
   // Cuerda pulsada: el cuerpo cambia, el mástil es el mismo. [blanco, azul]

@@ -902,6 +902,13 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Soy el líder, trompetas de jazz y otros sonidos — construido, por publicar (30 dic 2026)
+- **Acompaño / Soy el líder**, junto al instrumento de la práctica. Acompaño: los acordes, como siempre. Líder: se ve y **se oye** la melodía con ese instrumento, al frente; la banda baja. Guitarra Lead abre de líder. Si el instrumento está grabado, el líder es la grabación. Sin melodía escrita ni canal, el botón queda apagado y lo explica. Se quitó «Acordes / Punteo» de Ver: era lo mismo.
+- Código: `forward()`, `lift()` y `papel()` en `js/practica.js`; `setFront()` en `js/suite-pro-track-recorder.js`.
+- **Grabaciones reales nuevas (CC0):** trompeta de jazz, trompeta mute (sordina Harmon, ahora con dos fuerzas), trompeta mute años 20 (sordina recta), saxo tenor, violín, chelos y cuerdas. La guitarra lead sale de la eléctrica grabada, con amplificador. Se rehacen con `herramientas/latinos.py … solistas`.
+- **Acordeón vallenato** (Owner: «se suena como si fuera de teclas»): más brillo y golpe de fuelle, y la banda lo toca con pitos de a dos, repique y adorno (`pitos()` en `js/orquesta.js`), no con acordes de piano. Falta su visto bueno de oído.
+- **Ideas:** tiple y bandola (muestra de tiple hecha con cuerdas de acero, solo para oír); lo mejor es grabar uno real. Pasillo (3/4) y bambuco (6/8) necesitan que el estudio maneje esos compases: hoy es 4/4.
+
 ### Looper con tu canción — publicado (30 dic 2026)
 - Dos puertas. Desde la Librería: Looper en blanco, propio, que se vuelve canción con sus canales. Desde la práctica: llega cargado con la parte marcada (o la parte donde va la línea; hasta 32 compases).
 - A la izquierda «Tu canción»: hasta 6 canales, los grabados o la banda que se oye en la práctica, con volumen y silencio. Lo callado en la práctica llega callado. A la derecha «Lo que grabas encima»: tu instrumento, tu voz y las que se agreguen.

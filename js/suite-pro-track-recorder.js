@@ -2012,18 +2012,19 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   // ── Melodía guía: la partitura de la canción, tocada con el instrumento que se elija ──
   // Es un canal más de la mezcla (volumen, solo, L/R) y se guarda con la canción. Empieza en silencio.
-  const GUIA = 'guia', GUIA_INST = [['piano', '🎹', 'Piano'], ['epiano', '🎹', 'Piano eléctrico'], ['guitar', '🎸', 'Guitarra'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['sax', '🎷', 'Saxo'], ['violin', '🎻', 'Violín'], ['cello', '🎻', 'Chelo'], ['trumpet', '🎺', 'Trompeta'], ['sordina', '🎺', 'Trompeta con sordina'], ['acordeon', '🪗', 'Acordeón vallenato'], ['gaita', '🪈', 'Gaita hembra'], ['millo', '🪈', 'Flauta de millo'], ['organ', '🎛️', 'Órgano'], ['synth', '🎚️', 'Sintetizador'], ['pluck', '✨', 'Notas con eco'], ['ukulele', '🎸', 'Ukelele'], ['acordeon', '🪗', 'Acordeón']];
+  const GUIA = 'guia', GUIA_INST = [['piano', '🎹', 'Piano'], ['epiano', '🎹', 'Piano eléctrico'], ['guitar', '🎸', 'Guitarra'], ['guitarElectric', '🎸', 'Guitarra eléctrica'], ['sax', '🎷', 'Saxo'], ['violin', '🎻', 'Violín'], ['cello', '🎻', 'Chelo'], ['trumpet', '🎺', 'Trompeta de jazz'], ['sordina', '🎺', 'Trompeta mute (sordina)'], ['sordinaRecta', '🎺', 'Trompeta mute años 20'], ['lead', '🎸', 'Guitarra lead'], ['acordeon', '🪗', 'Acordeón vallenato'], ['gaita', '🪈', 'Gaita hembra'], ['millo', '🪈', 'Flauta de millo'], ['organ', '🎛️', 'Órgano'], ['synth', '🎚️', 'Sintetizador'], ['pluck', '✨', 'Notas con eco'], ['ukulele', '🎸', 'Ukelele'], ['acordeon', '🪗', 'Acordeón']];
   const guideState = () => getLaneState('', GUIA);
   function setGuide(patch) { laneMuteSolo['*'][GUIA] = Object.assign({}, guideState(), patch); refreshLivePlaybackGains(''); if (patch.inst) { window.Studio936AppBridge?.warmInstrument?.(patch.inst); if (playRun) startGuide(playRun); } }
   // Un solo instrumento para la melodía: lo cambian la fila, el editor grande y el teclado.
   function setGuideInstrument(id) { setGuide({ inst: id, muted: false }); window.dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: {} })); document.querySelectorAll('.s936pg-big-inst').forEach(s => { s.value = id; }); }
   const DRUMS_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="11" rx="8.500" ry="3.200"/><path d="M3.500 11v7c0 1.800 3.800 3.200 8.500 3.200s8.500-1.400 8.500-3.200v-7M7.500 14v6.300M16.500 14v6.300M10.500 10 4.500 2.800M13.500 10l6-7.200"/></svg>';
   const CANTALO_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4.500" width="6.500" height="11" rx="3.250"/><path d="M3 12.500a6.250 6.250 0 0 0 12.500 0M9.250 18.750V22"/><path d="M18.500 1.500l1.100 3.100 3.100 1.100-3.100 1.100-1.100 3.100-1.100-3.100-3.100-1.100 3.100-1.100z" fill="currentColor" stroke="none"/></svg>';
-  let guideTimer = 0, guidePlaying = [];
+  let guideTimer = 0, guidePlaying = [], front = null; // front: en la práctica, tu instrumento toca la melodía al frente (js/practica.js)
+  function setFront(f) { const same = JSON.stringify(f && [f.id, f.inst, f.up]) === JSON.stringify(front && [front.id, front.inst, front.up]); front = f; if (f) window.Studio936AppBridge?.warmInstrument?.(f.inst); if (!same && playRun) startGuide(playRun); }
   function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
   function guideNotes(spans) {
     const beat = barSec() / 4, P = window.Studio936Pentagram, tone = chartApi().practice?.tone?.() || 0;
-    return !P ? [] : spans.flatMap(s => P.getNotes(s.key).map(n => ({ midi: n.midi + tone, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
+    return !P ? [] : spans.flatMap(s => (front ? front.notes(s.key) || [] : P.getNotes(s.key)).map(n => ({ midi: n.midi + tone + (front?.up || 0), v: n.v, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
   }
   // Cada nota se pide al reloj de audio un poco antes: sirve cambiar de instrumento o de volumen mientras suena.
   function startGuide(run) {
@@ -2034,7 +2035,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       for (; i < list.length && run.t0 + list[i].at < ctx.currentTime + 0.35; i++) {
         const n = list[i]; if (!run.only && !computeRealGain('', GUIA)) continue;
         const out = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, '', GUIA).panner;
-        guidePlaying.push(B.playNoteTo(out, guideState().inst || 'piano', n.midi, n.dur, run.t0 + n.at, 0.75)); if (guidePlaying.length > 24) guidePlaying.shift();
+        guidePlaying.push(B.playNoteTo(out, front?.inst || guideState().inst || 'piano', n.midi, n.dur, run.t0 + n.at, front ? .92 : 0.75)); if (guidePlaying.length > 24) guidePlaying.shift();
       }
       if (i >= list.length) { clearInterval(guideTimer); guideTimer = 0; }
     };
@@ -2094,7 +2095,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   let practiceMix = null, skipped = null;
   // Por dónde pasa la batería grabada, antes del volumen: js/oido-bateria.js la escucha para mover el dibujo.
   const drumTaps = () => Object.keys(instrumentAudioNodes).filter((id) => kindOf(id) === 'bateria').map((id) => ({ id, node: instrumentAudioNodes[id].panner }));
-  function setPractice(mix) { practiceMix = mix; refreshLivePlaybackGains(''); }
+  function setPractice(mix) { practiceMix = mix; if (!mix) setFront(null); refreshLivePlaybackGains(''); }
   function computeRealGain(sectionKey, instrumentId) {
     const state = getLaneState(sectionKey, instrumentId);
     if (only && !practiceMix) return only === instrumentId ? (state.volume != null ? state.volume : 0.8) : 0;
@@ -2356,7 +2357,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
-    listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',
+    setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
     startRecording, stopRecording, stopAndSaveTake, addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,

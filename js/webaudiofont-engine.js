@@ -180,13 +180,13 @@
   // enqueueLoad() para no competir con otros instrumentos/la batería
   // por el mismo loader compartido.
   // Guitarras, ukelele, piano y bajo usan grabaciones reales (js/guitarras-reales.js). Si no cargan, sigue el sonido de antes.
-  const REAL_GUITARS = { guitar: 'espanola', guitarSteel: 'acero', guitarElectric: 'electrica', ukulele: 'ukelele', piano: 'piano', bass: 'bajo', contrabajo: 'contrabajo', acordeon: 'acordeon', tres: 'tres', sordina: 'sordina', trombones: 'trombones', gaita: 'gaita', gaitaMacho: 'gaitaMacho', millo: 'millo' };
+  const REAL_GUITARS = { guitar: 'espanola', guitarSteel: 'acero', guitarElectric: 'electrica', ukulele: 'ukelele', piano: 'piano', bass: 'bajo', contrabajo: 'contrabajo', acordeon: 'acordeon', tres: 'tres', sordina: 'sordina', trombones: 'trombones', gaita: 'gaita', gaitaMacho: 'gaitaMacho', millo: 'millo', lead: 'lead', violin: 'violin', cello: 'chelo', cuerdas: 'cuerdas', trumpet: 'trompeta', sordinaRecta: 'sordinaRecta', sax: 'saxo' };
   const realGuitarFailed = {};
   const realGuitar = (id) => { const g = REAL_GUITARS[id], G = global.Studio936Guitarras; return g && G && G.has(g) && !realGuitarFailed[id] ? g : null; };
 
   // Instrumentos fabricados aquí mismo (js/sintes.js): no se descargan. «Synth» y «Pad» ahora son los nuevos.
   const MADE = { synth: 'sinteAncho', pad: 'colchon' };
-  const made = (id) => { const S = global.Studio936Sintes, k = MADE[id] || id; return S && S.has(k) ? k : null; };
+  const made = (id) => { if (realGuitar(id)) return null; const S = global.Studio936Sintes, k = MADE[id] || id; return S && S.has(k) ? k : null; };
 
   function ensureInstrumentLoaded(ctx, instrumentId) {
     if (made(instrumentId)) return Promise.resolve(true);

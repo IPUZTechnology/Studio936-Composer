@@ -1,5 +1,5 @@
 # Prepara la percusión latina (js/baterias/latina.mp3) y los vientos (js/guitarras/) a partir de grabaciones de dominio público (CC0).
-# Uso: python3 herramientas/latinos.py <VCSL> <VSCO-2-CE> <button-accordion-hn> [percusion|vientos|acordeon|tres|contrabajo]     Agrega lo suyo a los dos mapa.js; lo demás no se toca.
+# Uso: python3 herramientas/latinos.py <VCSL> <VSCO-2-CE> <button-accordion-hn> [percusion|vientos|acordeon|tres|contrabajo|solistas]     Agrega lo suyo a los dos mapa.js; lo demás no se toca.
 # No hay grabaciones libres de gaitas, flauta de millo ni guacharaca: las gaitas salen de flautas de pico, el millo de un saxelo y la
 # guacharaca se fabrica raya por raya. Cuando haya grabaciones propias, se cambian aquí y el resto de la aplicación queda igual.
 import glob, json, os, re, subprocess, sys
@@ -19,7 +19,7 @@ def read(path, k=.05):
 
 
 def spec(x, curve):
-    n = len(x) + 2048; return np.fft.irfft(np.fft.rfft(x, n) * curve(np.maximum(1, np.fft.rfftfreq(n, 1 / SR))), n)[:len(x)]
+    n = 1 << int(np.ceil(np.log2(len(x) + 2048))); return np.fft.irfft(np.fft.rfft(x, n) * curve(np.maximum(1, np.fft.rfftfreq(n, 1 / SR))), n)[:len(x)]
 
 
 def eq(x, *b): return spec(x, lambda f: 10 ** (sum(g * np.exp(-(np.log2(f / h) / w) ** 2) for h, g, w in b) / 20))
@@ -123,7 +123,9 @@ def acordeon():
     for f, a, b in re.findall(r'sample=(.+?\.flac).*?loop_start=(\d+) loop_end=(\d+)', sfz, re.S):
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HOHNER, os.path.basename(f)), '-ac', '1', '-f', 'f32le', '-'], capture_output=True, check=True).stdout; x = np.frombuffer(raw, np.float32).astype(float); a, b = int(a), int(b) + 1
         while len(x) < b: b = len(x)
-        y = np.concatenate([x[:b]] + [x[a:b]] * int(np.ceil(4 * SR / (b - a)))); i = max(0, int(np.argmax(np.abs(y) > np.abs(y).max() * .05)) - 66); y = y[i:i + int(3.2 * SR)]; q = hear(y); notes.append((int(round(q)), q, y))
+        y = np.concatenate([x[:b]] + [x[a:b]] * int(np.ceil(4 * SR / (b - a)))); i = max(0, int(np.argmax(np.abs(y) > np.abs(y).max() * .05)) - 66); y = y[i:i + int(3.2 * SR)]; q = hear(y)
+        # Los pitos: nasales, brillantes y con el golpe del fuelle al abrir.
+        y = norm(y); y = eq(hp(np.tanh(1.5 * y), 190), (1500, 3, .5), (2900, 7, .6), (5200, 7, .6), (420, -3, .8)); y *= 1 + .55 * np.exp(-np.arange(len(y)) / SR / .035); notes.append((int(round(q)), q, y))
     write('acordeon', sorted(notes, key=lambda n: n[0]))
 
 
@@ -152,6 +154,60 @@ def contrabajo():
     write('contrabajo', notes)
 
 
+def solistas():
+    """Los que van al frente: trompeta de jazz abierta y con sordina (Harmon y recta), saxo tenor, violín, chelos, cuerdas y guitarra lead."""
+    T, X, S = W + '/Brass/Trumpet/', A + 'Reed Aerophones/Tenor Saxophone/', W + '/Strings/'
+    names = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+    def make(name, layers, sec, fx=None, k=.06, rate='96k', fade=.012):
+        if len(sys.argv) > 5 and name not in sys.argv[5:]: return
+        rows = []
+        for n, pats in enumerate(layers):
+            if not pats: rows.append(None); continue
+            got, out, t, row = {}, [], 0, []
+            for pat, plus, lo, hi in pats:
+                for p in sorted(glob.glob(pat)):
+                    m = re.search(r'_([A-G]#?)(\d)[_.]', os.path.basename(p)); note = names.index(m[1]) + 12 * (int(m[2]) + plus)
+                    if not lo <= note <= hi or note in got: continue
+                    x = read(p, k)[:int((sec + 1.6) * SR)]; f0 = 440 * 2 ** ((note - 69) / 12); y = x[int(.25 * SR):int(1.75 * SR)]; F = np.abs(np.fft.rfft(y * np.hanning(len(y)), 2 ** 19)); f = np.arange(len(F)) * SR / 2 ** 19
+                    # Con vibrato la nota va y viene: su afinación es el centro de energía de cada armónico, no el pico.
+                    def center(h):
+                        w = (F ** 2) * ((f > f0 * h * 2 ** (-.7 / 12)) & (f < f0 * h * 2 ** (.7 / 12))); return 12 * np.log2((f * w).sum() / w.sum() / f0 / h), w.sum()
+                    c = [center(h) for h in (1, 2, 3)]; q = note + sum(a * b for a, b in c) / sum(b for _, b in c); got[note] = (fx(x, n) if fx else x, q)
+            for note, (x, q) in sorted(got.items()):
+                # Quien toca hincha la nota poco a poco. Aquí entra ya con cuerpo, para que la melodía no llegue tarde.
+                e = np.sqrt(np.convolve(x ** 2, np.ones(882) / 882, 'same'))[:int(1.5 * SR)]; x = x[max(0, int(np.argmax(e > e.max() * .5)) - int(fade * .6 * SR)):].copy(); f = int(fade * SR)
+                if fade > .02: w = int(.07 * SR); e = np.sqrt(np.convolve(np.pad(x, w, 'reflect') ** 2, np.ones(w) / w, 'same'))[w:-w]; x *= np.clip(.95 * np.median(e[:int(2.5 * SR)]) / np.maximum(e, 1e-9), 1, 3) ** np.clip((2.5 - np.arange(len(x)) / SR) / 1.5, 0, 1)
+                x[:f] *= np.sin(np.linspace(0, np.pi / 2, f)) ** 2
+                y = x[:int(sec * SR)].copy(); f = int(.18 * SR); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2; body = y[int(.08 * SR):int(.9 * SR)]; y *= .13 / np.sqrt((body ** 2).mean()); top = np.abs(y).max(); y *= min(1, .92 / top)
+                out += [np.zeros(int(.12 * SR)), y]; row.append([note, round(t + .12, 3), round(len(y) / SR, 3), round((q - note) * 100, 1), round(max(1, top / .92), 3)]); t += (int(.12 * SR) + len(y)) / SR
+            mp3(f'guitarras/{name}-{n + 1}.mp3', np.concatenate(out), rate); rows.append(row); print('  ', [(r[0], r[3], r[2]) for r in row], flush=True)
+        table('guitarras/mapa.js', {name: rows if len(rows) > 1 else [rows[0]]})
+    # Abierta: cálida, sin el filo de banda sinfónica. La suave es casi susurrada.
+    make('trompeta', [[(T + 'susvib/*_v1_*', 2, 50, 90)], [(T + 'susvib/*_v2_*', 2, 50, 90)], [(T + 'sus/*_v3_*', 2, 50, 90)]], 3.4, lambda x, n: eq(hp(x, 130), (520, 2, 1), (1300, 1.5, .7), (6500, [-4, -3, -1][n], 1)))
+    make('sordina', [[(T + 'harmonM-sus/*_v1_*', 2, 50, 90)], [(T + 'harmonM-sus/*_v3_*', 2, 50, 90)], None], 3.6, lambda x, n: eq(hp(x, 220), (1700, 3, .7), (8000, -5, 1)))
+    make('sordinaRecta', [[(T + 'straightM-sus/*_v1_*', 2, 50, 90)], [(T + 'straightM-sus/*_v3_*', 2, 50, 90)], None], 3.4, lambda x, n: eq(hp(x, 260), (1500, 3, .6), (2600, 1.5, .5), (7000, -4, 1)))
+    make('saxo', [[(X + 'Non-Vibrato/*_vl2_*', 2, 44, 88)], [(X + 'Vibrato/*', 2, 44, 88)], [(X + 'Non-Vibrato/*_vl3_*', 2, 44, 88)]], 3.2, lambda x, n: eq(hp(x, 75), (420, 1.5, 1), (7000, -2, 1)))
+    make('violin', [[(S + 'Solo Violin/Arco Vib/*_p.*', 1, 55, 98)], [(S + 'Solo Violin/Arco Vib/*_f.*', 1, 55, 98)], None], 3.4, lambda x, n: eq(hp(x, 170), (3200, -2, .8), (9000, -2, 1)), .16, fade=.03)
+    make('chelo', [[(S + 'Cello Section/susvib/*_v1_*', 2, 34, 80)], [(S + 'Cello Section/susvib/*_v3_*', 2, 34, 80)], None], 4.8, lambda x, n: hp(x, 50), .16, fade=.035)
+    make('cuerdas', [None, [(S + 'Cello Section/susvib/*_v1_*', 2, 34, 56), (S + 'Violin Section/susVib/*_v1*', 2, 57, 100)], [(S + 'Cello Section/susvib/*_v3_*', 2, 34, 56), (S + 'Violin Section/susVib/*_v2*', 2, 57, 100)]], 4.8, lambda x, n: hp(x, 55), .1, fade=.05)
+
+
+def lead():
+    """Guitarra lead: la eléctrica grabada por un amplificador a todo volumen, nota por nota, para que sostenga y no se embarre."""
+    t = json.loads(re.search(r'= (\{.*\});', open(os.path.join(JS, 'guitarras/mapa.js')).read())[1])['electrica']; rows = []
+    for n in range(3):
+        raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(JS, f'guitarras/electrica-{n + 1}.mp3'), '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout; tape = np.frombuffer(raw, np.float32).astype(float); out, at, row, seen = [], 0, [], set()
+        for k, s, d, c, _ in t[n]:
+            if k in seen: continue
+            seen.add(k); x = tape[int((s - .01) * SR):int((s + d) * SR)]; x = norm(x[max(0, int(np.argmax(np.abs(x) > np.abs(x).max() * .06)) - 50):]); N = len(x)
+            x = eq(hp(x, 170), (800, 5, .9)); x = norm(x); up = np.fft.irfft(np.pad(np.fft.rfft(x), (0, 2 * N)), N * 4) * 4; g = [7, 13, 22][n]
+            up = np.tanh(g * up + .18) - np.tanh(.18); up = np.tanh(1.6 * up); y = np.fft.irfft(np.fft.rfft(up)[:N // 2 + 1], N) / 4
+            y = eq(lp(lp(hp(y - y.mean(), 110), 5200), 6500), (1500, 3, .7), (2700, 4, .5), (420, -2, .8)); m = min(N, int(3.4 * SR)); y = y[:m]; f = int(.5 * SR); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2
+            y *= .13 / np.sqrt((y[int(.03 * SR):int(.8 * SR)] ** 2).mean()); top = np.abs(y).max(); y *= min(1, .92 / top); out += [np.zeros(int(.12 * SR)), y]; row.append([k, round(at + .12, 3), round(m / SR, 3), c, round(max(1, top / .92), 3)]); at += (int(.12 * SR) + m) / SR
+        mp3(f'guitarras/lead-{n + 1}.mp3', np.concatenate(out), '96k'); rows.append(row)
+    table('guitarras/mapa.js', {'lead': rows})
+
+
 def norm(x): return x / np.abs(x).max()
 
 
@@ -160,3 +216,5 @@ if WHAT in ('', 'vientos'): vientos()
 if WHAT in ('', 'acordeon'): acordeon()
 if WHAT in ('', 'tres'): tres()
 if WHAT in ('', 'contrabajo'): contrabajo()
+if WHAT in ('', 'solistas'): solistas()
+if WHAT in ('', 'solistas', 'lead'): lead()
