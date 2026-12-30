@@ -890,7 +890,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Sin probar: el Flow 8, el MIDI y el micrófono del Owner (queda para el 31 dic).
 - Pruebas: `pruebas/orquesta.prueba.js`, `pruebas/retraso.prueba.mjs`.
 
-### Escenario — construido, sin publicar (30 dic 2026)
+### Escenario — publicado (30 dic 2026)
 
 - **Pedido del Owner:** el sitio más bonito para mostrar la música, conectado con YouTube si la persona quiere. Maqueta aprobada: «Construir el Escenario».
 - **Antes:** «Publicar» solo guardaba en ese navegador; compartir, comunidad y aplausos no eran de verdad. Ese código se quitó (`stagePosts` se conserva para poder subir lo que alguien preparó antes).
