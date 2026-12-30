@@ -902,7 +902,9 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
-### Práctica — por decidir (30 dic 2026)
-
-- Owner: el diapasón crece demasiado al quitar la tablatura, y la barra «Tus capas» no se entiende y estorba al repetir.
-- **Propuesta, sin construir:** diapasón y piano de tamaño fijo, pegados abajo, y el espacio libre para la letra. «Tus capas» solo sale al prender el botón de grabar, con «Con mi teclado MIDI» y «Con mi guitarra o micrófono».
+### Práctica más limpia — construida, falta publicar (30 dic 2026)
+- **Instrumento fijo:** con la letra a la vista, el diapasón, el piano y la batería quedan siempre del mismo tamaño y abajo. Al quitar partitura o tablatura, el espacio pasa a la letra. «Solo instrumento» sigue usando toda la pantalla.
+- **Dos zonas en la barra:** «cómo practico» (instrumento, Ver y Oír en una sola pieza) y «qué parte toco» (toda la canción, secciones y Compases).
+- **Compases para repetir:** salen al marcar una parte y se recogen al darle ▶ o al grabar. Queda el botón «Compases», que dice cuáles se repiten («Compás 2», «Compases 3 a 6») y los vuelve a abrir.
+- **Tus capas:** ya no sale al repetir. Sale al prender ● y pregunta con qué se va a tocar («Con mi teclado MIDI», «Con mi guitarra o micrófono»). Si ya hay capas en esa parte, queda a la vista para callarlas, quitarlas o pasarlas a los canales.
+- Archivos: `js/practica.js`, `js/capas.js`.

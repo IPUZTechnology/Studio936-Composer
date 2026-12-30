@@ -39,7 +39,7 @@
 .s936cp-one button{display:flex;align-items:center;justify-content:center;width:32px;height:34px;padding:0!important;border:0;border-radius:8px;background:none!important;color:#cfe0dd;font-size:14px!important}.s936cp-one button:hover{background:rgba(255,255,255,.1)!important}.s936cp-one button svg{flex:none;width:21px;height:21px}.s936cp-one .off,.is-mute .on{display:none}.is-mute .off{display:inline!important}
 .s936cp-one.is-new{width:150px;overflow:hidden;background:#2b1517;box-shadow:inset 0 0 0 1.500px #ff5148}.s936cp-one.is-new::before{content:'';position:absolute;inset:0;background:rgba(255,81,72,.36);transform:scaleX(var(--p,0));transform-origin:0 50%}.s936cp-one.is-new>*{position:relative}
 .s936cp-end{display:flex;align-items:center;gap:8px;margin-left:auto}.s936cp-two{display:flex;border-radius:10px;background:rgba(255,255,255,.055)}
-.s936cp .is-b{height:40px;padding:0 13px;border:0;border-radius:10px;background:rgba(255,255,255,.055);color:#b9cbc8;font:650 13px/1 Inter,system-ui,sans-serif;white-space:nowrap}.s936cp .is-b:hover{background:rgba(255,255,255,.12)}.s936cp .is-b[aria-pressed=true]{background:rgba(38,232,224,.18);color:#eafffc}.s936cp .is-b.is-go{background:#26e8e0;color:#04211f;font-weight:800}.s936cp .is-b:disabled{opacity:.45;cursor:default}
+.s936cp-two.is-ask{gap:8px;background:none}.s936cp .is-b{height:40px;padding:0 13px;border:0;border-radius:10px;background:rgba(255,255,255,.055);color:#b9cbc8;font:650 13px/1 Inter,system-ui,sans-serif;white-space:nowrap}.s936cp .is-b:hover{background:rgba(255,255,255,.12)}.s936cp .is-b[aria-pressed=true]{background:rgba(38,232,224,.18);color:#eafffc}.s936cp .is-b.is-go{background:#26e8e0;color:#04211f;font-weight:800}.s936cp .is-b:disabled{opacity:.45;cursor:default}
 .s936cp-time{display:flex;align-items:center;font-size:12.500px;color:#9fb8b4}.s936cp-time span{padding:0 4px}.s936cp-time button{width:32px;height:34px;padding:0!important;border:0;border-radius:8px;background:none;color:#fff;font-size:17px!important}.s936cp-time button:hover{background:rgba(255,255,255,.1)}
 @media (prefers-reduced-motion:reduce){.s936cp-one{animation:none}}
 @media (max-width:760px){.s936cp{flex-wrap:wrap;overflow:visible}.s936cp-list{flex:1 1 100%;order:3;overflow-x:auto}.s936cp-say{flex:1 1 60%}.s936cp-end{flex-wrap:wrap;margin-left:0}}`; document.head.append(s);
@@ -47,10 +47,13 @@
 
   // h: lo que sabe la entrada: { zone(), inst(), name(), beat() en segundos, beats(), bpm(), tone(), songBpm(), playing(), spans(), start(), changed() }
   function create(h) {
-    styles(); let gusto = Object.assign({ with: {}, more: false, late: 0 }, read(PREFS, {})), last = -1, lapAt = 0, state = '', run = null, note = '', bad = false, undo = null, gone = false, passing = false, clock = 0, count = 0; const voices = new Map(), bufs = new Map();
+    styles(); let gusto = Object.assign({ with: {}, more: false, late: 0 }, read(PREFS, {})), last = -1, lapAt = 0, state = '', run = null, note = '', bad = false, asked = false, undo = null, gone = false, passing = false, clock = 0, count = 0; const voices = new Map(), bufs = new Map();
     const box = el('div', 's936cp'), say = el('div', 's936cp-say'), list = el('div', 's936cp-list'), end = el('div', 's936cp-end'); say.setAttribute('role', 'status'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Tus capas'); box.append(el('h4', '', 'Tus capas'), say, list, end);
     const on = () => !gone && h.zone().length > 0, mine = () => all().filter((l) => same(l.zone, h.zone())), long = () => h.beats() * h.beat(), ok = (l) => fits(l, h.zone(), h.bpm(), h.tone());
     const keys = () => gusto.with[h.inst()] ?? (['piano', 'bateria', 'epiano'].includes(h.inst()) ? 'teclas' : 'micro'), shift = (l) => (l.mic ? gusto.late / 1000 : 0);
+    // La barra solo sale cuando hace falta: al prender ●, mientras se graba y cuando ya hay capas.
+    const choosing = () => asked && !state && !note && !undo && !mine().length, shown = () => on() && (asked || !!state || !!note || !!undo || mine().length > 0);
+    const NAMES = { guitarra: 'Con mi guitarra o micrófono', bajo: 'Con mi bajo o micrófono', voz: 'Con mi micrófono' };
     const change = (id, patch) => write(KEY, all().map((l) => (l.id === id ? { ...l, ...patch } : l)));
     const audio = (l) => bufs.get(l.id) || T().getTakeBuffer({ id: l.id, savedLocal: true }).then((b) => { if (b) bufs.set(l.id, b); return b; });
 
@@ -71,7 +74,7 @@
 
     // ── Grabar ──
     async function rec() {
-      if (!on() || passing) return; if (state === 'graba') return finish(); if (state) return cancel(); const ctx = actx(), inst = h.inst(), me = run = { chunks: [], inst, name: h.name(), mic: keys() === 'micro', zone: h.zone().slice() }; state = 'abre'; undo = null; tell('Abriendo la entrada…');
+      if (!on() || passing) return; if (state === 'graba') return finish(); if (state) return cancel(); if (h.inst() !== 'voz' && !asked && !mine().length) { asked = true; note = ''; undo?.end?.(); undo = null; return draw(); } const ctx = actx(), inst = h.inst(), me = run = { chunks: [], inst, name: h.name(), mic: keys() === 'micro', zone: h.zone().slice() }; state = 'abre'; undo = null; tell('Abriendo la entrada…');
       try {
         ctx.resume(); let node;
         if (me.mic) { me.stream = root.Studio936Entrada ? await root.Studio936Entrada.open({ title: inst === 'voz' ? '¿Por dónde entra tu voz?' : '¿Por dónde entra «' + me.name + '»?', go: '● Grabar la capa' }) : await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); if (!me.stream) { if (run === me) { state = ''; run = null; tell(''); } return; } node = me.src = ctx.createMediaStreamSource(me.stream); }
@@ -83,7 +86,7 @@
       state = 'espera'; tell(''); if (!h.playing() && !h.start()) cancel();
     }
     function release(r) { if (!r) return; r.off?.(); try { r.src?.disconnect(); } catch (_) {} if (!r.mic) B().tapLive(null); r.stream?.getTracks().forEach((t) => t.stop()); }
-    function cancel() { release(run); run = null; state = ''; tell(''); }
+    function cancel() { release(run); run = null; state = ''; asked = false; tell(''); }
     const cut = (r, at, until) => { const rate = actx().sampleRate, x = root.Studio936Bloques.trim(r.chunks, rate, at + r.late - PAD, r.long + 2 * PAD); if (until != null) { const n = Math.max(0, Math.round((until + PAD) * rate)), f = Math.min(n, Math.round(.02 * rate)); for (let i = n - f; i < x.length; i++) x[i] *= i < n ? (n - i) / f : 0; } return x; };
     const loud = (x) => { let p = 0; for (let i = 0; i < x.length; i += 5) p = Math.max(p, Math.abs(x[i])); return p; };
     // Se cierra una vuelta: la capa suena de una vez y, un instante después, llega completa y queda guardada.
@@ -124,27 +127,28 @@
     function status() {
       const L = long(), bars = Math.round(h.beats() / 4), i = Math.max(0, last), name = h.name(); say.className = 's936cp-say'; let t = note;
       if (state === 'graba') { say.classList.add('is-rec'); t = 'Grabando ' + run.name + ' · compás ' + (Math.floor(i / 4) + 1) + ' de ' + bars; } else if (state === 'espera') { const left = last < 0 ? 0 : Math.ceil((h.beats() - i) / 4); say.classList.add('is-rec'); t = last < 0 ? 'Prepárate: ' + run.name : 'Entras en la próxima vuelta: ' + (left === 1 ? 'falta 1 compás' : 'faltan ' + left + ' compases'); }
-      else if (note) say.classList.toggle('is-bad', bad); else if (undo) t = undo.say; else { const l = mine(), off = l.filter((x) => !ok(x)); t = !l.length ? 'Prende ● arriba y toca ' + (h.inst() === 'voz' ? 'tu voz' : name) + ': queda sonando y grabas otra encima.' + (keys() === 'micro' ? ' Usa audífonos.' : '') : off.length ? 'En gris: se grabaron a otra velocidad o en otro tono.' : ''; }
+      else if (note) say.classList.toggle('is-bad', bad); else if (undo) t = undo.say; else { const l = mine(), off = l.filter((x) => !ok(x)); t = choosing() ? 'Lo que toques queda sonando en lo que repites, y puedes grabar otra encima. ¿Con qué vas a tocar?' : !l.length ? 'Prende ● y toca ' + (h.inst() === 'voz' ? 'tu voz' : name) + '.' + (keys() === 'micro' ? ' Usa audífonos.' : '') : off.length ? 'En gris: se grabaron a otra velocidad o en otro tono.' : ''; }
       if (say.textContent !== t) say.textContent = t; say.hidden = !t; const n = list.querySelector('.is-new'); if (n) n.style.setProperty('--p', state === 'graba' ? Math.max(0, Math.min(1, (actx().currentTime - run.at) / L)) : 0);
     }
     function draw() {
       if (gone) return; const red = $('mainRecBtn'), hot = !!state && state !== 'guarda'; red?.classList.toggle('is-recording', hot); clearInterval(clock); if (hot) clock = setInterval(status, 60);
-      if (!on()) return; const layers = mine(), art = (x) => root.Studio936Iconos.art(x);
+      h.shown?.(shown()); if (!on()) return; const layers = mine(), art = (x) => root.Studio936Iconos.art(x);
       list.replaceChildren(...layers.map((l) => {
         const c = el('div', 's936cp-one' + (l.mute ? ' is-mute' : '') + (ok(l) ? '' : ' is-off')), cv = el('canvas'), vol = el('input'), ear = button('', (l.mute ? 'Volver a oír ' : 'Callar ') + l.name, () => { change(l.id, { mute: !l.mute }); const v = voices.get(l.id); if (v) v.g.gain.setTargetAtTime(l.mute ? l.vol : 0, actx().currentTime, .015); draw(); }, ''); ear.innerHTML = EAR; c.dataset.id = l.id; if (seen.has(l.id)) c.style.animation = 'none'; seen.add(l.id);
         vol.type = 'range'; vol.min = 0; vol.max = 1.5; vol.step = .05; vol.value = l.vol; vol.setAttribute('aria-label', 'Volumen: ' + l.name); vol.oninput = () => { l.vol = Number(vol.value); const v = voices.get(l.id); if (v && !l.mute) v.g.gain.setTargetAtTime(l.vol, actx().currentTime, .015); }; vol.onchange = () => change(l.id, { vol: l.vol });
         Promise.resolve(audio(l)).then((b) => { if (b) { T().drawSlice(cv, b, { startSec: PAD, endSec: PAD + l.sec }, 92); cv.style.height = '26px'; } else { cv.remove(); c.classList.add('is-off'); vol.replaceWith(el('span', '', 'Sin audio aquí')); } });
         c.append(art(l.inst), el('b', '', l.name), cv, vol, ear, button('✕', 'Quitar ' + l.name, () => remove(l), '')); return c;
       })); if (hot) { const c = el('div', 's936cp-one is-new'); c.append(art(run.inst), el('b', '', run.name)); list.append(c); } if (list.childElementCount > count) requestAnimationFrame(() => list.scrollTo({ left: list.scrollWidth, behavior: 'smooth' })); count = list.childElementCount;
-      const two = el('div', 's936cp-two'), k = keys(); [['teclas', h.inst() === 'bateria' ? 'Tambores' : 'Teclado', 'Grabar lo que toques aquí o en tu teclado conectado'], ['micro', 'Micrófono', 'Grabar lo que entra por el micrófono, el cable o el Flow 8']].forEach(([id, t, title]) => { if (id === 'teclas' && h.inst() === 'voz') return; const b = button(t, title, () => { gusto.with[h.inst()] = id; write(PREFS, gusto); draw(); }); b.setAttribute('aria-pressed', String(k === id || h.inst() === 'voz')); b.disabled = hot; two.append(b); });
-      const more = button('Seguir sumando', 'Cada vuelta queda como otra capa, hasta que apagues ●', () => { gusto.more = !gusto.more; write(PREFS, gusto); draw(); }); more.setAttribute('aria-pressed', String(gusto.more)); end.replaceChildren(two, more); if (hot) { end.replaceChildren(more); return status(); }
+      const two = el('div', 's936cp-two'), k = keys(); [['teclas', h.inst() === 'bateria' ? 'Con los tambores' : 'Con mi teclado MIDI', 'Grabar lo que toques aquí en la pantalla o en tu teclado conectado, con el sonido de ' + h.name()], ['micro', NAMES[laneOf(h.inst())] || 'Con micrófono o cable', 'Grabar lo que entra por el micrófono, el cable o el Flow 8']].forEach(([id, t, title]) => { if (id === 'teclas' && h.inst() === 'voz') return; const b = button(t, title, () => { const go = choosing(); gusto.with[h.inst()] = id; write(PREFS, gusto); draw(); if (go) rec(); }, choosing() ? 'is-b is-go' : 'is-b'); if (!choosing()) b.setAttribute('aria-pressed', String(k === id || h.inst() === 'voz')); b.disabled = hot; two.append(b); });
+      const more = button('Seguir sumando', 'Cada vuelta queda como otra capa, hasta que apagues ●', () => { gusto.more = !gusto.more; write(PREFS, gusto); draw(); }); more.setAttribute('aria-pressed', String(gusto.more)); end.replaceChildren(two, more); if (hot) { end.replaceChildren(more); return status(); } if (choosing()) { two.classList.add('is-ask'); end.replaceChildren(two); }
       if (layers.some((l) => l.mic)) { const t = el('div', 's936cp-time'), move = (d) => () => { gusto.late = Math.max(-200, Math.min(200, gusto.late + d)); write(PREFS, gusto); if (last >= 0) mine().filter((l) => l.mic && ok(l)).forEach(voice); draw(); }; t.append(button('−', 'Lo grabado suena adelantado: atrasarlo', move(-10), ''), el('span', '', gusto.late ? (gusto.late > 0 ? '+' : '−') + Math.abs(gusto.late) + ' ms' : 'A tiempo'), button('+', 'Lo grabado suena atrasado: adelantarlo', move(10), '')); end.append(t); }
       if (undo) end.append(button('Deshacer', 'Deshacer', () => { const u = undo; undo = null; u.back(); draw(); }));
       if (layers.length) { const b = button('Pasar a los canales', 'Dejar estas capas en los canales de la canción', pass, 'is-b is-go'); b.disabled = !!state || passing || !ready().length; if (!ready().length) b.title = 'Para pasarlas, tienen que estar a la velocidad y en el tono de la canción'; end.append(b); }
+      if (!layers.length) end.append(button('✕', 'Cerrar', () => { asked = false; undo?.end?.(); undo = null; tell(''); }));
       status();
     }
     const seen = new Set(mine().map((l) => l.id));
-    const api = { box, on, rec, step, stop, draw, busy: () => !!state && state !== 'guarda', status, fresh() { undo?.end?.(); undo = null; note = ''; draw(); }, close() { stop(); undo?.end?.(); gone = true; clearInterval(clock); $('mainRecBtn')?.classList.remove('is-recording'); live = null; } }; live = api; api.into = () => (on() ? 'capa de ' + h.name() : ''); return api;
+    const api = { box, on, rec, step, stop, draw, busy: () => !!state && state !== 'guarda', status, fresh() { undo?.end?.(); undo = null; note = ''; asked = false; draw(); }, close() { stop(); undo?.end?.(); gone = true; clearInterval(clock); $('mainRecBtn')?.classList.remove('is-recording'); live = null; } }; live = api; api.into = () => (on() ? 'capa de ' + h.name() : ''); return api;
   }
   let live = null;
   root.Studio936Capas = { create, into: () => live?.into() || '' };
