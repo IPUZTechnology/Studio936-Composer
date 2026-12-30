@@ -6,7 +6,6 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Publicar el nuevo Cántalo** (construido y probado; ver «Cántalo nuevo»).
 - **Sala de producción** (mezcla y máster): hoy se exporta con el limitador de la aplicación, sin medir volumen ni pico real. Falta escuchar la mezcla contra una canción de referencia, medir LUFS y pico real, y sacar el WAV final de 24 bits con carátula y créditos.
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA.
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
@@ -14,6 +13,7 @@
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 
 **Lo prueba el Owner**
+- El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
 - Su voz con micrófono, Flow 8 y audífonos: grabar, limpiar y afinar.
 - Teclado MIDI, pedales, batería electrónica y el retraso real de su equipo; iPad.
 - Oído: acordeón, tiple, trompetas, ritmos nuevos y Cántalo en el Looper.
@@ -564,7 +564,7 @@ Todo lo de la Parte 3 se verificó con Playwright en cada paso (sin errores de c
 - Una grabación sin sonido en este equipo ya no se pinta como bloque lleno: lo dice con palabras.
 - El título de la parte dice sus compases; se quitó el número de acordes, que salía mal (no contaba los puestos por tiempo).
 
-## Cántalo nuevo: se canta una vez y salen tres cosas (2026-12-30) — construido, por publicar
+## Cántalo nuevo: se canta una vez y salen tres cosas (2026-12-30) — publicado
 
 - **Dos momentos.** Primero se canta (instrumento grande, un botón rojo, de dónde viene el sonido). Después se arregla (pentagrama grande, una herramienta a la vez, una sola barra abajo). Lo de arriba (tempo, tonalidad, dónde queda) se abre solo al tocarlo.
 - **Tres cosas en la canción**, con su casilla: el instrumento en su canal, la voz en un canal de voz (afinada, con su original; se sigue en «Afinar mi voz») y la letra con su melodía en «Letra y melodía». La melodía que ya estaba escrita no se cambia sin preguntar. «Quitar» devuelve todo como estaba. Actualizar no repite nada.
