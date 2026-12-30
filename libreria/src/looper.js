@@ -142,7 +142,7 @@ export function scene(id) { const s = S.scenes.find((x) => x.id === id); if (!s)
 
 // ── Tocar ── En la pantalla, con el teclado del computador o con el teclado MIDI.
 export const NOTE = () => W.Studio936Ritmos.NOTE; export const PADS = [['kick', 'Bombo'], ['snare', 'Redoblante'], ['hatClosed', 'Hi-hat'], ['hatOpen', 'Abierto'], ['tomHigh', 'Tom alto'], ['tomLow', 'Tom de piso'], ['crash', 'Crash'], ['ride', 'Ride']];
-function warm(t) { try { if (t.kind === 'bateria') W.Studio936Tambores.load('studio'); else B()?.warmInstrument?.(t.inst); } catch (_) {} }
+function warm(t) { try { if (t.kind === 'bateria') W.Studio936Tambores.load('studio').then(() => { if (!open) return; boot(); W.Studio936Bateria?.hit(ctx(), N.live, 'snare', { vel: .1, volume: 0, roomOut: N.live, kit: 'studio' }); }).catch(() => {}); /* un golpe mudo deja lista la sala: así el primero de verdad no sale tarde */ else B()?.warmInstrument?.(t.inst); } catch (_) {} }
 export const held = new Set(), playing = new Map();
 export function strike(id, vel = .85) { const t = now(); if (!t || t.src !== 'toca') return; const c = ctx(); c.resume(); boot(); W.Studio936Tambores.hit(c, N.live, id, vel, c.currentTime, 'studio'); held.add(id); bump(); setTimeout(() => { held.delete(id); bump(); }, 130); }
 export function press(m, vel = .75) { const t = now(); if (!t || t.src !== 'toca') return; if (t.kind === 'bateria') { const p = NOTE()[m]; if (p) strike(p, Math.max(.2, vel)); return; } if (held.has(m)) return; boot(); held.add(m); playing.get(m)?.stop(); playing.set(m, B().playNoteTo(N.live, t.inst, m, 4, 0, vel * .5)); bump(); }
