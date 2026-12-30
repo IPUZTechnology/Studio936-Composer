@@ -679,7 +679,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
     if (at && panelOf(i.instrument)) item(s && s.take.drums ? 'Cambiar esta batería' : 'Hacer la batería de esta parte', () => { selectLane(i.instrument); window.Studio936Tambores.open({ key: i.key, take: s && s.take.drums ? s.take : null }); });
     else if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
-    if (!at) { if (!isVoice(i.instrument)) item('Escoger por dónde entra el sonido', () => chooseInput(i.instrument)); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
+    if (!at) { if (!isVoice(i.instrument) || hasTakes(i.instrument, '', [])) item('Escoger por dónde entra el sonido', () => chooseInput(i.instrument)); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
     item('Deshacer', undoTracks, { off: !undoStack.length, keys: 'Ctrl Z' });
     sep();
     if (at) slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; }); // en el ⋮ no: ya está a la vista en el canal
@@ -745,16 +745,36 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function beginImport() {
     const before = tracksState(); let any = false; recordAnchorCtxTime = null;
     return {
-      async add(instrument, p, buffer, from, name, over) { // over: encima de lo que ya hay, sin quitarlo
+      async add(instrument, p, buffer, from, name, over, more) { // over: encima de lo que ya hay, sin quitarlo
         const { spb, at } = songScale(p.key), store = readMetaStore(); if (!over) { cutFrom(store, p.key, instrument, p.from, p.bars); writeMetaStore(store); } any = true;
         const piece = sliceAudioBuffer(getMainAudioCtx(), buffer, from, from + p.bars * spb); let loud = false;
         for (let c = 0; c < piece.numberOfChannels && !loud; c++) loud = piece.getChannelData(c).some(v => v > .001 || v < -.001);
         if (!loud) return;
-        const take = await saveOneSegmentTake(p.key, audioBufferToWavBlob(piece), at + p.from * spb, piece.duration, name, null, 0, 1, { instrument, bar: p.from, later: true, onSaved: () => {} });
+        const take = await saveOneSegmentTake(p.key, audioBufferToWavBlob(piece), at + p.from * spb, piece.duration, name, null, 0, 1, { instrument, bar: p.from, later: true, original: more && more.original, tune: more && more.tune, onSaved: () => {} });
         if (!(readMetaStore()[p.key] || []).some(t => t.id === take.id && t.savedLocal)) throw new Error('No se guardó');
       },
       end() { if (any) { pushUndo(before); try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { edited: true } })); } catch (_) {} } return any; }
     };
+  }
+  // ── Afinar (js/afinar.js) ── Las tomas de un canal, parte por parte, con el sonido como se cantó y dónde cae cada pedazo.
+  function laneTakes(id) {
+    return songMarks().flatMap((m) => listTakesForSection(m.key).filter((t) => takeInstrument(t) === id && visibleClips(t).length).map((take) => ({ key: m.key, take, clips: visibleClips(take).map((c) => ({ startSec: c.startSec, endSec: c.endSec, pos: clipPos(take, c, barSec(), m.at) })) })));
+  }
+  const rawBuffer = (take) => (take.tune && take.original ? getTakeBuffer(originalAsTake(take)) : getTakeBuffer(take));
+  // Cambia el sonido de unas tomas por el afinado, sin mover ni cortar nada. list: [{ key, id, from, raw, out, tune }]; from: dónde empieza raw dentro del audio de la toma; out vacío: vuelve a como se cantó.
+  // Lo que se cantó queda guardado como «original» de la toma. Todo se deshace de una vez.
+  async function retune(list) {
+    const before = tracksState(), ctx = getMainAudioCtx(), ready = [];
+    const asBuffer = (ch) => { const b = ctx.createBuffer(ch.length, ch[0].length, ctx.sampleRate); ch.forEach((x, i) => b.copyToChannel(x, i)); return b; };
+    for (const p of list) {
+      const was = (before.takes[p.key] || []).find((t) => t.id === p.id); if (!was) continue; const old = was.original && !was.tune ? was.original : null, id = uid(), sound = asBuffer(p.out || p.raw), blob = audioBufferToWavBlob(sound);
+      const original = old || (p.out ? (was.tune && was.original) || await keepOriginal({ audio: asBuffer(p.raw), source: 'voz', recordedAt: was.createdAt || Date.now() }) : null); if (p.out && !original) throw new Error('No se guardó');
+      if (!await saveLocalAudio(id, blob)) throw new Error('No se guardó'); objectUrlsById[id] = URL.createObjectURL(blob); decodedBuffersById[id] = sound;
+      ready.push([p, { ...was, id, audio: undefined, fileName: null, savedToDisk: false, savedLocal: true, savedToCloud: false, cloudTrackId: null, cloudFileUrl: null, durationSec: sound.duration, startSec: (Number(was.startSec) || 0) + p.from, bar: was.bar != null ? was.bar + p.from / barSec() : undefined, clips: getEffectiveClips(was).map((c) => ({ ...c, bar: clipPos(was, c, barSec(), markOf(p.key)?.at) / barSec(), startSec: Math.max(0, c.startSec - p.from), endSec: Math.min(sound.duration, c.endSec - p.from) })).filter((c) => c.endSec > c.startSec), original: original || undefined, tune: p.out && !old ? p.tune : undefined }]);
+    }
+    if (!ready.length) return false; const store = readMetaStore();
+    ready.forEach(([p, t]) => { const l = store[p.key] || [], i = l.findIndex((x) => x.id === p.id); if (i >= 0) { trashTake(p.out ? { ...l[i], original: undefined } : l[i]); l[i] = t; } });
+    writeMetaStore(store); pushUndo(before); refreshTracks(true); try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { edited: true } })); } catch (_) {} return true;
   }
   // El panel de batería (js/tambores.js): una toma por parte, con su ritmo adentro para volver a abrirla. Todo se deshace de una vez.
   // items: [{ key, bars, buffer }]. original: lo que se hizo con la boca, ya guardado.
@@ -1364,6 +1384,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     };
     if (opts && opts.original) take.original = opts.original;
     if (opts && opts.drums) take.drums = opts.drums;
+    if (opts && opts.tune) take.tune = opts.tune;
     saveTakeMeta(sectionKey, take);
     objectUrlsById[id] = URL.createObjectURL(blob);
     const savedLocal = await saveLocalAudio(id, blob);
@@ -2070,6 +2091,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // Deja escogida la entrada (Flow 8, micrófono…) sin empezar a grabar.
   const chooseInput = async (id) => { selectLane(id); const way = window.Studio936Entrada, s = await way?.ask({ title: '¿Por dónde entra el sonido?', go: 'Usar esta' }); if (!s) return; toast('Vas a grabar por: ' + way.name(s)); s.getTracks().forEach(t => t.stop()); };
   const IDEAS_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500c0-2.500-3-3.700-3-7.500a6 6 0 0 1 12 0c0 3.800-3 5-3 7.500zM10 21h4"/></svg>';
+  const TUNE_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v6a5 5 0 0 0 10 0V3M12 14v7"/><path d="M2.500 5v5M21.500 5v5" opacity=".6"/></svg>';
   const JACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M10 6h4v3h-4zM8.500 9h7v7.500h-7zM12 16.500V19a2.500 2.500 0 0 0 5 0"/></svg>';
   const FX_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round"><path d="M6 3v7M6 16v5M12 3v3M12 12v9M18 3v10M18 19v2"/><circle cx="6" cy="13" r="2.600"/><circle cx="12" cy="9" r="2.600"/><circle cx="18" cy="16" r="2.600"/></svg>';
   // El Chart: su silencio, solo, volumen y lado viven en la misma mezcla y se guardan con la canción.
@@ -2229,7 +2251,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const fxBtn = laneBtn('is-fx', (kindOf(instrumentId) === 'guitarra' ? 'Pedales de ' : 'Efectos de ') + info.label + ': agudos, compresor, eco, reverb…', () => window.Studio936Pedales?.open(instrumentId)); fxBtn.innerHTML = FX_SVG;
     window.Studio936Pedales?.light(fxBtn, instrumentId);
     // La voz no se canta con otro sonido: en ese lugar va por dónde entra (Flow 8, micrófono…).
-    const jack = isVoice(instrumentId) ? laneBtn('', 'Por dónde entra tu voz: Flow 8, micrófono…', () => chooseInput(instrumentId)) : null; if (jack) jack.innerHTML = JACK_SVG;
+    const tunable = isVoice(instrumentId) && !!window.Studio936Afinar && hasTakes(instrumentId, '', []), jack = tunable ? laneBtn('is-afinar', 'Afinar esta voz: nota por nota, de natural a robot', () => window.Studio936Afinar.open(instrumentId)) : isVoice(instrumentId) ? laneBtn('', 'Por dónde entra tu voz: Flow 8, micrófono…', () => chooseInput(instrumentId)) : null; if (jack) jack.innerHTML = tunable ? TUNE_SVG : JACK_SVG; // con la voz ya grabada, por dónde entra queda en ⋮
     moreWrap.append(moreBtn);
     moreBtn.onclick = (e) => { e.stopPropagation(); const r = moreBtn.getBoundingClientRect(), was = document.querySelector('.s936tr-clipmenu'); if (was && was._from === moreBtn) { was._close(); return; } openTrackMenu(r.left, r.bottom + 4, track)._from = moreBtn; };
     const line = (...items) => { const d = document.createElement('div'); d.className = 's936tr-lane-line'; d.append(...items.filter(Boolean)); return d; };
@@ -2360,7 +2382,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideInstruments: () => GUIA_INST, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
+    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
   };

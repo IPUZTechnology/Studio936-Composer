@@ -48,7 +48,7 @@
 .s936mv canvas{width:190px;height:44px;border-radius:8px;background:rgba(38,232,224,.08)}
 .s936mv-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}.s936mv label{display:flex;align-items:center;gap:9px;height:44px;color:#b9cbc8;white-space:nowrap;cursor:pointer}.s936mv input[type=range]{width:88px;height:34px;margin:0;accent-color:#26e8e0;cursor:pointer}.s936mv input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#26e8e0}
 .s936mv-time{display:flex;align-items:center;border-radius:11px;background:rgba(255,255,255,.045);font-size:13px;color:#b9cbc8}.s936mv-time button{width:38px;padding:0;background:none;font-size:18px}
-.s936mv-pts{display:flex;flex-direction:column;gap:3px;font-size:12.500px;line-height:1;color:#a9beba}.s936mv-pts b{font-size:20px;color:#26e8e0}
+.s936mv-pts{display:flex;flex-direction:column;gap:3px;font-size:12.500px;line-height:1;color:#a9beba}.s936mv-pts b{font-size:20px;color:#26e8e0}.s936mv button.is-tune{background:rgba(38,232,224,.16);box-shadow:inset 0 0 0 1.500px rgba(38,232,224,.6)}
 .s936mv :is(button,input):focus-visible{outline:2px solid #00ffcc;outline-offset:2px}.s936-ch-sheetline{position:relative}.s936mv-ink{position:absolute;left:0;top:0;pointer-events:none}
 @media (max-width:1240px){.s936mv{flex-wrap:wrap}.s936mv-end{flex:1 1 auto}}@media (max-width:760px){.s936mv{gap:10px;padding:10px}.s936mv-say{flex:1 1 100%}.s936mv-end{margin-left:0;justify-content:flex-start}.s936mv-mic{flex:1 1 auto!important}.s936mv-bar{flex:1 1 100px!important}}`; document.head.append(s);
   }
@@ -57,7 +57,7 @@
   //      target(t) la nota escrita en ese tiempo, now() el tiempo que suena, label(key), from() de dónde arranca, lane(id, on) si se oye un canal, changed(), sheet() }
   function create(h) {
     styles(); const box = el('div', 's936mv'); box.setAttribute('role', 'group'); box.setAttribute('aria-label', 'Grabar mi voz');
-    let state = '', stream = null, src = null, look = null, wave = new Float32Array(4096), run = null, take = null, prev = null, done = null, note = '', bad = false, alone = false, gone = false, clock = 0, timer = 0, voice = null, heard = 0, trail = [], votes = new Map(), ui = {}, ending = null;
+    let state = '', stream = null, src = null, look = null, wave = new Float32Array(4096), run = null, take = null, prev = null, done = null, note = '', bad = false, alone = false, gone = false, tuning = false, clock = 0, timer = 0, voice = null, heard = 0, trail = [], votes = new Map(), ui = {}, ending = null;
     const busy = () => state === 'abre' || state === 'cuenta' || state === 'graba' || state === 'guarda', shown = () => !gone && (h.on() || busy() || !!take || !!done);
     const tell = (t, isBad) => { note = t; bad = !!isBad; draw(); };
 
@@ -88,7 +88,7 @@
       if (gone) return; const ctx = actx();
       if (state === 'cuenta') { run.t0 = ctx.currentTime + .03; state = 'graba'; }
       if (state === 'graba') { run.marks.push({ key: s.instance, bar: s.bar, beat: s.beat }); if (run.marks.length === 1) draw(); if (end) stopAt(); return; }
-      if (!take || busy() || !h.plain()) return; const p = take.pieces.find((q) => q.key === s.instance && s.bar >= q.from && s.bar < q.from + q.bars), pos = p ? (s.bar - p.from) * 4 + s.beat : -1;
+      if (!take || tuning || busy() || !h.plain()) return; const p = take.pieces.find((q) => q.key === s.instance && s.bar >= q.from && s.bar < q.from + q.bars), pos = p ? (s.bar - p.from) * 4 + s.beat : -1;
       if (voice && (!p || voice.p !== p || voice.next !== pos)) hush(); if (p && !voice) sound(p, pos); if (voice) voice.next = pos + 1; const last = take.pieces[take.pieces.length - 1]; if (alone && p === last && pos >= last.beats - 1) stopAt();
     }
     const stopAt = () => { clearTimeout(timer); timer = setTimeout(() => h.halt(), Math.max(0, h.beat() * 1000 - 20)); };
@@ -102,13 +102,20 @@
     function cut(t) {
       const rate = actx().sampleRate, late = t.late + nudge() / 1000; t.pieces = runs(t.marks).map((r) => {
         const x = root.Studio936Bloques.trim(t.chunks, rate, t.t0 + r.at * t.beat + late, r.bars * 4 * t.beat), n = Math.max(0, Math.round((t.got - r.at * t.beat) * rate)), f = Math.min(n, Math.round(.02 * rate)); for (let i = Math.max(0, n - f); i < x.length; i++) x[i] *= i < n ? (n - i) / f : 0; return { ...r, x };
-      }); return t;
+      }); dress(t); return t;
+    }
+    // Con la voz afinada (js/afinar.js): t.wet es toda la toma ya afinada; cada parte usa su pedazo y guarda en raw lo que se cantó.
+    function dress(t) { if (!t.wet) { t.pieces.forEach((p) => { if (p.raw) p.x = p.raw; delete p.raw; }); return; } let at = t.off || 0; t.pieces.forEach((p) => { const raw = p.raw || p.x, x = Float32Array.from(raw); for (let i = 0; i < x.length; i++) { const v = t.wet[at + i]; if (v !== undefined) x[i] = v; } p.raw = raw; p.x = x; at += raw.length; }); }
+    const secs = (n) => n / actx().sampleRate, part = (t, p) => { let at = 0; for (const q of t.pieces) { if (q === p) break; at += secs(q.x.length); } const a = Math.round(at * 100), z = a + Math.round(secs(p.x.length) * 100); return { ...t.tune, notes: t.tune.notes.map(([x, y, m, to]) => [Math.max(x, a) - a, Math.min(y, z) - a, m, to]).filter(([x, y]) => y - x > 4) }; };
+    function tuneIt() {
+      const t = take; if (!t || busy() || !root.Studio936Afinar) return; h.halt(); let at = 0; const size = t.pieces.reduce((n, p) => n + p.x.length, 0), raw = new Float32Array(size), clips = t.pieces.map((p) => { raw.set(p.raw || p.x, at); const c = { key: p.key, startSec: secs(at), endSec: secs(at + p.x.length), pos: p.from * 4 * t.beat }; at += p.x.length; return c; }); tuning = true;
+      root.Studio936Afinar.start({ title: 'Mi voz', units: [{ raw: [raw], tune: t.tune, clips }], beat: t.beat, level: () => t.vol * .8, transport: { play: (key, bar) => { h.to(key, bar); return h.go(); }, stop: () => h.halt() }, save: ([u]) => { t.wet = u.out ? u.out[0] : null; t.tune = u.out ? u.tune : null; t.off = 0; dress(t); }, after: () => { tuning = false; if (gone) return; const p = t.pieces[0]; h.to(p.key, p.from); draw(); } });
     }
     async function finish() {
       const r = run, ctx = actx(), beat = r.bpmBeat, got = Math.min(r.marks.length * beat, ctx.currentTime - r.t0 + .02); run = null; state = 'guarda'; h.changed(); draw();
       await new Promise((ok) => setTimeout(ok, (r.late + Math.max(0, nudge() / 1000) + .12) * 1000)); r.off(); state = '';
       if (got < .8) { if (prev) { take = prev; prev = null; } if (!gone) { h.changed(); tell('Quedó muy corta. Prende ● y canta otra vez.', true); } return; }
-      const t = cut({ chunks: r.chunks, marks: r.marks, t0: r.t0, late: r.late, beat, got, trail, votes, vol: 1 }); let top = 0; t.pieces.forEach((p) => { for (let i = 0; i < p.x.length; i += 3) top = Math.max(top, Math.abs(p.x[i])); });
+      const t = cut({ chunks: r.chunks, marks: r.marks, t0: r.t0, late: r.late, beat, got, trail, votes, vol: 1, when: Date.now() }); let top = 0; t.pieces.forEach((p) => { for (let i = 0; i < p.x.length; i += 3) top = Math.max(top, Math.abs(p.x[i])); });
       if (top < .004) { if (prev) { take = prev; prev = null; } if (!gone) { h.changed(); tell('No llegó tu voz. Revisa el micrófono o la entrada del Flow 8, y mira que la barrita se mueva cuando cantes.', true); } return; }
       t.vol = Math.max(1, Math.min(2, .5 / top)); t.name = span(t.pieces.map((p) => h.label(p.key))); t.points = score(votes); take = t; if (gone) return; const p = t.pieces[0]; h.to(p.key, p.from); h.changed(); draw();
     }
@@ -122,11 +129,11 @@
     function listen() { if (h.playing()) return h.halt(); const p = take.pieces[0]; h.to(p.key, p.from); alone = true; if (!h.go()) alone = false; draw(); }
     async function keep(over) {
       const t = take; if (!t || busy()) return; if (!gone) h.halt(); const at = place(lanes()), id = over && at.old ? at.old : at.id || T().nextVoice(), ctx = actx(), job = T().beginImport(); state = 'guarda'; if (!gone) draw(); let ok = true;
-      try { for (const p of t.pieces) { const b = ctx.createBuffer(1, p.x.length, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, p.x[i] * t.vol)); await job.add(id, { key: p.key, from: p.from, bars: p.bars }, b, 0, MARK); } } catch (e) { console.warn('[Mi voz]', e); ok = false; }
+      try { for (const p of t.pieces) { const b = ctx.createBuffer(1, p.x.length, ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.max(-1, Math.min(1, p.x[i] * t.vol)); let more; if (p.raw && t.tune) { const o = ctx.createBuffer(1, p.raw.length, ctx.sampleRate); o.copyToChannel(p.raw.map((v) => Math.max(-1, Math.min(1, v * t.vol))), 0); const original = await T().keepOriginal({ audio: o, source: 'voz', recordedAt: t.when }); if (!original) throw new Error('No se guardó'); more = { original, tune: part(t, p) }; } await job.add(id, { key: p.key, from: p.from, bars: p.bars }, b, 0, MARK, false, more); } } catch (e) { console.warn('[Mi voz]', e); ok = false; }
       job.end(); state = ''; if (!ok) { T().undoTracks(); if (gone) T().say('Tu voz no se pudo guardar: el navegador no tiene espacio.'); else tell('No se pudo guardar: el navegador no tiene espacio. Tu toma sigue aquí.', true); return; }
       take = null; const label = T().laneInfo(id).label; if (gone) return T().say('Tu voz quedó guardada en «' + label + '».'); h.lane(id, true); done = { say: 'Tu voz quedó en «' + label + '», con el resto de la canción.', back: () => { T().undoTracks(); take = t; trail = t.trail; votes = t.votes; done = null; h.changed(); draw(); } }; prev = null; note = ''; trail = []; votes = new Map(); h.changed(); draw(); ink();
     }
-    function shift(d) { const g = read(); g.late = Math.max(-200, Math.min(200, (Number(g.late) || 0) + d)); try { localStorage.setItem(LATE, JSON.stringify(g)); } catch (_) {} cut(take); hush(); draw(); }
+    function shift(d) { const g = read(), was = Number(g.late) || 0; g.late = Math.max(-200, Math.min(200, (Number(g.late) || 0) + d)); try { localStorage.setItem(LATE, JSON.stringify(g)); } catch (_) {} const moved = (g.late - was); if (take.wet && moved) { take.off = (take.off || 0) + Math.round(moved / 1000 * actx().sampleRate); take.tune.notes = take.tune.notes.map(([a, b, m, to]) => [Math.max(0, a - moved / 10), b - moved / 10, m, to]).filter(([a, b]) => b - a > 4); } cut(take); hush(); draw(); }
 
     // ── La barra ──
     function draw() {
@@ -135,7 +142,7 @@
       if (take && !hot && state !== 'guarda' && state !== 'abre') {
         const cv = el('canvas'), vol = el('input'), l = el('label'), play = ui.play = button(alone && h.playing() ? '■ Parar' : '▶ Oírme', 'Oír lo que cantaste, con la banda', listen, ''); vol.type = 'range'; vol.min = 0; vol.max = 2; vol.step = .05; vol.value = take.vol; vol.setAttribute('aria-label', 'Volumen de mi voz'); vol.oninput = () => { take.vol = Number(vol.value); if (voice) voice.g.gain.setTargetAtTime(take.vol * .8, actx().currentTime, .015); }; l.append('Volumen', vol);
         const time = el('div', 's936mv-time'); time.append(button('−', 'Mi voz suena adelantada: atrasarla', () => shift(-10), ''), el('span', '', nudge() ? (nudge() > 0 ? '+' : '−') + Math.abs(nudge()) + ' ms' : 'A tiempo'), button('+', 'Mi voz suena atrasada: adelantarla', () => shift(10), ''));
-        say.textContent = note || 'Así quedó ' + take.name + '.'; out.push(play, cv, say); if (take.points != null) { const p = el('div', 's936mv-pts'); p.title = 'De lo que cantaste, cuánto cayó en la nota escrita. Cantar una octava arriba o abajo también cuenta.'; p.append(el('b', '', take.points + '%'), 'Afinación'); out.push(p); } out.push(l, time); const at = place(lanes());
+        say.textContent = note || 'Así quedó ' + take.name + '.'; out.push(play, cv, say); if (take.tune) { const p = el('div', 's936mv-pts'); p.title = 'Tu voz está afinada. Lo que cantaste sigue guardado.'; p.append(el('b', '', '✓'), 'Afinada'); out.push(p); } else if (take.points != null) { const p = el('div', 's936mv-pts'); p.title = 'De lo que cantaste, cuánto cayó en la nota escrita. Cantar una octava arriba o abajo también cuenta.'; p.append(el('b', '', take.points + '%'), 'Afinación'); out.push(p); } out.push(l, time); if (root.Studio936Afinar) out.push(button('Afinar', 'Afinar tu voz: nota por nota, de natural a robot', tuneIt, 'is-tune')); const at = place(lanes());
         if (prev) end.append(button('Oír la toma anterior', 'Cambiar por la toma de antes. La de ahora no se pierde', () => { h.halt(); [take, prev] = [prev, take]; trail = take.trail; votes = take.votes; note = ''; h.changed(); draw(); }, '')); end.append(button('Botar', 'Botar esta toma', () => { h.halt(); const t = take, p = prev; take = prev = null; trail = []; votes = new Map(); done = { say: 'Botaste la toma.', back: () => { take = t; prev = p; trail = t.trail; votes = t.votes; done = null; draw(); } }; h.changed(); draw(); }, ''));
         if (at.old) end.append(button('Dejar las dos', 'Dejar esta en otro canal y conservar la anterior', () => keep(false), ''), button('Cambiar la anterior', 'Quitar la que tenías en estos compases y dejar esta', () => keep(true), 'is-go')); else end.append(button('Dejarla', 'Guardarla en un canal de voz de la canción', () => keep(false), 'is-go'));
         out.push(end); box.replaceChildren(...out); picture(cv); tick(); return;
@@ -174,7 +181,7 @@
     draw();
     const api = { box, rec, step, stop, draw, ink, busy, on: () => shown(), hides: (id) => (state === 'cuenta' || state === 'graba' || !!take) && h.on() && !!id && hidden().includes(id), pending: () => !!take || state === 'graba',
       // Al salir no se pierde nada: lo que esté sin decidir queda guardado en su canal.
-      async close() { if (gone) return; clearTimeout(timer); clearInterval(clock); hush(); if (state === 'graba') ending = finish(); if (state === 'cuenta') { run?.off?.(); run = null; state = ''; } gone = true; live = null; $('mainRecBtn')?.classList.remove('is-recording'); ['s936ToStart', 's936Back', 's936Next'].forEach((id) => { const b = $(id); if (b) b.disabled = false; }); await ending; drop(); if (take) await keep(false); } };
+      async close() { if (gone) return;  clearTimeout(timer); clearInterval(clock); hush(); if (state === 'graba') ending = finish(); if (state === 'cuenta') { run?.off?.(); run = null; state = ''; } gone = true; live = null; $('mainRecBtn')?.classList.remove('is-recording'); ['s936ToStart', 's936Back', 's936Next'].forEach((id) => { const b = $(id); if (b) b.disabled = false; }); await ending; drop(); if (take) await keep(false); } };
     // Mientras se graba o se escucha la toma nueva, la mía anterior en esos compases no suena encima.
     let mineAt = 0, mineIds = []; function hidden() { if (performance.now() - mineAt > 1500) { mineAt = performance.now(); mineIds = lanes().filter((l) => l.mine).map((l) => l.id); } return mineIds; }
     return (live = api);

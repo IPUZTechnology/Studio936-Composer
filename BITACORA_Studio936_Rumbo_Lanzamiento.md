@@ -902,6 +902,17 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Probado:** servidor (también en el Cloudflare local), subir, cambiar, bajar, karaoke, composición, cuenta a mitad de camino, reportar; 1920, iPad, celular y temas claros. **Sin probar aquí:** YouTube real, iPhone real y la subida contra la nube publicada.
 - **Falta para abrirlo a todos:** condiciones de uso y quién revisa los reportes. Después: que WhatsApp muestre la portada de cada canción (hoy sale una imagen general; pide dominio propio) y subir videos al canal desde el estudio (permiso de Google).
 
+### Afinar mi voz — construido, por publicar (30 dic 2026)
+- **Pedido del Owner:** ver la afinación, poder editarla y que el autotune la deje perfecta. Sin IA: la nota sale de la vibración de la onda.
+- Se abre con **Afinar** al terminar de grabar la voz en la práctica, o con el botón del diapasón en cualquier canal de voz que ya tenga grabación (también las traídas o separadas de una canción). En ese canal, «por dónde entra tu voz» pasa al menú ⋮; en uno vacío sigue a la vista.
+- La voz sale nota por nota encima de la melodía escrita. **Afinar todo** lleva cada nota a la melodía; si ahí no hay melodía, si es un adorno corto o si es una segunda voz, a la nota más cercana de la clave. Se puede escoger la guía.
+- **Natural a Robot:** en Natural quedan el vibrato y los deslices; en Robot cada nota queda recta. Cada nota se puede subir, bajar, arrastrar o dejar como se cantó. «Como canté / Afinada» compara mientras suena la banda.
+- Cambia la nota sin cambiar el timbre ni la duración, y las consonantes y respiros no se tocan. Corre en segundo plano, en el equipo de la persona.
+- Lo cantado queda guardado como «original» de la toma, con fecha y huella; se puede reabrir, cambiar o volver a como se cantó, y Ctrl Z lo deshace.
+- `js/afinar.js`, `js/afinar-cuentas.js`, `js/afinar-trabajo.js` (nuevos), `js/mi-voz.js`, `js/suite-pro-track-recorder.js` (`laneTakes`, `retune`). Prueba: `pruebas/afinar.prueba.js`. Medido con una voz real de práctica (Vocadito, CC BY 4.0; no está en el repositorio): de 13 a 28 notas en su sitio, de 28. **Falta** el oído del Owner y su voz.
+- **Idea (Owner):** «Limpiar» la voz junto a Afinar: quitar el ruido de fondo y bajar o quitar las respiraciones, una por una.
+- **Idea (pregunta del Owner):** autotune en vivo como efecto de la consola y de la entrada del micrófono, guiado por la clave.
+
 ### Grabar mi voz en la práctica — publicado (30 dic 2026)
 - **Pedido del Owner:** al escoger «Voz» no se sabía dónde conectar el micrófono, y al grabar la letra se quedaba quieta.
 - Al escoger Voz sale una barra: botón del micrófono (Flow 8 u otra entrada), la barrita de volumen, la nota que se canta y qué tan afinada va. El ● de arriba es el único que graba: cuenta cuatro y arrancan juntas la banda, la letra y la grabación. Se para con ●, con ▶ o sola al final.
