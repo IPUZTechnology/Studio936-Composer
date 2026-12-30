@@ -865,7 +865,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - Sonidos de dominio público; se rehacen con `herramientas/latinos.py`. Gaitas, millo, guacharaca, timbal y tres son aproximaciones: faltan grabaciones reales.
 - Pidió después: heavy metal; mejores pop, rock y funk; electrónica mejor; en la consola, escoger un ritmo de la banda y ver la letra del karaoke para cantar como DJ.
 
-### Consola en vivo — aprobada y construida, sin publicar (30 dic 2026)
+### Consola en vivo — publicada (30 dic 2026)
 
 - Owner: cantar como DJ viendo el karaoke, tocar encima de una banda, encolar canciones separadas y grabar. «Una súper arma» para computador o iPad. Aprobó la maqueta (`maquetas/consola-en-vivo/`) y pidió además conectar su guitarra o su teclado ahí mismo.
 - **Letra y micrófono** (`letra.mjs`, `Letra` en `Consola.jsx`): la letra del karaoke con sus acordes encima. La voz sale con eco o sala; empieza en «No oírme» para que no pite.
