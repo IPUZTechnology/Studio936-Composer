@@ -73,10 +73,13 @@
       if (drums) { g.fillRect(20, Yv(base + 6), step * .8, step * 4); g.fillRect(20 + step * 1.6, Yv(base + 6), step * .8, step * 4); }
       else { g.font = step * 7.6 + 'px "Noto Music",serif'; g.fillText(bass ? '𝄢' : '𝄞', 14, bass ? Yv(base + 6) + step * 2.1 : Yv(base + 2) + step * .3); if (up) { g.font = '600 11px Inter,sans-serif'; g.fillText('8', 14 + step * 1.8, b + step * 3.6 + 7); } }
       if (!drums) voice(g, s, X, (m) => Yv(stf(m)), s.inst.color);
-      // La letra, en un solo renglón debajo de las notas. Si van muy juntas se aprieta para no montarse en la que sigue.
+      // La letra, en un solo renglón debajo de las notas. 
       if (words) {
         const line = S.notes.filter((q) => q.syl && q.beat + 1e-6 >= s.from && q.beat < s.from + per), y = Math.min(y0 + H - 7, Yv(Math.min(base - 2, lo)) + step + 21); g.textBaseline = 'alphabetic'; g.textAlign = 'left';
-        line.forEach((q, i) => { const on = S.pos != null && S.pos >= q.beat && S.pos < q.beat + q.dur, x = X(q.beat) - step, next = line[i + 1] ? X(line[i + 1].beat) - step : w - 8; g.fillStyle = on ? s.inst.color : S.notes[S.sel] === q ? '#fff' : '#dbe9e6'; g.font = (on ? 800 : 600) + ' ' + (S.compact ? 13 : 17) + 'px Inter,sans-serif'; g.fillText(q.syl, x, y, Math.max(12, next - x - 3)); });
+        // Cada sílaba con su ancho natural: si la de antes no la deja caber, se corre un poco.
+        let size = S.compact ? 13 : 17; const put = () => { let end = 0; g.font = '800 ' + size + 'px Inter,sans-serif'; return line.map((q) => { const x = Math.max(X(q.beat) - step, end); end = x + g.measureText(q.syl).width + (q.syl.endsWith('-') ? 1 : 5); return [q, x, Math.max(0, x - X(q.beat) + step), end]; }); };
+        let row = put(); while (size > (S.compact ? 12 : 15) && row.some(([, , off, end]) => off > step * 2.2 || end > w)) { size--; row = put(); }
+        row.forEach(([q, x]) => { const on = S.pos != null && S.pos >= q.beat && S.pos < q.beat + q.dur; g.fillStyle = on ? s.inst.color : S.notes[S.sel] === q ? '#fff' : '#dbe9e6'; g.font = (on ? 800 : 600) + ' ' + size + 'px Inter,sans-serif'; g.fillText(q.syl, x, y, Math.max(12, w - x)); });
       }
       S.notes.forEach((q, i) => {
         if (q.beat + 1e-6 < s.from || q.beat >= s.from + per) return;
@@ -124,7 +127,7 @@
       if (on) { g.fillStyle = mix(s.inst.color, .25); rr(g, xx - 6, y - hh / 2 - 6, x2 - xx + 9, hh + 12, 14); g.fill(); }
       const f = g.createLinearGradient(xx, 0, x2, 0); f.addColorStop(0, s.inst.color); f.addColorStop(1, mix(s.inst.color, .55)); g.fillStyle = f; rr(g, xx, y - hh / 2, Math.max(6, x2 - xx - 3), hh, 9); g.fill();
       if (i === s.sel) { g.strokeStyle = '#fff'; g.lineWidth = 2.5; g.stroke(); }
-      if (!drums && x2 - x > 44 && hh > 15) { g.fillStyle = '#0b0b0b'; g.font = '600 13px Inter,sans-serif'; g.textAlign = 'left'; g.fillText(q.syl || name(q.midi, s.key).split(' ')[0], xx + 8, y + 5, x2 - xx - 14); }
+      if (!drums && x2 - x > 44 && hh > 15) { g.fillStyle = '#0b0b0b'; g.font = '600 13px Inter,sans-serif'; g.textAlign = 'left'; g.fillText(q.syl || name(q.midi, s.key).split(' ')[0], xx + 8, y + 5, Math.max(8, x2 - xx - 14)); }
       s.hits.push([x - 4, y - Math.max(9, hh / 2), Math.max(24, x2 - x + 4), Math.max(18, hh), i]);
     });
     if (!drums) voice(g, s, X, Y, s.inst.color); head(g, s, X, T, B);
