@@ -1,5 +1,5 @@
 // Limpiar y afinar, en segundo plano para que la pantalla no se trabe. Guarda el audio la primera vez; después solo llegan los cambios.
-importScripts('../cantalo/detector.js?v=8', 'afinar-cuentas.js?v=2', 'limpiar-cuentas.js?v=1');
+importScripts('../cantalo/detector.js?v=8', 'afinar-cuentas.js?v=3', 'limpiar-cuentas.js?v=1');
 const kept = new Map();
 onmessage = ({ data: d }) => {
   try {

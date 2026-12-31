@@ -10,7 +10,7 @@ const quieta = () => matchMedia('(prefers-reduced-motion:reduce)').matches;
 const zona = (W, H) => (W < 700 || (W < 1000 && H > W) ? [W / 2, H * (W < 700 ? .36 : .46), W] : [W * .27, H, W * .5]);
 
 /** Su silueta en pequeño, sin detalles que se pierdan. */
-export const Sello = () => <svg className="sello" viewBox="40 84 500 616" aria-hidden="true"><path d={F.cuerpo} fill="#ffe2b0" />{PELO.map((d) => <path key={d} d={d} fill="#d99a55" />)}<g fill="none" stroke="#fff3d6" strokeWidth="19" strokeLinecap="round">{LIRA.map((d) => <path key={d} d={d} />)}<path d={BASE} fill="#ffe7b8" /></g><g stroke="#54d3ff" strokeWidth="8">{CUERDAS.map(([a, b, x, y]) => <path key={a} d={`M${a} ${b}L${x} ${y}`} />)}</g><path d={F.brazo} fill="#ffe2b0" stroke="#0c1113" strokeWidth="9" /></svg>;
+export const Sello = () => <svg className="sello" viewBox="40 84 500 616" aria-hidden="true"><path d={F.cuerpo} fill="#ffe2b0" />{PELO.map((d) => <path key={d} d={d} fill="#d99a55" />)}<g fill="none" stroke="#fff3d6" strokeWidth="19" strokeLinecap="round">{LIRA.map((d) => <path key={d} d={d} />)}<path d={BASE} fill="#ffe7b8" /></g><g stroke="#54d3ff" strokeWidth="8">{CUERDAS.map(([a, b, x, y]) => <path key={a} d={`M${a} ${b}L${x} ${y}`} />)}</g><path d={F.mano} fill="#ffe2b0" /><path d={F.manga} fill="#ffe2b0" stroke="#0c1113" strokeWidth="9" /></svg>;
 
 export function Llegada({ t, titulo, mira, abre, pregunta, cerrar, envia }) {
   const [on, setOn] = useState(-1), [txt, setTxt] = useState(''), [sale, setSale] = useState(false), caja = useRef(null), lienzo = useRef(null), S = useRef(null), W = useRef(0);

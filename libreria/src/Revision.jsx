@@ -32,6 +32,8 @@ const useTick = (f) => useEffect(() => { let id = 0; const go = () => { id = req
 const R = { user: null, mine: null, bad: '', edit: null, waiting: 0 };
 async function load() { const user = M.cloud().user?.id || null; if (R.user !== user) Object.assign(R, { user, mine: null, edit: null }); if (user) try { const d = await call('GET', ''); if (R.user === user) Object.assign(R, { mine: d.releases, bad: '' }); } catch (e) { R.bad = says(e); } M.bump(); }
 export const countReview = async () => { try { R.waiting = (await call('GET', '/cola')).waiting; } catch (_) { R.waiting = 0; } M.bump(); };
+// Para la sala del Estudio: en qué va cada canción enviada.
+if (window.Studio936Library) window.Studio936Library.releases = async () => { await load(); return R.mine; };
 export const waiting = () => R.waiting;
 const Seg = ({ v, set, all, label, off }) => <div className="q-seg" role="group" aria-label={label}>{all.map(([k, t]) => <button type="button" key={String(k)} disabled={off} aria-pressed={v === k} className={v === k ? 'is-on' : ''} onClick={() => set(k)}>{t}</button>)}</div>;
 const Field = ({ l, ...p }) => <label className="l-field"><span>{l}</span><input {...p} /></label>;
