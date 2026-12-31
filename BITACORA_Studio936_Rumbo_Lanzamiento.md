@@ -682,6 +682,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
 - **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
 
+## La pantalla de acordes (31 dic 2026, maqueta, sin construir)
+
+- **Pedido del Owner:** «¿cómo mejorarías esa pantalla de donde hacemos los acordes de guitarra, de piano o de ukelele? Tienes lo que necesitamos todo, pero podrías mejorar el diseño, que quede guau». La de hoy es `showBeatPop` en `js/suite-pro-chart-v260-cambio100.js`.
+- **Maqueta:** `maquetas/acordes/` (`armar.sh`; `#piano`, `#ukulele`, `#bass`). De la familia de la cabina: ocupa la pantalla, con el instrumento en el centro (madera, trastes de medida real, cuerdas que vibran) y nota, calidad, oír y aplicar a la derecha.
+- **Se queda todo lo de hoy:** 7 notas, 3 alteraciones, 17 calidades, las 5 formas y la Librería, poner notas a mano y que cambie el nombre, al aire y callar por cuerda, traste inicial, Acorde, Arpegio, Aplicar y Cancelar. Las cuerdas van como están (grave arriba, cejuela a la derecha). Los mapas de `datos.json` se sacaron del Chart de verdad. Sale solo el botón «Correr autotest» de la Librería, que era para nosotros.
+- **Nuevo, por aprobar:** cada nota lleva el color de lo que hace (raíz, tercera, quinta, séptima, color); cada forma muestra su dibujo; se pasa el dedo por la boca y rasguea; suena con los instrumentos grabados (hoy es un tono de prueba); arriba, los acordes de la parte, para oírla y pasar de uno a otro, y todo queda pendiente hasta «Aplicar»; inversiones y más octavas en el piano; otras alturas en el ukelele (`js/mapas-acordes.js`); y el instrumento se cambia ahí mismo.
+- **Encontrado en la pantalla de hoy, sin tocar:**
+  - La Librería muestra casi siempre el mismo dibujo con otro nombre: 50 filas por acorde y solo de 7 a 16 dibujos distintos en Do y Do sostenido. «Por I» y «Por III» pueden dar el mismo mapa. La maqueta los muestra una vez y lee entrada, drop y cuerdas del dibujo mismo.
+  - Una cuerda callada puede verse también «al aire», porque `Number(null)` da 0 (se ve en el bajo, Am7).
+- **Para el iPad:** el instrumento es un solo dibujo en píxeles medidos; puntos, cuerdas y zonas de toque salen de la misma cuenta. Medido en Chromium a 1864, 1194, 834 y 390: cada punto cae en su cuerda y su traste. Cada botón lleva `data-guia`, para que Calíope lo pueda señalar.
+- **Falta:** el sí del Owner. **Sin probar:** iPad y celular de verdad, y su oído.
+
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
 - El canal «Letra y melodía» tenía su propia lista, corta, con «Acordeón» repetido y sin la gaita macho. Ahora usa la misma de la práctica (`escoger/src/catalogo.mjs`): un instrumento nuevo aparece en los dos lados.
