@@ -651,7 +651,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Los tambores de la cumbia (2026-12-31, muestra, sin publicar)
+## Los tambores de la cumbia (2026-12-31, publicada)
 
 - **Pedido del Owner:** que los tambores suenen mejor. La gaita y el millo le gustaron.
 - **Qué fallaba:** cada tambor tenía una sola fuerza (el golpe suave y el fuerte eran el mismo), la tambora no resonaba y el alegre repetía el mismo compás.
