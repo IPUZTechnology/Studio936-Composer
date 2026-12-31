@@ -50,17 +50,18 @@
     for (let p = c; ;) { p = next(p, 1); if (p >= to) break; all.push(p); } const back = []; for (let p = c; ;) { p = next(p, -1); if (p < from) break; back.push(p); } return back.reverse().concat(all);
   }
   // channels: los canales de audio (se mueven juntos). shift: semitonos por cuadro. tell: por dónde va, de 0 a 1.
-  function sing(channels, rate, midi, shift, tell) {
+  // body: cada ciclo se encoge o se estira sin cambiar la nota; suena una garganta más pequeña (más de 1) o más grande (menos de 1).
+  function sing(channels, rate, midi, shift, tell, body = 1) {
     const mono = channels.length < 2 ? channels[0] : channels[0].map((v, i) => { let s = 0; for (const c of channels) s += c[i]; return s / channels.length; }), out = channels.map((c) => Float32Array.from(c)), size = mono.length, step = rate * HOP;
     const at = (l, i) => { const p = Math.max(0, Math.min(l.length - 1, i / step)), k = Math.floor(p), f = p - k, a = l[k], b = l[Math.min(l.length - 1, k + 1)]; return a + (b - a) * f; }, all = voiced(midi), full = Float32Array.from(midi);
     all.forEach(([a, b]) => { for (let k = a; k < b; k++) if (!full[k]) full[k] = full[k - 1]; if (a) full[a - 1] = full[a]; if (b < full.length) full[b] = full[b - 1]; });
     all.forEach(([a, b], turn) => {
-      tell?.(turn / all.length); let much = 0; for (let k = a; k < b; k++) much = Math.max(much, Math.abs(shift[k])); if (much < .02) return;
+      tell?.(turn / all.length); let much = 0; for (let k = a; k < b; k++) much = Math.max(much, Math.abs(shift[k])); if (much < .02 && body === 1) return;
       const from = Math.round(a * step), to = Math.min(size, Math.round(b * step)), period = (i) => rate / (440 * 2 ** ((at(full, i) - 69) / 12)), M = marks(mono, rate, from, to, period); if (M.length < 4) return;
       const lo = M[0], hi = M[M.length - 1], len = hi - lo + 1, sum = channels.map(() => new Float32Array(len)), win = new Float32Array(len); let j = 0;
       for (let t = lo; t <= hi;) {
         while (j < M.length - 1 && Math.abs(M[j + 1] - t) <= Math.abs(M[j] - t)) j++; const m = M[j], L = j ? m - M[j - 1] : M[1] - M[0], R = j < M.length - 1 ? M[j + 1] - m : L, c = Math.floor(t), frac = t - c;
-        for (let i = -L + 1; i < R; i++) { const k = c + i - lo, s = m + i; if (k < 0 || k >= len || s < 1 || s >= size) continue; const w = .5 + .5 * Math.cos(Math.PI * i / (i < 0 ? L : R)); win[k] += w; for (let q = 0; q < sum.length; q++) sum[q][k] += w * (channels[q][s] * (1 - frac) + channels[q][s - 1] * frac); }
+        for (let i = -L + 1; i < R; i++) { const k = c + i - lo, at = m + i * body, s = body === 1 ? m + i : Math.floor(at) + 1, frac2 = body === 1 ? frac : s - at; if (k < 0 || k >= len || s < 1 || s >= size) continue; const w = .5 + .5 * Math.cos(Math.PI * i / (i < 0 ? L : R)); win[k] += w; for (let q = 0; q < sum.length; q++) sum[q][k] += w * (channels[q][s] * (1 - frac2) + channels[q][s - 1] * frac2); }
         t += period(m) / 2 ** (at(shift, t) / 12);
       }
       const edge = Math.min(len >> 2, Math.round(1.5 * period(lo))); for (let k = 0; k < len; k++) { const mix = Math.min(1, k / edge, (len - 1 - k) / edge), w = Math.max(.35, win[k]); for (let q = 0; q < sum.length; q++) out[q][lo + k] = channels[q][lo + k] * (1 - mix) + sum[q][k] / w * mix; }

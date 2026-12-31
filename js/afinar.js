@@ -9,7 +9,7 @@
   const GUSTO = 's936_afinar_gusto_v1', HOP = .01, how = (v) => (v < .12 ? 'Natural' : v < .4 ? 'Suave' : v < .7 ? 'Firme' : v < .95 ? 'Marcado' : 'Robot');
   const read = () => { try { const v = Number(JSON.parse(localStorage.getItem(GUSTO)).robot); return Number.isFinite(v) ? Math.max(0, Math.min(1, v)) : .2; } catch (_) { return .2; } };
   let sums = null; const load = (src) => new Promise((ok, no) => { const s = el('script'); s.src = src; s.onload = ok; s.onerror = () => no(new Error('No cargó ' + src)); document.head.append(s); });
-  const ready = () => (sums = sums || Promise.all([root.Studio936AfinarCuentas || load('js/afinar-cuentas.js?v=1'), root.Studio936LimpiarCuentas || load('js/limpiar-cuentas.js?v=1'), root.CantaloDetector || load('cantalo/detector.js?v=8')]).catch((e) => { sums = null; throw e; }));
+  const ready = () => (sums = sums || Promise.all([root.Studio936AfinarCuentas || load('js/afinar-cuentas.js?v=2'), root.Studio936LimpiarCuentas || load('js/limpiar-cuentas.js?v=1'), root.CantaloDetector || load('cantalo/detector.js?v=8')]).catch((e) => { sums = null; throw e; }));
 
   const CSS = `
 .s936af{position:fixed;inset:0;z-index:99980;display:flex;flex-direction:column;gap:14px;padding:max(16px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));box-sizing:border-box;overflow:auto;background:radial-gradient(1200px 520px at 50% -10%,#10292b,#07090b 70%);color:#dbe9e6;font:600 14px/1.3 Inter,system-ui,sans-serif;opacity:0;transition:opacity .22s}.s936af.is-in{opacity:1}.s936af *{box-sizing:border-box}
@@ -39,7 +39,7 @@
     const saved = units.find((u) => u.tune); if (saved && Number.isFinite(saved.tune.robot)) robot = saved.tune.robot;
 
     // ── En segundo plano ──
-    const worker = new Worker('js/afinar-trabajo.js?v=2'), waits = new Map(); let turn = 0; worker.onmessage = ({ data: d }) => { const w = waits.get(d.job); waits.delete(d.job); if (w) d.error ? w[1](new Error(d.error)) : w[0](d); }; worker.onerror = (e) => { waits.forEach((w) => w[1](new Error(e.message || 'afinar'))); waits.clear(); };
+    const worker = new Worker('js/afinar-trabajo.js?v=3'), waits = new Map(); let turn = 0; worker.onmessage = ({ data: d }) => { const w = waits.get(d.job); waits.delete(d.job); if (w) d.error ? w[1](new Error(d.error)) : w[0](d); }; worker.onerror = (e) => { waits.forEach((w) => w[1](new Error(e.message || 'afinar'))); waits.clear(); };
     const ask = (m) => new Promise((ok, no) => { m.job = ++turn; waits.set(m.job, [ok, no]); worker.postMessage(m); });
     const toBuffer = (ch) => { const b = ctx.createBuffer(ch.length, ch[0].length, ctx.sampleRate); ch.forEach((x, i) => b.copyToChannel(x, i)); return b; };
     const moved = (u) => u.notes.some((q) => q.to != null), L = () => root.Studio936LimpiarCuentas, washed = (u) => L().active(u.clean), touched = (u) => moved(u) || washed(u);

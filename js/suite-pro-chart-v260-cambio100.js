@@ -8242,11 +8242,6 @@ body.s936-chart-stage main{
       const out = document.createElement("button"); out.type = "button"; out.className = "s936-ch-export"; out.title = "Exportar: audio, canales, MIDI o proyecto"; out.setAttribute("aria-label", "Exportar");
       out.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M5 14v5h14v-5"/></svg><span>Exportar</span>';
       out.onclick = () => window.Studio936Exportar.open(); instWrap.insertBefore(out, viewToggleWrap);
-      if (window.Studio936Produccion) {
-        const room = document.createElement("button"); room.type = "button"; room.className = "s936-ch-export"; room.title = "Producir: mezclar y masterizar la canción"; room.setAttribute("aria-label", "Producir");
-        room.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4v7M6 15v5M12 4v3M12 11v9M18 4v9M18 17v3M3.500 13h5M9.500 9h5M15.500 15h5"/></svg><span>Producir</span>';
-        room.onclick = () => window.Studio936Produccion.open(); instWrap.insertBefore(room, out);
-      }
     }
 
     // Owner, por voz: "ahí hay un header que repite la canción, la

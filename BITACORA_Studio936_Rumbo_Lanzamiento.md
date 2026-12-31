@@ -35,7 +35,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
-- **Estudio final** (pedido del Owner, 31 dic): maqueta hecha, espera su sí. Sección «Estudio final: propuesta».
+- **Estudio final** (pedido del Owner, 31 dic): construido en `claude/project-thread-o3ipqi`, **sin publicar**; espera su sí después de verlo y oírlo. Falta: cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -706,7 +706,20 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
   - A quien entra por primera vez no se le pregunta si guarda la canción de muestra.
   - Reemplaza a `openNewSongModal` de `js/suite-pro-compose-v66-cambio50.js`.
 
-## Estudio final: propuesta (31 dic 2026, maqueta, espera el sí del Owner)
+## Estudio final (31 dic 2026, construido, sin publicar)
+
+- **Aprobado por el Owner:** el flujo componer → preparar → mezclar → masterizar → entregar → revisión → publicar, con «consolas de treble, de cambio de voces, de canales», y el motor profesional como conector: «el que quiera pagar, paga».
+- **Una sola puerta:** el botón Studio. Salió «Producir». Se vuelve siempre al paso donde se iba.
+- **Preparar** (`js/preparar-cuentas.js`, `js/preparar-trabajo.js`, `produccion/src/preparar.mjs`): oye cada grabación y dice qué encontró: ruido, zumbido, respiraciones, eses, notas fuera de tono, coros a destiempo y sonido saturado. «Arreglar todo» o perilla por perilla. Cambio de voz (grave, aguda, doblada, radio, robot) y coros con la misma voz. **La grabación nunca se toca:** se guarda cómo arreglarla y se rehace al abrir. Se limpia antes de los pedales (`stems` de `js/exportar.js` entrega la toma seca y cómo pasarla por ellos).
+- **Mezclar:** tono de cinco puntos (antes tres; las mezclas viejas suenan igual), una mezcla distinta por parte y cuatro lugares. Lo de cada parte se guarda solo si cambia (`parts`).
+- **Masterizar:** nuestro máster de siempre. Al lado, el motor profesional: pide permiso antes de enviar, trae 30 segundos y se compara a ciegas al mismo volumen. Habla con `/api/motor` del servidor (`src/motor.js`, PR aparte, **se publica primero**). Sin la clave dice que todavía no está conectado.
+- **Entregar:** pruebas del archivo, versiones (instrumental, solo la voz, corta de 30 segundos), un .zip con los créditos y «Enviar a revisión». **Vistos buenos** (idea del Owner): grabación, mezcla, máster y dirección escriben su nombre y aprueban con un clic; si algo cambia después, se avisa. Se guardan con la canción, en un solo equipo.
+- **Si la revisión pide un cambio:** en «Mis lanzamientos» salen «Arreglar la canción» y «Arreglar en el Estudio».
+- **Pruebas:** `pruebas/preparar.prueba.js`, `pruebas/mezcla.prueba.mjs`, `pruebas/pantalla/estudio.pantalla.js`, `produccion.pantalla.js` y `produccion-tamanos.pantalla.js` (1366, 1194, 834 y 390).
+- **Sin probar:** el oído del Owner con voces reales (limpieza, cambio de voz y coros), iPad y celular reales, y RoEx de verdad.
+- **Por decidir (Owner):** que cada persona apruebe desde su propia cuenta y que los créditos viajen con el lanzamiento. Hoy la revisión recibe solo el máster; los créditos van en la descarga.
+
+### La propuesta (31 dic 2026)
 
 - **Pedido del Owner:** revisar la opción «Estudio» y proponer la etapa final, entre los canales y la revisión.
 - **Lo que hay hoy:** el botón Studio y «Producir» abren la misma sala de producción (Mezclar, Masterizar y «Enviar a revisión»), publicada el 30 y el 31 de diciembre. Se corrió su prueba de pantalla: abre, mezcla, saca el WAV de 24 bits a −14 LUFS y −1 dB. El Estudio de antes tenía baterías, mezclador, grabador y MIDI en un panel que ningún botón mostraba; salió en la limpieza y está en el commit `7e506a3`. No masterizaba.
