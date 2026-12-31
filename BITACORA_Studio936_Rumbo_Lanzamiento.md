@@ -36,7 +36,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
-- **La cabina del Estudio** (pedido del Owner, 31 dic): construida con su mesa de edición, en el PR 84. Falta el sí del Owner para publicar y su oído con voces reales. Sección «La cabina del Estudio».
+- **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -737,7 +737,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Por dentro, si se aprueba:** el motor se llama desde el servidor, con la clave en Cloudflare. La canción sale del equipo, así que se pide permiso antes. Nunca se cobra sin avisar.
 - **Falta:** el sí del Owner, y su oído para saber si un motor de pago suena mejor que el nuestro.
 
-## La cabina del Estudio (31 dic 2026, construida, espera el sí para publicar)
+## La cabina del Estudio (31 dic 2026, publicada con el sí del Owner)
 
 - **Pedido del Owner**, después de probar el Estudio publicado: «Yo me imaginaba el estudio como otra cabina, donde yo ya después de que la he creado la paso y la recibo y ahí hago maravillas». Después pidió herramientas «absolutamente poderosas» de edición: «un productor graba demasiadas cosas, puede cortar, cambiar, fade». Aprobó la cabina y la mesa de edición sobre la maqueta (`maquetas/cabina/`).
 - **Pasar:** el botón Studio pregunta y envía una copia con todos los canales y todas sus tomas. En el DAW se sigue componiendo. Si la canción cambia, el Estudio lo dice y ofrece pasar la versión nueva: llega el sonido nuevo, la mezcla se conserva y los vistos buenos se dan otra vez.
