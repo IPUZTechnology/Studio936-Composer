@@ -113,7 +113,7 @@ export async function enter(m) {
     }
     const old = !!m.st?.tracks; s.title = m.title; s.ids = partIds(s.spans); s.len = Math.max(...s.tracks.map((t) => t.buffer.duration)); M.song = s; M.st = settle(m.st, s.tracks, s.ids); M.past = old ? [] : [{ ...M.st, open: false, tracks: asStudio(s.tracks) }]; M.fresh = !old; const seen = s.tracks.filter((t) => !folded(M.st).has(t.id)); M.sel = (leadOf(seen) || seen[0]).id; M.notes = s.notes || []; M.pos = 0;
     lanes().forEach((t) => { row = row.then(() => hearLane(t, me)); }); const work = s.tracks.filter((t) => fixWant(t)); if (work.length) { M.what = 'Poniendo tus arreglos'; M.part = .95; tell(); work.forEach((t) => refit(t, -1)); await settled(); } if (job !== me) return;
-    M.step = ['masterizar', 'entregar'].includes(M.st.step) ? M.st.step : 'mezclar'; M.st = { ...M.st, step: M.step }; M.reel = { ...m, fresh: false, seen: Date.now() }; M.phase = 'lista'; wire(); saveNow(); tell(); if (final4()) make(); return;
+    M.step = !m.fresh && ['masterizar', 'entregar'].includes(M.st.step) ? M.st.step : 'mezclar'; M.st = { ...M.st, step: M.step }; M.reel = { ...m, fresh: false, seen: Date.now() }; M.phase = 'lista'; wire(); saveNow(); tell(); if (final4()) make(); return;
   } catch (e) { if (job !== me || e.message === 'cancelado') return; console.warn('[Estudio]', e); M.phase = 'mal'; M.bad = BAD[e.message] || 'No pude abrir la cabina. ' + NOROOM; }
   tell();
 }

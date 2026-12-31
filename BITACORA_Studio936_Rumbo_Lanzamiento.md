@@ -36,7 +36,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
-- **La cabina del Estudio** (pedido del Owner, 31 dic): maqueta aprobada («vamos en el camino correcto»); se construye la sala y la cabina. La mesa de edición (tomas, cortes y nota por nota) espera su sí. Sección «La cabina del Estudio».
+- **La cabina del Estudio** (pedido del Owner, 31 dic): construida con su mesa de edición, en el PR 84. Falta el sí del Owner para publicar y su oído con voces reales. Sección «La cabina del Estudio».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -630,7 +630,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Mezclar:** cada canal es un dibujo en una sala. A los lados es el paneo; cerca o lejos, el ambiente. Cada uno tiene volumen, tono de tres puntos y «Volumen parejo»; en la voz, «Los demás le abren espacio». La primera vez llega con una mezcla hecha, y «Deshacer» vuelve a como sonaba en el estudio.
 - **Masterizar:** cuatro caracteres, todos a −14 LUFS y pico real de −1 dB. Compara mezcla, máster y una canción de referencia al mismo volumen. Avisa si en mono se pierde o si quedó muy apretada. «Otros equipos» es una idea aproximada y no cambia el archivo. Descarga WAV de 24 bits.
 - **Por dentro:** `js/exportar.js` (`stems`) arma cada canal al centro y sin su volumen; `produccion/src/motor.js` los suena con la misma mesa en vivo y para el archivo; `js/master-cuentas.js` mide y masteriza en un trabajador (`js/master-trabajo.js`); `produccion/src/mezcla.mjs` decide la primera mezcla. Se guarda con la canción (`produccion`, en `js/song-voz.js`). La referencia no se guarda ni sale del equipo.
-- **Pruebas:** `pruebas/master.prueba.js`, `pruebas/mezcla.prueba.mjs`, `pruebas/pantalla/produccion.pantalla.js` (mide el archivo descargado) y `produccion-tamanos.pantalla.js`. Falta oírla con oído de músico, y probarla en un iPad de verdad con una canción larga: cada canal ocupa memoria.
+- **Pruebas:** `pruebas/master.prueba.js`, `pruebas/mezcla.prueba.mjs`, `pruebas/pantalla/estudio.pantalla.js` (mide el archivo descargado) y `produccion-tamanos.pantalla.js`. Falta oírla con oído de músico, y probarla en un iPad de verdad con una canción larga: cada canal ocupa memoria.
 
 ## Cántalo nuevo: se canta una vez y salen tres cosas (2026-12-30) — publicado
 
@@ -716,7 +716,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Masterizar:** nuestro máster de siempre. Al lado, el motor profesional: pide permiso antes de enviar, trae 30 segundos y se compara a ciegas al mismo volumen. Habla con `/api/motor` del servidor (`src/motor.js`, publicado primero). Sin la clave dice que todavía no está conectado.
 - **Entregar:** pruebas del archivo, versiones (instrumental, solo la voz, corta de 30 segundos), un .zip con los créditos y «Enviar a revisión». **Vistos buenos** (idea del Owner): grabación, mezcla, máster y dirección escriben su nombre y aprueban con un clic; si algo cambia después, se avisa. Se guardan con la canción, en un solo equipo.
 - **Si la revisión pide un cambio:** en «Mis lanzamientos» salen «Arreglar la canción» y «Arreglar en el Estudio».
-- **Pruebas:** `pruebas/preparar.prueba.js`, `pruebas/mezcla.prueba.mjs`, `pruebas/pantalla/estudio.pantalla.js`, `produccion.pantalla.js` y `produccion-tamanos.pantalla.js` (1366, 1194, 834 y 390).
+- **Pruebas:** `pruebas/preparar.prueba.js`, `pruebas/mezcla.prueba.mjs`, `pruebas/pantalla/estudio.pantalla.js` y `produccion-tamanos.pantalla.js` (1366, 1194, 834 y 390).
 - **Sin probar:** el oído del Owner con voces reales (limpieza, cambio de voz y coros), iPad y celular reales, y RoEx de verdad.
 - **Por decidir (Owner):** que cada persona apruebe desde su propia cuenta y que los créditos viajen con el lanzamiento. Hoy la revisión recibe solo el máster; los créditos van en la descarga.
 
@@ -737,20 +737,20 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Por dentro, si se aprueba:** el motor se llama desde el servidor, con la clave en Cloudflare. La canción sale del equipo, así que se pide permiso antes. Nunca se cobra sin avisar.
 - **Falta:** el sí del Owner, y su oído para saber si un motor de pago suena mejor que el nuestro.
 
-## La cabina del Estudio (31 dic 2026, maqueta aprobada, en construcción)
+## La cabina del Estudio (31 dic 2026, construida, espera el sí para publicar)
 
-- **Pedido del Owner**, después de probar el Estudio publicado: «Yo me imaginaba el estudio como otra cabina, donde yo ya después de que la he creado la paso y la recibo y ahí hago maravillas». Con una canción de dos canales limpios, la pantalla de Preparar quedaba casi vacía.
-- **Maqueta:** `maquetas/cabina/` (`armar.sh`; `#pasar`, `#sala`, `#cabina`, `#dos`). No cambia nada del estudio.
-  1. **Pasar:** el botón Studio pregunta y envía una copia de la canción. En el DAW se sigue componiendo.
-  2. **Sala:** se reciben las canciones, cada una con el paso en que va y lo que le falta.
-  3. **Cabina:** ventana a los músicos, consola de faders y máquinas del canal escogido (limpiador, afinador, tono, volumen parejo, cambio de voz). Junta Preparar y Mezclar en un solo lugar: los pasos quedan en Cabina, Máster y Entrega.
-  4. **Canción con pocos canales:** puestos vacíos para grabar una voz o invitar músicos, y «Es una voz» cuando el estudio no la reconoce.
-- **Ya existe por dentro:** limpiar, afinar, tono, parejo, voces, lugar, mezcla por partes, máster y entrega. **Falta construir:** la copia aparte y sus versiones, la sala, «Es una voz», grabar e invitar músicos desde la cabina, y la pantalla nueva.
-- **Mesa de edición** (pedida por el Owner al ver la cabina: «un productor graba demasiadas cosas, puede cortar, cambiar, fade»): `#tomas` y `#notas` en la maqueta, espera su sí. El vidrio de los músicos se cambia por la cinta del canal:
-  - **Tomas y cortes:** todas las tomas una debajo de otra; en cada frase se toca la mejor y queda en «La elegida». «Escoger lo mejor» arma la primera versión. Cada pedazo se mueve, se recorta, se parte, se duplica, se pone al revés, se calla y se funde a la entrada y a la salida. «Cuadrar al ritmo» lleva a su tiempo lo que entró tarde, y la línea de volumen se dibuja con puntos a lo largo de la parte.
-  - **Nota por nota:** cada nota se arrastra a su sitio, con vibrato y volumen propios.
-  - **Ya lo hace el DAW:** mover, partir, recortar, cortar, copiar, pegar, duplicar y deshacer pedazos, y afinar la voz nota por nota (`js/suite-pro-track-recorder.js`, `js/afinar.js`). **Falta:** cuadrar un pedazo al ritmo, la línea de volumen, guardar todas las tomas de una frase y escoger entre ellas, los fundidos, el volumen, tono y duración de cada pedazo, y ponerlo al revés.
-- **Por arreglar:** varias fotos de la guía todavía muestran el botón «Producir», que ya no está.
+- **Pedido del Owner**, después de probar el Estudio publicado: «Yo me imaginaba el estudio como otra cabina, donde yo ya después de que la he creado la paso y la recibo y ahí hago maravillas». Después pidió herramientas «absolutamente poderosas» de edición: «un productor graba demasiadas cosas, puede cortar, cambiar, fade». Aprobó la cabina y la mesa de edición sobre la maqueta (`maquetas/cabina/`).
+- **Pasar:** el botón Studio pregunta y envía una copia con todos los canales y todas sus tomas. En el DAW se sigue componiendo. Si la canción cambia, el Estudio lo dice y ofrece pasar la versión nueva: llega el sonido nuevo, la mezcla se conserva y los vistos buenos se dan otra vez.
+- **Sala («Mis canciones»):** todas las canciones que han llegado, con el paso en que va cada una y lo que le falta. «Traer otra canción» abre una de Composiciones. Quitar pide dos toques y no toca la canción del DAW.
+- **Cabina:** ventana a los músicos (se arrastran), consola con un control por músico y mezcla por partes, y las máquinas del músico escogido: limpiador, afinador, tono, volumen parejo y cambio de voz. «Original» y «Con máquinas» cambian sin parar el sonido. Con pocos canales salen puestos para invitar un bajo o una batería, y «Es una voz» cuando el estudio no la reconoce. Reemplaza Preparar y Mezclar: los pasos son Cabina, Máster y Entrega.
+- **Tomas y cortes:** en cada frase se toca la mejor toma y queda armada «La elegida». «Escoger lo mejor» pone la más afinada. Cada pedazo se parte, se mueve, se recorta, se duplica, se calla, se pone al revés, se funde, y cambia de volumen, tono y duración. «Cuadrar al ritmo» lleva a su tiempo lo que entró corrido. La línea amarilla es el volumen a lo largo de la canción; un punto nuevo solo cambia la parte que se está mirando. «Sumar una toma» trae otro canal del mismo instrumento como toma.
+- **Nota por nota:** cada nota se arrastra, con su corrida, su vibrato y su volumen. «Afinar todo» lleva a su sitio las amarillas.
+- **Nada se pierde:** las tomas y el original quedan guardados, «Como llegó» deja el canal como entró, y todo se puede deshacer.
+- **Dónde está:** `produccion/src/` (`motor.js` lo que pasa, `sala.js` la copia en el equipo, `cinta.mjs` cuentas de la edición, `Sala.jsx`, `Cabina.jsx`, `Mesa.jsx`, `main.jsx` máster y entrega) y `js/editar-cuentas.js` (estirar, subir de tono y fundir).
+- **Medido en el navegador de pruebas:** una canción de 4:28 con diez canales pasa en 24 segundos, abre en 12, se arregla en 12 y el máster toma 32. La base del navegador ocupó 417 MB con ella.
+- **Pruebas:** `sala`, `cinta`, `editar`, `mezcla`, `preparar` y `afinar` en `pruebas/`; y de pantalla `cabina`, `cabina-mas` (canción entera, invitar, juntar y quitar), `estudio` (máster, motor y entrega) y `produccion-tamanos` (1366, 1194, 834 y 390).
+- **Sin probar:** con voces reales y el oído del Owner, en un iPad o celular de verdad con una canción larga (memoria y espacio), y el motor profesional real.
+- **Límites:** la copia vive en ese equipo y no sube a la nube. Las tomas nuevas se graban en el DAW y llegan con la versión nueva; no se graba dentro de la cabina. En el celular los pedazos cortos no muestran las bolitas de fundido: se usan las perillas.
 
 ## Tiple: qué falta (31 dic 2026)
 
