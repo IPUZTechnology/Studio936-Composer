@@ -36,6 +36,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
+- **La cabina del Estudio** (pedido del Owner, 31 dic): maqueta lista, espera su sí para construir. Sección «La cabina del Estudio».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -735,6 +736,17 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
   - **Dolby.io:** la dirección de su documentación de máster ya lleva a otro producto; no contar con él.
 - **Por dentro, si se aprueba:** el motor se llama desde el servidor, con la clave en Cloudflare. La canción sale del equipo, así que se pide permiso antes. Nunca se cobra sin avisar.
 - **Falta:** el sí del Owner, y su oído para saber si un motor de pago suena mejor que el nuestro.
+
+## La cabina del Estudio (31 dic 2026, maqueta, espera el sí del Owner)
+
+- **Pedido del Owner**, después de probar el Estudio publicado: «Yo me imaginaba el estudio como otra cabina, donde yo ya después de que la he creado la paso y la recibo y ahí hago maravillas». Con una canción de dos canales limpios, la pantalla de Preparar quedaba casi vacía.
+- **Maqueta:** `maquetas/cabina/` (`armar.sh`; `#pasar`, `#sala`, `#cabina`, `#dos`). No cambia nada del estudio.
+  1. **Pasar:** el botón Studio pregunta y envía una copia de la canción. En el DAW se sigue componiendo.
+  2. **Sala:** se reciben las canciones, cada una con el paso en que va y lo que le falta.
+  3. **Cabina:** ventana a los músicos, consola de faders y máquinas del canal escogido (limpiador, afinador, tono, volumen parejo, cambio de voz). Junta Preparar y Mezclar en un solo lugar: los pasos quedan en Cabina, Máster y Entrega.
+  4. **Canción con pocos canales:** puestos vacíos para grabar una voz o invitar músicos, y «Es una voz» cuando el estudio no la reconoce.
+- **Ya existe por dentro:** limpiar, afinar, tono, parejo, voces, lugar, mezcla por partes, máster y entrega. **Falta construir:** la copia aparte y sus versiones, la sala, «Es una voz», grabar e invitar músicos desde la cabina, y la pantalla nueva.
+- **Por arreglar:** varias fotos de la guía todavía muestran el botón «Producir», que ya no está.
 
 ## Tiple: qué falta (31 dic 2026)
 
