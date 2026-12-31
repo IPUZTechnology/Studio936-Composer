@@ -6,7 +6,7 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Cuentas y permisos**: construida (30 dic) en las ramas de trabajo del estudio (`claude/cantalo-prueba`) y del servidor (`claude/cuentas`); espera su sí para publicar. **Orden:** primero el servidor, después el secreto `STUDIO_OWNERS`, después el estudio. Sección «Cuentas y permisos».
+- **Cuentas y permisos**: publicada (30 dic), servidor y estudio. Falta que el Owner cargue `STUDIO_OWNERS` en Cloudflare y confirme que le sale. Sección «Cuentas y permisos».
 - **Modelo completo de usuarios, permisos y planes** (Owner, 30 dic: «ahorita me interesa tener más la herramienta y ese módulo lo miramos posteriormente»): después.
 - **«Separar canales» no salía** (30 dic): era la cuenta, que no estaba en `STUDIO_AI_ACCOUNTS`; el Owner dijo que ya la puso. Falta que confirme que separó su canción.
 - **Todos los formatos de audio y video** (pedido del Owner, 30 dic): publicado (30 dic); falta probar un M4A y un MP4 de iPhone. La misma lista en Librería, Karaoke, Traer archivo, Cántalo, bienvenida, Caja y sala de producción. Suenan: WAV (16, 24 y 32), MP3, OGG, OPUS (nota de voz), FLAC, WEBM, MKV y MP4. WMA, AVI, AIFF y videos sin sonido: la Librería avisa y no los guarda mudos. Prueba: `pruebas/pantalla/formatos.pantalla.js`.
@@ -650,7 +650,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Cuentas y permisos (2026-12-30, construida, sin publicar)
+## Cuentas y permisos (2026-12-30, publicada)
 
 - **Dónde:** Librería, abajo, junto a la cuenta (no en el menú de la música). Solo la ve el dueño. React en `libreria/src/Cuentas.jsx` y `cuentas.css`.
 - **Qué hace:** lista de cuentas con buscador y grupos (Dueño, Equipo, Cliente); prender y apagar IA para componer, letra automática y separar canales; créditos y minutos al mes por cuenta; agregar un correo que todavía no se ha registrado.
