@@ -47,7 +47,7 @@
         },
         instrument: {
           title: 'Instrumento guía',
-          options: { piano:'Piano', epiano:'Piano eléctrico', guitar:'Guitarra', ukulele:'Ukelele', organ:'Órgano', sax:'Saxo guía', synth:'Synth' }
+          options: { piano:'Piano', epiano:'Piano eléctrico', guitar:'Guitarra española', ukulele:'Ukelele', organ:'Órgano', sax:'Saxo tenor', synth:'Sintetizador' }
         },
         section: {
           title: 'Sección de la canción',
@@ -89,7 +89,7 @@
         },
         instrument: {
           title: 'Guide instrument',
-          options: { piano:'Piano', epiano:'Electric piano', guitar:'Guitar', ukulele:'Ukulele', organ:'Organ', sax:'Sax guide', synth:'Synth' }
+          options: { piano:'Piano', epiano:'Electric piano', guitar:'Spanish guitar', ukulele:'Ukulele', organ:'Organ', sax:'Tenor sax', synth:'Synthesizer' }
         },
         section: {
           title: 'Song section',

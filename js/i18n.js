@@ -26,7 +26,7 @@
             buttons:{start:'Start Groove', stop:'Stop Groove', playSong:'Escuchar canción', stopSong:'Stop canción', metroOn:'Metrónomo ON 🔊', metroOff:'Metrónomo OFF', soloOn:'Solo ON', soloOff:'Solo OFF', chordOn:'Acorde ON', chordOff:'Acorde OFF', save:'Guardar local', saved:'Guardado ✓', preview:'Escuchar', apply:'Aplicar', add:'Agregar acorde', dup:'Duplicar', del:'Borrar', resetSection:'Reset sección', resetAll:'Reset total', previewSolo:'Probar solo', generateSolo:'Sugerir frase', applySolo:'Guardar línea', clearSolo:'Limpiar línea', txt:'Bajar TXT', json:'Bajar JSON', copy:'Copiar', import:'Importar JSON', lyrics:'Letra / TAB', help:'Ayuda', saveLyrics:'Guardar letra', close:'Cerrar'},
             options:{
                 styles:{funk:'Funk',rock:'Rock',ballad:'Balada',bossa:'Bossa Nova',jazz:'Jazz',blues:'Blues',pop:'Pop',bolero:'Bolero',salsa:'Salsa',cumbia:'Cumbia',reggae:'Reggae'},
-                instruments:{piano:'Piano',epiano:'Piano eléctrico',guitar:'Guitarra',ukulele:'Ukelele',organ:'Órgano',sax:'Saxo guía',synth:'Synth'},
+                instruments:{piano:'Piano',epiano:'Piano eléctrico',guitar:'Guitarra española',ukulele:'Ukelele',organ:'Órgano',sax:'Saxo tenor',synth:'Sintetizador'},
                 sections:{intro:'Introducción',verse:'Verso',verse1:'Verso 1',verse2:'Verso 2',verse3:'Verso 3',prechorus:'Pre-coro',chorus:'Coro',interlude:'Interludio',solo:'Solo'},
                 scales:{minorPent:'Pentatónica menor',majorPent:'Pentatónica mayor',blues:'Blues',dorian:'Dórica',mixolydian:'Mixolidia',major:'Mayor',minor:'Menor natural'}
             },
@@ -61,7 +61,7 @@
             buttons:{start:'Start Groove', stop:'Stop Groove', playSong:'Play full song', stopSong:'Stop song', metroOn:'Metronome ON 🔊', metroOff:'Metronome OFF', soloOn:'Solo ON', soloOff:'Solo OFF', chordOn:'Chord ON', chordOff:'Chord OFF', save:'Save local', saved:'Saved ✓', preview:'Preview', apply:'Apply', add:'Add chord', dup:'Duplicate', del:'Delete', resetSection:'Reset section', resetAll:'Reset all', previewSolo:'Test solo', generateSolo:'Suggest phrase', applySolo:'Save line', clearSolo:'Clear line', txt:'Download TXT', json:'Download JSON', copy:'Copy', import:'Import JSON', lyrics:'Lyrics / TAB', help:'Help', saveLyrics:'Save lyrics', close:'Close'},
             options:{
                 styles:{funk:'Funk',rock:'Rock',ballad:'Ballad',bossa:'Bossa Nova',jazz:'Jazz',blues:'Blues',pop:'Pop',bolero:'Bolero',salsa:'Salsa',cumbia:'Cumbia',reggae:'Reggae'},
-                instruments:{piano:'Piano',epiano:'Electric piano',guitar:'Guitar',ukulele:'Ukulele',organ:'Organ',sax:'Sax guide',synth:'Synth'},
+                instruments:{piano:'Piano',epiano:'Electric piano',guitar:'Spanish guitar',ukulele:'Ukulele',organ:'Organ',sax:'Tenor sax',synth:'Synthesizer'},
                 sections:{intro:'Introduction',verse:'Verse',verse1:'Verse 1',verse2:'Verse 2',verse3:'Verse 3',prechorus:'Pre-chorus',chorus:'Chorus',interlude:'Interlude',solo:'Solo'},
                 scales:{minorPent:'Minor pentatonic',majorPent:'Major pentatonic',blues:'Blues',dorian:'Dorian',mixolydian:'Mixolydian',major:'Major',minor:'Natural minor'}
             },

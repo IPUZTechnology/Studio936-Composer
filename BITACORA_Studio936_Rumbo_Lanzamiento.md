@@ -651,11 +651,15 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Escoger instrumento y estilo (2026-12-30, propuesta, sin programar)
+## Instrumentos y estilos bien clasificados, y la cumbia (2026-12-30, construido, sin publicar)
 
-- **Pedido del Owner:** los instrumentos están mal clasificados (el ukelele solo, el tres cubano en guitarras) y las listas que se abren no son del estudio.
-- **Revisado:** esas listas son las del sistema (`<select>`), no pantallas nuestras; pasa igual en Estilo. En Bajo, escoger «Contrabajo» deja el selector vacío: falta en `#instrumentSelect` (error por corregir). El tiple nunca se construyó: solo hubo una muestra para oír.
-- **Maqueta:** `maquetas/instrumentos/` (React y flex). Familias: Piano, Guitarra, Bajo, Típicos (ukelele, tres, banjo, acordeón, gaitas, millo y, más adelante, tiple), Cuerdas, Vientos, Sintes, Batería y Voz. Cada sonido se oye antes de escogerlo.
+- **Pedido del Owner:** los instrumentos estaban mal clasificados (el ukelele solo, el tres cubano en guitarras) y las listas eran las del sistema. Aprobó la maqueta («se ven súper las ventanas»).
+- **Ventanas:** `escoger/` (React y flex). La clasificación vive en un solo archivo, `escoger/src/catalogo.mjs`. Familias: Piano, Guitarra, Bajo, Típicos, Cuerdas, Vientos, Sintes, Batería y Voz. Estilo: latinos, con banda y electrónicos.
+- **Oír antes de escoger:** cada instrumento toca una frase corta y cada estilo lo toca la banda, sin cambiar la canción.
+- **Contrabajo:** ya se puede escoger (faltaba en `#instrumentSelect`). **Tiple:** dice «Pronto»; falta grabar uno real.
+- **Cumbia, tres errores nuestros:** el millo nunca entraba; en los versos la gaita sonaba un compás de cada cuatro; y quien escogía millo o gaita oía acordes rasgueados. Ahora la gaita hembra canta cuatro compases y el millo contesta, marca la gaita macho, y si escoges una de ellas esa lleva la melodía. La melodía es la de la muestra que el Owner aprobó. Vale también para la consola y para exportar.
+- **Acorde fantasma:** al cambiar de acorde, el que salía se dibujaba en la esquina izquierda. Corregido en `js/karaoke.js`.
+- Pruebas: `pruebas/escoger.prueba.mjs`, `pruebas/orquesta.prueba.js`, `pruebas/pantalla/escoger.pantalla.js`.
 
 ## Revisión y aprobación antes de publicar (2026-12-31, publicada)
 

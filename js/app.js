@@ -2165,7 +2165,7 @@ const exportI18n = {
         noteMap:'MAPA DE NOTAS / ACORDES', bass:'Bajo', notes:'Notas', bars:'Compases', melody:'MELODÍA / SOLO DE LA SECCIÓN', key:'Tonalidad', scale:'Escala', phrase:'Frase', lyrics:'LETRA', summary:'RESUMEN DE LÍNEAS MELÓDICAS / SOLOS',
         sections:{intro:'Introducción',verse:'Verso',verse1:'Verso 1',verse2:'Verso 2',verse3:'Verso 3',prechorus:'Pre-coro',chorus:'Coro',interlude:'Interludio',solo:'Solo'},
         styles:{funk:'Funk',rock:'Rock',ballad:'Balada',bossa:'Bossa Nova',jazz:'Jazz',blues:'Blues',pop:'Pop',bolero:'Bolero',salsa:'Salsa',cumbia:'Cumbia',reggae:'Reggae'},
-        instruments:{piano:'Piano',epiano:'Piano eléctrico',guitar:'Guitarra',ukulele:'Ukelele',organ:'Órgano',sax:'Saxo guía',synth:'Synth'},
+        instruments:{piano:'Piano',epiano:'Piano eléctrico',guitar:'Guitarra española',ukulele:'Ukelele',organ:'Órgano',sax:'Saxo tenor',synth:'Sintetizador'},
         scales:{minorPent:'Pentatónica menor',majorPent:'Pentatónica mayor',blues:'Blues',dorian:'Dórica',mixolydian:'Mixolidia',major:'Mayor',minor:'Menor natural'}
     },
     en:{
@@ -2173,7 +2173,7 @@ const exportI18n = {
         noteMap:'NOTE / CHORD MAP', bass:'Bass', notes:'Notes', bars:'Bars', melody:'SECTION MELODY / SOLO', key:'Key', scale:'Scale', phrase:'Phrase', lyrics:'LYRICS', summary:'MELODIC LINES / SOLOS SUMMARY',
         sections:{intro:'Introduction',verse:'Verse',verse1:'Verse 1',verse2:'Verse 2',verse3:'Verse 3',prechorus:'Pre-chorus',chorus:'Chorus',interlude:'Interlude',solo:'Solo'},
         styles:{funk:'Funk',rock:'Rock',ballad:'Ballad',bossa:'Bossa Nova',jazz:'Jazz',blues:'Blues',pop:'Pop',bolero:'Bolero',salsa:'Salsa',cumbia:'Cumbia',reggae:'Reggae'},
-        instruments:{piano:'Piano',epiano:'Electric piano',guitar:'Guitar',ukulele:'Ukulele',organ:'Organ',sax:'Sax guide',synth:'Synth'},
+        instruments:{piano:'Piano',epiano:'Electric piano',guitar:'Spanish guitar',ukulele:'Ukulele',organ:'Organ',sax:'Tenor sax',synth:'Synthesizer'},
         scales:{minorPent:'Minor pentatonic',majorPent:'Major pentatonic',blues:'Blues',dorian:'Dorian',mixolydian:'Mixolydian',major:'Major',minor:'Natural minor'}
     }
 };

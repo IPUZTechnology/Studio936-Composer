@@ -75,7 +75,7 @@
     const mine = document.getElementById('instrumentSelect')?.value || 'piano', band = !!orq()?.on(), cast = band ? orq().castNow() : { tu: mine }, mix = bridge().getChannelMix(), P = { title: bridge().getTitle?.() || 'Canción', steps, bpm, beat, total: steps.length * beat, spans: spans.map((s) => ({ ...s, label: names.get(s.key) || s.label })), band, cast, mine, ...T().songLanes(spans) };
     // Cada pista que saldría por separado: los músicos del Chart, la melodía y los canales grabados.
     const tracks = []; if (P.chart.on) {
-      if (band) orq().ROLES.forEach(([role]) => { if (role !== 'drums' && cast[role] && orq().heard(role)) tracks.push({ role, name: role === 'perc' ? 'Percusión' : label(cast[role]) }); }); else tracks.push({ role: 'tu', name: label(mine) });
+      if (band) orq().ROLES.forEach(([role]) => { if (role !== 'drums' && cast[role] && orq().heard(role)) tracks.push({ role, name: role === 'perc' ? 'Percusión' : label(cast[role]) + (role === 'adorno' && cast.turno ? ' y ' + label(cast.turno).toLowerCase() : '') }); }); else tracks.push({ role: 'tu', name: label(mine) });
       if (!mix.drums?.mute) tracks.push({ role: 'drums', name: 'Batería' });
     }
     if (P.melody.gain > 0 && P.melody.notes.length) tracks.push({ melody: true, name: 'Melodía guía' }); P.lanes.forEach((l) => tracks.push({ lane: l, name: l.label + ' (grabación)' }));
