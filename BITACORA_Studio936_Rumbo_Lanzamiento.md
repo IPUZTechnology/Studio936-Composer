@@ -651,13 +651,13 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Práctica: un solo panel abierto a la vez (31 dic 2026, lista en la rama, sin publicar)
+## Práctica: un solo panel abierto a la vez (31 dic 2026, publicada)
 
 - «Ver», «Oír» y «Compases» quedaban abiertos juntos, uno encima del otro. Ahora abrir uno recoge el que estaba, y cada uno se suelta con su propio botón. El instrumento y el estilo también cierran «Ver» y «Oír».
 - Lo que se marcó para repetir no se pierde al recoger «Compases».
 - Prueba: `pruebas/pantalla/un-panel.pantalla.js`.
 
-## Guía de usuario nueva (maqueta, 31 dic 2026, espera aprobación)
+## Guía de usuario nueva (31 dic 2026, maqueta aprobada, en construcción)
 
 - `maquetas/guia/`: barra de temas, buscador, tarjetas con capturas reales y cada tema señala sobre la pantalla dónde tocar, paso a paso. Reemplaza la ayuda vieja, que habla de menús que ya no existen.
 - Al construir: español e inglés, los 17 temas completos y capturas nuevas en cada idioma. Después siguen las plantillas para empezar una canción.
