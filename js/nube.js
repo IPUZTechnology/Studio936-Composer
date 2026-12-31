@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const BOOK = 's936_library_nube_v1';
-  const TAKE_FIELDS = ['savedToCloud', 'cloudTrackId', 'cloudFileUrl'];
+  const TAKE_FIELDS = ['savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'cancionId'];
 
   function hash(text) {
     let a = 0xdeadbeef, b = 0x41c6ce57;

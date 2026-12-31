@@ -117,8 +117,10 @@
   // Qué suena en esta semicorchea. o: style, step, bar, section, chord, next, left (semicorcheas hasta el cambio), since (desde que empezó el acorde),
   // mine (instrumento elegido), notes (sus notas, con el mapa del Chart), steps y ghost (golpes del ritmo), cast (instrumento por músico), mem (memoria entre pasos).
   function events(o) {
-    const S = B[o.style] || B.pop, c = chordOf(o.chord), out = []; if (!c) return out;
-    const s = o.step, mem = o.mem || {}, next = o.next && chordOf(o.next), en = energy(o.section), cast = o.cast || {}, left = Math.max(1, o.left || 16 - s), odd = (o.bar || 0) % 2;
+    const S = B[o.style] || B.pop, c = chordOf(o.chord), out = [], s = o.step;
+    const manos = (en) => { if (S.perc && (o.cast || {}).perc) percAt(o.style, o.section, o.bar || 0, s).forEach(([lane, v]) => out.push({ role: 'perc', lane, vel: clamp(v * (.8 + en * .2) * (S.mano ? 1 + .07 * Math.sin((o.bar || 0) * 7.3 + s * 2.1 + lane.length) : 1), .05, 1), off: S.mano ? Math.max(0, .007 + (S.mano[lane] || 0) + .004 * Math.sin((o.bar || 0) * 5.1 + s * 3.7 + lane.length)) : 0 })); };
+    if (!c) { if (o.ritmo) manos(energy(o.section)); return out; } // «Solo el ritmo»: sin acorde, las manos siguen
+    const mem = o.mem || {}, next = o.next && chordOf(o.next), en = energy(o.section), cast = o.cast || {}, left = Math.max(1, o.left || 16 - s), odd = (o.bar || 0) % 2;
     if (mem.chord !== o.chord) { mem.chord = o.chord; mem.v = mem.v || {}; mem.fresh = {}; mem.heard = [o.chord, ...(mem.heard || []).filter((n) => n !== o.chord)].slice(0, 8); }
     const rich = S.color ? colored(c, S.color, mem, next) : null;
     const voice = (role, inst, center) => { if (!mem.fresh[role]) { mem.v[role] = voiceFor(o.chord, inst, center, mem.v[role], rich); mem.fresh[role] = 1; } return mem.v[role]; };
@@ -217,7 +219,7 @@
       else if (turn && kind !== 'arpegio') { const h = steps.find((x) => x[0] === s); if (h) strum('adorno', inst, v, h[1], kind === 'golpe' ? .5 : .36); }
     }
     if (cast.colchon && (s === 0 || !o.since)) { const v = voice('colchon', cast.colchon, 65); v.forEach((m) => put('colchon', cast.colchon, m, left, .4)); }
-    if (S.perc && cast.perc) percAt(o.style, o.section, o.bar || 0, s).forEach(([lane, v]) => out.push({ role: 'perc', lane, vel: clamp(v * (.8 + en * .2) * (S.mano ? 1 + .07 * Math.sin((o.bar || 0) * 7.3 + s * 2.1 + lane.length) : 1), .05, 1), off: S.mano ? Math.max(0, .007 + (S.mano[lane] || 0) + .004 * Math.sin((o.bar || 0) * 5.1 + s * 3.7 + lane.length)) : 0 }));
+    manos(en);
     return out;
   }
   const swing = (style, s, bpm) => { const S = B[style] || {}, six = 15 / (bpm || 95); return (S.sw8 && s % 4 === 2 ? S.sw8 : S.sw8 && s % 2 ? S.sw8 / 2 : S.sw16 && s % 2 ? S.sw16 : 0) * six; };
@@ -320,6 +322,6 @@
   }
   document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'styleSelect' || e.target.id === 'instrumentSelect')) { mem = {}; if (panel) draw(); } });
   // Viaja con la canción (js/song-voz.js).
-  const dump = () => { const s = st(), styles = {}; Object.entries(s.styles || {}).forEach(([k, v]) => { if (Object.keys(v).length) styles[k] = v; }); return { ...(s.off ? { off: true } : {}), ...(Object.keys(styles).length ? { styles } : {}) }; };
-  root.Studio936Orquesta = Object.assign(API, { side: (role) => PAN[role] || 0, on, aside, castNow: () => castFor(styleNow(), mine(), own(styleNow())), heard: (role) => gainOf(styleNow(), role, bridge().getChannelMix()) > 0, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
+  const dump = () => { const s = st(), styles = {}; Object.entries(s.styles || {}).forEach(([k, v]) => { if (Object.keys(v).length) styles[k] = v; }); return { ...(s.off ? { off: true } : {}), ...(s.ritmo ? { ritmo: true } : {}), ...(Object.keys(styles).length ? { styles } : {}) }; };
+  root.Studio936Orquesta = Object.assign(API, { side: (role) => PAN[role] || 0, on, ritmo: () => st().ritmo === true, aside, castNow: () => castFor(styleNow(), mine(), own(styleNow())), heard: (role) => gainOf(styleNow(), role, bridge().getChannelMix()) > 0, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
 })(typeof window !== 'undefined' ? window : globalThis);
