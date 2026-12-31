@@ -29,10 +29,6 @@ function bindStaticActions(api){
     if(els.closeLyricsBtn) els.closeLyricsBtn.onclick = closeLyrics;
     if(els.saveLyricsBtn) els.saveLyricsBtn.onclick = saveLyricsModal;
     if(els.lyricsModal) els.lyricsModal.onclick = e => { if(e.target === els.lyricsModal) closeLyrics?.(); };
-
-    if(window.Studio936Help?.bindHelp){
-        window.Studio936Help.bindHelp({ els, flashStatus });
-    }
 }
 
 

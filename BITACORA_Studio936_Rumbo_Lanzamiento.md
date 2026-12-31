@@ -1,7 +1,7 @@
 # BITÁCORA — Studio 936 Composer
 ## Rumbo a lanzamiento (meta: 3 meses)
 
-**Última actualización:** 30 diciembre 2026. Una sesión nueva empieza por `CLAUDE.md`. Lo vigente es «Lo que sigue», aquí abajo, y las secciones de diciembre 2026; el plan de septiembre que viene después es historia.
+**Última actualización:** 31 diciembre 2026. Una sesión nueva empieza por `CLAUDE.md`. Lo vigente es «Lo que sigue», aquí abajo, y las secciones de diciembre 2026; el plan de septiembre que viene después es historia.
 
 ## Lo que sigue (30 dic 2026)
 
@@ -657,10 +657,16 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Lo que se marcó para repetir no se pierde al recoger «Compases».
 - Prueba: `pruebas/pantalla/un-panel.pantalla.js`.
 
-## Guía de usuario nueva (31 dic 2026, maqueta aprobada, en construcción)
+## Guía de usuario nueva (31 dic 2026, construida, falta el sí del Owner para publicar)
 
-- `maquetas/guia/`: barra de temas, buscador, tarjetas con capturas reales y cada tema señala sobre la pantalla dónde tocar, paso a paso. Reemplaza la ayuda vieja, que habla de menús que ya no existen.
-- Al construir: español e inglés, los 17 temas completos y capturas nuevas en cada idioma. Después siguen las plantillas para empezar una canción.
+- **Pedido del Owner:** que se vea como la de Autopilot, con fotografías reales y una barra. Maqueta aprobada: `maquetas/guia/`.
+- **Qué es:** el botón «Ayuda» abre `guia/` (React). Barra con 17 temas en cinco grupos, buscador sin tildes, tarjetas con pantallas reales y respuestas rápidas. Cada tema oscurece la pantalla y alumbra el botón que hay que tocar, paso a paso, y un botón lleva a esa parte del estudio. En el celular la foto se acerca al botón. Textos en español e inglés.
+- **Fotos:** las saca solas `herramientas/guia-fotos.js [escena…]` abriendo el estudio con una canción inventada («Luna de enero»), y mide dónde está cada botón (`guia/src/marcas.json`). Si una pantalla cambia, se corre su escena, se compila la guía y se sube el `V` de `js/guia.js` y de `guia/src/main.jsx`.
+- **Falta:** las fotos son de la pantalla en español también para el inglés, porque Cántalo, la Librería, la Consola y los demás solo existen en español; el texto en inglés traduce cada botón.
+- **Salió la ayuda vieja** (versión 25): `js/help.js`, su ventana en `index.html` y los parches en `app.js` e `i18n.js`. Sigue en el historial, en el commit `d3ab636`.
+- **Dos arreglos pequeños que aparecieron al tomar las fotos:** en la Caja de ritmos, «Repetir solo» se montaba sobre las perillas en pantallas bajas; en Cántalo, un letrero se montaba sobre su barra.
+- Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
+- **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
@@ -677,7 +683,6 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Empezar con una plantilla:** seis plantillas (Studio Pop, Worship Rise, Funk Light, Rock Anthem, Latin Coro, Jazz Color) con forma, acordes, ritmo y velocidad, y la ventana «Nueva canción» que las aplica. Están en `js/suite-pro-compose-v66-cambio50.js` (`TEMPLATES`, `openNewSongModal`) y hoy ningún botón llega a ellas.
 - **Inspiración:** títulos, primera línea, gancho del coro y acordes por estado de ánimo (`INSPIRE`, en el mismo archivo).
 - **Del panel viejo, en el historial:** Acordes con IA, Escalas, Teoría, Transponer y el Mapa Maestro imprimible.
-- **Guía de usuario:** la de hoy es de la versión 25 y describe menús que ya no existen. El Owner la quiere como la de Autopilot: barra de temas, buscador y fotos reales. Falta la maqueta.
 
 ## Los tambores de la cumbia (2026-12-31, publicada)
 

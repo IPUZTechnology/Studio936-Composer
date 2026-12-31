@@ -189,7 +189,7 @@ const els = {
     previewBtn:document.getElementById('previewBtn'), applyBtn:document.getElementById('applyBtn'), addBtn:document.getElementById('addBtn'), dupBtn:document.getElementById('dupBtn'), deleteBtn:document.getElementById('deleteBtn'),
     sectionList:document.getElementById('sectionList'), resetSectionBtn:document.getElementById('resetSectionBtn'), resetAllBtn:document.getElementById('resetAllBtn'),
     soloKey:document.getElementById('soloKey'), soloScale:document.getElementById('soloScale'), soloPhrase:document.getElementById('soloPhrase'), previewSoloBtn:document.getElementById('previewSoloBtn'), generateSoloBtn:document.getElementById('generateSoloBtn'), applySoloBtn:document.getElementById('applySoloBtn'),
-    txtBtn:document.getElementById('txtBtn'), jsonBtn:document.getElementById('jsonBtn'), copyBtn:document.getElementById('copyBtn'), importBtn:document.getElementById('importBtn'), importFile:document.getElementById('importFile'), lyricsBtn:document.getElementById('lyricsBtn'), lyricsModal:document.getElementById('lyricsModal'), lyricsGrid:document.getElementById('lyricsGrid'), closeLyricsBtn:document.getElementById('closeLyricsBtn'), saveLyricsBtn:document.getElementById('saveLyricsBtn'), saveStatus:document.getElementById('saveStatus'), styleHelp:document.getElementById('styleHelp'), editorSectionBadge:document.getElementById('editorSectionBadge'), sectionNoteMap:document.getElementById('sectionNoteMap'), lyricsMap:document.getElementById('lyricsMap'), helpBtn:document.getElementById('helpBtn'), helpModal:document.getElementById('helpModal'), closeHelpBtn:document.getElementById('closeHelpBtn'), clearSoloBtn:document.getElementById('clearSoloBtn')
+    txtBtn:document.getElementById('txtBtn'), jsonBtn:document.getElementById('jsonBtn'), copyBtn:document.getElementById('copyBtn'), importBtn:document.getElementById('importBtn'), importFile:document.getElementById('importFile'), lyricsBtn:document.getElementById('lyricsBtn'), lyricsModal:document.getElementById('lyricsModal'), lyricsGrid:document.getElementById('lyricsGrid'), closeLyricsBtn:document.getElementById('closeLyricsBtn'), saveLyricsBtn:document.getElementById('saveLyricsBtn'), saveStatus:document.getElementById('saveStatus'), styleHelp:document.getElementById('styleHelp'), editorSectionBadge:document.getElementById('editorSectionBadge'), sectionNoteMap:document.getElementById('sectionNoteMap'), lyricsMap:document.getElementById('lyricsMap'), clearSoloBtn:document.getElementById('clearSoloBtn')
 };
 let project = loadProject();
 // Cambio (limpieza 2.4): lista centralizada de instrumentos "de cuerdas"
@@ -3526,7 +3526,6 @@ function installStudio936AppBridge(){
         openStructure: () => clickWorkspacePanel('structure'),
         openExport: () => clickWorkspacePanel('export'),
         openLyrics: () => { openLyrics(); return true; },
-        openHelp: () => { els.helpBtn?.click(); return true; },
         // Cambio 247: "Guardar local" ahora también actualiza (o crea) la
         // composición en la Librería, y de ahí empuja a la nube (D1) si hay
         // sesión activa — usa saveOrUpdateCurrent(), el gancho que ya se
@@ -3653,14 +3652,14 @@ Post-MIDI Recovery App Inventory
 // v17 extension: labels for MIDI / fretboard / routing / tuning.
 (() => {
     const LANG_KEY = 'pianoComposerUiLangV15';
-    const es = { midi:'Exportar canción', viewFret:'Vista diapasón', viewPiano:'Vista piano', prod:'Producción / monitoreo', routing:'Ruteo audio', tuning:'Afinación maestra', custom:'Frecuencia personalizada A4', fretTitle:'Diapasón guitarra · vista de notas', fretHint:'Clic/toque para escuchar · 0-12 trastes', fretMode:'Diapasón', guitar:'Guitarra', bass:'Bajo', normal:'Normal estéreo', split:'Click L / Música R', help:'<div class="help-block wide v17-help"><h3>12. Exportar MIDI</h3><p><b>Exportar MIDI</b> crea un archivo <code>.mid</code> con pistas separadas para armonía/acordes, bajo y melodías/solos por sección. Puedes arrastrarlo a Reaper, FL Studio, Logic, GarageBand o Cakewalk y asignar instrumentos virtuales profesionales.</p><ul><li>La pista de acordes usa el groove del estilo activo.</li><li>La pista de bajo usa el patrón de bajo del estilo activo.</li><li>Las melodías/solos se exportan desde cada sección.</li><li>El MIDI incluye tempo, marcadores de sección y una nota de texto con autor, estilo y afinación A4.</li></ul><div class="help-note">El MIDI guarda notas, no el sonido del navegador.</div></div><div class="help-block v17-help"><h3>13. Diapasón guitarra</h3><p><b>Vista diapasón</b> cambia el teclado visual por un mástil de guitarra de 0 a 12 trastes. Verde = notas del acorde; magenta = bajo/raíz por octavas.</p></div><div class="help-block v17-help"><h3>14. Ruteo Flow 8 / monitoreo</h3><p><b>Click L / Música R</b> manda el metrónomo totalmente a la izquierda y los acordes/bajo/solo totalmente a la derecha.</p></div><div class="help-block v17-help"><h3>15. Afinación maestra</h3><p><b>A4</b> cambia la afinación del oscilador interno: 440 Hz estándar, 432 Hz experimental, 444 Hz o personalizada. En MIDI queda anotado como texto.</p></div>' };
-    const en = { midi:'Export song', viewFret:'Fretboard view', viewPiano:'Piano view', prod:'Production / monitoring', routing:'Audio routing', tuning:'Master tuning', custom:'Custom A4 frequency', fretTitle:'Guitar fretboard · note view', fretHint:'Click/touch to play · frets 0-12', fretMode:'Fretboard', guitar:'Guitar', bass:'Bass', normal:'Normal stereo', split:'Click L / Music R', help:'<div class="help-block wide v17-help"><h3>12. Export MIDI</h3><p><b>Export MIDI</b> creates a <code>.mid</code> file with separate tracks for harmony/chords, bass and section melodies/solos. You can drag it into Reaper, FL Studio, Logic, GarageBand or Cakewalk and assign high-quality virtual instruments.</p><ul><li>The chord track follows the active style groove.</li><li>The bass track follows the active style bass pattern.</li><li>Melodies/solos are exported from each section.</li><li>The MIDI includes tempo, section markers and a text note with author, style and A4 tuning.</li></ul><div class="help-note">MIDI stores notes, not the browser sound.</div></div><div class="help-block v17-help"><h3>13. Guitar fretboard</h3><p><b>Fretboard view</b> switches the visual keyboard to a 0-12 fret guitar neck. Green = chord tones; magenta = bass/root positions by octave.</p></div><div class="help-block v17-help"><h3>14. Flow 8 / monitoring routing</h3><p><b>Click L / Music R</b> sends the metronome hard left and chords/bass/solo hard right.</p></div><div class="help-block v17-help"><h3>15. Master tuning</h3><p><b>A4</b> changes the internal oscillator tuning: 440 Hz standard, 432 Hz experimental, 444 Hz or custom. MIDI includes it as a text note.</p></div>' };
+    const es = { midi:'Exportar canción', viewFret:'Vista diapasón', viewPiano:'Vista piano', prod:'Producción / monitoreo', routing:'Ruteo audio', tuning:'Afinación maestra', custom:'Frecuencia personalizada A4', fretTitle:'Diapasón guitarra · vista de notas', fretHint:'Clic/toque para escuchar · 0-12 trastes', fretMode:'Diapasón', guitar:'Guitarra', bass:'Bajo', normal:'Normal estéreo', split:'Click L / Música R' };
+    const en = { midi:'Export song', viewFret:'Fretboard view', viewPiano:'Piano view', prod:'Production / monitoring', routing:'Audio routing', tuning:'Master tuning', custom:'Custom A4 frequency', fretTitle:'Guitar fretboard · note view', fretHint:'Click/touch to play · frets 0-12', fretMode:'Fretboard', guitar:'Guitar', bass:'Bass', normal:'Normal stereo', split:'Click L / Music R' };
     function lang(){ return (document.documentElement.lang || localStorage.getItem(LANG_KEY) || 'es').startsWith('en') ? 'en' : 'es'; }
     function T(){ return lang()==='en' ? en : es; }
     function $(id){ return document.getElementById(id); }
     function set(id,txt){ const e=$(id); if(e) e.textContent=txt; }
-    function apply(){ const t=T(); set('midiBtn',t.midi); set('productionTitle',t.prod); set('routingLabel',t.routing); set('tuningLabel',t.tuning); set('customTuningLabel',t.custom); set('fretboardTitle',t.fretTitle); set('fretboardHint',t.fretHint); set('fretModeLabel',t.fretMode); const fm=$('fretModeSelect'); if(fm){ if(fm.options[0]) fm.options[0].textContent=t.guitar; if(fm.options[1]) fm.options[1].textContent=(t.ukulele||'Ukelele'); if(fm.options[2]) fm.options[2].textContent=t.bass; } const view=$('viewToggleBtn'); if(view){ view.textContent = /piano/i.test(view.textContent) || view.textContent.includes('piano') ? t.viewPiano : t.viewFret; } const routing=$('routingSelect'); if(routing){ const o=routing.options; if(o[0]) o[0].textContent=t.normal; if(o[1]) o[1].textContent=t.split; } const body=document.querySelector('#helpModal .help-body'); if(body && !body.querySelector('.v17-help')) body.insertAdjacentHTML('beforeend', t.help); }
-    const reapply=()=>setTimeout(apply,140); ['langBtn','helpBtn','viewToggleBtn','routingSelect','tuningSelect'].forEach(id=>{ const e=$(id); if(e) ['click','change'].forEach(ev=>e.addEventListener(ev,reapply)); }); if(window.MutationObserver){ const help=$('helpModal'); if(help) new MutationObserver(reapply).observe(help,{attributes:true,childList:true,subtree:true}); } setTimeout(apply,260);
+    function apply(){ const t=T(); set('midiBtn',t.midi); set('productionTitle',t.prod); set('routingLabel',t.routing); set('tuningLabel',t.tuning); set('customTuningLabel',t.custom); set('fretboardTitle',t.fretTitle); set('fretboardHint',t.fretHint); set('fretModeLabel',t.fretMode); const fm=$('fretModeSelect'); if(fm){ if(fm.options[0]) fm.options[0].textContent=t.guitar; if(fm.options[1]) fm.options[1].textContent=(t.ukulele||'Ukelele'); if(fm.options[2]) fm.options[2].textContent=t.bass; } const view=$('viewToggleBtn'); if(view){ view.textContent = /piano/i.test(view.textContent) || view.textContent.includes('piano') ? t.viewPiano : t.viewFret; } const routing=$('routingSelect'); if(routing){ const o=routing.options; if(o[0]) o[0].textContent=t.normal; if(o[1]) o[1].textContent=t.split; } }
+    const reapply=()=>setTimeout(apply,140); ['langBtn','helpBtn','viewToggleBtn','routingSelect','tuningSelect'].forEach(id=>{ const e=$(id); if(e) ['click','change'].forEach(ev=>e.addEventListener(ev,reapply)); }); setTimeout(apply,260);
 })();
 
 /* ---- Script block separator ---- */
@@ -3751,17 +3750,13 @@ Post-MIDI Recovery App Inventory
       else { status.textContent=outs.length?'Salidas detectadas. Si no ves Flow 8, selecciónalo como salida del sistema o reconecta USB.':T('none'); status.className='v19-status warn'; }
     }catch(e){ status.textContent=T('unsupported'); status.className='v19-status warn'; }
   }
-  function patchHelp(){
-    const body=q('#helpModal .help-body'); if(!body || q('.v19-help-block',body)) return;
-    body.insertAdjacentHTML('beforeend', `<div class="help-block wide v19-help-block"><h3>18. Interfaz v19, diapasón automático y Flow 8</h3><ul><li><b>Herramientas:</b> la suite Pro queda en un panel lateral para liberar el piano. No se quitó nada; solo se organizó mejor.</li><li><b>Diapasón automático:</b> al escoger Guitarra o Ukelele, la app cambia a vista de mástil y usa afinación de guitarra o ukelele. Puedes volver a Vista piano cuando quieras.</li><li><b>Flow 8:</b> el panel detecta salidas de audio cuando el navegador lo permite. En Chrome/Edge desktop puede seleccionar la salida; en iPad/Safari normalmente debes elegir el Flow 8 desde el sistema operativo.</li><li><b>Acordes IA:</b> es un asistente armónico offline basado en reglas musicales. No envía datos a OpenAI/Gemini. Para IA generativa real hace falta un backend seguro para no exponer claves API.</li></ul></div>`);
-  }
   function refreshText(){
     const b=$('v19ToolsToggle'); if(b){ b.textContent=$('s936SuitePro')?.classList.contains('is-open')?T('close'):T('tools'); b.title=T('open'); }
     const p=$('v19FlowPanel'); if(p){ q('h4',p).textContent=T('flow'); q('label',p).textContent=T('select'); $('v19DetectAudio').textContent=T('detect'); }
   }
-  function init(){ ensureToolsDrawer(); ensureAutoFret(); ensureFlowPanel(); patchHelp(); refreshText(); }
+  function init(){ ensureToolsDrawer(); ensureAutoFret(); ensureFlowPanel(); refreshText(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',()=>setTimeout(init,360)); else setTimeout(init,360);
-  document.addEventListener('click',e=>{ if(e.target?.id==='helpBtn') setTimeout(patchHelp,120); if(e.target?.id==='langBtn') setTimeout(()=>{init(); refreshText();},260); });
+  document.addEventListener('click',e=>{ if(e.target?.id==='langBtn') setTimeout(()=>{init(); refreshText();},260); });
 })();
 
 /* ---- Script block separator ---- */
@@ -3953,22 +3948,17 @@ Post-MIDI Recovery App Inventory
     });
     if(text) text.textContent=`${T('shape')}: ${ctx.name} · ${shapeDesc.join('  ')}`;
   }
-  function patchHelp(){
-    const body=q('#helpModal .help-body'); if(!body || q('.v20-help-block',body)) return;
-    body.insertAdjacentHTML('beforeend', `<div class="help-block wide v20-help-block"><h3>19. Vista productor v20</h3><ul><li><b>Herramientas horizontal:</b> el botón ya no tapa la sección actual; abre/cierra la suite Pro desde la zona de transporte.</li><li><b>Sección actual:</b> ahora se muestra junto al acorde actual y al mapa de 16 pasos, para saber dónde va la canción sin mirar a la izquierda.</li><li><b>Diapasón por acordes:</b> al elegir Guitarra o Ukelele, la app intenta mostrar una <b>forma tocable</b> del acorde seleccionado, no todas las notas desperdigadas por el mástil.</li><li><b>Volver a piano:</b> al elegir Piano, Piano eléctrico, Órgano, Saxo o Synth, vuelve automáticamente al teclado.</li><li><b>Acordes IA:</b> sigue siendo un asistente offline por reglas musicales. Para IA generativa real conectada a OpenAI/Gemini se necesita backend seguro.</li></ul></div>`);
-  }
   function attachObservers(){
     ['sectionLabel','measureLabel','currentPartTag','chordLabel'].forEach(id=>{const e=$(id); if(e) new MutationObserver(()=>{refreshCurrentInfo(); updateSuiteTop();}).observe(e,{childList:true,characterData:true,subtree:true});});
     ['chordName','bassInput','chordNotes','chordSelect','sectionSelect','instrumentSelect','fretModeSelect'].forEach(id=>{const e=$(id); if(e){ e.addEventListener('input',()=>setTimeout(updateChordShape,40),true); e.addEventListener('change',()=>setTimeout(()=>{refreshCurrentInfo(); updateChordShape();},90),true); }});
     const fret=$('fretboardContainer'); if(fret) new MutationObserver(()=>setTimeout(updateChordShape,30)).observe(fret,{childList:true,subtree:true,attributes:true,attributeFilter:['style','class']});
-    const help=$('helpBtn'); if(help) help.addEventListener('click',()=>setTimeout(patchHelp,120));
-    const lang=$('langBtn'); if(lang) lang.addEventListener('click',()=>setTimeout(()=>{ensureStatusLayout(); patchHelp(); updateChordShape();},220));
+    const lang=$('langBtn'); if(lang) lang.addEventListener('click',()=>setTimeout(()=>{ensureStatusLayout(); updateChordShape();},220));
     window.addEventListener('resize',updateSuiteTop);
   }
   function init(){
     document.title='Studio 936 Composer v22 iPad Layout + Touch Fix';
     const small=q('.brand small'); if(small) small.textContent='STUDIO 936 COMPOSER v20 PRODUCER UI';
-    setTimeout(()=>{ensureStatusLayout(); ensurePianoReturn(); patchHelp(); attachObservers(); refreshCurrentInfo(); updateChordShape();},620);
+    setTimeout(()=>{ensureStatusLayout(); ensurePianoReturn(); attachObservers(); refreshCurrentInfo(); updateChordShape();},620);
     setTimeout(()=>{ensureStatusLayout(); refreshCurrentInfo(); updateChordShape();},1250);
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
@@ -4339,23 +4329,16 @@ Post-MIDI Recovery App Inventory
       if(toggle) toggle.textContent=tr()==='en'?'Fretboard view':'Vista diapasón';
     }
   }
-  function patchHelp(){
-    const body=q('#helpModal .help-body'); if(!body || q('.v23-help-block',body)) return;
-    body.insertAdjacentHTML('beforeend', tr()==='en' ?
-      `<div class="help-block wide v23-help-block"><h3>20. v23: Piano zoom and real chord charts</h3><ul><li><b>Piano zoom:</b> opens the piano in a full-screen close-up for iPad or touch screens. Use it when you want larger keys without changing the song.</li><li><b>Chord charts:</b> when Guitar, Ukulele or Bass is selected, the app shows playable chord-shape cards for every chord in the current section. Tap a card to load that chord in the progression editor.</li><li><b>Fretboard:</b> the large fretboard still shows the selected chord; the chart strip shows the full section.</li></ul></div>` :
-      `<div class="help-block wide v23-help-block"><h3>20. v23/v25: Zoom de piano, charts y estructura real</h3><ul><li><b>Zoom piano:</b> abre el teclado en primer plano para iPad o pantallas táctiles. Úsalo cuando quieras teclas más grandes sin cambiar la canción.</li><li><b>Charts de acordes:</b> al elegir Guitarra, Ukelele o Bajo, la app muestra tarjetas con formas tocables para cada acorde de la sección actual. Toca un chart para cargar ese acorde en el editor.</li><li><b>Diapasón:</b> el mástil grande sigue mostrando el acorde seleccionado; la franja de charts muestra toda la sección.</li></ul></div>`);
-  }
   function bind(){
     ['instrumentSelect','sectionSelect','chordSelect','fretModeSelect'].forEach(id=>{const e=$(id); if(e && !e.dataset.v23){e.dataset.v23='1'; e.addEventListener('change',()=>setTimeout(()=>{forceInstrumentView(); renderChordCharts();},120),true);}});
     ['chordName','bassInput','chordNotes','barsInput'].forEach(id=>{const e=$(id); if(e && !e.dataset.v23){e.dataset.v23='1'; e.addEventListener('input',()=>setTimeout(renderChordCharts,180),true); e.addEventListener('change',()=>setTimeout(renderChordCharts,180),true);}});
-    const help=$('helpBtn'); if(help && !help.dataset.v23){help.dataset.v23='1'; help.addEventListener('click',()=>setTimeout(patchHelp,160));}
-    const lang=$('langBtn'); if(lang && !lang.dataset.v23){lang.dataset.v23='1'; lang.addEventListener('click',()=>setTimeout(()=>{ const z=$('pianoZoomBtn'); if(z && !z.classList.contains('active')){ const sp=z.querySelector('span'); if(sp) sp.textContent=T('zoom'); else z.textContent=T('zoom'); } const c=$('v23ZoomClose'); if(c) c.textContent=T('closeZoom'); patchHelp(); renderChordCharts(); },220));}
+    const lang=$('langBtn'); if(lang && !lang.dataset.v23){lang.dataset.v23='1'; lang.addEventListener('click',()=>setTimeout(()=>{ const z=$('pianoZoomBtn'); if(z && !z.classList.contains('active')){ const sp=z.querySelector('span'); if(sp) sp.textContent=T('zoom'); else z.textContent=T('zoom'); } const c=$('v23ZoomClose'); if(c) c.textContent=T('closeZoom'); renderChordCharts(); },220));}
     const fret=$('fretboardContainer'); if(fret && !fret.dataset.v23Obs){fret.dataset.v23Obs='1'; new MutationObserver(()=>setTimeout(renderChordCharts,100)).observe(fret,{attributes:true,childList:true,subtree:false});}
   }
   function init(){
     document.title='Studio 936 Composer v25 Song Structure Builder';
     const small=q('.brand small'); if(small) small.textContent='STUDIO 936 COMPOSER v25 · SONG STRUCTURE BUILDER';
-    ensureZoomButton(); ensureUxCleanup(); bind(); forceInstrumentView(); renderChordCharts(); patchHelp();
+    ensureZoomButton(); ensureUxCleanup(); bind(); forceInstrumentView(); renderChordCharts();
     setTimeout(()=>{ensureZoomButton(); ensureUxCleanup(); forceInstrumentView(); renderChordCharts();},700);
     setInterval(()=>{ if(getComputedStyle($('fretboardContainer')||document.body).display!=='none') renderChordCharts(); },2000);
   }
@@ -4718,23 +4701,11 @@ Post-MIDI Recovery App Inventory
     );
   }
 
-  function patchHelpManual(){
-    const body=q('#helpModal .help-body'); if(!body || q('.v258-help-block',body)) return;
-    const html= lang()==='en' ? `
-      <div class="help-block wide v258-help-block"><h3>v25.8 Editor Review <span class="tag">Updated</span></h3>
-        <ul><li>The Workspace order is now <b>Structure → Editor → Lyrics/TAB → Export/Flow → Pro Suite → Help</b>, matching the natural songwriting flow.</li><li>The Editor now includes <b>Edit part</b>, so you can choose the section directly inside the Editor without going back to the top selector.</li><li><b>Chord notes</b> accept notes only: <code>C3 E3 G3</code>, <code>Bb3</code>, <code>F#3</code>, <code>Do3 Mi3 Sol3</code>.</li><li><b>Rests</b> are only for Melody/Solo, using <code>R:2</code>. Example: <code>C4:2 R:2 G4:4</code>.</li><li>The Editor now warns you before saving if a bass note, chord note or bar value is not readable.</li></ul>
-      </div>` : `
-      <div class="help-block wide v258-help-block"><h3>v25.8 Revisión del Editor <span class="tag">Actualizado</span></h3>
-        <ul><li>El orden del Workspace ahora es <b>Estructura → Editor → Letra/TAB → Exportar/Flow → Suite Pro → Ayuda</b>, siguiendo el flujo natural de composición.</li><li>El Editor ahora incluye <b>Editar parte</b>, para elegir la sección directamente dentro del Editor sin volver al selector superior.</li><li><b>Notas del acorde</b> acepta solo notas: <code>C3 E3 G3</code>, <code>Bb3</code>, <code>F#3</code>, <code>Do3 Mi3 Sol3</code>.</li><li>Los <b>silencios</b> son solo para Melodía/Solo, usando <code>R:2</code>. Ejemplo: <code>C4:2 R:2 G4:4</code>.</li><li>El Editor ahora avisa antes de guardar si el bajo, las notas o los compases no se pueden leer.</li></ul>
-      </div>`;
-    body.insertAdjacentHTML('afterbegin',html);
-  }
 
   function bind(){
     setVersion(); reorderWorkspace(); addEditorSectionSelector(); addEditorHelp(); patchApplyValidation(); updateEditorLabels(); syncEditorSelector();
     const top=$('sectionSelect'); if(top&&!top.dataset.v258){top.dataset.v258='1'; top.addEventListener('change',()=>setTimeout(()=>{syncEditorSelector(); validateEditorFields(false);},120),true);}
-    const langBtn=$('langBtn'); if(langBtn&&!langBtn.dataset.v258){langBtn.dataset.v258='1'; langBtn.addEventListener('click',()=>setTimeout(()=>{setVersion(); reorderWorkspace(); updateEditorLabels(); syncEditorSelector(); patchHelpManual();},420),true);}
-    const help=$('helpBtn'); if(help&&!help.dataset.v258){help.dataset.v258='1'; help.addEventListener('click',()=>setTimeout(patchHelpManual,620),true);}
+    const langBtn=$('langBtn'); if(langBtn&&!langBtn.dataset.v258){langBtn.dataset.v258='1'; langBtn.addEventListener('click',()=>setTimeout(()=>{setVersion(); reorderWorkspace(); updateEditorLabels(); syncEditorSelector();},420),true);}
   }
   function init(){bind(); setTimeout(bind,500); setTimeout(bind,1200);}
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
@@ -4812,290 +4783,15 @@ Post-MIDI Recovery App Inventory
     if(small) small.textContent=L('STUDIO 936 COMPOSER v25.7 UX · MANUAL ACTUALIZADO','STUDIO 936 COMPOSER v25.7 UX · UPDATED MANUAL');
   }
 
-  function renderManual(){
-    const modal=$('helpModal');
-    const body=q('#helpModal .help-body');
-    const title=q('#helpModal h2');
-    const note=q('#helpModal .modal-head .arrangement-note');
-    const close=$('closeHelpBtn');
-    if(!body) return;
-    if(title) title.textContent=L('Manual completo de Studio 936 Composer','Complete Studio 936 Composer manual');
-    if(note) note.textContent=L('Guía actualizada del Workspace: Editor, Estructura, Letra/TAB, Exportar/Flow, Suite Pro, práctica, guardado y flujo recomendado.','Updated Workspace guide: Editor, Structure, Lyrics/TAB, Export/Flow, Pro Suite, practice, saving and recommended workflow.');
-    if(close) close.textContent=L('Cerrar','Close');
-    body.innerHTML = lang()==='en' ? manualEn() : manualEs();
-    if(modal) modal.dataset.v257Manual='1';
-  }
 
-  function manualEs(){return `
-    <div class="help-block wide">
-      <h3>0. Ruta recomendada para crear una canción <span class="tag">Workflow</span></h3>
-      <div class="help-flow">
-        <div class="help-step"><strong>1. Idea</strong>Escribe título, autor, estilo, instrumento guía, tempo y afinación.</div>
-        <div class="help-step"><strong>2. Secciones</strong>Crea el material musical: intro, versos, pre-coro, coro, puente, interludio, solo y outro.</div>
-        <div class="help-step"><strong>3. Estructura</strong>Ordena la canción real: repite coros, crea BIS, variaciones y finales.</div>
-        <div class="help-step"><strong>4. Exporta</strong>Guarda JSON como proyecto maestro. Usa TXT/PDF/MIDI para compartir o producir en DAW.</div>
-      </div>
-      <div class="help-note"><b>Regla de oro:</b> <b>Guardar local</b> sirve mientras trabajas en el mismo navegador. <b>Bajar JSON</b> es el respaldo real y portable de la canción.</div>
-    </div>
 
-    <div class="help-block wide">
-      <h3>1. Zona superior: identidad de la canción</h3>
-      <div class="help-mini-grid">
-        <div class="help-mini"><b>Canción</b>Nombre del proyecto. Sale en TXT, JSON, PDF/Lead Sheet y vista de práctica.</div>
-        <div class="help-mini"><b>Autor</b>Compositor, arreglista o creador. También se exporta.</div>
-        <div class="help-mini"><b>Estilo</b>Cambia el patrón rítmico de acompañamiento, no cambia tus acordes.</div>
-        <div class="help-mini"><b>Instrumento guía</b>Color sonoro para componer. Piano, guitarra, ukelele, órgano, saxo y synth son sonidos sintéticos del navegador, no samples finales.</div>
-        <div class="help-mini"><b>Sección</b>Define la parte que estás editando manualmente. Con el arreglo, también puedes saltar a partes de la estructura.</div>
-        <div class="help-mini"><b>BPM</b>Velocidad del groove. Usa presets o deslizador.</div>
-      </div>
-      <div class="help-note">El botón <b>EN/ES</b> cambia la interfaz y esta ayuda. <b>Bajar TXT</b> también respeta el idioma activo.</div>
-    </div>
-
-    <div class="help-block">
-      <h3>2. Transporte y práctica</h3>
-      <ul>
-        <li><b>Start Groove:</b> reproduce en loop la sección seleccionada. Ideal para practicar un verso o coro sin escuchar toda la canción.</li>
-        <li><b>Escuchar canción:</b> reproduce el arreglo completo según el orden de canción definido en Estructura.</li>
-        <li><b>Metrónomo:</b> click audible. El primer pulso marca el compás. En ruteo dividido puede ir a L.</li>
-        <li><b>Solo ON/OFF:</b> activa o silencia las melodías/solos guardados por sección.</li>
-        <li><b>Acorde ON/OFF:</b> permite armar acordes tocando varias teclas o sumando notas en pantalla táctil.</li>
-        <li><b>Zoom Piano:</b> abre el piano en primer plano para iPad/touchscreen.</li>
-        <li><b>Guardar local:</b> guarda en el navegador actual; no descarga archivo.</li>
-      </ul>
-    </div>
-
-    <div class="help-block">
-      <h3>3. Bombillitos / mapa de ritmo</h3>
-      <p>Representan 16 pasos por compás: <b>1 e &amp; a / 2 e &amp; a / 3 e &amp; a / 4 e &amp; a</b>.</p>
-      <span class="help-kpi">Verde: acorde</span><span class="help-kpi">Magenta: bajo</span><span class="help-kpi">Gris: ghost</span><span class="help-kpi">Amarillo: melodía</span><span class="help-kpi">Borde: paso actual</span>
-    </div>
-
-    <div class="help-block wide">
-      <h3>4. Workspace / Áreas de trabajo</h3>
-      <table class="help-table"><tr><th>Área</th><th>Para qué sirve</th><th>Cuándo usarla</th></tr>
-        <tr><td><b>Editor</b></td><td>Edita acordes, bajo, notas, compases, volumen groove y melodía/solo de una sección.</td><td>Cuando estás construyendo el material musical.</td></tr>
-        <tr><td><b>Estructura</b></td><td>Ordena la canción real: agregar partes, repetir, mover, crear variaciones y nombrar bloques.</td><td>Cuando decides cómo va la canción de principio a fin.</td></tr>
-        <tr><td><b>Letra/TAB</b></td><td>Escribe letra por sección y revisa el mapa armónico de la canción.</td><td>Cuando quieres cantar, documentar o preparar un TXT/lead sheet.</td></tr>
-        <tr><td><b>Exportar/Flow</b></td><td>Guardar, bajar JSON/TXT/MIDI, importar, copiar y configurar audio/ruteo/Flow 8.</td><td>Cuando vas a respaldar, compartir o producir.</td></tr>
-        <tr><td><b>Suite Pro</b></td><td>Herramientas avanzadas: plantillas, transposición, escalas, acordes IA, drums, mixer, MIDI In, práctica, compartir y teoría.</td><td>Cuando quieres acelerar composición o preparar producción.</td></tr>
-        <tr><td><b>Ayuda</b></td><td>Abre este manual completo.</td><td>Cuando quieras recordar cómo usar cada función.</td></tr>
-      </table>
-    </div>
-
-    <div class="help-block wide">
-      <h3>5. Editor: progresión, acordes y melodía <span class="tag">Área Editor</span></h3>
-      <ol>
-        <li>Selecciona una sección arriba o desde <b>Saltar a parte</b>.</li>
-        <li>Escoge el acorde en <b>Acorde seleccionado</b>.</li>
-        <li><b>Nombre:</b> escribe el cifrado: <code>Fmaj13</code>, <code>Cmaj7</code>, <code>Am6</code>, <code>G6/9</code>.</li>
-        <li><b>Bajo:</b> nota grave con octava: <code>F2</code>, <code>C2</code>, <code>A1</code>, <code>Do2</code>.</li>
-        <li><b>Notas del acorde:</b> notas reales que toca la app: <code>E3 A3 D4 F4</code>.</li>
-        <li><b>Compases:</b> duración del acorde. Si cambia muy rápido, sube a 2 o 4.</li>
-        <li><b>Volumen Groove:</b> intensidad relativa de ese acorde en el acompañamiento.</li>
-        <li><b>Escuchar:</b> prueba sin guardar. <b>Aplicar:</b> guarda cambios en la sección.</li>
-        <li><b>Agregar acorde:</b> añade uno al final. <b>Duplicar:</b> copia el actual. <b>Borrar:</b> elimina el actual.</li>
-      </ol>
-      <div class="help-note"><b>Mapa de notas:</b> debajo del editor ves todos los acordes de la sección seleccionada. Sirve para verificar que editas la parte correcta.</div>
-    </div>
-
-    <div class="help-block">
-      <h3>6. Formato de notas</h3>
-      <table class="help-table"><tr><th>Tipo</th><th>Ejemplo</th></tr>
-        <tr><td>Inglés</td><td><code>C3 E3 G3 Bb3</code></td></tr>
-        <tr><td>Solfeo</td><td><code>Do3 Mi3 Sol3 Sib3</code></td></tr>
-        <tr><td>Sostenidos</td><td><code>F#3</code> / <code>Fa#3</code></td></tr>
-        <tr><td>Bemoles</td><td><code>Bb3</code> / <code>Sib3</code></td></tr>
-        <tr><td>Silencio en melodía</td><td><code>R:2</code></td></tr>
-      </table>
-      <div class="help-note">Usa octavas bajas para bajo y octavas medias para acordes.</div>
-    </div>
-
-    <div class="help-block">
-      <h3>7. Melodía / solo por sección</h3>
-      <ul>
-        <li>Cada sección puede tener su propia línea: intro, verso, coro, interludio o solo.</li>
-        <li><b>Tonalidad:</b> referencia para sugerencias: <code>C</code>, <code>F</code>, <code>Am</code>.</li>
-        <li><b>Escala:</b> mayor, menor, blues, pentatónica, dórica, mixolidia, etc.</li>
-        <li><b>Formato:</b> <code>C4:2 Eb4:2 R:2 G4:4</code>. El número es duración en pasos de semicorchea.</li>
-        <li><b>Probar solo:</b> escucha la línea sola. <b>Sugerir frase:</b> genera una frase automática offline. <b>Guardar línea:</b> la deja pegada a la sección.</li>
-      </ul>
-    </div>
-
-    <div class="help-block wide">
-      <h3>8. Estructura de canción <span class="tag">Área Estructura</span></h3>
-      <p>La app separa <b>sección musical</b> y <b>bloque del arreglo</b>. La sección guarda música; el bloque dice dónde aparece en la canción.</p>
-      <table class="help-table"><tr><th>Botón</th><th>Qué hace</th><th>Ejemplo práctico</th></tr>
-        <tr><td><b>Añadir sección al arreglo</b></td><td>Agrega al orden una sección existente sin crear música nueva.</td><td>Agregar otro Coro después del Solo.</td></tr>
-        <tr><td><b>Repetir bloque</b></td><td>Duplica el bloque seleccionado usando la misma música.</td><td>Coro → Coro BIS con la misma progresión.</td></tr>
-        <tr><td><b>Crear sección nueva</b></td><td>Crea una sección musical vacía o base para editar.</td><td>Crear Verso 4, Puente u Outro.</td></tr>
-        <tr><td><b>Crear variación independiente</b></td><td>Copia la música actual en una sección nueva independiente.</td><td>Coro final parecido al Coro, pero con acordes extra.</td></tr>
-        <tr><td><b>Cambiar nombre visible</b></td><td>Cambia el nombre del bloque en el arreglo sin cambiar la sección original.</td><td>Mostrar “Coro BIS” aunque use la música de Coro.</td></tr>
-        <tr><td><b>Mover arriba / abajo</b></td><td>Reordena el bloque dentro de la canción.</td><td>Mover Interludio antes del Verso 3.</td></tr>
-        <tr><td><b>Borrar del arreglo</b></td><td>Quita el bloque del orden, pero no necesariamente borra la sección musical.</td><td>Eliminar una repetición del Coro.</td></tr>
-      </table>
-      <div class="help-note"><b>Escuchar canción</b>, TXT, MIDI y Lead Sheet deben seguir este orden real de canción.</div>
-    </div>
-
-    <div class="help-block wide">
-      <h3>9. Letra / TAB <span class="tag">Área Letra/TAB</span></h3>
-      <ol>
-        <li>Abre <b>Letra/TAB</b>.</li>
-        <li>Arriba verás el mapa armónico: secciones, acordes, duración y bajos.</li>
-        <li>Escribe la letra en la caja de cada sección.</li>
-        <li>Pulsa <b>Guardar letra</b>.</li>
-        <li>Usa <b>Bajar TXT</b> para exportar un documento con título, autor, estilo, tempo, acordes, notas, bajo, melodía y letra.</li>
-      </ol>
-      <div class="help-note">La letra no cambia el audio. Sirve para componer, cantar, documentar y compartir la canción.</div>
-    </div>
-
-    <div class="help-block wide">
-      <h3>10. Exportar / Flow <span class="tag">Área Exportar/Flow</span></h3>
-      <table class="help-table"><tr><th>Opción</th><th>Qué hace</th><th>Cuándo usarla</th></tr>
-        <tr><td><b>Guardar local</b></td><td>Guarda el estado en el navegador actual.</td><td>Mientras compones en el mismo equipo.</td></tr>
-        <tr><td><b>Bajar JSON</b></td><td>Descarga el proyecto maestro editable.</td><td>Siempre que tengas una versión importante.</td></tr>
-        <tr><td><b>Importar JSON</b></td><td>Carga un proyecto guardado y reemplaza lo que está en pantalla.</td><td>Para continuar una canción anterior.</td></tr>
-        <tr><td><b>Bajar TXT</b></td><td>Exporta documento legible en el idioma activo.</td><td>Para imprimir, compartir o revisar la canción.</td></tr>
-        <tr><td><b>Copiar</b></td><td>Copia al portapapeles el contenido textual.</td><td>Para pegar en notas, correo o documento.</td></tr>
-        <tr><td><b>Exportar MIDI</b></td><td>Genera un archivo .mid con acordes, bajo y melodía/solo.</td><td>Para abrir en Reaper, FL Studio, Logic, GarageBand, Cakewalk, etc.</td></tr>
-        <tr><td><b>PDF Lead Sheet</b></td><td>Genera una guía tipo hoja de acordes/estructura cuando está disponible.</td><td>Para músicos, cantantes o ensayo.</td></tr>
-      </table>
-      <h4>Flow 8 / dispositivo de audio</h4>
-      <ul>
-        <li>La app reproduce audio web estéreo. No envía “canales USB separados” por sí sola.</li>
-        <li>En Chrome/Edge desktop, algunos navegadores permiten detectar o seleccionar salidas de audio. Si aparece Flow 8/USB Audio, puedes escogerlo.</li>
-        <li>En iPad/Safari o al abrir desde iCloud/OneDrive preview, normalmente el navegador no permite seleccionar salida desde la app. Debes abrir el HTML en Edge/Safari real y escoger el dispositivo desde iPadOS o el sistema.</li>
-        <li><b>Ruteo L/R:</b> en modo dividido, el metrónomo puede ir a la izquierda y la música a la derecha para ayudarte a rutear con la Flow 8.</li>
-      </ul>
-      <div class="help-note help-warning"><b>Importante:</b> si no escuchas audio en iPad, toca primero un botón real como Start Groove o Metrónomo. iOS exige una acción del usuario para activar audio.</div>
-    </div>
-
-    <div class="help-block wide">
-      <h3>11. Suite Pro <span class="tag">Herramientas avanzadas</span></h3>
-      <table class="help-table"><tr><th>Herramienta</th><th>Para qué sirve</th><th>Estado / uso recomendado</th></tr>
-        <tr><td><b>Biblioteca</b></td><td>Gestionar ideas o canciones locales.</td><td>Usar junto con Guardar local/JSON.</td></tr>
-        <tr><td><b>Plantillas</b></td><td>Cargar estructuras o ideas por género.</td><td>Útil para empezar rápido.</td></tr>
-        <tr><td><b>Transponer</b></td><td>Cambiar tonalidad de acordes/notas.</td><td>Ideal para adaptar a la voz.</td></tr>
-        <tr><td><b>Escalas</b></td><td>Ver notas recomendadas para improvisar.</td><td>Útil para solos y melodías.</td></tr>
-        <tr><td><b>Acordes IA</b></td><td>Sugerir acordes por reglas musicales offline.</td><td>No llama OpenAI/Gemini. Para IA real haría falta backend seguro.</td></tr>
-        <tr><td><b>Batería</b></td><td>Activa patrón rítmico sintético por estilo.</td><td>Apoyo de composición, no batería final de estudio.</td></tr>
-        <tr><td><b>Mixer</b></td><td>Control básico de capas como click, acordes, bajo, melodía y drums.</td><td>Para practicar balance.</td></tr>
-        <tr><td><b>Rec Idea</b></td><td>Capturar una idea tocada o generada.</td><td>Útil como bloc musical.</td></tr>
-        <tr><td><b>MIDI In</b></td><td>Entrada desde teclado MIDI físico si el navegador lo permite.</td><td>Más probable en Chrome/Edge desktop.</td></tr>
-        <tr><td><b>PDF Lead Sheet</b></td><td>Generar documento musical limpio.</td><td>Para compartir con músicos.</td></tr>
-        <tr><td><b>Vista Lead Sheet</b></td><td>Vista limpia de acordes/letra sin tantos controles.</td><td>Para ensayo o lectura.</td></tr>
-        <tr><td><b>Modo Práctica</b></td><td>Pantalla grande con parte, acorde, próximo acorde y guía.</td><td>Para tocar encima.</td></tr>
-        <tr><td><b>Compartir</b></td><td>Preparar enlace o datos del proyecto.</td><td>Para versión web pública futura.</td></tr>
-        <tr><td><b>Inspirarme</b></td><td>Generar una idea rápida de progresión/frase.</td><td>Asistente creativo offline.</td></tr>
-        <tr><td><b>Teoría</b></td><td>Explica notas, función y color del acorde.</td><td>Modo educativo.</td></tr>
-      </table>
-    </div>
-
-    <div class="help-block wide">
-      <h3>12. Piano, diapasón y charts</h3>
-      <ul>
-        <li><b>Piano normal:</b> instrumento principal para tocar, probar acordes y componer.</li>
-        <li><b>Zoom Piano:</b> close-up para iPad o pantallas táctiles.</li>
-        <li><b>Guitarra/Ukelele/Bajo:</b> muestran diapasón y charts de acordes cuando la vista está activa.</li>
-        <li><b>Charts:</b> tarjetas de acordes por sección. Tocar un chart carga ese acorde en el editor.</li>
-        <li><b>Vista diapasón:</b> ayuda a traducir la armonía al instrumento físico. La sincronización fina del mástil con el acorde actual será revisada en una fase posterior.</li>
-      </ul>
-    </div>
-
-    <div class="help-block wide">
-      <h3>13. Solución de problemas</h3>
-      <ul>
-        <li><b>No suena en iPad:</b> abre el HTML en navegador real, no en preview de iCloud/OneDrive. Toca Start Groove o Metrónomo para desbloquear audio.</li>
-        <li><b>No veo Flow 8:</b> revisa conexión USB, permisos de audio y salida del sistema. En iPad probablemente se elige desde iPadOS, no desde la app.</li>
-        <li><b>La canción se perdió:</b> si no bajaste JSON, puede depender del navegador/localStorage. Por eso JSON es el respaldo maestro.</li>
-        <li><b>Un acorde cambia muy rápido:</b> sube Compases a 2 o 4 en el Editor.</li>
-        <li><b>El TXT sale en otro idioma:</b> cambia EN/ES antes de bajarlo.</li>
-      </ul>
-    </div>
-  `;}
-
-  function manualEn(){return `
-    <div class="help-block wide">
-      <h3>0. Recommended song-building path <span class="tag">Workflow</span></h3>
-      <div class="help-flow">
-        <div class="help-step"><strong>1. Idea</strong>Enter title, author, style, guide instrument, tempo and tuning.</div>
-        <div class="help-step"><strong>2. Sections</strong>Create the musical material: intro, verses, pre-chorus, chorus, bridge, interlude, solo and outro.</div>
-        <div class="help-step"><strong>3. Structure</strong>Build the real song order: repeated choruses, BIS blocks, variations and endings.</div>
-        <div class="help-step"><strong>4. Export</strong>Save JSON as the master project. Use TXT/PDF/MIDI to share or produce in a DAW.</div>
-      </div>
-      <div class="help-note"><b>Golden rule:</b> <b>Save local</b> helps while working in the same browser. <b>Download JSON</b> is the real portable backup of the song.</div>
-    </div>
-
-    <div class="help-block wide">
-      <h3>1. Top area: song identity</h3>
-      <div class="help-mini-grid">
-        <div class="help-mini"><b>Song</b>Project title. Exported to TXT, JSON, PDF/Lead Sheet and practice view.</div>
-        <div class="help-mini"><b>Author</b>Composer, arranger or creator. Also exported.</div>
-        <div class="help-mini"><b>Style</b>Changes the accompaniment rhythm, not your chords.</div>
-        <div class="help-mini"><b>Guide instrument</b>Sound color for composing. Piano, guitar, ukulele, organ, sax and synth are browser synth sounds, not final samples.</div>
-        <div class="help-mini"><b>Section</b>Defines what you edit manually. With the arrangement, you can also jump to parts of the structure.</div>
-        <div class="help-mini"><b>BPM</b>Groove speed. Use presets or slider.</div>
-      </div>
-      <div class="help-note">The <b>EN/ES</b> button changes the interface and this manual. <b>Download TXT</b> also follows the active language.</div>
-    </div>
-
-    <div class="help-block"><h3>2. Transport and practice</h3><ul>
-      <li><b>Start Groove:</b> loops the selected section.</li><li><b>Play Full Song:</b> plays the complete arrangement in song order.</li><li><b>Metronome:</b> audible click. In split routing it can go to L.</li><li><b>Solo ON/OFF:</b> enables or mutes saved section melodies/solos.</li><li><b>Chord ON/OFF:</b> lets you build chords on touch screens or by adding notes.</li><li><b>Zoom Piano:</b> opens a close-up piano for iPad/touch screens.</li><li><b>Save Local:</b> saves in this browser; it does not download a file.</li></ul></div>
-
-    <div class="help-block"><h3>3. Rhythm lights</h3><p>They represent 16 steps per bar: <b>1 e &amp; a / 2 e &amp; a / 3 e &amp; a / 4 e &amp; a</b>.</p><span class="help-kpi">Green: chord</span><span class="help-kpi">Magenta: bass</span><span class="help-kpi">Gray: ghost</span><span class="help-kpi">Yellow: melody</span><span class="help-kpi">Border: current step</span></div>
-
-    <div class="help-block wide"><h3>4. Workspace / Work areas</h3><table class="help-table"><tr><th>Area</th><th>Purpose</th><th>When to use it</th></tr>
-      <tr><td><b>Editor</b></td><td>Edit chords, bass, notes, bars, groove volume and section melody/solo.</td><td>When building musical material.</td></tr>
-      <tr><td><b>Structure</b></td><td>Build the real song order: add parts, repeat, move, create variations and rename blocks.</td><td>When deciding the full arrangement.</td></tr>
-      <tr><td><b>Lyrics/TAB</b></td><td>Write lyrics by section and review the harmonic map.</td><td>When singing, documenting or preparing TXT/lead sheet.</td></tr>
-      <tr><td><b>Export/Flow</b></td><td>Save, download JSON/TXT/MIDI, import, copy and configure audio/routing/Flow 8.</td><td>When backing up, sharing or producing.</td></tr>
-      <tr><td><b>Pro Suite</b></td><td>Advanced tools: templates, transpose, scales, Chord AI, drums, mixer, MIDI In, practice, share and theory.</td><td>When accelerating composition or production prep.</td></tr>
-      <tr><td><b>Help</b></td><td>Opens this manual.</td><td>Whenever you need guidance.</td></tr>
-    </table></div>
-
-    <div class="help-block wide"><h3>5. Editor: progression, chords and melody <span class="tag">Editor area</span></h3><ol>
-      <li>Select a section at the top or from <b>Jump to part</b>.</li><li>Choose the chord in <b>Selected chord</b>.</li><li><b>Name:</b> chord symbol: <code>Fmaj13</code>, <code>Cmaj7</code>, <code>Am6</code>, <code>G6/9</code>.</li><li><b>Bass:</b> low note with octave: <code>F2</code>, <code>C2</code>, <code>A1</code>, <code>Do2</code>.</li><li><b>Chord notes:</b> notes the app plays: <code>E3 A3 D4 F4</code>.</li><li><b>Bars:</b> chord duration. If it changes too fast, raise it to 2 or 4.</li><li><b>Groove volume:</b> relative intensity for that chord.</li><li><b>Preview:</b> test without saving. <b>Apply:</b> saves changes into the section.</li><li><b>Add chord:</b> appends one. <b>Duplicate:</b> copies current. <b>Delete:</b> removes current.</li>
-    </ol><div class="help-note"><b>Note map:</b> below the editor you see every chord in the selected section.</div></div>
-
-    <div class="help-block"><h3>6. Note format</h3><table class="help-table"><tr><th>Type</th><th>Example</th></tr><tr><td>English</td><td><code>C3 E3 G3 Bb3</code></td></tr><tr><td>Solfege</td><td><code>Do3 Mi3 Sol3 Sib3</code></td></tr><tr><td>Sharps</td><td><code>F#3</code> / <code>Fa#3</code></td></tr><tr><td>Flats</td><td><code>Bb3</code> / <code>Sib3</code></td></tr><tr><td>Melody rest</td><td><code>R:2</code></td></tr></table><div class="help-note">Use low octaves for bass and middle octaves for chords.</div></div>
-
-    <div class="help-block"><h3>7. Section melody / solo</h3><ul><li>Each section can have its own line: intro, verse, chorus, interlude or solo.</li><li><b>Key:</b> reference for suggestions: <code>C</code>, <code>F</code>, <code>Am</code>.</li><li><b>Scale:</b> major, minor, blues, pentatonic, dorian, mixolydian, etc.</li><li><b>Format:</b> <code>C4:2 Eb4:2 R:2 G4:4</code>. The number is sixteenth-step duration.</li><li><b>Test solo:</b> plays the line alone. <b>Suggest phrase:</b> creates an offline phrase. <b>Save line:</b> attaches it to the section.</li></ul></div>
-
-    <div class="help-block wide"><h3>8. Song structure <span class="tag">Structure area</span></h3><p>The app separates <b>musical section</b> and <b>arrangement block</b>. A section stores music; a block says where it appears in the song.</p><table class="help-table"><tr><th>Button</th><th>What it does</th><th>Example</th></tr>
-      <tr><td><b>Add section to arrangement</b></td><td>Adds an existing section to the order without creating new music.</td><td>Add another Chorus after the Solo.</td></tr>
-      <tr><td><b>Repeat block</b></td><td>Duplicates the selected block using the same music.</td><td>Chorus → Chorus BIS with the same progression.</td></tr>
-      <tr><td><b>Create new section</b></td><td>Creates a new empty/base musical section.</td><td>Create Verse 4, Bridge or Outro.</td></tr>
-      <tr><td><b>Create independent variation</b></td><td>Copies the current music into a new independent section.</td><td>Final Chorus similar to Chorus but with extra chords.</td></tr>
-      <tr><td><b>Rename visible block</b></td><td>Changes the block label without changing the original section.</td><td>Show “Chorus BIS” while using Chorus music.</td></tr>
-      <tr><td><b>Move up/down</b></td><td>Reorders the block inside the song.</td><td>Move Interlude before Verse 3.</td></tr>
-      <tr><td><b>Delete from arrangement</b></td><td>Removes the block from the order without necessarily deleting the section.</td><td>Remove one Chorus repeat.</td></tr>
-    </table><div class="help-note"><b>Play Full Song</b>, TXT, MIDI and Lead Sheet should follow this real song order.</div></div>
-
-    <div class="help-block wide"><h3>9. Lyrics / TAB <span class="tag">Lyrics/TAB area</span></h3><ol><li>Open <b>Lyrics/TAB</b>.</li><li>At the top you see the harmonic map: sections, chords, duration and bass.</li><li>Write lyrics in each section box.</li><li>Click <b>Save lyrics</b>.</li><li>Use <b>Download TXT</b> to export title, author, style, tempo, chords, notes, bass, melody and lyrics.</li></ol><div class="help-note">Lyrics do not change audio. They document the song and support singing/sharing.</div></div>
-
-    <div class="help-block wide"><h3>10. Export / Flow <span class="tag">Export/Flow area</span></h3><table class="help-table"><tr><th>Option</th><th>What it does</th><th>When to use it</th></tr>
-      <tr><td><b>Save Local</b></td><td>Saves state in the current browser.</td><td>While composing on the same device.</td></tr><tr><td><b>Download JSON</b></td><td>Downloads the editable master project.</td><td>Whenever you have an important version.</td></tr><tr><td><b>Import JSON</b></td><td>Loads a saved project and replaces the current screen.</td><td>To continue an older song.</td></tr><tr><td><b>Download TXT</b></td><td>Exports a readable document in the active language.</td><td>To print, share or review.</td></tr><tr><td><b>Copy</b></td><td>Copies textual content to clipboard.</td><td>To paste into notes, email or docs.</td></tr><tr><td><b>Export MIDI</b></td><td>Creates a .mid file with chords, bass and melody/solo.</td><td>To open in Reaper, FL Studio, Logic, GarageBand, Cakewalk, etc.</td></tr><tr><td><b>PDF Lead Sheet</b></td><td>Generates a chord/structure guide when available.</td><td>For musicians, singers or rehearsal.</td></tr>
-    </table><h4>Flow 8 / audio device</h4><ul><li>The app plays stereo web audio. It does not directly send separate USB channels by itself.</li><li>In Chrome/Edge desktop, some browsers can detect/select audio outputs. If Flow 8/USB Audio appears, select it.</li><li>On iPad/Safari or iCloud/OneDrive preview, output selection is usually controlled by the OS, not the app. Open the HTML in a real browser.</li><li><b>L/R routing:</b> split mode can place metronome left and music right for Flow 8 routing.</li></ul><div class="help-note help-warning"><b>Important:</b> on iPad, tap Start Groove or Metronome first to unlock browser audio.</div></div>
-
-    <div class="help-block wide"><h3>11. Pro Suite <span class="tag">Advanced tools</span></h3><table class="help-table"><tr><th>Tool</th><th>Purpose</th><th>Status / recommended use</th></tr>
-      <tr><td><b>Library</b></td><td>Manage local ideas or songs.</td><td>Use with Save Local/JSON.</td></tr><tr><td><b>Templates</b></td><td>Load genre structures or ideas.</td><td>Useful to start fast.</td></tr><tr><td><b>Transpose</b></td><td>Change key of chords/notes.</td><td>Adapt to voice range.</td></tr><tr><td><b>Scales</b></td><td>See recommended notes for improvising.</td><td>Useful for solos and melodies.</td></tr><tr><td><b>Chord AI</b></td><td>Suggest chords using offline music rules.</td><td>Does not call OpenAI/Gemini. Real AI needs secure backend.</td></tr><tr><td><b>Drums</b></td><td>Activates synthetic rhythm by style.</td><td>Composition support, not final studio drums.</td></tr><tr><td><b>Mixer</b></td><td>Basic control of click, chords, bass, melody and drums layers.</td><td>Practice balance.</td></tr><tr><td><b>Rec Idea</b></td><td>Capture a played or generated idea.</td><td>Musical notebook.</td></tr><tr><td><b>MIDI In</b></td><td>Input from physical MIDI keyboard when browser supports it.</td><td>Most likely in Chrome/Edge desktop.</td></tr><tr><td><b>PDF Lead Sheet</b></td><td>Generate a clean music document.</td><td>Share with musicians.</td></tr><tr><td><b>Lead Sheet View</b></td><td>Clean chords/lyrics view.</td><td>Rehearsal or reading.</td></tr><tr><td><b>Practice Mode</b></td><td>Large screen with part, chord, next chord and guide.</td><td>Play along.</td></tr><tr><td><b>Share</b></td><td>Prepare link or project data.</td><td>Future public web version.</td></tr><tr><td><b>Inspire Me</b></td><td>Generate a quick progression/phrase idea.</td><td>Offline creative assistant.</td></tr><tr><td><b>Theory</b></td><td>Explains notes, function and color of the chord.</td><td>Educational mode.</td></tr>
-    </table></div>
-
-    <div class="help-block wide"><h3>12. Piano, fretboard and charts</h3><ul><li><b>Normal piano:</b> main instrument for playing and composing.</li><li><b>Zoom Piano:</b> close-up for iPad/touch screens.</li><li><b>Guitar/Ukulele/Bass:</b> show fretboard and chord charts when active.</li><li><b>Charts:</b> chord cards by section. Tap one to load that chord into the editor.</li><li><b>Fretboard view:</b> helps translate harmony to physical instruments. Fine synchronization with the current chord is scheduled for a later phase.</li></ul></div>
-
-    <div class="help-block wide"><h3>13. Troubleshooting</h3><ul><li><b>No sound on iPad:</b> open the HTML in a real browser, not iCloud/OneDrive preview. Tap Start Groove or Metronome first.</li><li><b>Flow 8 not visible:</b> check USB connection, audio permissions and system output.</li><li><b>Song is lost:</b> without JSON backup, it may depend on browser/localStorage.</li><li><b>Chord changes too fast:</b> raise Bars to 2 or 4 in the Editor.</li><li><b>TXT language is wrong:</b> switch EN/ES before downloading.</li></ul></div>
-  `;}
 
   function bind(){
     setVersion();
-    const help=$('helpBtn');
-    if(help && !help.dataset.v257){
-      help.dataset.v257='1';
-      help.addEventListener('click',()=>setTimeout(renderManual,260),true);
-    }
     const langBtn=$('langBtn');
     if(langBtn && !langBtn.dataset.v257){
       langBtn.dataset.v257='1';
-      langBtn.addEventListener('click',()=>setTimeout(()=>{setVersion(); if($('helpModal')?.style.display==='flex') renderManual();},380),true);
+      langBtn.addEventListener('click',()=>setTimeout(()=>{setVersion();},380),true);
     }
     setTimeout(setVersion,500);
   }
@@ -5208,20 +4904,9 @@ Post-MIDI Recovery App Inventory
       if(part){setTimeout(syncArrangementEditorSelector,140);}
     },true);
   }
-  function patchHelp(){
-    const body=q('#helpModal .help-body'); if(!body || q('.v259-help-block',body)) return;
-    body.insertAdjacentHTML('afterbegin', lang()==='en' ? `
-      <div class="help-block wide v259-help-block"><h3>v25.9 Editor / Structure clarification <span class="tag">Updated</span></h3>
-        <ul><li><b>Structure</b> is only for building the song order: add, repeat, move, rename or create variations.</li><li><b>Editor</b> is where you edit the progression, bass, chord notes, bars and melody.</li><li>The Editor selector now shows the <b>real arrangement order</b>, not just the raw section bank.</li><li>If a block uses the same source section, editing it edits that shared section. Use <b>Create independent variation</b> when you need a different chorus, verse or outro.</li></ul>
-      </div>` : `
-      <div class="help-block wide v259-help-block"><h3>v25.9 Aclaración Editor / Estructura <span class="tag">Actualizado</span></h3>
-        <ul><li><b>Estructura</b> sirve solo para construir el orden de la canción: agregar, repetir, mover, renombrar o crear variaciones.</li><li><b>Editor</b> es donde editas progresión, bajo, notas del acorde, compases y melodía.</li><li>El selector del Editor ahora muestra el <b>orden real del arreglo</b>, no solo el banco interno de secciones.</li><li>Si un bloque usa la misma sección fuente, al editarlo editas esa sección compartida. Usa <b>Crear variación independiente</b> cuando necesites un coro, verso u outro diferente.</li></ul>
-      </div>`);
-  }
   function refresh(){
     setBrand();
     syncArrangementEditorSelector();
-    const hp=$('helpBtn'); if(hp&&!hp.dataset.v259){hp.dataset.v259='1'; hp.addEventListener('click',()=>setTimeout(patchHelp,650),true);}
   }
   function init(){refresh(); enhanceStructureClicks(); setTimeout(refresh,400); setTimeout(refresh,1100); setInterval(refresh,1400);}
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();

@@ -169,7 +169,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
     const b = $(id); if (!b || !util.isConnected || b.closest('.s936pr')) return;
     if (b.parentNode !== util) util.append(b);
     if (seen.has(b)) return; seen.add(b); b.removeAttribute('data-tip'); // el nombre ya se lee
-    if (id === 'helpBtn' && !b.onclick) window.Studio936Help?.bindHelp({ els: { helpBtn: b, closeHelpBtn: $('closeHelpBtn'), helpModal: $('helpModal') } }); // está después de app.js en la página: nadie lo conectaba
+    if (id === 'helpBtn') b.onclick = () => window.Studio936Guia?.open();
     if (id !== 's936viBtn') new MutationObserver(words).observe(b, { childList: true });
   }); words(); };
   gather(); addEventListener('load', gather); document.addEventListener('DOMContentLoaded', gather); setTimeout(gather, 1500);
