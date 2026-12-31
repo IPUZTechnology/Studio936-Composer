@@ -6,8 +6,8 @@
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Cuentas y permisos**: publicada (30 dic), servidor y estudio. Falta que el Owner cargue `STUDIO_OWNERS` en Cloudflare y confirme que le sale. Sección «Cuentas y permisos».
-- **Modelo completo de usuarios, permisos y planes** (Owner, 30 dic: «ahorita me interesa tener más la herramienta y ese módulo lo miramos posteriormente»): después.
+- **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
+- **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
 - **«Separar canales» no salía** (30 dic): era la cuenta, que no estaba en `STUDIO_AI_ACCOUNTS`; el Owner dijo que ya la puso. Falta que confirme que separó su canción.
 - **Todos los formatos de audio y video** (pedido del Owner, 30 dic): publicado (30 dic); falta probar un M4A y un MP4 de iPhone. La misma lista en Librería, Karaoke, Traer archivo, Cántalo, bienvenida, Caja y sala de producción. Suenan: WAV (16, 24 y 32), MP3, OGG, OPUS (nota de voz), FLAC, WEBM, MKV y MP4. WMA, AVI, AIFF y videos sin sonido: la Librería avisa y no los guarda mudos. Prueba: `pruebas/pantalla/formatos.pantalla.js`.
 - **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: publicada (30 dic); falta el oído del Owner y probar un MP4 de iPhone. Sección «Caja de ritmos».
@@ -649,6 +649,14 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Barras de desplazamiento finas en todo el estudio.
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
+
+## Vender el estudio (2026-12-30, página aprobada, sin publicar)
+
+- **Decidido por el Owner:** se vende con Autopilot (su página, sus pagos y sus clientes). El estudio solo abre lo que el plan permite. No se hace otro sistema de ventas.
+- **Planes y precios aprobados:** Gratis US$0 (todo el estudio, sin IA) · Músico US$12 al mes (300 créditos de IA, 120 minutos de letra) · Pro US$24 al mes (1.000 créditos, 600 minutos; separar canales «Muy pronto»). Pagando el año, 20 % menos.
+- **La página:** React en `maquetas/venta/` (`Venta.jsx`, `venta.css`). `sh maquetas/venta/armar.sh <carpeta>` arma el .zip que se sube en Páginas Web de Autopilot › Importar páginas desde un .zip. Páginas Web quita los guiones y las etiquetas `dl`: por eso el precio del año va escrito y no con un botón.
+- **Probada** con el código real de Autopilot (importar, limpiar y publicar): no pierde nada y cabe en 1864, 1366, 834 y 390. Sin probar: subirla en la cuenta del Owner.
+- **No publicarla todavía:** «Escoger Músico» y «Escoger Pro» no cobran. Falta, en orden: activar el plan al pagar y que venza solo; verificar correos y recuperar la contraseña; dominio propio (GitHub Pages no es para vender un servicio); términos y privacidad; subir el tope de IA de todo el estudio (hoy 10 dólares al mes); una compra real de prueba.
 
 ## Cuentas y permisos (2026-12-30, publicada)
 
