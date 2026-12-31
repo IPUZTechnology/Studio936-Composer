@@ -9,6 +9,8 @@
   const LEVEL = { tu: .9, bajo: .95, acomp: .62, adorno: .5, colchon: .42, perc: .6, drums: 1 }, PAN = { acomp: -.35, adorno: .35, perc: .28 };
   const GUITARS = { guitar: 1, guitarSteel: 1, guitarElectric: 1 }, same = (a, b) => a === b || (GUITARS[a] && GUITARS[b]) || (a === 'epiano' && b === 'rhodes') || (a === 'organ' && b === 'organo') || (a === 'synth' && b === 'sinteAncho');
 
+  // Lo que tocan las manos en salsa, cumbia y bolero está escrito una sola vez, en js/ritmos.js: es lo mismo que sale en el panel de batería.
+  const RIT = typeof module !== 'undefined' && module.exports ? require('./ritmos.js') : root.Studio936Ritmos, MANOS = RIT.MANOS;
   // Cada ritmo. Los pasos son semicorcheas (0 a 15).
   // bajo: [paso, nota, duración, fuerza]; notas: R raíz, 8 octava, 3, 5, 7 del acorde, A nota de paso hacia el acorde que viene, N el acorde que viene.
   // corto: qué tanto se corta cada acorde (1 = ligado) y max su duración máxima. sw: atraso de los contratiempos (sw8 corcheas, sw16 semicorcheas).
@@ -26,20 +28,12 @@
     jazz: { sw8: .62, color: 'jazz', tu: [.7, 4], bajo: ['contrabajo', 'caminante'], acomp: [['piano', 'guitarElectric'], 'toque', 'jazz', 61], adorno: [['sordina', 'trombones'], 'frase', 'jazz', 64], fondo: null },
     blues: { sw8: .64, tu: [.7, 4], bajo: ['bass', [[0, 'R', 3.6, .9], [4, '3', 3.4, .75], [8, '5', 3.6, .85], [12, '6', 2.4, .75], [14, 'A', 1.6, .65]]], acomp: [['organo', 'guitarElectric'], [0, 6], 1, 6], adorno: ['trombones', 'golpe', [[6, 1.4], [8, 4]], 2], fondo: null },
     pop: { tu: [.9, 4], bajo: ['bass', [[0, 'R', 6.4, .9], [7, 'R', .9, .62], [8, 'R', 3.6, .85], [12, '5', 1.7, .6], [14, 'A', 1.8, .68]], [[0, 'R', 5.4, .9], [6, '5', .9, .55], [7, 'R', .9, .62], [8, 'R', 5.6, .85], [14, 'A', 1.8, .7]]], acomp: [['guitarSteel', 'piano'], 'toque', 'pop', 63], adorno: [['piano', 'pluck'], 'arpegio', [0, 3, 6, 8, 11, 14], 1, 2.4, 1.3], fondo: 'colchon', perc: { shaker: every(2, .34, .24) } },
-    bolero: { sinKit: 1, percVol: 1.7, tu: [.9, 4], bajo: ['contrabajo', [[0, 'R', 7, .8], [8, '5', 3.6, .65], [12, 'A', 3.6, .65]]], acomp: [['guitar', 'piano'], 'arpegio', 1.4, 3], adorno: [['sordina', 'piano'], 'frase', 'bolero', 64], fondo: 'cuerdas', perc: {
-      siempre: { shaker: 'o.x.o.x.o.x.o.x.', bongo: 'X...o...X.......', bongoTapado: '..oo..o...oo..o.', bongoBajo: '............x...', congaTapada: 'o.....o.o.......', congaQuemado: '....o...........', tumba: '..........o.....', conga: '............x.x.' }, coro: { claves: '..o.o...o..o..o.' } } },
+    bolero: { sinKit: 1, percVol: 1.7, tu: [.9, 4], bajo: ['contrabajo', [[0, 'R', 7, .8], [8, '5', 3.6, .65], [12, 'A', 3.6, .65]]], acomp: [['guitar', 'piano'], 'arpegio', 1.4, 3], adorno: [['sordina', 'piano'], 'frase', 'bolero', 64], fondo: 'cuerdas', perc: MANOS.bolero },
     // La clave 2-3 manda: el piano, el bajo, la cáscara y la moña caen con ella. Un compás de aquí son los dos de la clave.
-    salsa: { sinKit: 1, percVol: 1.45, tu: [.6, 2], bajo: ['bass', [[3, '5', 2.7, .85], [6, 'R', 4.6, .85], [11, '5', 2.7, .85], [14, 'N', 2, .9]]], acomp: [['piano', 'tres'], 'montuno', .9, 2], adorno: [['trombones'], 'mona'], fondo: null, perc: {
-      siempre: { claves: '..x.x...x..x..x.', congaTapada: 'og.goo..og..oo..', congaQuemado: '..X.......X.....', conga: '......xX......xX', tumba: '...........X....', shaker: 'x.o.x.o.x.o.x.o.', guiro: 'x.......x.......' },
-      verso: { cascara: 'X.oX.o.Xx.o.Xo.X', bongo: 'X...o...X...o...', bongoBajo: '......x.......x.', bongoTapado: '.ggg.g.g.ggg.g.g' }, coro: { cowbell: 'x.ox.o.oX.o.Xo.o', campana: 'X...x...X...x...' }, remate: { timbalBajo: '..........x.....', timbal: '...........xxxXX' } } },
+    salsa: { sinKit: 1, percVol: 1.45, tu: [.6, 2], bajo: ['bass', [[3, '5', 2.7, .85], [6, 'R', 4.6, .85], [11, '5', 2.7, .85], [14, 'N', 2, .9]]], acomp: [['piano', 'tres'], 'montuno', .9, 2], adorno: [['trombones'], 'mona'], fondo: null, perc: MANOS.salsa },
     // Cumbia de gaitas: el llamador siempre a contratiempo, la tambora contesta al final y el alegre revuela cada cuatro compases.
     // mano: cuánto se adelanta o se atrasa cada tambor, en segundos. Nadie toca clavado en la raya.
-    cumbia: { sinKit: 1, percVol: 1.4, sw16: .12, mano: { llamador: -.003, alegre: .004, alegreQuemado: .003, alegreTapado: .005, alegreBajo: .004, tambora: .006, tamboraPalo: .002 }, tu: [.55, 2], bajo: ['bass', [[0, 'R', 5.4, .9], [8, '3', 3, .75], [12, '5', 3, .75]]], acomp: [['gaitaMacho', 'acordeon'], [2, 6, 10, 14], .75, 2], adorno: [['gaita', 'millo'], 'frase', 'cumbia', 67], turno: 'millo', fondo: null, perc: {
-      siempre: { llamador: '..X...X...X...X.', guacharaca: 'X...x...X...x...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..X...x...X...x.', tamboraPalo: 'x.oxx.oxx.ox....',
-        tambora: ['............x.X.', '....o.x.....x.X.', '............x.X.', '........o...x.X.'] },
-      verso: { alegreQuemado: ['X...x...X...x...', 'X...x...X.......', 'X...x...X...x...', 'X...x...x..x....'], alegre: ['..oX..oX..oX..x.', '..oX..oX..xx.oX.', '..oX..oX..oX..xx', '..oX..oX.....xX.'], alegreTapado: ['.g...g...g...g..', '.g...g...g..g..g', '.g...g...g...g..', '.g...g...g..g...'], alegreBajo: ['...............o', '............x...', '................', '..........x....o'] },
-      coro: { alegreQuemado: ['X...X...X...X...', 'X...x...X..X..x.', 'X...X...X...X...', 'X..X..X.x...X...'], alegre: ['..xX..xX..xX..xX', '..xX.oxX..x..x.X', '..xX..xX.oxX..xX', '.ox.ox.x..xX.oxX'], alegreTapado: ['.g...g...g...g..', '.g..g....g..g...', '.g...g...g...g..', 'g...g........g..'], alegreBajo: ['................', '............o...', '...............o', '..........x.....'], tambora: ['............x.X.', '....x.x.....x.X.', '......o.....x.X.', '....x.x...o.x.XX'] },
-      remate: { alegreQuemado: 'X..X..X..X..XX..', alegre: '.oX.oX.oX.xX..XX', alegreTapado: '', alegreBajo: '' } } },
+    cumbia: { sinKit: 1, percVol: 1.4, sw16: .12, mano: { llamador: -.003, alegre: .004, alegreQuemado: .003, alegreTapado: .005, alegreBajo: .004, tambora: .006, tamboraPalo: .002 }, tu: [.55, 2], bajo: ['bass', [[0, 'R', 5.4, .9], [8, '3', 3, .75], [12, '5', 3, .75]]], acomp: [['gaitaMacho', 'acordeon'], [2, 6, 10, 14], .75, 2], adorno: [['gaita', 'millo'], 'frase', 'cumbia', 67], turno: 'millo', fondo: null, perc: MANOS.cumbia },
     reggae: { sw8: .1, tu: [.4, 1.4], bajo: ['bass', [[0, 'R', 3.2, .95], [6, 'R', 1.6, .75], [8, '5', 2.8, .85], [11, '3', 1.4, .7], [14, 'A', 1.6, .7]], [[3, 'R', 2, .8], [6, '3', 1.6, .75], [8, '5', 3, .9], [14, 'A', 1.6, .7]]], acomp: [['organo', 'guitarElectric'], [2, 4, 6, 10, 12, 14], .45, 1], adorno: ['guitarElectric', 'golpe', [[4, .7], [12, .7]], 1], fondo: null },
     trance: { e: 1, tu: [.7, 2], bajo: ['bajoAcido', [2, 3, 6, 7, 10, 11, 14, 15].map((s) => [s, 'R', .8, s % 4 === 2 ? .9 : .65])], acomp: [['sinteAncho', 'stab'], [0, 3, 6, 8, 11, 14], .7, 2], adorno: ['pluck', 'arpegio', Array.from({ length: 16 }, (_, i) => i), 1, .5], fondo: 'colchon' },
     eurotrance: { e: 1, tu: [.7, 2], bajo: ['bajoAcido', [2, 6, 10, 14].map((s) => [s, 'R', 1.6, .95])], acomp: [['sinteAncho', 'stab'], [0, 3, 6, 9, 12, 14], .8, 3], adorno: ['pluck', 'arpegio', [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15], 1, .6], fondo: 'colchon' },
@@ -75,15 +69,14 @@
     rock: [['X.m.m.X.m.m.m.m.', 'X.m.m.X.X.m.m.X.'], ['X...x.X...x.X.x.', 'X...x.X.X...X.X.']],
     pop: [['X...x.x...x.x.x.', 'X...x.x...x.x...'], ['X..gx.x.g.x.X.xg', 'X..gx.x.g.x.X.x.']]
   };
-  const FUERZA = { g: .24, o: .42, x: .68, X: .94 }, ladder = (pcs, from) => { const out = []; for (let m = from; m < from + 30 && out.length < 8; m++) if (pcs.has(mod(m))) out.push(m); return out; };
+  const ladder = (pcs, from) => { const out = []; for (let m = from; m < from + 30 && out.length < 8; m++) if (pcs.has(mod(m))) out.push(m); return out; };
   // Con un acorde mayor, menor o de séptima, la frase usa además las notas de paso que siempre le quedan bien.
   const has3 = (c) => c.tones.includes(mod(c.r + 3)) && !c.tones.includes(mod(c.r + 4));
   const steps5 = (c) => { const has = (i) => c.tones.includes(mod(c.r + i)), more = has(3) && has(7) ? [5, 10].filter((i) => i === 5 || !(has(11) || has(9))) : has(4) && has(7) && !has(10) ? [2, 9] : []; return new Set([...c.tones, ...more.map((i) => mod(c.r + i))]); };
   // La percusión de un compás: lo de siempre, lo del verso o el coro, y el remate cada cuatro compases.
   function percAt(style, section, bar, s) {
     const P = (B[style] || {}).perc, out = []; if (!P) return out; if (!P.siempre) { Object.entries(P).forEach(([lane, hits]) => { const h = hits.find((x) => x[0] === s); if (h) out.push([lane, h[1]]); }); return out; }
-    const big = energy(section) >= 1, all = { ...P.siempre, ...(big ? P.coro : P.verso), ...(bar % 4 === 3 ? P.remate : null) };
-    Object.entries(all).forEach(([lane, l]) => { const v = FUERZA[(Array.isArray(l) ? l[bar % l.length] : l)[s]]; if (v) out.push([lane, v]); }); return out;
+    return RIT.manos(style, energy(section) >= 1, bar, s);
   }
   const ARP = [0, 2, 3, 1, 2, 4, 3, 1], MONTUNO = [0, 2, 3, 5, 7, 9, 11, 13, 15];
   const ENERGY = { intro: .74, outro: .7, prechorus: .94, chorus: 1.06, bridge: .88, interlude: .9, solo: 1 };

@@ -25,4 +25,7 @@ r = R.pour(R.blank({ bars: 2 }), [{ beat: 0, midi: 36 }]); assert.deepStrictEqua
 // Basura guardada no rompe nada.
 const c = R.clean({ bars: 7, kit: 'x', fill: 9, hits: { kick: { 0: NaN, 3: 4, 90: 1, a: 1 }, nada: { 0: 1 } } }); assert.deepStrictEqual(c.hits, { kick: { 3: 1 } }); assert.strictEqual(c.bars, 1);
 assert.strictEqual(R.genreFor('worship'), 'ballad'); assert.strictEqual(R.genreFor('raro'), 'pop');
+// Un solo libro: en salsa, cumbia y bolero, el ritmo del panel es golpe por golpe el de la banda, en el verso y en el coro.
+{ const O = require('../js/orquesta.js'), same = (g, v, section, bars) => { const p = R.preset(g, v); assert.strictEqual(p.bars, bars, g + ' ' + v); for (let s = 0; s < bars * 16; s++) assert.deepStrictEqual(R.at(p, s, bars).map((h) => [h.id, h.vel]).sort(), O.percAt(g, section, Math.floor(s / 16), s % 16).sort(), g + ' ' + v + ' ' + s); };
+  same('cumbia', 'Normal', 'verse1', 4); same('cumbia', 'Revuelo', 'chorus', 4); same('salsa', 'Normal', 'verse1', 1); same('salsa', 'Montuno', 'chorus', 1); same('bolero', 'Normal', 'verse1', 1); }
 console.log('ritmos: todo bien (' + R.GENRES.reduce((n, g) => n + g.variants.length, 0) + ' ritmos)');

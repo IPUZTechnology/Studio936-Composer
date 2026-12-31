@@ -13,6 +13,26 @@
   // Doce pulsos (flamenco y Perú) en un compás a tresillos: tres pulsos por tiempo. Va con vaivén «shuffle».
   const P12 = (s) => s.replace(/(...)/g, '$1.');
   const BULERIA = { _swing: 'shuffle', palmaSeca: P12('x..x..x.x.x.'), palmaSorda: P12('.oo.oo.o.o.o') };
+  // El libro de las manos: la percusión de los ritmos sin batería. Lo leen la banda (js/orquesta.js), la consola y los ritmos listos de aquí abajo; un arreglo se hace una sola vez.
+  // siempre, verso, coro y remate (el cuarto compás). Una lista son compases distintos que se van turnando.
+  const MANOS = {
+    bolero: {
+      siempre: { shaker: 'o.x.o.x.o.x.o.x.', bongo: 'X...o...X.......', bongoTapado: '..oo..o...oo..o.', bongoBajo: '............x...', congaTapada: 'o.....o.o.......', congaQuemado: '....o...........', tumba: '..........o.....', conga: '............x.x.' }, coro: { claves: '..o.o...o..o..o.' } },
+    salsa: {
+      siempre: { claves: '..x.x...x..x..x.', congaTapada: 'og.goo..og..oo..', congaQuemado: '..X.......X.....', conga: '......xX......xX', tumba: '...........X....', shaker: 'x.o.x.o.x.o.x.o.', guiro: 'x.......x.......' },
+      verso: { cascara: 'X.oX.o.Xx.o.Xo.X', bongo: 'X...o...X...o...', bongoBajo: '......x.......x.', bongoTapado: '.ggg.g.g.ggg.g.g' }, coro: { cowbell: 'x.ox.o.oX.o.Xo.o', campana: 'X...x...X...x...' }, remate: { timbalBajo: '..........x.....', timbal: '...........xxxXX' } },
+    cumbia: {
+      siempre: { llamador: '..X...X...X...X.', guacharaca: 'X...x...X...x...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..X...x...X...x.', tamboraPalo: 'x.oxx.oxx.ox....',
+        tambora: ['............x.X.', '....o.x.....x.X.', '............x.X.', '........o...x.X.'] },
+      verso: { alegreQuemado: ['X...x...X...x...', 'X...x...X.......', 'X...x...X...x...', 'X...x...x..x....'], alegre: ['..oX..oX..oX..x.', '..oX..oX..xx.oX.', '..oX..oX..oX..xx', '..oX..oX.....xX.'], alegreTapado: ['.g...g...g...g..', '.g...g...g..g..g', '.g...g...g...g..', '.g...g...g..g...'], alegreBajo: ['...............o', '............x...', '................', '..........x....o'] },
+      coro: { alegreQuemado: ['X...X...X...X...', 'X...x...X..X..x.', 'X...X...X...X...', 'X..X..X.x...X...'], alegre: ['..xX..xX..xX..xX', '..xX.oxX..x..x.X', '..xX..xX.oxX..xX', '.ox.ox.x..xX.oxX'], alegreTapado: ['.g...g...g...g..', '.g..g....g..g...', '.g...g...g...g..', 'g...g........g..'], alegreBajo: ['................', '............o...', '...............o', '..........x.....'], tambora: ['............x.X.', '....x.x.....x.X.', '......o.....x.X.', '....x.x...o.x.XX'] },
+      remate: { alegreQuemado: 'X..X..X..X..XX..', alegre: '.oX.oX.oX.xX..XX', alegreTapado: '', alegreBajo: '' } }
+  };
+  const linea = (l, bar) => (Array.isArray(l) ? l[bar % l.length] : l), juntas = (id, big, bar) => ({ ...MANOS[id].siempre, ...(big ? MANOS[id].coro : MANOS[id].verso), ...(bar % 4 === 3 ? MANOS[id].remate : null) });
+  // Lo que suena en un paso: [[pieza, fuerza]].
+  const manos = (id, big, bar, s) => Object.entries(juntas(id, big, bar)).map(([lane, l]) => [lane, V[linea(l, bar)[s]]]).filter((x) => x[1]);
+  // Lo mismo, escrito como ritmo listo de uno, dos o cuatro compases.
+  const listo = (id, big, bars) => { const all = Array.from({ length: bars }, (_, b) => juntas(id, big, b)), o = {}; all.forEach((x) => Object.keys(x).forEach((lane) => { o[lane] = all.map((y, b) => (linea(y[lane] || '', b) || '').padEnd(16, '.')).join(''); })); return o; };
   const G = [
     ['rock', 'Rock', { kit: 'rock' }, {
       Suave: { kick: 'x.......x.x.....', aro: R24, hatClosed: H8 },
@@ -47,16 +67,16 @@
       Samba: { kick: 'o..oX..oo..oX..o', aro: 'x.x..x.x..x.x.x.', shaker: H16, tambourine: 'x..x..x.x..x..x.' } }],
     ['salsa', 'Salsa', { kit: 'studio' }, {
       Suave: { claves: '..x.x...x..x..x.', conga: '......xx......xx', congaTapada: 'og.goo..og..oo..', shaker: 'x.o.x.o.x.o.x.o.', bongo: 'x...o...x...o...', bongoTapado: '.ggg.ggg.ggg.ggg' },
-      Normal: { claves: '..x.x...x..x..x.', congaTapada: 'og.goo..og..oo..', congaQuemado: '..X.......X.....', conga: '......xX......xX', tumba: '...........X....', cascara: 'X.oX.o.Xx.o.Xo.X', bongo: 'X...o...X...o...', bongoBajo: '......x.......x.', bongoTapado: '.ggg.g.g.ggg.g.g', shaker: 'x.o.x.o.x.o.x.o.' },
+      Normal: listo('salsa', false, 1),
       Bongó: { claves: '..x.x...x..x..x.', bongo: 'X...x...X...x...X...x...X.xxx.x.', bongoBajo: '......X.......X.......X........X', bongoTapado: '.ooo.o.o.ooo.o.o.ooo.o.o.o...o..', shaker: 'x.o.x.o.x.o.x.o.' },
-      Montuno: { claves: '..x.x...x..x..x.', congaTapada: 'og.goo..og..oo..', congaQuemado: '..X.......X.....', conga: '......xX......xX', tumba: '...........X....', cowbell: 'X.oX.o.Xx.o.Xo.X', campana: 'X...x...X...x...', guiro: 'x.......x.......', shaker: 'x.o.x.o.x.o.x.o.' } }],
+      Montuno: listo('salsa', true, 1) }],
     ['cumbia', 'Cumbia', { kit: 'studio' }, {
       Suave: { llamador: '..x...x...x...x.', guacharaca: 'x...x...x...x...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..x...x...x...x.' },
-      Normal: { llamador: '..X...X...X...X.', guacharaca: 'X...X...X...X...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..X...X...X...X.', tamboraPalo: 'x.oxx.oxx.ox....', tambora: '............x.X.', alegreQuemado: 'X...x...X...x...', alegre: '..xx..xx..xx..x.', alegreBajo: '...............x' },
-      Revuelo: { llamador: '..X...X...X...X.', guacharaca: 'X...X...X...X...', guacharacaCorta: '..xx..xx..xx..xx', maracon: '..X...X...X...X.', tamboraPalo: 'x.oxx.oxx.ox....x.oxx.oxx.ox....', tambora: '............x.X.....x.x.....x.X.', alegreQuemado: 'X...x...X...x...X..X..X..X..XX..', alegre: '..xx..xx..xx..x..xx.xx.xx.xx..XX' } }],
+      Normal: listo('cumbia', false, 4),
+      Revuelo: listo('cumbia', true, 4) }],
     ['bolero', 'Bolero', { kit: 'soft' }, {
       Suave: { bongo: 'x...o...x...o...', bongoTapado: '.ggg.ggg.ggg.ggg', shaker: 'o.x.o.x.o.x.o.x.' },
-      Normal: { shaker: 'o.x.o.x.o.x.o.x.', bongo: 'X...o...X.......', bongoTapado: '..oo..o...oo..o.', bongoBajo: '............x...', congaTapada: 'o.....o.o.......', congaQuemado: '....o...........', tumba: '..........o.....', conga: '............x.x.' },
+      Normal: listo('bolero', false, 1),
       Bongó: { shaker: 'x.o.x.o.x.o.x.o.', claves: 'x.....x.....x...', bongo: 'X...x...X...x...', bongoBajo: '......X.......X.', bongoTapado: '.gog.g.g.gog.g.g' },
       Repicado: { shaker: 'x.o.x.o.x.o.x.o.', bongo: 'X...x...X...x...X...x...X.xxxx.x', bongoBajo: '......X.......X.......X.......X.', bongoTapado: '.gog.g.g.gog.g.g.gog.g.g........', conga: '............x.x.', congaQuemado: '....o...........' } }],
     ['bachata', 'Bachata', { kit: 'studio' }, {
@@ -256,6 +276,6 @@
     // Una idea más corta que el ritmo se repite hasta llenarlo.
     q.forEach((n) => { if (n.s >= 64) { left++; return; } for (let k = n.s; k < out.bars * 16; k += need * 16) (out.hits[n.id] = out.hits[n.id] || {})[k] = n.vel; }); return { pattern: out, added: q.length - left, left };
   }
-  const API = { PIECES, KIT, PERC, LATIN, CAJON, KITS, MACHINE, GENRES: G.map(([id, name, , v]) => ({ id, name, variants: Object.keys(v) })), NOTE, blank, preset, clean, cleanTail, count, resize, at, expand, nearest, pour, genreFor };
+  const API = { MANOS, manos, PIECES, KIT, PERC, LATIN, CAJON, KITS, MACHINE, GENRES: G.map(([id, name, , v]) => ({ id, name, variants: Object.keys(v) })), NOTE, blank, preset, clean, cleanTail, count, resize, at, expand, nearest, pour, genreFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Studio936Ritmos = API;
 })(typeof window !== 'undefined' ? window : globalThis);
