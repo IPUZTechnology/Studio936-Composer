@@ -37,6 +37,8 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 
+- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): maqueta hecha, sin construir. Espera su sí. Es el «copiloto» que estaba anotado. Sección «Calíope».
+
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
 - Su voz con micrófono, Flow 8 y audífonos: grabar, limpiar y afinar.
@@ -52,7 +54,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 
 **Más adelante**
 - Reguetón, afro, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
-- Copiloto de composición, conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
+- Conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
 
 ---
 
@@ -735,6 +737,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
   - **Dolby.io:** la dirección de su documentación de máster ya lleva a otro producto; no contar con él.
 - **Por dentro, si se aprueba:** el motor se llama desde el servidor, con la clave en Cloudflare. La canción sale del equipo, así que se pide permiso antes. Nunca se cobra sin avisar.
 - **Falta:** el sí del Owner, y su oído para saber si un motor de pago suena mejor que el nuestro.
+
+## Calíope, la ayudante del estudio (31 dic 2026, maqueta, sin construir)
+
+- **Pedido del Owner:** un agente que acompañe siempre al compositor, al cantante y al productor; experto en sonido y en Studio 9:36; se le escribe o se le habla; «yo le subiría, le cambiaría esto». Debe poder sugerir y hacer cambios en la configuración si se le da el OK. El nombre es suyo. Antes solo estaba anotado como «copiloto», sin nada construido.
+- **Maqueta:** `maquetas/caliope/` (`armar.sh`). Tres conversaciones: acordes y melodía en los canales, mezcla en la cabina y tempo hablando desde el celular. Las pantallas de atrás son fotos del estudio (y de la maqueta de la cabina, PR 84) con esos cambios hechos.
+- **Dónde vive:** una franja fija a la derecha con su lira y el micrófono; al abrirla, el estudio se corre y nada queda tapado. En el celular, una barra abajo. Lo que ella propone tocar se ve en marfil, un color que es solo de ella.
+- **Cómo cambia cosas:** propone, se oye como está y con el cambio, se escoge qué cambios sí, y solo con el «sí» los hace. Todo se deshace. Se puede dejar en «Solo aconseja». Nunca borra grabaciones, publica ni gasta.
+- **Qué puede ver y oír:** acordes, melodía, letra, partes, tempo, clave y mezcla. La IA no oye audio: el estudio mide (ruido, afinación, volumen, tono; `js/preparar-cuentas.js`) y ella lee las medidas.
+- **Cómo aprende el estudio:** lee la guía de usuario (`guia/src/temas.mjs`) y una lista cerrada de acciones sobre lo que ya existe (`Studio936AppBridge`: `setBPM`, `setKey`, `applyEditorChord`, `setChannelVolume`…). Al actualizar la guía, aprende sola.
+- **Costo (precios del 31 dic; las cantidades son estimadas, sin medir):** unos 2 centavos de dólar por respuesta con Claude Sonnet 5.6, y cerca de 0,1 con Haiku 5.5 para órdenes sencillas. Una sesión de 30 respuestas, unos 0,60 USD con Sonnet. Oír a la persona, casi nada (Whisper, 0,0005 USD por minuto); que conteste con voz de Cloudflare, cerca de 1 centavo más por respuesta. El tope de hoy de todo el estudio, 10 USD al mes, alcanza para unas 500 respuestas: hay que subirlo antes de vender.
+- **Orden propuesto:** 1) texto, consejos y cambios con permiso en los canales; 2) la cabina y el máster; 3) voz de ida y vuelta.
+- **Falta:** el sí del Owner, y las claves de IA en Cloudflare si no están. **Sin probar:** respuestas reales, voz, iPad.
 
 ## Tiple: qué falta (31 dic 2026)
 
