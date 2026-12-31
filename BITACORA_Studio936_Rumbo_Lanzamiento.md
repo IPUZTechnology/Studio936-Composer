@@ -651,6 +651,14 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
+## Los tambores de la cumbia (2026-12-31, muestra, sin publicar)
+
+- **Pedido del Owner:** que los tambores suenen mejor. La gaita y el millo le gustaron.
+- **Qué fallaba:** cada tambor tenía una sola fuerza (el golpe suave y el fuerte eran el mismo), la tambora no resonaba y el alegre repetía el mismo compás.
+- **Ahora:** tres fuerzas por tambor y varias tomas de cada una; tambora con parche, maceta y cola; palo sobre madera; guacharaca hecha con rayas de un güiro grabado; alegre con golpes tapados y frases de cuatro compases, distintas en verso y coro. Cada tambor va en su lado, y con un retraso pequeño, como la mano.
+- Los golpes siguen siendo **adaptados** (VCSL, CC0), no grabados en Colombia. Se rehacen con `herramientas/latinos.py … percusion`. Cambian también en el panel de batería y en la consola. Pieza nueva del panel: «Alegre tapado».
+- **Casa Tambora** (https://casatambora.com): planea alegre, tambora, llamador, gaita, millo, tiple y bandola para 2027. Su licencia normal (borrador del 20 de octubre de 2026) no deja usarlos en instrumentos virtuales ni librerías. Hace falta una licencia especial por escrito; el Owner tiene el correo listo.
+
 ## Instrumentos y estilos bien clasificados, y la cumbia (2026-12-30, publicada)
 
 - **Pedido del Owner:** los instrumentos estaban mal clasificados (el ukelele solo, el tres cubano en guitarras) y las listas eran las del sistema. Aprobó la maqueta («se ven súper las ventanas»).

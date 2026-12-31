@@ -64,7 +64,7 @@ const LOW = /kick|tumba|tambora$|alegreBajo|tomLow/, HIGH = /hat|ride|crash|shak
 export function look(b, O, R) {
   const k = { style: b.live, force: b.force, cast: { ...b.cast, tu: null }, mem: {} }; return Array.from({ length: 64 }, (_, i) => { const v = [0, 0, 0]; play(k, Math.floor(i / 16) + 1, i % 16, { chord: 'Am', next: 'Am', left: 16 - i % 16, since: i % 16 }, O, R).forEach((e) => { const j = e.lane ? (LOW.test(e.lane) ? 0 : HIGH.test(e.lane) ? 2 : 1) : e.role === 'bajo' ? 0 : 1; if (!b.off[e.role]) v[j] = Math.max(v[j], (e.vel || 0) * (e.lane ? .9 : .55)); }); return v; });
 }
-const PERCS = new Set(['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap', 'congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon']);
+const PERCS = new Set(['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap', 'congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon']);
 // Cuándo empieza lo que se le pide: el redoble en este compás si alcanza; lo demás en el que viene.
 export const ask = (kind, bar, s) => ({ kind, bar: kind === 'Redoble' ? (s > 9 ? bar + 1 : bar) : bar + 1 });
 
@@ -94,7 +94,7 @@ export function group(c, out) {
       list.forEach((e) => {
         const r = row(style, e.role, off[e.role]);
         if (e.kind === 'subida') { if (!hiss) { hiss = c.createBuffer(1, c.sampleRate * 2, c.sampleRate); const d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const n = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain(), end = when + e.dur * six; n.buffer = hiss; n.loop = true; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(260, when); f.frequency.exponentialRampToValueAtTime(9000, end); g.gain.setValueAtTime(.01, when); g.gain.exponentialRampToValueAtTime(.42, end - .02); g.gain.linearRampToValueAtTime(0, end); n.connect(f); f.connect(g); g.connect(r.in); n.start(when); n.stop(end + .02); return; }
-        if (e.lane) { if (e.role === 'drums') E.playSampledDrum(c, r.in, e.lane, { kit: e.kit, vel: e.vel, volume: 1, when: when + (e.late || 0) * six, roomOut: room }); else w().Studio936Bateria.hit(c, r.in, e.lane, { vel: e.vel, when: when + late, volume: 1, roomOut: room }); return; }
+        if (e.lane) { if (e.role === 'drums') E.playSampledDrum(c, r.in, e.lane, { kit: e.kit, vel: e.vel, volume: 1, when: when + (e.late || 0) * six, roomOut: room }); else w().Studio936Bateria.hit(c, r.in, e.lane, { vel: e.vel, when: when + late + (e.off || 0), volume: 1, roomOut: room }); return; }
         note(c, r.in, room, e.inst, e.midi, e.dur * six, Math.max(.05, Math.min(1, e.vel * (.94 + Math.random() * .12))), when + late + e.off + (B.e ? 0 : Math.random() * .007), bpm);
       });
       // En lo electrónico, el bombo empuja a los demás.

@@ -1,13 +1,15 @@
 // Baterías grabadas de verdad (js/baterias/). Las usan el ritmo de la app, el editor de batería y Cántalo.
 // Cada batería se descarga por su lado, sin hacer fila con los demás instrumentos.
 (function () {
-  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=1';
+  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=2';
   const bufs = {}, loads = {}, last = {}, open = new WeakMap(), rooms = new WeakMap();
   const map = () => window.Studio936BateriasMapa || {};
   // Qué tan fuerte va cada pieza en la mezcla, en decibeles.
   const MIX = { kick: 1, snare: 0, aro: -5, hatClosed: -13, hatOpen: -11, tomHigh: -2, tomMid: -2, tomLow: -1, crash: -7, ride: -13, conga: -4, tumba: -3, bongo: -5, cowbell: -9, claves: -9, shaker: -13, guiro: -10, tambourine: -10, clap: -4,
-    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -7, alegre: -4, alegreQuemado: -8, alegreBajo: -7, tambora: -1, tamboraPalo: -13, guacharaca: -11, guacharacaCorta: -12, maracon: -13, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12 };
-  const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
+    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -11, guacharacaCorta: -12, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12 };
+  const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
+  // Los de la cumbia se sientan como en una rueda: cada tambor en su lado, la tambora al centro.
+  const SIDE = { llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6 };
   const CAJON = ['cajonGrave', 'cajonAgudo', 'cajonSuave', 'palmaSeca', 'palmaSorda'], MACHINE = { urban: 'urbana', club: 'club' };
   // La batería «electrónica» sigue con su sonido de máquina: esa es su gracia.
   const fileOf = (lane, kit) => (CAJON.includes(lane) ? 'cajon' : LATIN.includes(lane) ? 'latina' : MACHINE[kit] && map()[MACHINE[kit]]?.[lane] ? MACHINE[kit] : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
@@ -49,6 +51,7 @@
     const when = Math.max(o.when || 0, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b.buf; src.playbackRate.value = .992 + Math.random() * .016;
     g.gain.value = s.gain * Math.pow(10, (MIX[lane] || 0) / 20) * Math.pow(vel, 1.25) * (o.volume == null ? 1 : o.volume);
     let end = src; if (soft) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500; src.connect(lp); end = lp; }
+    if (SIDE[lane] && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = SIDE[lane]; end.connect(p); end = p; }
     end.connect(g); g.connect(dest); if (o.roomOut && !MACHINE[o.kit]) { const w = ctx.createGain(); w.gain.value = file === 'rock' ? .16 : .1; g.connect(w); w.connect(room(ctx, o.roomOut)); }
     src.start(when, s.on, s.dur);
     const h = { src, stop(t) { try { g.gain.setTargetAtTime(0, t, .02); src.stop(t + .15); } catch (_) {} } };

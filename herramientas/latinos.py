@@ -1,7 +1,7 @@
 # Prepara la percusión latina (js/baterias/latina.mp3) y los vientos (js/guitarras/) a partir de grabaciones de dominio público (CC0).
 # Uso: python3 herramientas/latinos.py <VCSL> <VSCO-2-CE> <button-accordion-hn> [percusion|vientos|acordeon|tres|contrabajo|solistas]     Agrega lo suyo a los dos mapa.js; lo demás no se toca.
 # No hay grabaciones libres de gaitas, flauta de millo ni guacharaca: las gaitas salen de flautas de pico, el millo de un saxelo y la
-# guacharaca se fabrica raya por raya. Cuando haya grabaciones propias, se cambian aquí y el resto de la aplicación queda igual.
+# guacharaca se arma con las rayas de un güiro. Cuando haya grabaciones propias, se cambian aquí y el resto de la aplicación queda igual.
 import glob, json, os, re, subprocess, sys
 import numpy as np
 
@@ -47,6 +47,42 @@ def scrape(length, lines, seed):
     return eq(hp(lp(y, 9500), 1700), (3600, 8, .45), (6200, 5, .4), (2100, 3, .3))
 
 
+def cumbia():
+    """Los tambores de la cumbia, por fuerza (suave, media, fuerte). Cada golpe suma el parche, el cuerpo del vaso y el chasquido de la mano o del palo."""
+    r = np.random.default_rng(11); C, D, T, R = P + 'Conga/', P + 'Darbuka/', P + 'Tom ', lambda k: k * (1 + r.uniform(-.012, .012))
+    def cut(pat, i, rate): f = sorted(glob.glob(pat)); assert f, pat; return speed(read(f[i % len(f)]), rate)
+    def join(*parts):
+        y = np.zeros(max(len(x) for x, _ in parts))
+        for x, g in parts: y[:len(x)] += norm(x) * g
+        return y
+    def hits(n, make): return [[norm(make(v, i, 1 + r.uniform(-.18, .18))) for i in range(n)] for v in range(3)]
+    tek = lambda v, i, rate, t: dec(hp(cut(D + 'Darbuka_2_hit_vl%d*' % min(2, v + 1), i, rate), 900), t); pal = lambda v, i, rate, t: dec(hp(cut(D + 'Darbuka_3_hit_vl%d*' % min(2, v + 1), i, rate), 500), t)
+    # Una raya de verdad: un solo diente de un güiro grabado. La guacharaca es más delgada y de rayas más juntas.
+    g = read(sorted(glob.glob(I + 'Guiro/Guiro_Slow*'))[0]); e = np.convolve(np.abs(g), np.ones(60) / 60, 'same'); at = []
+    for k in np.argsort(-e):
+        if len(at) == 9: break
+        if e[k] > 0 and k < len(g) - 1200 and all(abs(k - q) > 700 for q in at): at.append(int(k))
+    grain = [norm(hp(speed(g[max(0, k - 40):k + 760], 1.55), 1300)) * np.exp(-np.arange(len(speed(g[max(0, k - 40):k + 760], 1.55))) / 110) for k in at]
+    def scratch(v, i, long):
+        n, sec = ((13, 16, 19)[v], .115) if long else ((6, 7, 9)[v], .05); y = np.zeros(int((sec + .06) * SR))
+        for k in range(n):
+            a = max(0, int((sec * (k / n) ** .88 + r.normal(0, .0005)) * SR)); x = grain[r.integers(len(grain))] * (.45 + .55 * np.sin(np.pi * (k + 1.2) / (n + 1.4))) * (1 + r.normal(0, .2)); m = min(len(x), len(y) - a); y[a:a + m] += x[:m]
+        return eq(lp(y, (9000, 13000, 17000)[v]), (2900, 4, .5), (5200, 7, .5), (8500, (6, 10, 13)[v], .6), (900, -4, 1))
+    seed = lambda v, i, a: dec(lp(hp(cut(I + 'Shaker, Large/LShaker_Hit*', i, R(.86)), 900), (7000, 11000, 17000)[v]), .06)
+    return dict(
+        # Alegre: abierto (canta, con el aire del vaso abajo), quemado (seco y brillante), tapado (la mano se queda) y bajo (la palma en el centro).
+        alegre=(hits(4, lambda v, i, a: np.tanh((1, 1.3, 1.7)[v] * norm(eq(join((dec(cut(C + 'Quinto_HitN_v%d*' % (v + 1), i, R(1.17)), .24), 1), (dec(cut(C + 'Conga_HitFM_v2*', i, R(1.32)), .11), .34), (tek(v, i, R(1.18), .016), (.1, .2, .34)[v] * a)), (2400, (3, 5, 7)[v], .9), (480, 2, .8))))), .5),
+        alegreQuemado=(hits(4, lambda v, i, a: eq(join((dec(hp(cut(C + 'Quinto_HitN_v3*', i, R(1.62)), 420), .035), .6), (tek(v, i, R(1.42), .03), .8 * a), (pal(v, i, R(1.5), .018), .5)), (2600, (3, 5, 7)[v], .8), (5200, (0, 2, 4)[v], .7))), .22),
+        alegreTapado=(hits(3, lambda v, i, a: join((dec(cut(C + 'Quinto_HitFM1_v2*', i, R(1.75)), .045), .8), (pal(v, i, R(1.05), .02), .45 * a))), .16),
+        alegreBajo=(hits(3, lambda v, i, a: eq(join((dec(cut(C + 'Quinto_HitFM1_v2*', i, R(1.22)), .14), 1), (dec(cut(D + 'Darbuka_1_hit_vl2*', i, R(.72)), .1), .5), (pal(v, i, R(.8), .014), .22 * a)), (1700, 4, .9))), .4),
+        # Llamador: el pequeño, seco y siempre arriba de la mezcla.
+        llamador=(hits(4, lambda v, i, a: eq(join((dec(cut(C + 'Quinto_HitN_v%d*' % max(2, v + 1), i, R(1.68)), .1), 1), (tek(v, i, R(1.3), .014), (.2, .34, .46)[v] * a)), (2100, 5, .8), (720, 3, .8))), .34),
+        # Tambora: dos parches y maceta. El parche sale de un tom de piso con baqueta de fieltro; el golpe de pecho, de un bombo.
+        tambora=(hits(4, lambda v, i, a: np.tanh((1.1, 1.6, 2.1)[v] * norm(eq(join((dec(cut(T + '2/Mallet/TomL_HitM_v%d*' % (v + 2), i, R(.9)), (.3, .27, .24)[v]), 1), (dec(cut(P + 'Bass Drum 1/BDrumNew_hit_v%d*' % (3, 5, 7)[v], i, R(.86)), .2), (.5, .45, .35)[v]), (dec(cut(T + '2/Mallet/TomL_HitM_v2*', i, R(.88)), .34), (0, .3, .55)[v]), (dec(hp(cut(T + '1/Mallet/TomH_HitM_v%d*' % (v + 2), i, R(.95)), 300), .05), (.12, .2, .3)[v] * a)), (72, 3, .5), (1500, (2, 4, 6)[v], 1), (330, -3, .7))))), .85),
+        tamboraPalo=(hits(4, lambda v, i, a: eq(join((dec(hp(cut(T + '2/TomL_rimS_v%d*' % (2 if v == 0 else 4), i, R(1.22)), 250), .06), 1), (dec(cut(I + 'Woodblock/wood_click_f_rr*', i, R(.7)), .03), .45 * a)), (1100, 4, .8), (3600, (-3, 0, 2)[v], .9))), .22),
+        guacharaca=(hits(4, lambda v, i, a: scratch(v, i, True)), .17), guacharacaCorta=(hits(4, lambda v, i, a: scratch(v, i, False)), .1), maracon=(hits(4, seed), .24))
+
+
 def percusion():
     get = lambda pat, r=1, fx=None: [(fx or (lambda q: q))(speed(read(p), r)) for p in sorted(glob.glob(pat, recursive=True))]
     C, S = P + 'Conga/', P + 'Snare Drum, Rope Tension/**/RopeSnare_low_ns_Main_vl3*'
@@ -54,18 +90,17 @@ def percusion():
         congaQuemado=(get(C + 'Quinto_HitN_v3*', 1.35, lambda x: dec(eq(hp(x, 500), (2600, 9, .8)), .035)), .25), congaTapada=(get(C + 'Conga_HitFM_v[12]*', 1.1, lambda x: dec(x, .06)), .3),
         bongoBajo=(get(P + 'Bongos/BongoL_Hit1_v3*', 1.05), .4), bongoTapado=(get(P + 'Bongos/BongoH_HitMuted1_v2*', 1.08), .25),
         timbal=(get(S, 2.05, lambda x: dec(eq(x, (1300, 5, 1)), .2)), .6), timbalBajo=(get(S, 1.55, lambda x: dec(eq(x, (900, 4, 1)), .22)), .7),
-        cascara=(get(I + 'Cowbells/Cowbell2_Muted_v3*', 1.25, lambda x: dec(hp(x, 1500), .03)) + get(I + 'Cowbells/Cowbell2_Muted_v2*', 1.25, lambda x: dec(hp(x, 1500), .03)), .15), campana=(get(I + 'Cowbells/Cowbell1_Hit_v[34]*', .92), .5),
-        llamador=(get(C + 'Quinto_HitN_v3*', 1.62, lambda x: dec(eq(x, (700, 3, 1)), .09)), .35), alegre=(get(C + 'Quinto_HitN_v3*', 1.12), .5), alegreQuemado=(get(C + 'Quinto_HitN_v3*', 1.5, lambda x: dec(eq(hp(x, 550), (2700, 9, .8)), .035)), .25), alegreBajo=(get(C + 'Quinto_HitFM1_v2*', 1.15, lambda x: dec(x, .12)), .4),
-        tambora=(get(P + 'Bass Drum 1/BDrumNew_hit_v5*', 1, lambda x: dec(eq(x, (75, 3, .7), (400, 3, 1)), .3)), .8), tamboraPalo=(get(I + 'Woodblock/wood_click_f_rr*', .62, lambda x: dec(eq(x, (2500, -4, 1)), .05)), .2),
-        guacharaca=([scrape(.105, 17, i) for i in range(4)], .16), guacharacaCorta=([scrape(.05, 9, 9 + i) for i in range(4)], .1),
-        maracon=(get(I + 'Shaker, Large/LShaker_Hit*', .95, lambda x: dec(x, .07)), .25))
+        cascara=(get(I + 'Cowbells/Cowbell2_Muted_v3*', 1.25, lambda x: dec(hp(x, 1500), .03)) + get(I + 'Cowbells/Cowbell2_Muted_v2*', 1.25, lambda x: dec(hp(x, 1500), .03)), .15), campana=(get(I + 'Cowbells/Cowbell1_Hit_v[34]*', .92), .5))
+    lanes = {k: ([x], d) for k, (x, d) in lanes.items()} | cumbia()
     out, t, rows = [], 0, {}
-    for lane, (items, dur) in lanes.items():
-        assert len(items) > 1, lane; rows[lane] = [[]]
-        for x in items:
-            n = min(len(x), int(dur * SR)); y = x[:n].copy(); f = int(dur * .4 * SR); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2; y *= .88 / np.abs(y).max()
-            out += [np.zeros(int(.1 * SR)), y]; rows[lane][0].append([round(t + .1, 4), round(n / SR, 3), round(.2 / loud(y), 3)]); t += (int(.1 * SR) + n) / SR
-    mp3('baterias/latina.mp3', np.concatenate(out), '112k'); table('baterias/mapa.js', dict(latina=rows))
+    for lane, (layers, dur) in lanes.items():
+        rows[lane] = [[] for _ in layers]
+        for n, items in enumerate(layers):
+            assert len(items) > 1, lane
+            for x in items:
+                m = min(len(x), int(dur * SR)); y = x[:m].copy(); f = int(dur * .4 * SR); y[-f:] *= np.cos(np.linspace(0, np.pi / 2, f)) ** 2; y *= .88 / np.abs(y).max()
+                out += [np.zeros(int(.1 * SR)), y]; rows[lane][n].append([round(t + .1, 4), round(m / SR, 3), round(.2 / loud(y), 3)]); t += (int(.1 * SR) + m) / SR
+    mp3('baterias/latina.mp3', np.concatenate(out), '96k'); table('baterias/mapa.js', dict(latina=rows))
 
 
 def hear(x):
