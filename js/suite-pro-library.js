@@ -882,18 +882,6 @@
     // Búsqueda (Escenario) y menús que no son de React
     // ---------------------------------------------------------------
 
-    // ---------------------------------------------------------------
-    // Búsqueda genérica
-    // ---------------------------------------------------------------
-    function normalizeSearchText(value){
-        return String(value || '')
-            .normalize('NFD')
-            .replace(/[\u0300-\u036f]/g, '')
-            .toLowerCase()
-            .replace(/[_-]+/g, ' ')
-            .replace(/\s+/g, ' ')
-            .trim();
-    }
 
     // Cambio 201: cuál composición quedó "actual" (la que se abrió por
     // última vez) — se guarda para cuando el guardado real del editor

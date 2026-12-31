@@ -2164,7 +2164,6 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     });
     return groups;
   }
-  function tickBackgroundStyle() { return 'repeating-linear-gradient(to right, transparent 0, transparent calc(25% - 1px), rgba(255,255,255,.22) calc(25% - 1px), rgba(255,255,255,.22) 25%)'; }
 
   function buildLaneRow(sectionKey, instrumentId, takes, secondsPerBar, sectionMaxWidthPx, sectionStartSec) {
     const info = infoOf(instrumentId);

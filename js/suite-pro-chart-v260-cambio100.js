@@ -39,9 +39,6 @@ window.Studio936SuiteProChart = (() => {
     return MAIN_TO_CHART_INSTRUMENT[raw] || (INSTRUMENTS.some(i => i.id === raw) ? raw : "piano");
   }
 
-  function chartInstrumentLabel(id) {
-    return INSTRUMENTS.find(i => i.id === normalizeChartInstrumentId(id))?.label || "Piano";
-  }
 
   function getMainInstrumentSelect() {
     return document.getElementById("instrumentSelect") || document.querySelector(".instrument-select");
@@ -730,10 +727,6 @@ window.Studio936SuiteProChart = (() => {
     return true;
   }
 
-  function restartPopupRhythmIfNeeded(withPercussion) {
-    if (!_popupRhythmProvider || !_popupRhythmTimer) return false;
-    return startPopupRhythm(_popupRhythmProvider, getCurrentChartBpm(), !!withPercussion);
-  }
 
   function playPopupSingleMidi(midi) {
     const n = Number(midi);
@@ -1225,9 +1218,6 @@ window.Studio936SuiteProChart = (() => {
   }
 
 
-  function normalizeStepKey(section, bar, beat = 0) {
-    return String(section || "") + "::" + String(Number(bar) || 0) + "::" + String(Number(beat) || 0);
-  }
 
   function findStepIndex(steps, section, bar, beat = 0, preferLastBeat = false) {
     const targetSection = String(section || "");
@@ -6663,11 +6653,6 @@ body.s936-chart-stage main{
       return selRoot + acc + selQual;
     }
 
-    function chordNameFromPicker() {
-      if (!selRoot) return "";
-      const acc = selAcc === "♮" ? "" : selAcc;
-      return selRoot + acc + selQual;
-    }
 
     function normalizeChordToPicker(name) {
       const m = String(name || "").match(/^([A-G])(#|b)?(.*)$/);
@@ -7748,65 +7733,8 @@ body.s936-chart-stage main{
   }
 
 
-  function renderNavigationBadges(marks) {
-    const wrap = document.createElement("div");
-    wrap.className = "s936-ch-bar-nav";
-    marks.forEach((mark) => {
-      const info = navInfo(mark.type);
-      const badge = document.createElement("span");
-      badge.className = "s936-ch-nav-badge " + (info.cls || "");
-      badge.dataset.navType = mark.type || "";
-      badge.textContent = formatNavigationMark(mark);
-      badge.title = (mark.partLabel || mark.section || "") + " · compás " + ((Number(mark.bar) || 0) + 1);
-      wrap.appendChild(badge);
-    });
-    return wrap;
-  }
 
-  function writeNavigationMarks(marks) {
-    const clean = Array.isArray(marks) ? marks : [];
-    try {
-      localStorage.setItem(NAV_KEY, JSON.stringify({
-        version: "navigation-v1-cambio24",
-        updatedAt: new Date().toISOString(),
-        marks: clean
-      }));
-    } catch(_) {}
-    try {
-      const rawStruct = JSON.parse(localStorage.getItem("s936_suitepro_structure_v4") || "{}");
-      if (rawStruct && typeof rawStruct === "object") {
-        if (!rawStruct.draft || typeof rawStruct.draft !== "object") rawStruct.draft = {};
-        rawStruct.draft.navigation = clean;
-        localStorage.setItem("s936_suitepro_structure_v4", JSON.stringify(rawStruct));
-      }
-    } catch(_) {}
-    try {
-      window.dispatchEvent(new CustomEvent("studio936:chart-navigation-changed", { detail: { marks: clean } }));
-    } catch(_) {}
-  }
 
-  function applyBarRhythmPreset(sectionKey, barIndex, preset) {
-    if (preset === "hitHold") {
-      saveBeatRhythm(sectionKey, barIndex, 0, "hit");
-      [1, 2, 3].forEach((b) => saveBeatRhythm(sectionKey, barIndex, b, "hold"));
-      return;
-    }
-    if (preset === "restBar") {
-      [0, 1, 2, 3].forEach((b) => saveBeatRhythm(sectionKey, barIndex, b, "rest"));
-      return;
-    }
-    if (preset === "repeatBar") {
-      [0, 1, 2, 3].forEach((b) => {
-        saveBeat(sectionKey, barIndex, b, "");
-        saveBeatRhythm(sectionKey, barIndex, b, "");
-      });
-      return;
-    }
-    if (preset === "clearRhythm") {
-      [0, 1, 2, 3].forEach((b) => saveBeatRhythm(sectionKey, barIndex, b, ""));
-      return;
-    }
-  }
 
   function closeBarContextMenus() {
     document.querySelectorAll(".s936-bar-menu,.s936-bar-menu-overlay").forEach((el) => el.remove());
@@ -8392,16 +8320,6 @@ body.s936-chart-stage main{
       }, 30);
     }
 
-    function clickAddSectionToggleWhenReady(triesLeft) {
-      if (triesLeft <= 0) return;
-      const toggle = document.querySelector("#s936SuitePro .s936-ckpt-add-toggle");
-      if (toggle) {
-        if (!toggle.classList.contains("open")) toggle.click();
-        toggle.scrollIntoView({ behavior: "smooth", block: "center" });
-        return;
-      }
-      setTimeout(() => clickAddSectionToggleWhenReady(triesLeft - 1), 100);
-    }
 
     function buildLaneColumn(top, bottom) {
       const col = document.createElement("div");

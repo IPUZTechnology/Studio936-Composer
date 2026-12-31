@@ -353,29 +353,8 @@ function triggerEditorDrumLane(laneId, velocity=.92, pattern={}){
     const vol = Math.max(.05,Math.min(1,Number(velocity)||.92));
     try { InstrumentSurfaceManager.selectEditorDrumLane(id); } catch(_) {}
     try { InstrumentSurfaceManager.flashEditorDrumLane(id, vol, 190); } catch(_) {}
-    const drum = window.Studio936DrumComposerPro;
-    if(drum && typeof drum.previewLane === 'function'){
-        const response = drum.previewLane(id, vol, pattern || {});
-        if(response?.ok !== false) return response;
-    }
-    resumeAudio();
-    const now = audioCtx.currentTime + .01;
-    const map = {
-        kick: {midi:36, dur:.16, type:'sine', gain:.9},
-        snare: {midi:38, dur:.12, type:'square', gain:.58},
-        hatClosed: {midi:42, dur:.07, type:'triangle', gain:.32},
-        hatOpen: {midi:46, dur:.18, type:'triangle', gain:.36},
-        tomHigh: {midi:48, dur:.16, type:'sine', gain:.55},
-        tomMid: {midi:45, dur:.18, type:'sine', gain:.55},
-        tomFloor: {midi:41, dur:.20, type:'sine', gain:.58},
-        tomLow: {midi:41, dur:.20, type:'sine', gain:.58},
-        crash: {midi:49, dur:.30, type:'triangle', gain:.38},
-        ride: {midi:51, dur:.22, type:'triangle', gain:.34},
-        percussion: {midi:64, dur:.10, type:'square', gain:.36}
-    };
-    const hit = map[id] || map.percussion;
-    playNote(hit.midi, hit.dur, vol * hit.gain, hit.type, now);
-    return {ok:true,laneId:id,fallback:true};
+    resumeAudio(); playSongDrumLane(id, vol, pattern || {}, audioCtx.currentTime + .01);
+    return {ok:true,laneId:id};
 }
 function withEditorPreviewInstrument(instrument,callback){
     const previous = editorPreviewInstrument;
@@ -1128,19 +1107,6 @@ function chordPlaybackMidis(item){
     if(exact.length) return exact;
     const notes = parseNotes(item?.notes || '');
     return notes.length ? notes : [60,64,67];
-}
-function flashExactStringVoicing(item,cls='active-chord',dur=230){
-    const voicing = exactStringVoicing(item,project.instrument);
-    const events = voicing?.strings
-        ?.filter(string => string && !string.muted && Number.isFinite(Number(string.midi)))
-        ?.map(string => ({stringIndex:Number(string.index),physicalFret:Number(string.physicalFret),midi:Number(string.midi)})) || [];
-    if(events.length && window.Studio936StringSurface?.flashStringEvents){
-        window.Studio936StringSurface.flashStringEvents(events,cls,dur);
-        return events.map(event => event.midi);
-    }
-    const exact = exactStringMidis(item,project.instrument);
-    if(exact.length) flashFretboard(exact,cls,dur);
-    return exact;
 }
 function triggerKeyboardNote(midi){
     resumeAudio();
@@ -2881,9 +2847,6 @@ function installStudio936AppBridge(){
             surface:result
         };
     }
-    function clearExactVoicingMap(){
-        return deactivateEditorSurface();
-    }
     function installEditorSurfaceCleanup(){
         if(window.__s936EditorSurfaceCleanupBound) return;
         window.__s936EditorSurfaceCleanupBound = true;
@@ -2905,16 +2868,6 @@ function installStudio936AppBridge(){
         window.addEventListener('pagehide', deactivateEditorSurface);
     }
     installEditorSurfaceCleanup();
-    function syncMainInstrumentFromEditor(value){
-        if(!['piano','drums',...window.Studio936Shared.STRING_FAMILY_INSTRUMENTS].includes(value)) return;
-        project.instrument = value;
-        if(els.instrumentSelect) els.instrumentSelect.value = value;
-        if(window.Studio936Shared.STRING_FAMILY_INSTRUMENTS.includes(value)){
-            project.fretMode = value === 'lead' ? 'guitar' : value;
-            if(els.fretModeSelect) els.fretModeSelect.value = project.fretMode;
-        }
-        saveProject(false);
-    }
     function setEditorInstrument(instrument){
         const requested = canonicalInstrumentId(instrument);
         const value = EDITOR_SURFACE_IDS.includes(requested) ? requested : 'piano';
@@ -4493,10 +4446,6 @@ Post-MIDI Recovery App Inventory
     if(window.Studio936SuitePro?.close) window.Studio936SuitePro.close(); const tb=$('v19ToolsToggle'); if(tb) tb.classList.remove('open');
   }
   function closeEditor(){const ed=q('.editor'); if(ed) ed.classList.remove('ux-open'); qa('#v25UxBar .v25ux-btn').forEach(b=>b.classList.remove('active'));}
-  function ensureSuitePanelIntegrity(suite){
-    // Suite Pro is owned by js/suite-pro.js. Do not rebuild legacy buttons here.
-    return suite || (window.Studio936SuitePro?.ensurePanel ? window.Studio936SuitePro.ensurePanel() : null);
-  }
   function toggleSuite(){
     if(window.Studio936SuitePro && typeof window.Studio936SuitePro.toggle === 'function'){
       window.Studio936SuitePro.toggle();

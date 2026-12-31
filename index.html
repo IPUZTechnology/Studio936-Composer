@@ -141,7 +141,7 @@
     </div>
     <div class="transport s936deck">
         <button id="composeToggleBtn" class="btn btn-dark img-icon-btn" data-tip="Componer: los canales" onclick="window.s936Canales &amp;&amp; window.s936Canales();"><img src="docs/icon/Composer_studio_936_icon1.png" alt="Compose" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">Compose</span></button>
-        <button id="studioToggleBtn" class="btn btn-dark img-icon-btn" data-tip="Studio 936" onclick="window.Studio936SuitePro &amp;&amp; window.Studio936SuitePro.openArea &amp;&amp; window.Studio936SuitePro.openArea('studio');"><img src="docs/icon/Studio_936_ico.png" alt="Studio 936" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">Studio 936</span></button>
+        <button id="studioToggleBtn" class="btn btn-dark img-icon-btn" data-tip="Studio: mezclar y producir" onclick="window.Studio936Produccion &amp;&amp; window.Studio936Produccion.open();"><img src="docs/icon/Studio_936_ico.png" alt="Studio 936" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">Studio 936</span></button>
         <button id="tableroBtn" class="btn btn-dark img-icon-btn" data-tip="Practicar: letra e instrumento"><img src="docs/icon/Tablero_Practica_chart_icon.png" alt="Chart" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">Chart</span></button>
         <button type="button" class="btn btn-dark s936mando" id="s936ToStart" aria-label="Volver al inicio de la canción" data-tip="Volver al inicio"></button>
         <button type="button" class="btn btn-dark s936mando" id="s936Back" aria-label="Atrás un compás" data-tip="Atrás un compás. Sostenido: sigue"></button>
@@ -524,11 +524,7 @@
 <script src="js/transport.js"></script>
 <script src="js/ui-bindings.js"></script>
 <script src="js/core/instrument-surface-manager.js?v=0738-oncellplay-passthrough"></script>
-<script src="js/suite-pro-practice.js"></script>
-<script src="js/suite-pro-drums.js?v=baterias-1"></script>
-<script src="js/suite-pro-mixer.js"></script>
-<script src="js/suite-pro-recorder.js?v=mic-1"></script>
-<script src="js/suite-pro-track-recorder.js?v=retro-1"></script>
+<script src="js/suite-pro-track-recorder.js?v=limpia-1"></script>
 <script src="js/pedales.js?v=5"></script>
 <script src="js/secciones.js?v=4"></script>
 <script src="js/iconos.js?v=retro-1"></script>
@@ -541,7 +537,6 @@
 <script src="js/bateristas.js?v=2"></script>
 <script src="js/tambores.js?v=tambor-1"></script>
 <script src="js/suite-pro-cantalo.js?v=tres-1"></script>
-<script src="js/suite-pro-midi.js?v=en-1"></script>
 <script src="js/acordes-guia.js?v=oi-1"></script>
 <script src="js/mapas-acordes.js?v=1"></script>
 <script src="js/tono.js?v=2"></script>
@@ -568,29 +563,20 @@
 <script src="js/partitura.js?v=1"></script>
 <script src="js/oido-notas.js?v=4"></script>
 <script src="js/practica.js?v=escoger-1"></script>
-<script src="js/suite-pro-chart-v260-cambio100.js?v=escoger-1"></script>
-<script src="js/suite-pro-structure-v489-cambio94.js?v=abre-1"></script>
+<script src="js/suite-pro-chart-v260-cambio100.js?v=limpia-1"></script>
+<script src="js/suite-pro-structure-v489-cambio94.js?v=limpia-1"></script>
 <script src="js/suite-pro-string-instruments.js?v=0114-piano-drums-not-string"></script>
 <script src="js/suite-pro-voicing-store.js?v=100"></script>
-<script src="js/suite-pro-editor-piano.js?v=110"></script>
 <script src="js/suite-pro-string-surface.js?v=0737-editor-sync-chart-guard"></script>
 <script src="js/suite-pro-drum-surface.js?v=0727"></script>
 <script src="js/suite-pro-drum-patterns.js?v=cambio-471-mas-generos"></script>
-<script src="js/suite-pro-bass-line.js?v=070"></script>
-<script src="js/suite-pro-sequencer-core.js?v=071"></script>
-<script src="js/suite-pro-lead-line.js?v=0713"></script>
-<script src="js/suite-pro-drum-composer.js?v=baterias-1"></script>
-<script src="js/suite-pro-editor.js?v=0755-data-source-of-truth"></script>
-<script src="js/suite-pro-compose-v66-cambio50.js?v=abre-1"></script>
-<script src="js/suite-pro.js?v=en-1"></script>
+<script src="js/suite-pro-compose-v66-cambio50.js?v=limpia-1"></script>
+<script src="js/suite-pro.js?v=limpia-1"></script>
 <script src="js/mandos.js?v=voz-1"></script>
 <script src="js/nube.js?v=1"></script>
-<script src="js/suite-pro-library.js?v=cuentas-2"></script>
-<script src="js/suite-pro-channel-mixer.js?v=cambio-461-consola-dj"></script>
-<script src="js/suite-pro-groove-pads.js?v=cambio-471-mas-generos"></script>
+<script src="js/suite-pro-library.js?v=limpia-1"></script>
 <script src="js/suite-pro-record-hub.js?v=cambio-507-deepseek-mergeado"></script>
-<script src="js/suite-pro-supraconsole.js?v=cambio-493-fix-errores"></script>
-<script src="js/app.js?v=dj-1-b"></script>
+<script src="js/app.js?v=limpia-1"></script>
 <script src="js/instalar.js?v=1"></script>
 <script src="js/visuales.js?v=entrada-1"></script>
 <script defer src="escoger/app.js?v=2"></script>

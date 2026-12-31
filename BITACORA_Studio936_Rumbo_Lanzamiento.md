@@ -651,13 +651,22 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Limpieza del motor de ritmos (2026-12-31, paso 1 construido, sin publicar)
+## Limpieza del motor de ritmos (2026-12-31, construida, sin publicar)
 
 - **Pedido del Owner:** revisar cómo está ensamblado el motor y quitar lo duplicado. Aprobó empezar.
 - **Paso 1, hecho:** salsa, cumbia y bolero se escriben una sola vez, en `js/ritmos.js` (`MANOS`). De ahí leen la banda, la consola, «Escoger» y el panel de batería. La banda toca exactamente lo mismo que antes (19.712 pasos comparados, cero diferencias). En el panel y el Looper cambian «Cumbia · Normal» y «Revuelo» (ahora de cuatro compases, con las frases nuevas del alegre) y «Salsa · Normal» y «Montuno».
 - Se quitaron dos archivos que nadie cargaba: `js/suite-pro-structure-v403.js` y `js/suite-pro-mainhome-v1-cambio98.js`. Siguen en el historial.
-- **Paso 2, pendiente:** las tablas viejas de batería (`js/suite-pro-drum-patterns.js`, `js/suite-pro-drums.js`, `js/suite-pro.js`) y la regla del bajo copiada en `js/transport.js`, `js/app.js` y `js/suite-pro-chart-v260-cambio100.js`. Antes hay que comprobar que ninguna canción guardada las use.
-- **Paso 3, pendiente:** revisar una por una las pantallas viejas que se cargan siempre y casi no se usan. No se quita ninguna que se pueda abrir sin mostrarle la lista al Owner.
+- **Pasos 2 y 3, hechos el mismo día** (Owner: «haga el mejor análisis y adelante con la limpieza, limpiarlo todo»). El panel viejo «Suite Pro» se cargaba completo, pero ningún botón lo mostraba. Salieron 14 archivos: `suite-pro-` `practice`, `drums`, `mixer`, `recorder`, `midi`, `supraconsole`, `groove-pads`, `channel-mixer`, `editor`, `drum-composer`, `bass-line`, `lead-line`, `sequencer-core` y `editor-piano`; y las funciones muertas de `app.js`, `suite-pro.js`, Chart, Estructura, Componer y Librería. Lo que se carga al abrir baja de 3,30 a 2,68 MB (un 19 % menos).
+- **Botón Studio:** no hacía nada visible. Ahora abre la sala de producción (`Studio936Produccion.open`).
+- **Se queda, con su razón:** `suite-pro-drum-patterns.js` (todavía da la batería automática de bossa y los electrónicos, y lo usan canciones guardadas), `suite-pro-string-surface.js` y `suite-pro-drum-surface.js` (dibujan los instrumentos), Estructura y Componer (agregan, mueven y quitan partes, y guardan las plantillas).
+- **Dónde está lo quitado:** todo sigue en el historial, en el commit `7e506a3`.
+
+### Ideas buenas que quedaron a medias (para retomar, no borrar)
+
+- **Empezar con una plantilla:** seis plantillas (Studio Pop, Worship Rise, Funk Light, Rock Anthem, Latin Coro, Jazz Color) con forma, acordes, ritmo y velocidad, y la ventana «Nueva canción» que las aplica. Están en `js/suite-pro-compose-v66-cambio50.js` (`TEMPLATES`, `openNewSongModal`) y hoy ningún botón llega a ellas.
+- **Inspiración:** títulos, primera línea, gancho del coro y acordes por estado de ánimo (`INSPIRE`, en el mismo archivo).
+- **Del panel viejo, en el historial:** Acordes con IA, Escalas, Teoría, Transponer y el Mapa Maestro imprimible.
+- **Guía de usuario:** la de hoy es de la versión 25 y describe menús que ya no existen. El Owner la quiere como la de Autopilot: barra de temas, buscador y fotos reales. Falta la maqueta.
 
 ## Los tambores de la cumbia (2026-12-31, publicada)
 

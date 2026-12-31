@@ -20,7 +20,6 @@
     dorian: [0,2,3,5,7,9,10],
     mixolydian: [0,2,4,5,7,9,10]
   };
-  const ROMAN = { I:0, ii:1, iii:2, IV:3, V:4, vi:5, vii:6 };
 
   const DEFAULT_STATE = {
     tool: "structure",
@@ -148,33 +147,6 @@
     ]
   };
 
-  const CHORD_GOALS = {
-    verso: {
-      label: "Verso estable",
-      intent: "mantener historia y espacio para la voz",
-      romans: [["I","V","vi","IV"],["vi","IV","I","V"],["I","iii","IV","V"]]
-    },
-    precoro: {
-      label: "Pre-coro con tensión",
-      intent: "subir energía antes del coro",
-      romans: [["IV","V","vi","V"],["ii","IV","V","V"],["vi","V","IV","V"]]
-    },
-    coro: {
-      label: "Coro abierto",
-      intent: "resolver fuerte y hacer memorable el hook",
-      romans: [["I","V","vi","IV"],["IV","I","V","vi"],["I","V","IV","I"]]
-    },
-    puente: {
-      label: "Puente contraste",
-      intent: "cambiar color sin perder identidad",
-      romans: [["vi","IV","I","V"],["ii","V","iii","vi"],["IV","iv","I","V"]]
-    },
-    jazz: {
-      label: "Color Jazz",
-      intent: "agregar 7mas, dominantes y movimiento ii-V",
-      romans: [["ii7","V7","Imaj7","vi7"],["iii7","vi7","ii7","V7"],["IVmaj7","iv7","iii7","VI7"]]
-    }
-  };
 
   function loadState() {
     try { return Object.assign({}, DEFAULT_STATE, JSON.parse(localStorage.getItem(STATE_KEY) || "{}")); }
@@ -944,9 +916,6 @@ html, body{
     // Menú) — solo se dejó de ofrecerlas aquí. Como ya no hay nada entre
     // qué elegir, no tiene sentido mostrar una barra de pestañas de un solo
     // botón, así que directamente no se construye el nav.
-    const tools = [
-      ["structure","Estructura"],
-    ];
 
     // Cambio 345: se fuerza SIEMPRE "structure" como vista activa, sin
     // importar qué haya guardado en ctx.state.composeTool/state.tool de una
@@ -974,16 +943,7 @@ html, body{
     const map = {
       templates: renderTemplates,
       inspire: renderInspire,
-      transpose: renderTranspose,
       structure: renderStructureModule,
-      editor: renderEditorModule,
-      mastermap: renderMasterMap,
-      chordAI: renderChordAI,
-      theory: renderTheory,
-      scales: renderScales,
-      tabpro: renderTabPro,
-      library: renderLibrarySettings,
-      settings: renderLibrarySettings
     };
 
     try {
@@ -1010,7 +970,6 @@ html, body{
     document.getElementById("s936-compose-top-menu-wrap")?.remove();
     const wrap = buildComposeMenuWrap();
     shell.insertBefore(wrap, shell.firstChild || null);
-    try { scheduleMasterMapRelocation(); } catch (_) {}
   }
 
   // Cambio 354: Val pidió quitar el menú desplegable (☰ MENÚ) — tenía
@@ -1140,57 +1099,7 @@ html, body{
     return wrap;
   }
 
-  function mountComposeTopMenu() {
-    document.getElementById("s936-compose-top-menu-wrap")?.remove();
 
-    const root = document.getElementById("s936SuitePro") || document;
-    const controls = Array.from(root.querySelectorAll("button,[role='button']"))
-      .filter(el => !el.closest?.(".s936-compose-top-menu-wrap") && !el.closest?.(".s936-cmp-songbar"));
-
-    const composeBtn = controls.find(el => /^compose$/i.test(String(el.textContent || "").trim()));
-    const studioBtn = controls.find(el => /^studio$/i.test(String(el.textContent || "").trim()));
-    const anchor = studioBtn || composeBtn;
-
-    const wrap = buildComposeMenuWrap();
-
-    if (anchor?.parentElement) {
-      anchor.insertAdjacentElement("afterend", wrap);
-      anchor.parentElement.classList.add("s936-compose-top-menu-host");
-      return true;
-    }
-
-    const shell = document.querySelector("#s936SuitePro .s936-cmp-shell");
-    if (shell) {
-      const fallback = document.createElement("div");
-      fallback.className = "s936-cmp-songbar is-fallback";
-      fallback.appendChild(wrap);
-      shell.insertBefore(fallback, shell.firstChild || null);
-      return true;
-    }
-
-    return false;
-  }
-
-  function scheduleMasterMapRelocation() {
-    setTimeout(() => {
-      try {
-        const root = document.getElementById("s936SuitePro") || document;
-        const candidates = Array.from(root.querySelectorAll("button,[role='button'],.s936-suite-tab,.s936-tab"));
-        const master = candidates.find(el => {
-          if (el.closest?.(".s936-cmp-shell")) return false;
-          if (el.closest?.(".s936-compose-top-menu-wrap")) return false;
-          if (el.dataset?.tool === "mastermap") return false;
-          const text = String(el.textContent || "").trim();
-          return /^mapa\s+maestro$/i.test(text) || /mapa\s+maestro/i.test(text);
-        });
-        if (!master) return;
-        window.Studio936OpenMasterMap = () => master.click();
-        master.dataset.s936MovedToComposeMenu = "true";
-        master.style.display = "none";
-        master.setAttribute("aria-hidden", "true");
-      } catch(_) {}
-    }, 120);
-  }
 
 
   function snap(ctx) { return safe(() => ctx.snapshot(), {}) || {}; }
@@ -1328,41 +1237,7 @@ html, body{
   }
 
 
-  function renderMasterMap(ctx, shell) {
-    const card = ctx.el("section", "s936-cmp-master-card");
-    card.appendChild(ctx.el("h4", "", "Mapa Maestro / Mapa de canción"));
-    const p = ctx.el("p", "", "El mapa maestro se conserva como herramienta de composición: vista global de la forma, partes, ruta de la canción y arquitectura general. No se elimina; ahora vive junto a Estructura, Editor, Escalas, Tab Pro y Teoría.");
-    p.style.cssText = "margin:0;color:rgba(255,255,255,.62);font-size:.70rem;line-height:1.45";
-    card.appendChild(p);
 
-    const grid = ctx.el("div", "s936-cmp-master-grid");
-    const b1 = ctx.el("button", "s936-cmp-mini-menu-btn", "Abrir Mapa Maestro");
-    b1.onclick = () => {
-      if (window.Studio936OpenMasterMap) return window.Studio936OpenMasterMap();
-      const btns = Array.from(document.querySelectorAll("button,[role='button'],.s936-tab,.s936-suite-tab"));
-      const target = btns.find(el => /mapa\s+maestro/i.test(String(el.textContent || "")) && !el.closest?.(".s936-cmp-shell"));
-      if (target) target.click();
-      else toast(ctx, "Mapa Maestro preparado; no se encontró el módulo visual original en esta carga.");
-    };
-    const b2 = ctx.el("button", "s936-cmp-mini-menu-btn", "Volver a Estructura");
-    b2.onclick = () => {
-      const root = document.getElementById("s936SuitePro") || document;
-      const target = Array.from(root.querySelectorAll(".s936-cmp-subtab,button")).find(el => String(el.dataset?.tool || "") === "structure" || /^estructura$/i.test(String(el.textContent || "").trim()));
-      target?.click?.();
-    };
-    grid.append(b1, b2);
-    card.appendChild(grid);
-    shell.appendChild(card);
-  }
-
-  function renderLibrarySettings(ctx, shell) {
-    const card = ctx.el("section", "s936-cmp-master-card");
-    card.appendChild(ctx.el("h4", "", "Librería / configuración"));
-    const p = ctx.el("p", "", "Acceso reservado para librería de sonidos, presets, plantillas, preferencias de Compose y configuración del flujo musical. Se conserva como opción del menú sin invadir el Chart.");
-    p.style.cssText = "margin:0;color:rgba(255,255,255,.62);font-size:.70rem;line-height:1.45";
-    card.appendChild(p);
-    shell.appendChild(card);
-  }
 
   // Cambio 354: "Plantillas" pasa de ser una pestaña más dentro del panel
   // acoplado a ser una VENTANA FLOTANTE aparte — Val pidió explícitamente
@@ -1706,69 +1581,7 @@ html, body{
     ].join("\n");
   }
 
-  function renderTranspose(ctx, shell) {
-    const currentKey = keyOf(ctx);
-    if (!state.targetKey) state.targetKey = currentKey === "C" ? "G" : "C";
-    const card = ctx.el("section", "s936-cmp-card important");
-    card.appendChild(ctx.el("h4", "", "Transpose · preview seguro"));
-    const toolbar = ctx.el("div", "s936-cmp-toolbar");
-    const from = field(ctx, "Desde");
-    from.appendChild(ctx.el("div", "s936-cmp-chip root", currentKey));
-    const to = field(ctx, "Hacia");
-    const targetSelect = select(ctx, SHARP.concat(["Bb","Eb","Ab","Db"]).map((n) => [n,n]), state.targetKey);
-    targetSelect.onchange = () => { state.targetKey = targetSelect.value; saveState(); render(ctx); };
-    to.appendChild(targetSelect);
-    toolbar.append(from, to);
-    card.appendChild(toolbar);
 
-    const entries = uniqueChords(ctx);
-    const preview = entries.map((entry) => ({ from: entry.name, to: transposeChordName(entry.name, currentKey, state.targetKey) }));
-    const chips = ctx.el("div", "s936-cmp-chips");
-    preview.slice(0, 12).forEach((p) => chips.appendChild(ctx.el("span", "s936-cmp-chip", `${p.from} → ${p.to}`)));
-    card.appendChild(chips);
-
-    const text = [
-      "Studio 936 · Transpose Preview",
-      "From: " + currentKey,
-      "To: " + state.targetKey,
-      "",
-      preview.map((p) => `${p.from} -> ${p.to}`).join("\n")
-    ].join("\n");
-    const box = actions(ctx, card);
-    btn(ctx, box, "Copiar preview", () => copyText(ctx, text, "Preview de transposición copiado."));
-    btn(ctx, box, "TXT", () => downloadTxt(ctx, `studio936-transpose-${currentKey}-to-${state.targetKey}.txt`, text), "s936-cmp-btn secondary");
-    btn(ctx, box, "Aplicar seguro", () => toast(ctx, "Aplicar transposición a la canción requiere bridge de escritura. Lo hacemos en fase v1.1."), "s936-cmp-btn warn");
-    shell.appendChild(card);
-
-    const grid = ctx.el("div", "s936-cmp-grid two");
-    const vocal = ctx.el("article", "s936-cmp-card");
-    vocal.appendChild(ctx.el("h4", "", "Uso vocal"));
-    line(ctx, vocal, "Subir tono", "más brillo, más tensión vocal");
-    line(ctx, vocal, "Bajar tono", "más cómodo, más íntimo");
-    line(ctx, vocal, "Recomendación", "prueba 2 tonos arriba/abajo antes de grabar voz definitiva");
-    grid.appendChild(vocal);
-    const inst = ctx.el("article", "s936-cmp-card");
-    inst.appendChild(ctx.el("h4", "", "Uso instrumental"));
-    line(ctx, inst, "Guitarra", "elige tonalidades con cuerdas abiertas si quieres resonancia");
-    line(ctx, inst, "Piano", "piensa en registro de la melodía y mano izquierda");
-    line(ctx, inst, "Ukelele", "tonalidades simples ayudan a cantar mejor");
-    grid.appendChild(inst);
-    shell.appendChild(grid);
-  }
-
-  function transposeChordName(name, fromKey, toKey) {
-    const text = String(name || "");
-    const match = text.match(/^([A-Ga-g])([#b]?)(.*)$/);
-    if (!match) return text;
-    const root = match[1].toUpperCase() + (match[2] || "");
-    const from = NOTE_INDEX[normalizeKey(fromKey)];
-    const to = NOTE_INDEX[normalizeKey(toKey)];
-    const pc = NOTE_INDEX[root];
-    if (from === undefined || to === undefined || pc === undefined) return text;
-    const diff = to - from;
-    const next = pcName(pc + diff, toKey);
-    return next + (match[3] || "");
-  }
 
 
   function renderStructureModule(ctx, shell) {
@@ -1868,244 +1681,14 @@ html, body{
 
   
   
-  function renderEditorModule(ctx, shell) {
-    const mod = window.Studio936SuiteProEditor || window.Studio936SuiteProModules?.editor;
-    if (mod && typeof mod.render === "function") {
-      return mod.render(ctx, shell);
-    }
-    return renderEditorGateway(ctx, shell);
-  }
 
-function renderEditorGateway(ctx, shell) {
-    const s = snap(ctx);
-    const sectionName = s.currentSectionName || s.currentSection || "Sección actual";
-    const chordName = ctx.currentChordName?.() || s.chordLabel || "Acorde actual";
-    const notes = typeof ctx.currentChordNotes === "function" ? ctx.currentChordNotes() : [];
 
-    const card = ctx.el("section", "s936-cmp-card important");
-    card.appendChild(ctx.el("h4", "", "Editor de composición"));
-    line(ctx, card, "Objetivo", "crear y corregir acordes, bajo, notas y compases sin salir del flujo creativo.");
-    line(ctx, card, "Sección activa", sectionName);
-    line(ctx, card, "Acorde activo", chordName);
-    const chips = ctx.el("div", "s936-cmp-chips");
-    notes.forEach((n, i) => chips.appendChild(ctx.el("span", "s936-cmp-chip " + (i === 0 ? "root" : ""), n)));
-    card.appendChild(chips);
-    const box = actions(ctx, card);
-    btn(ctx, box, "Abrir Editor real", () => ctx.callBridge?.("openEditor", () => false), "s936-cmp-btn warn");
-    btn(ctx, box, "Abrir Estructura", () => ctx.callBridge?.("openStructure", () => false), "s936-cmp-btn secondary");
-    btn(ctx, box, "Letra / TAB", () => ctx.callBridge?.("openLyrics", () => false), "s936-cmp-btn secondary");
-    shell.appendChild(card);
 
-    const grid = ctx.el("div", "s936-cmp-grid two");
-    const workflow = ctx.el("article", "s936-cmp-card");
-    workflow.appendChild(ctx.el("h4", "", "Flujo recomendado"));
-    line(ctx, workflow, "1", "define forma en Estructura DNA o Templates.");
-    line(ctx, workflow, "2", "entra al Editor y ajusta acordes/bajo/notas por sección.");
-    line(ctx, workflow, "3", "valida en Practice con letra, instrumento y timeline.");
-    line(ctx, workflow, "4", "produce en Studio con drums, mixer y REC Idea.");
-    grid.appendChild(workflow);
 
-    const why = ctx.el("article", "s936-cmp-card gold");
-    why.appendChild(ctx.el("h4", "", "Por qué vive en Compose"));
-    line(ctx, why, "Estructura", "decide la forma musical.");
-    line(ctx, why, "Editor", "escribe la armonía real.");
-    line(ctx, why, "Chord AI", "propone opciones si te falta color.");
-    line(ctx, why, "Scales", "te da material melódico sobre lo que escribes.");
-    grid.appendChild(why);
-    shell.appendChild(grid);
-  }
 
-function renderChordAI(ctx, shell) {
-    const key = keyOf(ctx);
-    const card = ctx.el("section", "s936-cmp-card important");
-    card.appendChild(ctx.el("h4", "", "Chord AI · sugeridor armónico"));
-    const toolbar = ctx.el("div", "s936-cmp-toolbar");
-    const goalField = field(ctx, "Objetivo");
-    const goalSelect = select(ctx, Object.keys(CHORD_GOALS).map((k) => [k, CHORD_GOALS[k].label]), state.chordGoal);
-    goalSelect.onchange = () => { state.chordGoal = goalSelect.value; saveState(); render(ctx); };
-    goalField.appendChild(goalSelect);
-    toolbar.appendChild(goalField);
-    card.appendChild(toolbar);
 
-    const goal = CHORD_GOALS[state.chordGoal] || CHORD_GOALS.coro;
-    line(ctx, card, "Intención", goal.intent);
-    const grid = ctx.el("div", "s936-cmp-grid");
-    goal.romans.forEach((romans, idx) => {
-      const suggestion = ctx.el("article", "s936-cmp-card");
-      suggestion.appendChild(ctx.el("h5", "", `Opción ${idx + 1}`));
-      const chords = romanListToChords(key, romans);
-      line(ctx, suggestion, "Romanos", romans.join(" → "));
-      line(ctx, suggestion, "En " + key, chords.join(" → "));
-      const chips = ctx.el("div", "s936-cmp-chips");
-      chords.forEach((ch, i) => chips.appendChild(ctx.el("span", "s936-cmp-chip " + (i === 0 ? "root" : ""), ch)));
-      suggestion.appendChild(chips);
-      const box = actions(ctx, suggestion);
-      const text = `Chord AI · ${goal.label}\nKey: ${key}\n${chords.join(" → ")}\nUso: ${goal.intent}`;
-      btn(ctx, box, "Copiar", () => copyText(ctx, text, "Progresión copiada."));
-      btn(ctx, box, "Enviar a REC Idea", () => saveComposeIdea(ctx, "Chord AI", text), "s936-cmp-btn secondary");
-      btn(ctx, box, "Aplicar", () => toast(ctx, "Aplicar progresión al editor será fase segura v1.1."), "s936-cmp-btn warn");
-      grid.appendChild(suggestion);
-    });
-    card.appendChild(grid);
-    shell.appendChild(card);
-  }
 
-  function renderTheory(ctx, shell) {
-    // v0.8.1: Teoría absorbe Escalas y Acordes IA como subtabs
-    const subtool = ctx.state.theorySubtool || "theory";
-    const subtabs = [
-      ["theory", "Teoría"],
-      ["scales", "Escalas"],
-      ["chordAI", "Acordes IA"]
-    ];
-    const subnav = ctx.el("div", "s936-cmp-subnav");
-    subtabs.forEach(([key, label]) => {
-      const btn = ctx.el("button", "s936-cmp-subtab" + (subtool === key ? " active" : ""), label);
-      btn.type = "button";
-      btn.onclick = () => { ctx.state.theorySubtool = key; render(ctx); };
-      subnav.appendChild(btn);
-    });
-    shell.appendChild(subnav);
 
-    if (subtool === "scales") return renderScales(ctx, shell);
-    if (subtool === "chordAI") return renderChordAI(ctx, shell);
-
-    const key = keyOf(ctx);
-    const grid = ctx.el("div", "s936-cmp-grid two");
-    [
-      ["Verso", "Estabilidad", "Cuenta la historia. Usa I, vi, IV y V con poca densidad.", "Menos notas, más espacio."],
-      ["Pre-coro", "Tensión", "Prepara el salto. Usa IV→V, ii→V o dominante sostenido.", "Aumenta ritmo, hi-hat, registro."],
-      ["Coro", "Resolución", "Hook claro. Resuelve a I o abre con IV para sensación grande.", "Frase repetible, melodía alta."],
-      ["Puente", "Contraste", "Cambia color: relativo menor, iv prestado, ii-V.", "Nuevo punto de vista de la letra."]
-    ].forEach(([name, role, harmony, arrange]) => {
-      const card = ctx.el("article", "s936-cmp-card");
-      card.appendChild(ctx.el("h4", "", name + " · " + role));
-      line(ctx, card, "Armonía", harmony);
-      line(ctx, card, "Arreglo", arrange);
-      line(ctx, card, "En " + key, theoryExample(name, key));
-      grid.appendChild(card);
-    });
-    shell.appendChild(grid);
-
-    const card = ctx.el("section", "s936-cmp-card gold");
-    card.appendChild(ctx.el("h4", "", "Regla de oro Studio 936"));
-    card.appendChild(ctx.el("p", "s936-cmp-muted", "La emoción manda: si una progresión suena simple pero canta verdad, es mejor que una progresión compleja sin alma. Usa teoría para dirigir la emoción, no para encerrarla."));
-    shell.appendChild(card);
-  }
-
-  function theoryExample(name, key) {
-    const map = {
-      Verso: ["I","V","vi","IV"],
-      "Pre-coro": ["IV","V","vi","V"],
-      Coro: ["I","V","vi","IV"],
-      Puente: ["vi","IV","I","V"]
-    };
-    return romanListToChords(key, map[name] || map.Coro).join(" → ");
-  }
-
-  function renderScales(ctx, shell) {
-    const s = snap(ctx);
-    const currentRoot = state.scaleRoot || keyOf(ctx);
-    const card = ctx.el("section", "s936-cmp-card important");
-    card.appendChild(ctx.el("h4", "", "Scales · mapa melódico"));
-    const toolbar = ctx.el("div", "s936-cmp-toolbar");
-    const rootField = field(ctx, "Raíz");
-    const rootSelect = select(ctx, SHARP.concat(["Bb","Eb","Ab","Db"]).map((n) => [n,n]), currentRoot);
-    rootSelect.onchange = () => { state.scaleRoot = rootSelect.value; saveState(); render(ctx); };
-    rootField.appendChild(rootSelect);
-    const typeField = field(ctx, "Escala");
-    const typeSelect = select(ctx, [
-      ["major","Mayor"],
-      ["naturalMinor","Menor natural"],
-      ["minorPent","Pentatónica menor"],
-      ["majorPent","Pentatónica mayor"],
-      ["blues","Blues"],
-      ["dorian","Dórica"],
-      ["mixolydian","Mixolidia"]
-    ], state.scaleType);
-    typeSelect.onchange = () => { state.scaleType = typeSelect.value; saveState(); render(ctx); };
-    typeField.appendChild(typeSelect);
-    toolbar.append(rootField, typeField);
-    card.appendChild(toolbar);
-
-    const notes = scaleNotes(currentRoot, state.scaleType);
-    const chips = ctx.el("div", "s936-cmp-chips");
-    notes.forEach((n, i) => chips.appendChild(ctx.el("span", "s936-cmp-chip " + (i === 0 ? "root" : ""), n)));
-    card.appendChild(chips);
-    renderPiano(ctx, card, notes, currentRoot);
-    line(ctx, card, "Uso composición", scaleUse(state.scaleType));
-    line(ctx, card, "Sobre acorde actual", "prueba notas largas en raíz/tercera/quinta y usa tensiones como paso.");
-    const text = `Studio 936 · Scales\nRoot: ${currentRoot}\nScale: ${state.scaleType}\nNotes: ${notes.join(" · ")}\nUse: ${scaleUse(state.scaleType)}`;
-    const box = actions(ctx, card);
-    btn(ctx, box, "Copiar escala", () => copyText(ctx, text, "Escala copiada."));
-    btn(ctx, box, "TXT", () => downloadTxt(ctx, "studio936-scale-" + slug(currentRoot + "-" + state.scaleType) + ".txt", text), "s936-cmp-btn secondary");
-    shell.appendChild(card);
-
-    const grid = ctx.el("div", "s936-cmp-grid two");
-    const melody = ctx.el("article", "s936-cmp-card");
-    melody.appendChild(ctx.el("h4", "", "Cómo usarla"));
-    line(ctx, melody, "Inicio frase", notes[0] + " o " + (notes[2] || notes[1]));
-    line(ctx, melody, "Tensión", notes[3] || notes[1]);
-    line(ctx, melody, "Reposo", notes[0] + " / " + (notes[4] || notes[2]));
-    line(ctx, melody, "Consejo", "canta primero, luego busca la nota.");
-    grid.appendChild(melody);
-
-    const current = ctx.el("article", "s936-cmp-card");
-    current.appendChild(ctx.el("h4", "", "Contexto actual"));
-    line(ctx, current, "Canción", s.title || "—");
-    line(ctx, current, "Estilo", s.style || "—");
-    line(ctx, current, "Acorde", ctx.currentChordName?.() || s.chordLabel || "—");
-    grid.appendChild(current);
-    shell.appendChild(grid);
-  }
-
-  function renderTabPro(ctx, shell) {
-    const card = ctx.el("section", "s936-cmp-card");
-    card.style.cssText = "text-align:center;padding:32px 20px;";
-    const icon = ctx.el("div", "", "🎸");
-    icon.style.cssText = "font-size:2.5rem;margin-bottom:12px;opacity:.6;";
-    const title = ctx.el("h4", "", "Tab Pro");
-    title.style.cssText = "color:#00ffcc;margin-bottom:8px;font-size:1rem;";
-    const sub = ctx.el("p", "s936-struct-muted", "Editor de tablatura y partitura por sección. Próximamente en Studio 936.");
-    sub.style.cssText = "max-width:240px;margin:0 auto 16px;line-height:1.6;";
-    const badge = ctx.el("span", "", "En construcción");
-    badge.style.cssText = "display:inline-block;background:rgba(180,100,255,.15);border:1px solid rgba(180,100,255,.4);border-radius:20px;color:#cc99ff;font-size:.62rem;font-weight:900;padding:4px 14px;text-transform:uppercase;letter-spacing:.6px;";
-    card.append(icon, title, sub, badge);
-    shell.appendChild(card);
-  }
-
-  function renderPiano(ctx, parent, notes, root) {
-    const active = new Set(notes.map((n) => NOTE_INDEX[normalizeKey(n)]).filter((pc) => pc !== undefined));
-    const rootPc = NOTE_INDEX[normalizeKey(root)];
-    const keyboard = ctx.el("div", "s936-cmp-piano");
-    const seq = [
-      ["C",0,"white"],["C#",1,"black"],["D",2,"white"],["D#",3,"black"],["E",4,"white"],["F",5,"white"],
-      ["F#",6,"black"],["G",7,"white"],["G#",8,"black"],["A",9,"white"],["A#",10,"black"],["B",11,"white"],
-      ["C",0,"white"],["C#",1,"black"],["D",2,"white"],["D#",3,"black"],["E",4,"white"],["F",5,"white"],
-      ["F#",6,"black"],["G",7,"white"],["G#",8,"black"],["A",9,"white"],["A#",10,"black"],["B",11,"white"]
-    ];
-    seq.forEach(([label, pc, kind], i) => {
-      const key = ctx.el("span", "s936-cmp-key " + kind, label.replace("#","♯"));
-      if (active.has(pc)) key.classList.add("on");
-      if (pc === rootPc && active.has(pc)) key.classList.add("root");
-      if (active.has(pc) && i > 12 && pc !== rootPc) key.classList.add("tension");
-      keyboard.appendChild(key);
-    });
-    parent.appendChild(keyboard);
-  }
-
-  function scaleUse(type) {
-    const map = {
-      major: "luz, resolución, melodía clara",
-      naturalMinor: "melancolía, introspección, narrativa",
-      minorPent: "guitarra, rock, blues, frases seguras",
-      majorPent: "pop, worship, melodía dulce",
-      blues: "tensión expresiva, guitarra, voz con carácter",
-      dorian: "menor con esperanza, funk/jazz",
-      mixolydian: "dominante, rock, gospel, latin y groove"
-    };
-    return map[type] || "melodía y solo";
-  }
 
   function field(ctx, label) {
     const div = ctx.el("div", "s936-cmp-field");
@@ -2124,13 +1707,6 @@ function renderChordAI(ctx, shell) {
     return sel;
   }
 
-  function saveComposeIdea(ctx, type, text) {
-    const key = "studio936_compose_ideas_v1";
-    const list = safe(() => JSON.parse(localStorage.getItem(key) || "[]"), []);
-    list.unshift({ id: "cmp_" + Date.now(), type, text, title: snap(ctx).title || "Canción", section: snap(ctx).currentSection || "", createdAt: new Date().toISOString() });
-    localStorage.setItem(key, JSON.stringify(list.slice(0, 80)));
-    toast(ctx, "Idea Compose guardada localmente.");
-  }
 
   function hash(str) {
     let h = 0;

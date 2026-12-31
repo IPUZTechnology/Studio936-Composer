@@ -18,8 +18,6 @@
 
   const STYLE_ID = "s936SuiteProStructureStylesV489Cambio94";
   const STATE_KEY = "s936_suitepro_structure_v4";
-  const APP_STORAGE_KEY = "studio936ComposerV25SongStructure";
-  const BACKUP_KEY = "studio936_structure_backups_v4";
   const NAV_KEY = "s936_chart_navigation_v1";
 
   const PART_OPTIONS = [
@@ -3981,7 +3979,6 @@ html, body{
     }
   }
 
-  function renderChangeBanner(ctx, root) { /* Cambio 39: tracker visual removido del dock. */ }
 
   function scheduleRightPanelChart(ctx, root) {
     const status = ctx.el("section", "s936-struct-right-status");
@@ -4046,18 +4043,6 @@ html, body{
   // v4.1 — COCKPIT HEADER: topbar compacta + menú ⚙ + add colapsable
 
   // ─── CAMBIO 18: MARCACIONES DE NAVEGACIÓN MUSICAL ───────────────────────
-  const NAV_TYPES = [
-    ["repeatStart", "𝄆 Inicio repetición"],
-    ["repeatEnd", "𝄇 Fin repetición"],
-    ["bis", "Bis / repetir bloque"],
-    ["fine", "Fine"],
-    ["segno", "𝄋 Segno"],
-    ["coda", "𝄌 Coda"],
-    ["dcFine", "D.C. al Fine"],
-    ["dsCoda", "D.S. al Coda"],
-    ["ending1", "Casilla 1"],
-    ["ending2", "Casilla 2"]
-  ];
 
   function readNavigationMarks() {
     try {
@@ -4068,232 +4053,10 @@ html, body{
     return Array.isArray(state?.draft?.navigation) ? state.draft.navigation : [];
   }
 
-  function writeNavigationMarks(marks) {
-    const clean = Array.isArray(marks) ? marks : [];
-    try {
-      localStorage.setItem(NAV_KEY, JSON.stringify({
-        version: "navigation-v1-cambio20",
-        updatedAt: new Date().toISOString(),
-        marks: clean
-      }));
-    } catch(_) {}
-    if (state.draft) state.draft.navigation = clean;
-    saveState();
-  }
 
-  function navTypeLabel(type) {
-    return (NAV_TYPES.find(([id]) => id === type) || [type, type])[1];
-  }
 
-  function navMarkText(mark) {
-    const label = navTypeLabel(mark.type);
-    if (mark.type === "bis" || mark.type === "repeatEnd") {
-      return label + " x" + Math.max(2, Number(mark.repeats) || 2);
-    }
-    return label;
-  }
 
-  function renderNavigationPanel(ctx, root, s, parts) {
-    const card = ctx.el("section", "s936-struct-card s936-struct-nav-card");
-    card.appendChild(ctx.el("h4", "", "Marcaciones musicales"));
-    card.appendChild(ctx.el("p", "s936-struct-muted", "Define las señales del mapa profesional: repeticiones, Fine, Segno, Coda y casillas. Cambio 24 las deja visibles arriba y dibujadas claramente en el Chart; la obediencia completa en práctica viene después."));
 
-    const grid = ctx.el("div", "s936-struct-nav-grid");
-
-    const partLabel = ctx.el("label", "", "Parte");
-    const partSelect = ctx.el("select", "");
-    parts.forEach((part, index) => {
-      const opt = ctx.el("option", "", (index + 1) + ". " + (part.label || labelFor(part.section)));
-      opt.value = String(index);
-      partSelect.appendChild(opt);
-    });
-    partLabel.appendChild(partSelect);
-
-    const barLabel = ctx.el("label", "", "Compás");
-    const barSelect = ctx.el("select", "");
-    barLabel.appendChild(barSelect);
-
-    const typeLabel = ctx.el("label", "", "Marca");
-    const typeSelect = ctx.el("select", "");
-    NAV_TYPES.forEach(([id, label]) => {
-      const opt = ctx.el("option", "", label);
-      opt.value = id;
-      typeSelect.appendChild(opt);
-    });
-    typeLabel.appendChild(typeSelect);
-
-    const repLabel = ctx.el("label", "", "Vueltas");
-    const repInput = ctx.el("input", "");
-    repInput.type = "number";
-    repInput.min = "2";
-    repInput.max = "8";
-    repInput.value = "2";
-    repLabel.appendChild(repInput);
-
-    const addBtn = ctx.el("button", "s936-struct-btn warn", "Agregar marca");
-
-    function refreshBars() {
-      barSelect.innerHTML = "";
-      const part = parts[Number(partSelect.value) || 0] || parts[0];
-      const bars = Math.max(1, Number(part?.bars) || inferredBars(s, part?.section) || 4);
-      for (let i = 0; i < bars; i += 1) {
-        const opt = ctx.el("option", "", "Compás " + (i + 1));
-        opt.value = String(i);
-        barSelect.appendChild(opt);
-      }
-    }
-
-    partSelect.onchange = refreshBars;
-    refreshBars();
-
-    addBtn.onclick = () => {
-      const part = parts[Number(partSelect.value) || 0];
-      if (!part) return;
-      const marks = readNavigationMarks();
-      const mark = {
-        id: "nav-" + Date.now() + "-" + Math.random().toString(16).slice(2),
-        section: part.section,
-        partLabel: part.label || labelFor(part.section),
-        bar: Number(barSelect.value) || 0,
-        type: typeSelect.value,
-        repeats: Math.max(2, Math.min(8, Number(repInput.value) || 2)),
-        createdAt: new Date().toISOString()
-      };
-      marks.push(mark);
-      marks.sort((a, b) => String(a.section).localeCompare(String(b.section)) || Number(a.bar || 0) - Number(b.bar || 0));
-      writeNavigationMarks(marks);
-      renderAgain(ctx);
-    };
-
-    grid.append(partLabel, barLabel, typeLabel, repLabel, addBtn);
-    card.appendChild(grid);
-
-    const list = ctx.el("div", "s936-struct-nav-list");
-    const marks = readNavigationMarks();
-    if (!marks.length) {
-      list.appendChild(ctx.el("span", "s936-struct-muted", "Sin marcaciones todavía."));
-    } else {
-      marks.forEach((mark) => {
-        const pill = ctx.el("span", "s936-struct-nav-pill");
-        pill.appendChild(document.createTextNode((mark.partLabel || mark.section) + " · C" + ((Number(mark.bar) || 0) + 1) + " · " + navMarkText(mark)));
-        const del = ctx.el("button", "", "×");
-        del.title = "Quitar marca";
-        del.onclick = () => {
-          writeNavigationMarks(readNavigationMarks().filter((item) => item.id !== mark.id));
-          renderAgain(ctx);
-        };
-        pill.appendChild(del);
-        list.appendChild(pill);
-      });
-    }
-    card.appendChild(list);
-
-    root.appendChild(card);
-  }
-
-  function renderSessionConsole(ctx, root, s, parts) {
-    const currentPart = parts?.[state.selectedIndex] || parts?.[0] || {};
-    const currentLabel = currentPart.label || currentPart.name || currentPart.section || "Sección";
-    const currentSection = currentPart.section || s?.currentSection || "";
-    const bpm = Number(state.draft?.meta?.bpm || s?.bpm || 95) || 95;
-    const style = state.draft?.meta?.style || s?.style || "Funk";
-
-    const card = ctx.el("section", "s936-struct-card s936-session-console-card");
-    const top = ctx.el("div", "s936-session-console-top");
-    const titleWrap = ctx.el("div", "s936-session-console-titlewrap");
-    titleWrap.appendChild(ctx.el("h4", "", "Mini consola sesión"));
-    titleWrap.appendChild(ctx.el("small", "", "Panel por sección · práctica y grabación futura"));
-    const engine = ctx.el("span", "s936-session-engine", "Motor: listo");
-    top.append(titleWrap, engine);
-    card.appendChild(top);
-
-    const display = ctx.el("div", "s936-session-display");
-    const chipPart = ctx.el("span", "s936-session-chip strong", "Parte: " + currentLabel);
-    const chipStyle = ctx.el("span", "s936-session-chip", "Ritmo: " + style);
-    const chipBpm = ctx.el("span", "s936-session-chip", "BPM: " + bpm);
-    display.append(chipPart, chipStyle, chipBpm);
-    card.appendChild(display);
-
-    const row = ctx.el("div", "s936-session-console-row main");
-    const play = ctx.el("button", "s936-struct-btn primary s936-session-big", "▶ Sesión");
-    const loop = ctx.el("button", "s936-struct-btn s936-session-big", "🔁 Loop");
-    const pulse = ctx.el("button", "s936-struct-btn s936-session-big", "🥁 Pulso");
-    const stop = ctx.el("button", "s936-struct-btn danger s936-session-big", "■ Stop");
-
-    function chartPanel() {
-      return document.getElementById("s936-chart-view-panel");
-    }
-
-    function setEngine(text, on) {
-      engine.textContent = text;
-      engine.classList.toggle("on", !!on);
-    }
-
-    play.onclick = () => {
-      const panel = chartPanel();
-      const ok = window.Studio936SuiteProChart?.startChartSectionPractice?.(panel, currentSection, { withPulse: false, sourceLabel: "Sesión" });
-      setEngine(ok ? "Motor: sesión activa" : "Motor: Chart no listo", ok);
-      play.classList.toggle("active", !!ok);
-      if (!ok) alert("El Chart todavía no está listo para practicar.");
-    };
-    loop.onclick = () => {
-      try {
-        window.dispatchEvent(new CustomEvent("studio936:chart-loop-current-section", {
-          detail: { section: currentSection, part: currentLabel }
-        }));
-      } catch(_) {}
-      const panel = chartPanel();
-      const ok = window.Studio936SuiteProChart?.startChartSectionPractice?.(panel, currentSection, { withPulse: false, sourceLabel: "Loop sesión" });
-      setEngine(ok ? "Loop de sesión activo" : "Loop preparado", !!ok);
-      play.classList.toggle("active", !!ok);
-    };
-    pulse.onclick = () => {
-      const panel = chartPanel();
-      const ok = window.Studio936SuiteProChart?.startChartSectionPractice?.(panel, currentSection, { withPulse: true, sourceLabel: "Sesión + pulso" });
-      setEngine(ok ? "Pulso de sesión activo" : "Motor: Chart no listo", ok);
-      pulse.classList.toggle("active", !!ok);
-    };
-    stop.onclick = () => {
-      window.Studio936SuiteProChart?.stopChartRhythmConsole?.({ stopAudio: true });
-      setEngine("Motor: listo", false);
-      play.classList.remove("active");
-      pulse.classList.remove("active");
-    };
-
-    row.append(play, loop, pulse, stop);
-    card.appendChild(row);
-
-    const smallRow = ctx.el("div", "s936-session-console-row secondary");
-    const fromHere = ctx.el("button", "s936-struct-btn", "▶ Desde parte");
-    const editMarks = ctx.el("button", "s936-struct-btn", "♪ Marcar compás");
-    const clearLoop = ctx.el("button", "s936-struct-btn", "Limpiar loop");
-    fromHere.onclick = () => {
-      try {
-        window.dispatchEvent(new CustomEvent("studio936:chart-practice-from-part", {
-          detail: { section: currentSection, part: currentLabel }
-        }));
-      } catch(_) {}
-      play.click();
-    };
-    editMarks.onclick = () => {
-      alert("Marca directamente en el Chart: clic sobre la nota/encabezado del compás.");
-    };
-    clearLoop.onclick = () => {
-      try {
-        window.dispatchEvent(new CustomEvent("studio936:chart-clear-practice-loop", {
-          detail: { section: currentSection }
-        }));
-      } catch(_) {}
-      setEngine("Loop limpio", false);
-    };
-    smallRow.append(fromHere, editMarks, clearLoop);
-    card.appendChild(smallRow);
-
-    const note = ctx.el("div", "s936-session-console-note", "Play superior = canción completa. Esta consola = práctica de la sección/parte. Próximo: REC, pads y consola flotante.");
-    card.appendChild(note);
-
-    root.appendChild(card);
-  }
 
 
 
@@ -4414,7 +4177,6 @@ html, body{
   const LYRIC_NOTE_ICON = { 1: svgNoteIcon("q"), 2: svgNoteIcon("h"), 3: svgNoteIcon("hd"), 4: svgNoteIcon("w") };
   // Cambio 61: versión en texto plano SOLO para el placeholder del cuadro de
   // texto (los placeholders no pueden contener HTML/SVG).
-  const LYRIC_NOTE_TEXT = { 1: "1T", 2: "2T", 3: "3T", 4: "4T" };
   const LYRIC_NOTE_LABEL = {
     1: "Negra · 1 tiempo",
     2: "Blanca · 2 tiempos",
@@ -4616,11 +4378,6 @@ html, body{
       panel.classList.add("s936-lyrics-popover-open");
       pop.hidden = false;
       openLyricPopovers.add(pop);
-    }
-    function closeLyricPopover(pop) {
-      pop.hidden = true;
-      openLyricPopovers.delete(pop);
-      if (!openLyricPopovers.size) panel.classList.remove("s936-lyrics-popover-open");
     }
     function closeAllLyricPopovers() {
       openLyricPopovers.forEach((pop) => { pop.hidden = true; });
@@ -5044,24 +4801,7 @@ html, body{
       status.textContent = text;
     }
 
-    function emitTool(eventName, labelText, extra = {}) {
-      try {
-        window.dispatchEvent(new CustomEvent(eventName, {
-          detail: { section, label, bpm, style, source: "zoom-session-console", ...extra }
-        }));
-      } catch(_) {}
-      setStatus(labelText);
-    }
 
-    function toolButton(className, titleText, hintText, eventName, statusText, extra) {
-      const btn = ctx.el("button", "s936-zoom-session-btn tool " + (className || ""));
-      btn.innerHTML = `<strong>${titleText}</strong><small>${hintText}</small>`;
-      btn.onclick = (e) => {
-        e.stopPropagation();
-        emitTool(eventName, statusText, extra || {});
-      };
-      return btn;
-    }
 
     function lyricToolButton() {
       const btn = ctx.el("button", "s936-zoom-session-btn tool lyric-card");
@@ -5123,161 +4863,6 @@ html, body{
     root.appendChild(card);
   }
 
-  function renderHeader(ctx, root, s, parts) {
-    const meta = state.draft.meta || {};
-
-    const shell = ctx.el("div", "s936-ckpt-shell");
-
-    // ── MENÚ COMPACTO: los datos maestros viven arriba en el Main ──
-    const topbar = ctx.el("div", "s936-ckpt-topbar s936-ckpt-topbar-compact");
-
-    // Cambio 31: no duplicar título/estilo/BPM en el dock. Se conservan en draft desde el Main.
-    const titleInput = null;
-    const styleSelect = null;
-    const bpmInput = null;
-
-    // Botón menú canción compacto
-    const menuBtn = ctx.el("button", "s936-ckpt-menu-btn s936-ckpt-menu-btn-wide");
-    menuBtn.title = "Menú canción";
-    menuBtn.innerHTML = "☰ Menú canción";
-    menuBtn.style.fontSize=".62rem";
-    menuBtn.style.letterSpacing=".35px";
-    menuBtn.setAttribute("aria-label", "Menú canción");
-
-    const dropdown = ctx.el("div", "s936-ckpt-dropdown");
-    dropdown.id = "s936CkptDropdown";
-
-    // ── CANCIÓN ──
-    const ddNueva = ctx.el("button", "s936-ckpt-dd-item", "✦ Nueva canción");
-    ddNueva.onclick = () => {
-      dropdown.classList.remove("open");
-      if (!window.confirm("¿Crear una canción nueva?")) return;
-      Promise.resolve(window.Studio936Library?.beforeNewSong?.("la nueva")).then((go) => { if (go !== false) try { window.Studio936AppBridge?.newSong?.(); } catch(_) {} });
-    };
-
-    const ddAbrir = ctx.el("button", "s936-ckpt-dd-item", "📂 Abrir de librería");
-    const fileInput = ctx.el("input", "s936-struct-hidden-file");
-    fileInput.type = "file"; fileInput.accept = "application/json,.json";
-    fileInput.style.display = "none";
-    fileInput.onchange = () => { const f = fileInput.files?.[0]; if (f) loadStructureFile(ctx, f); fileInput.value = ""; };
-    ddAbrir.onclick = async () => {
-      dropdown.classList.remove("open");
-      // Intentar abrir con File System Access API desde carpeta guardada
-      const savedHandle = await getLibraryDirHandle();
-      if (savedHandle && window.showOpenFilePicker) {
-        try {
-          const [fh] = await window.showOpenFilePicker({
-            startIn: savedHandle,
-            types: [{ description: "Studio 936", accept: { "application/json": [".json"] } }],
-            multiple: false
-          });
-          const file = await fh.getFile();
-          loadStructureFile(ctx, file);
-          return;
-        } catch(e) { if (e.name !== "AbortError") console.warn(e); }
-      }
-      // Fallback: input file normal
-      const lib = window.Studio936SuiteProLibrary || window.Studio936SuiteProModules?.library;
-      if (lib && typeof lib.openPicker === "function") {
-        lib.openPicker((song) => { if (song) loadStructureFromSong(ctx, song); });
-      } else { fileInput.click(); }
-    };
-
-    const ddGuardarLib = ctx.el("button", "s936-ckpt-dd-item", "💾 Guardar en librería");
-    ddGuardarLib.onclick = async () => {
-      dropdown.classList.remove("open");
-      await saveToLibraryDir(ctx, s, parts);
-    };
-
-    const ddSep1 = ctx.el("div", "s936-ckpt-dd-sep");
-
-    const ddPlantillas = ctx.el("button", "s936-ckpt-dd-item", "🎼 Plantillas");
-    ddPlantillas.onclick = () => {
-      dropdown.classList.remove("open");
-      try {
-        const compose = window.Studio936SuiteProCompose || window.Studio936SuiteProModules?.compose;
-        if (compose && typeof compose.goTo === "function") { compose.goTo("templates"); return; }
-        if (ctx.state) { ctx.state.composeTool = "structure"; ctx.state.structureSubtool = "templates"; }
-        const composeRender = window.Studio936SuiteProModules?.compose?.render;
-        if (composeRender && ctx) composeRender(ctx);
-      } catch(_) {}
-    };
-
-    const ddInspiracion = ctx.el("button", "s936-ckpt-dd-item", "✨ Inspiración");
-    ddInspiracion.onclick = () => {
-      dropdown.classList.remove("open");
-      try {
-        const compose = window.Studio936SuiteProCompose || window.Studio936SuiteProModules?.compose;
-        if (compose && typeof compose.goTo === "function") { compose.goTo("inspire"); return; }
-        if (ctx.state) { ctx.state.composeTool = "structure"; ctx.state.structureSubtool = "inspire"; }
-        const composeRender = window.Studio936SuiteProModules?.compose?.render;
-        if (composeRender && ctx) composeRender(ctx);
-      } catch(_) {}
-    };
-
-    const ddSep2 = ctx.el("div", "s936-ckpt-dd-sep");
-
-    // ── BORRADOR ──
-    const ddConfirmar = ctx.el("button", "s936-ckpt-dd-item warn", "✓ Salvar cambios");
-    ddConfirmar.onclick = () => { dropdown.classList.remove("open"); applyDraft(ctx); };
-
-    const ddDescartar = ctx.el("button", "s936-ckpt-dd-item", "↺ Descartar cambios");
-    ddDescartar.onclick = () => {
-      dropdown.classList.remove("open");
-      if (!window.confirm("¿Descartar cambios y volver a la canción actual?")) return;
-      const fresh = snap(ctx);
-      state.draft = {
-        createdAt: new Date().toISOString(),
-        parts: readArrangement(fresh),
-        clones: {}, notes: {},
-        meta: {
-          title: fresh.title || fresh.project?.title || document.getElementById("songTitle")?.value || "Canción sin nombre",
-          style: fresh.style || fresh.project?.style || document.getElementById("styleSelect")?.value || "pop",
-          bpm: Number(fresh.bpm || fresh.project?.bpm || document.getElementById("bpmSlider")?.value || 95)
-        },
-        importedLyrics: {}, importedSolos: {}
-      };
-      state.editingIndex = -1;
-      saveState(); renderAgain(ctx);
-    };
-
-    const ddSep3 = ctx.el("div", "s936-ckpt-dd-sep");
-
-    const ddExportar = ctx.el("button", "s936-ckpt-dd-item", "⬇ Exportar MusicXML");
-    ddExportar.onclick = () => { dropdown.classList.remove("open"); exportMusicXML(ctx, s, parts); };
-
-    const ddSep4 = ctx.el("div", "s936-ckpt-dd-sep");
-    const ddConfig = ctx.el("button", "s936-ckpt-dd-item", "⚙ Configurar librería");
-    ddConfig.onclick = () => { dropdown.classList.remove("open"); openLibraryConfig(ctx); };
-
-    dropdown.append(ddNueva, ddAbrir, ddGuardarLib, ddSep1, ddPlantillas, ddInspiracion, ddSep2, ddConfirmar, ddDescartar, ddSep3, ddExportar, ddSep4, ddConfig, fileInput);
-
-    // Toggle dropdown ☰ — position:absolute dentro del menuBtn
-    menuBtn.onclick = (e) => {
-      e.stopPropagation();
-      const isOpen = dropdown.classList.contains("open");
-      document.querySelectorAll(".s936-ckpt-dropdown.open").forEach(d => d.classList.remove("open"));
-      if (!isOpen) dropdown.classList.add("open");
-    };
-    document.addEventListener("click", (e) => {
-      if (!menuBtn.contains(e.target)) dropdown.classList.remove("open");
-    });
-
-    // Dropdown dentro del botón — position absolute relativo al botón
-    menuBtn.style.position = "relative";
-    menuBtn.appendChild(dropdown);
-    topbar.append(menuBtn);
-    shell.appendChild(topbar);
-
-    // ── STATUS BAR ──
-    const statusBar = ctx.el("div", "s936-ckpt-status");
-    const dot = ctx.el("span", "s936-ckpt-status-dot");
-    const statusText = ctx.el("span", "", `${parts.length} partes · ${totalBars(parts)} compases · ${uniqueSectionCount(parts)} secciones`);
-    statusBar.append(dot, statusText);
-    shell.appendChild(statusBar);
-
-    root.appendChild(shell);
-  }
 
   // Construye el bloque "+ Crear Sección" — usado en renderBuilder
   function buildAddSection(ctx, s, parts) {
@@ -5845,27 +5430,6 @@ html, body{
   }
 
 
-  function styleOptions(ctx, s) {
-    const select = document.getElementById("styleSelect");
-    if (select?.options?.length) {
-      return Array.from(select.options).map((option) => ({
-        value: option.value,
-        label: option.textContent || option.value
-      }));
-    }
-    return [
-      { value:"funk", label:"Funk" },
-      { value:"pop", label:"Pop" },
-      { value:"rock", label:"Rock" },
-      { value:"ballad", label:"Balada" },
-      { value:"worship", label:"Worship" },
-      { value:"jazz", label:"Jazz" },
-      { value:"bossa", label:"Bossa Nova" },
-      { value:"reggae", label:"Reggae" },
-      { value:"salsa", label:"Salsa" },
-      { value:"cumbia", label:"Cumbia" }
-    ];
-  }
 
   function duplicatePart(ctx, s, parts, index) {
     const sourcePart = parts[index];
@@ -6141,56 +5705,10 @@ html, body{
   }
 
 
-  function exportMusicXML(ctx, s, parts) {
-    try {
-      const meta = state.draft.meta || {};
-      const title = meta.title || "Canción";
-      const bpm = meta.bpm || 95;
-      let measures = "";
-      let measureNum = 1;
-      parts.forEach(part => {
-        const bars = Math.max(1, Number(part.bars) || 4);
-        const timeSig = part.timeSig || "4/4";
-        const [beats, beatType] = timeSig.split("/");
-        const items = draftOrLiveItems(s, part.section);
-        for (let b = 0; b < bars; b++) {
-          const chord = items[b % Math.max(1, items.length)];
-          const chordName = chord?.name || chord?.chord || "";
-          measures += `    <measure number="${measureNum}">
-      <direction><direction-type><words>${b === 0 ? part.label || "" : ""}</words></direction-type></direction>
-      ${b === 0 ? `<attributes><divisions>4</divisions><time><beats>${beats}</beats><beat-type>${beatType}</beat-type></time></attributes>` : ""}
-      <harmony><root><root-step>${chordName.replace(/[^A-G]/,"") || "C"}</root-step></root><kind>${chordName.includes("m") ? "minor" : "major"}</kind></harmony>
-      <note><rest/><duration>16</duration><type>whole</type></note>
-    </measure>
-`;
-          measureNum++;
-        }
-      });
-      const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 4.0 Partwise//EN"
-  "http://www.musicxml.org/dtds/partwise.dtd">
-<score-partwise version="4.0">
-  <work><work-title>${title}</work-title></work>
-  <identification><encoding><software>Studio 936 Composer</software></encoding></identification>
-  <part-list><score-part id="P1"><part-name>Chord Chart</part-name></score-part></part-list>
-  <part id="P1">
-${measures}  </part>
-</score-partwise>`;
-      const blob = new Blob([xml], { type:"application/vnd.recordare.musicxml+xml" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      const slug = title.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "cancion";
-      a.href = url; a.download = `studio936-${slug}.musicxml`;
-      document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(url);
-      toast(ctx, "Exportado como MusicXML.");
-    } catch(e) { toast(ctx, "Error al exportar MusicXML."); console.warn(e); }
-  }
 
 
   // ── Storage Service v1 · Local (futuro: Cloudflare Pro) ──
   const LS_DIR_KEY = "s936_library_dir_name";
-  const LS_SONGS_KEY = "s936_library_songs_v1";
   let _dirHandle = null; // FileSystemDirectoryHandle en memoria
 
   // Cambio 192: hasta ahora _dirHandle se perdía al recargar la página —
@@ -6260,82 +5778,8 @@ ${measures}  </part>
     catch(_) { return null; }
   }
 
-  async function saveToLibraryDir(ctx, s, parts) {
-    const payload = structurePayload(ctx, s, parts);
-    const meta = payload.meta || {};
-    const slug = String(meta.title || "cancion")
-      .toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"")
-      .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "cancion";
-    const filename = `studio936-${slug}.json`;
-    const json = JSON.stringify(payload, null, 2);
 
-    // 1. Intentar con carpeta configurada (File System Access API)
-    const dirHandle = await getLibraryDirHandle();
-    if (dirHandle && window.FileSystemFileHandle) {
-      try {
-        const fh = await dirHandle.getFileHandle(filename, { create: true });
-        const writable = await fh.createWritable();
-        await writable.write(json);
-        await writable.close();
-        // Guardar también en localStorage como backup
-        saveToLocalLib(payload);
-        // Cambio 235: también enviar a la Librería nueva como borrador
-        syncToStudio936Library(payload);
-        toast(ctx, `Guardado en carpeta: ${filename}`);
-        return;
-      } catch(e) { console.warn("FileSystem write error:", e); }
-    }
 
-    // 2. Fallback: localStorage + descarga
-    saveToLocalLib(payload);
-    // Cambio 235: también enviar a la Librería nueva como borrador
-    syncToStudio936Library(payload);
-    // Descarga automática
-    const blob = new Blob([json], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a"); a.href = url; a.download = filename;
-    document.body.appendChild(a); a.click(); a.remove();
-    URL.revokeObjectURL(url);
-    toast(ctx, "Guardado en librería local.");
-  }
-
-  // Cambio 235: después de guardar (carpeta o fallback), también enviar
-  // a la Librería nueva (Studio936Library) como borrador. Si no hay sesión
-  // activa, falla en silencio — la canción ya quedó guardada localmente.
-  async function syncToStudio936Library(payload) {
-    const lib = window.Studio936Library;
-    if(!lib || typeof lib.saveOrUpdateCurrent !== 'function') return;
-    const snapshot = {
-      title: payload.meta?.title || 'Sin título',
-      author: payload.meta?.author || '',
-      style: payload.meta?.style || '',
-      bpm: payload.meta?.bpm || 95,
-      instrument: payload.meta?.instrument || 'piano',
-      sections: payload.sections || {},
-      lyrics: payload.lyrics || {},
-      status: 'draft'
-    };
-    try { lib.saveOrUpdateCurrent(window.Studio936SongVoz.attach(snapshot)); } catch(_) {}
-  }
-
-  function saveToLocalLib(payload) {
-    try {
-      const list = JSON.parse(localStorage.getItem(LS_SONGS_KEY) || "[]");
-      const existing = list.findIndex(x => x.id === payload.meta?.title);
-      const entry = {
-        id: payload.meta?.title || Date.now().toString(36),
-        title: payload.meta?.title || "Sin título",
-        style: payload.meta?.style || "",
-        bpm: payload.meta?.bpm || 95,
-        parts: payload.parts?.length || 0,
-        savedAt: new Date().toISOString(),
-        payload
-      };
-      if (existing >= 0) list[existing] = entry;
-      else list.unshift(entry);
-      localStorage.setItem(LS_SONGS_KEY, JSON.stringify(list.slice(0, 80)));
-    } catch(e) {}
-  }
 
   function openLibraryConfig(ctx) {
     // Cerrar modal anterior
@@ -6416,138 +5860,13 @@ ${measures}  </part>
     document.body.appendChild(overlay);
   }
 
-  function parseChordNames(value) {
-    return String(value || "")
-      .split(/[\n,;|·]+/)
-      .map((name) => name.trim())
-      .filter(Boolean)
-      .slice(0, 32);
-  }
-
-  function structurePayload(ctx, s, parts) {
-    const sections = {};
-    Array.from(new Set(parts.map((part) => part.section))).forEach((section) => {
-      sections[section] = cloneItems(draftOrLiveItems(s, section));
-    });
-    const lyrics = {};
-    const solos = {};
-    const liveLyrics = Object.assign({}, s.lyrics || {}, state.draft?.importedLyrics || {});
-    const liveSolos = Object.assign({}, s.sectionSolos || {}, state.draft?.importedSolos || {});
-    Object.keys(sections).forEach((section) => {
-      if (liveLyrics[section] !== undefined) lyrics[section] = liveLyrics[section];
-      if (liveSolos[section] !== undefined) solos[section] = liveSolos[section];
-    });
-    return {
-      format: "studio936-structure",
-      version: 4,
-      savedAt: new Date().toISOString(),
-      meta: Object.assign({}, state.draft?.meta || {}),
-      parts: cloneItems(parts),
-      sections,
-      lyrics,
-      sectionSolos: solos
-    };
-  }
-
-  function saveStructureFile(ctx, s, parts) {
-    const payload = structurePayload(ctx, s, parts);
-    const blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    const name = String(payload.meta?.title || "estructura")
-      .toLowerCase()
-      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "estructura";
-    a.href = url;
-    a.download = `studio936-${name}-estructura.json`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    toast(ctx, "Estructura guardada en JSON.");
-  }
-
-  function loadStructureFromSong(ctx, song) {
-    // v0.8.1: cargar canción desde librería
-    try {
-      if (!song || typeof song !== "object") return;
-      const parts = Array.isArray(song.arrangement) ? song.arrangement : readArrangement(song);
-      const clones = {};
-      parts.forEach(p => {
-        if (song.sections?.[p.section]) {
-          clones[p.section] = { source:"", items: song.sections[p.section], createdAt: new Date().toISOString() };
-        }
-      });
-      state.draft = {
-        createdAt: new Date().toISOString(),
-        parts,
-        clones,
-        notes: {},
-        meta: {
-          title: song.title || song.project?.title || "Canción",
-          style: song.style || song.project?.style || "pop",
-          bpm: Number(song.bpm || song.project?.bpm || 95)
-        },
-        importedLyrics: song.lyrics || {},
-        importedSolos: song.solos || {}
-      };
-      state.editingIndex = -1;
-      saveState();
-      renderAgain(ctx);
-    } catch(e) { console.warn("loadStructureFromSong error:", e); }
-  }
-
-  function loadStructureFile(ctx, file) {
-    const reader = new FileReader();
-    reader.onerror = () => toast(ctx, "No se pudo leer el archivo.");
-    reader.onload = () => {
-      const data = safe(() => JSON.parse(String(reader.result || "{}")), null);
-      if (!data || data.format !== "studio936-structure" || !Array.isArray(data.parts)) {
-        return toast(ctx, "El archivo no es una estructura válida de Studio 936.");
-      }
-      if (!window.confirm(`¿Cargar la estructura “${data.meta?.title || file.name}” en el tablero? La canción central no cambia hasta pulsar Aplicar estructura.`)) return;
-      const clones = {};
-      Object.keys(data.sections || {}).forEach((section) => {
-        clones[section] = {
-          source: "archivo",
-          items: cloneItems(data.sections[section]),
-          createdAt: new Date().toISOString()
-        };
-      });
-      state.draft = {
-        createdAt: new Date().toISOString(),
-        parts: cloneItems(data.parts),
-        clones,
-        notes: {},
-        meta: {
-          title: data.meta?.title || "Canción sin nombre",
-          style: data.meta?.style || "pop",
-          bpm: Math.max(50, Math.min(180, Number(data.meta?.bpm) || 95))
-        },
-        importedLyrics: Object.assign({}, data.lyrics || {}),
-        importedSolos: Object.assign({}, data.sectionSolos || {})
-      };
-      state.editingIndex = -1;
-      saveState();
-      renderAgain(ctx);
-      toast(ctx, "Estructura cargada en el tablero.");
-    };
-    reader.readAsText(file);
-  }
 
 
 
-  function structureStatus(parts) {
-    const hasChorus = parts.some((p) => /chorus|coro/i.test((p.section || "") + " " + (p.label || "")));
-    const hasVerse = parts.some((p) => /verse|verso/i.test((p.section || "") + " " + (p.label || "")));
-    const hasBridge = parts.some((p) => /bridge|puente|interlude|interludio/i.test((p.section || "") + " " + (p.label || "")));
 
-    if (!parts.length) return "Todavía no hay forma definida.";
-    if (!hasVerse || !hasChorus) return "La forma necesita al menos verso y coro para funcionar como canción.";
-    if (parts.length < 5) return "Hay una base funcional; puede necesitar intro, repetición o cierre.";
-    if (!hasBridge) return "Forma sólida; un puente o interludio puede aportar contraste.";
-    return "Forma completa y lista para trabajar acordes, letra y arreglo.";
-  }
+
+
+
 
 
 
@@ -6585,71 +5904,6 @@ ${measures}  </part>
 
 
 
-  function applyDraft(ctx) {
-    const s = snap(ctx);
-    const parts = ensureDraft(ctx).slice();
-    if (!parts.length) return toast(ctx, "No hay estructura para aplicar.");
-    const msg = [
-      "Esto aplicará el tablero ADN a la canción actual.",
-      "",
-      "Actualiza título, estilo, tempo, forma, compases y acordes editados.",
-      "Guarda un backup local antes de aplicar.",
-      "",
-      "¿Aplicar estructura?"
-    ].join("\n");
-    if (!window.confirm(msg)) return;
-
-    const current = safe(() => JSON.parse(JSON.stringify(s.project || s)), {}) || {};
-    backup(ctx, current);
-
-    const sections = Object.assign({}, current.sections || s.sections || {});
-    const lyrics = Object.assign({}, current.lyrics || s.lyrics || {}, state.draft?.importedLyrics || {});
-    const sectionSolos = Object.assign({}, current.sectionSolos || s.sectionSolos || {}, state.draft?.importedSolos || {});
-    const key = projectKey(s, current);
-
-    const clones = state.draft?.clones || {};
-    Object.keys(clones).forEach((section) => {
-      sections[section] = cloneItems(clones[section].items || []);
-      if (lyrics[section] === undefined) lyrics[section] = "";
-      if (!sectionSolos[section]) sectionSolos[section] = { key, scale: "major", phrase: "" };
-    });
-
-    parts.forEach((part) => {
-      if (!Array.isArray(sections[part.section]) || !sections[part.section].length) {
-        sections[part.section] = defaultChordsFor(part.type || part.section, key, part.bars);
-      }
-      if (lyrics[part.section] === undefined) lyrics[part.section] = "";
-      if (!sectionSolos[part.section]) sectionSolos[part.section] = { key, scale: "major", phrase: "" };
-    });
-
-    const meta = state.draft?.meta || {};
-    const project = Object.assign({}, current, {
-      // Owner: BUG DE RAÍZ encontrado -- esto nunca apagaba isNewSong,
-      // así que después de "Aplicar Estructura" (con un arreglo real ya
-      // armado), al recargar la página normalizeArrangement() (song-
-      // model.js) seguía viendo isNewSong:true y devolvía SIEMPRE []
-      // -- el arreglo recién aplicado se borraba solo en la primera
-      // recarga. Se apaga acá porque este es el momento exacto en que
-      // la canción deja de estar en blanco.
-      isNewSong: false,
-      title: String(meta.title || current.title || s.title || "Canción sin nombre").trim(),
-      style: meta.style || current.style || s.style || "pop",
-      bpm: Math.max(50, Math.min(180, Number(meta.bpm || current.bpm || s.bpm || 95))),
-      sections,
-      lyrics,
-      sectionSolos,
-      arrangement: parts.map((p) => ({
-        section: p.section,
-        label: p.label || labelFor(p.section),
-        bars: Math.max(1, Number(p.bars) || suggestedBars(p.section))
-      })),
-      updatedAt: new Date().toISOString()
-    });
-
-    localStorage.setItem(APP_STORAGE_KEY, JSON.stringify(project));
-    toast(ctx, "Estructura aplicada. Recargando canción...");
-    setTimeout(() => window.location.reload(), 450);
-  }
 
   function defaultChordsFor(section, key, bars) {
     const map = {
@@ -6733,11 +5987,6 @@ ${measures}  </part>
     return Array.from(new Set(intervals)).slice(0, 5).map((n, i) => names[(root + n) % 12] + (i < 3 ? "3" : "4"));
   }
 
-  function backup(ctx, project) {
-    const list = safe(() => JSON.parse(localStorage.getItem(BACKUP_KEY) || "[]"), []) || [];
-    list.unshift({ id:"structure_" + Date.now(), createdAt:new Date().toISOString(), title:project.title || "Canción", project });
-    localStorage.setItem(BACKUP_KEY, JSON.stringify(list.slice(0, 20)));
-  }
 
 
   function renderAgain(ctx) {
@@ -6755,7 +6004,6 @@ ${measures}  </part>
   }
 
   function totalBars(parts) { return parts.reduce((sum, p) => sum + Math.max(1, Number(p.bars) || suggestedBars(p.section)), 0); }
-  function uniqueSectionCount(parts) { return new Set(parts.map((p) => p.section)).size; }
 
   function field(ctx, label) {
     const wrap = ctx.el("div", "s936-struct-field");
