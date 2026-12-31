@@ -650,7 +650,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Revisión y aprobación antes de publicar (2026-12-31, construida, sin publicar)
+## Revisión y aprobación antes de publicar (2026-12-31, publicada)
 
 **Requisitos definidos por el Owner:**
 
@@ -663,13 +663,13 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 **Revisado en el código:** hoy el Escenario muestra una canción sin que nadie la apruebe (solo se retira después, con reportes). El máster en WAV se descarga y no se guarda en la nube. La portada sube a 1.000 puntos como máximo. La huella SHA-256 existe para la voz grabada, no para el máster.
 
-**Construido (31 dic, maqueta aprobada por el Owner; en ramas, sin publicar y sin ningún distribuidor conectado):**
+**Construido (31 dic, maqueta aprobada por el Owner; publicada con el sí del Owner, sin ningún distribuidor conectado):**
 
-- **Servidor** (repo de la API, rama `claude/revision`, `src/revision.js`): lanzamientos con versiones, máster y portada privados, huella SHA-256 comprobada al subir, y la fila de revisión. Solo el dueño (`STUDIO_OWNERS`) revisa. Cambiar una canción ya respondida crea otra versión, que se revisa de nuevo.
+- **Servidor** (repo de la API, `src/revision.js`): lanzamientos con versiones, máster y portada privados, huella SHA-256 comprobada al subir, y la fila de revisión. Solo el dueño (`STUDIO_OWNERS`) revisa. Cambiar una canción ya respondida crea otra versión, que se revisa de nuevo.
 - **Mis lanzamientos** (Librería): enviar, guardar en borrador, retirar, ver la respuesta con sus notas en el minuto exacto y enviar otra vez. Si no pone portada, sale la que dibuja el estudio.
 - **Producción:** botón «Enviar a revisión» junto a «Descargar máster». Lleva el máster al formulario con la letra y la portada de la canción abierta.
 - **Revisión** (solo el dueño): oír, leer la letra, poner notas en un punto, las cuatro preguntas, la clasificación sugerida (decide la persona), para quién es y el mensaje. «Respondidas» guarda cada respuesta.
-- **Escenario:** lo que se sube para «Todos» sale cuando se aprueba. Mientras tanto suena con su enlace. **Al publicar, las canciones que hoy están para «Todos» también quedan en revisión** y dejan de salir en las listas hasta aprobarlas.
+- **Escenario:** lo que se sube para «Todos» sale cuando se aprueba. Mientras tanto suena con su enlace. **Las canciones que ya estaban para «Todos» también quedaron en revisión** y no salen en las listas hasta aprobarlas.
 - **Sin probar:** subir un máster grande (unos 60 MB) al servidor real, y un iPhone real.
 - **No construido, sin aprobar:** señalar letras delicadas con IA (E) y el reparto configurable (F).
 
