@@ -1,0 +1,45 @@
+// node pruebas/pantalla/acordes.pantalla.js — la pantalla de acordes: un solo instrumento montado, cada punto en su sitio, sonar, guardar, deshacer y cancelar. Las fotos quedan en fotos/ac-*.png. TAM=1194x834 para una sola pantalla; TAM=0 sin recorrer pantallas.
+require('./correr.js')(`
+const wait=(t)=>g.waitForTimeout(t),er=[];g.on('pageerror',(e)=>er.push(e.message));g.on('console',(m)=>{if(m.type()==='error'&&!/Failed to load/.test(m.text()))er.push(m.text())});
+const A=g.locator('.s936ac'),d=(n)=>A.locator('[data-guia="'+n+'"]'),foto=(n)=>g.screenshot({path:'pruebas/pantalla/fotos/ac-'+n+'.png'}),nombre=()=>A.locator('.nombre h2').innerText().then((t)=>t.replace(/\\s/g,''));
+const vista=()=>g.evaluate(()=>Studio936SuiteProChart.guide.bars().slice(0,8).map((b)=>b.chords.map((c)=>c.name).join('+')||'-').join(' ')),mapas=()=>g.evaluate(()=>JSON.parse(localStorage.s936_chart_voicings_v1||'{}'));
+const abre=async(i)=>{await g.locator('.s936-ch-cont-cell.chord').nth(i).locator('.s936-ch-cont-seg').first().click({position:{x:30,y:40}});await A.waitFor();await wait(350)};
+// Lo que se ve: qué instrumentos hay montados, y que ninguna pieza se monte sobre otra.
+const monta=()=>g.evaluate(()=>{const q=(s)=>[...document.querySelectorAll('.s936ac '+s)],r=(e)=>e.getBoundingClientRect(),v=q('.escena>*').map(r),ids=q('[id]').map((e)=>e.id);
+return {dibujos:q('.mastil>svg').map((e)=>e.dataset.inst).join(),hijos:q('.escena>*').length,rieles:q('.riel').length,encima:v.some((a,i)=>i&&a.top<v[i-1].bottom-1),repetidos:ids.length-new Set(ids).size,ancho:document.querySelector('.s936ac').scrollWidth-innerWidth}});
+const puntos=()=>g.evaluate(()=>{const R=(e)=>e.getBoundingClientRect(),q=(s)=>[...document.querySelectorAll('.s936ac '+s)],z=[...q('.toque[aria-pressed=true]'),...q('.tecla[aria-pressed=true]>rect:first-child')].map(R),n=q('.nota .bola').map(R);return n.length>0&&n.length===z.length&&n.every((b)=>z.some((t)=>{const x=b.left+b.width/2,y=b.top+b.height/2;return x>t.left&&x<t.right&&y>t.top&&y<t.bottom}))});
+await g.evaluate(()=>{Studio936Practica?.close?.();window.L=[];const G=Studio936Guitarras,p=G.play;G.play=function(c,o,id,x){const n=p.apply(this,arguments);L.push([id,x.midi]);const s=n.stop;n.stop=(t)=>{L.push('calla');return s(t)};return n}});await wait(700);
+const todas=(process.env.TAM==='0'?[]:process.env.TAM?[process.env.TAM]:['1864x984','1194x790','834x1150','390x800']).map((t)=>t.split('x').map(Number));
+const orden=['piano','guitar','ukulele','bass','piano','ukulele','guitar','bass','guitar'];
+for(const [w,h] of todas){await g.setViewportSize({width:1864,height:984});await wait(300);await abre(2);await g.setViewportSize({width:w,height:h});await wait(300);let mal='';
+for(const i of orden){await d('instrumento-'+i).click();const m=await monta();await wait(60);if(m.dibujos!==i||m.rieles!==1||m.hijos!==3||m.encima||m.repetidos||m.ancho>0||!await puntos())mal+=i+JSON.stringify(m)+' ';}
+ok('un solo instrumento, sin montarse, en '+w+'x'+h,!mal);if(mal)console.log(mal);
+for(const i of ['guitar','piano','ukulele','bass']){await d('instrumento-'+i).click();await wait(250);await foto(w+'-'+i)}
+await d('instrumento-guitar').click();await d('libreria').click();await wait(250);await foto(w+'-libreria');await g.keyboard.press('Escape');ok('Escape cierra solo la Librería',await A.count()===1&&!await A.locator('.lib').count());await d('cancelar').click();await wait(150);ok('cerrada',!await A.count())}
+await g.setViewportSize({width:1864,height:984});await wait(400);const antes=await vista(),m0=JSON.stringify(await mapas());console.log(antes);
+// Cambiar rápido mientras suena: lo del instrumento viejo se calla y no llega tarde.
+await abre(0);await d('oir-arpegio').click();await d('instrumento-piano').click();await g.evaluate(()=>{L.length=0});await wait(1500);ok('al cambiar no llegan notas del anterior',await g.evaluate(()=>!L.some((x)=>x[0]==='espanola')),await g.evaluate(()=>JSON.stringify(L)));
+await d('oir-acorde').click();await wait(400);ok('el piano suena',await g.evaluate(()=>L.filter((x)=>x[0]==='piano').length>=3));
+// Cada instrumento vuelve con lo suyo.
+await d('instrumento-guitar').click();await d('forma-1').click();const g1=await A.locator('.nota').count();await d('instrumento-ukulele').click();await d('instrumento-bass').click();await d('instrumento-guitar').click();ok('la guitarra vuelve como la dejé',await d('forma-1').getAttribute('aria-pressed')==='true'&&await A.locator('.nota').count()===g1);
+// Teoría: nota, alteración inválida, a mano.
+await d('nota-F').click();await d('alteracion-#').click();await d('calidad-7').click();ok('Fa sostenido 7',await nombre()==='F♯7',await nombre());await d('nota-E').click();ok('Mi no lleva sostenido',await nombre()==='E7'&&await d('alteracion-#').isDisabled());
+await d('calidad-mayor').click();await d('forma-0').click();await d('aire-3').click();ok('con el Sol al aire es Mi menor',await nombre()==='Em',await nombre());await d('callar-3').click();ok('callar una cuerda no le cambia el nombre',await nombre()==='Em');await d('cuerda-3-traste-1').click();ok('y vuelve a ser Mi',await nombre()==='E',await nombre());
+// El otro instrumento recibe el acorde nuevo, no el viejo.
+await d('instrumento-piano').click();ok('el piano muestra el mismo acorde',await nombre()==='E'&&await puntos());await d('forma-1').click();
+await d('compas-1').click();await d('nota-C').click();ok('dos por aplicar',(await d('aplicar').innerText()).trim()==='Aplicar 2');
+await d('cancelar').click();await wait(200);ok('cancelar no toca nada',await vista()===antes&&JSON.stringify(await mapas())===m0);await g.locator('.s936ac-aviso button').click();await A.waitFor();ok('se puede seguir donde iba',(await d('aplicar').innerText()).trim()==='Aplicar 2');
+await d('aplicar').click();await wait(500);const v1=await vista();console.log(v1);ok('quedan los dos',v1.split(' ')[0]==='E'&&v1.split(' ')[1].startsWith('C')&&v1.split(' ').slice(2).join()===antes.split(' ').slice(2).join());const m1=(await mapas());console.log(JSON.stringify(m1).slice(0,300));await foto('aplicado');
+ok('cada instrumento guardó lo suyo',Object.values(m1)[0]['0_0'].guitar?.frets.length===6&&Object.values(m1)[0]['0_0'].piano?.midis.length===3);ok('el Chart lo muestra',(await g.locator('.s936-ch-cont-cell.chord').first().innerText()).includes('E'));
+await abre(0);ok('abre con lo guardado',await nombre()==='E'&&(await d('aplicar').innerText()).trim()==='Aplicar');await d('cancelar').click();
+await abre(1);await d('calidad-m9').click();await d('aplicar').click();await wait(400);await g.locator('.s936ac-aviso button').click();await wait(400);ok('deshacer',await vista()===v1,await vista());
+// La Librería deja el mapa exacto.
+await abre(3);await d('libreria').click();const op=A.locator('.mapas .forma');const cu=await op.count(),dib=new Set(await op.locator('.mini').evaluateAll((l)=>l.map((e)=>e.innerHTML))).size;ok('la Librería no repite',cu>3&&dib===cu,cu+' '+dib);await op.nth(2).click();await wait(200);ok('usar cierra y dibuja',!await A.locator('.lib').count()&&await puntos());
+await d('oir-parte').click();await wait(1200);ok('suena la parte',await A.locator('.comp.suena').count()===1);await d('oir-parte').click();ok('y para',!await A.locator('.comp.suena').count());
+await g.evaluate(()=>{L.length=0});const r=await d('rasguear').boundingBox();await g.mouse.move(r.x+80,r.y+5);await g.mouse.down();await g.mouse.move(r.x+80,r.y+r.height-5,{steps:24});await g.mouse.up();await wait(250);ok('rasguea con el dedo',await g.evaluate(()=>L.filter((x)=>x[0]==='espanola').length>=4));await d('cancelar').click();
+// La teoría de siempre: los 17 tipos en las 17 notas dan los mismos mapas que se copiaron del Chart antes de rehacer la pantalla.
+const D0=JSON.parse(fs.readFileSync('maquetas/acordes/datos.json','utf8')),T=await g.evaluate((D)=>{const M=Studio936SuiteProChart.chordMaker,t=(f)=>f.map((x)=>x==null?'x':x).join(' ');let mal=[],n=0;for(const k in D.g){const G=M.shapes(k,'guitar');G.forEach((x,i)=>{n++;if(t(x.frets)!==D.g[k][i]||x.borrowed!==(D.t[k][i]==='0'&&i!==1))mal.push(k+' '+x.label)});if(G.length!==5)mal.push(k);const u=M.shapes(k,'ukulele').map((x)=>t(x.frets)).join();if(u!==[...new Set(D.u[k])].join())mal.push(k+' uke');if(t(M.shapes(k,'bass')[0].frets)!==D.b[k])mal.push(k+' bajo');const l=new Set(M.library(k).map(t));if(D.l[k].some((x)=>!l.has(x)))mal.push(k+' libreria')}return {n,mal}},D0);ok('la teoría es la misma',!T.mal.length&&T.n===1445,T.n+' '+T.mal.slice(0,8));
+// Desde la Melodía guía, con un acorde de nombre largo que no está en los botones.
+await g.evaluate(()=>{window.D=[];const G=Studio936SuiteProChart.guide,s=G.bars()[0].section;G.maker(s,5,0,'Cmaj9',null,(b)=>D.push(!!b))});await A.waitFor();await wait(300);ok('nombre largo',await nombre()==='Cmaj9',await nombre());await foto('cmaj9');await d('aplicar').click();await wait(400);ok('guarda el nombre tal cual',(await vista()).split(' ')[5]==='Cmaj9'&&await g.evaluate(()=>D[0]===true));
+ok('sin errores',!er.length,er.join(' | '));
+`,true);

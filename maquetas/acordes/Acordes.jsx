@@ -41,8 +41,8 @@ function App() {
     <main><section className="izq">
       <div className="escena"><div className="arriba"><div className="nombre" aria-live="polite"><h2>{c.r}{c.a && <em>{lindo(c.a)}</em>}<sup>{lindo(c.q)}</sup></h2><p>{decir(c)}{forma < 0 ? ', hecho a mano' : ''}</p></div>
         <ul className="formula" aria-label="Notas del acorde">{formula(c).map((f) => <li key={f.pc} className={'k-' + f.k}><b>{f.nota}</b><span>{f.n}</span></li>)}</ul></div>
-        {piano ? <Teclado key="p" {...{ v, c, start, span: span || 3, onSpan: setSpan, poner: ponerTecla, api }} /> : <Mastil key={inst} {...{ inst, v, c, start, span: span || 6, onSpan: setSpan, poner: ponerCuerda, puntear: (i) => { if (v[i] != null) una(INST[inst].abierta[i] + v[i], i); }, api }} />}
-        {piano ? <RielTeclas {...{ v, c, start, span: span || 3, mover: setStart }} /> : <Riel key={inst} {...{ inst, v, c, start, span: span || 6, mover: setStart }} />}
+        {piano ? <Teclado key="dibujo-piano" {...{ v, c, start, span: span || 3, onSpan: setSpan, poner: ponerTecla, api }} /> : <Mastil key={'dibujo-' + inst} {...{ inst, v, c, start, span: span || 6, onSpan: setSpan, poner: ponerCuerda, puntear: (i) => { if (v[i] != null) una(INST[inst].abierta[i] + v[i], i); }, api }} />}
+        {piano ? <RielTeclas key="riel-piano" {...{ v, c, start, span: span || 3, mover: setStart }} /> : <Riel key={'riel-' + inst} {...{ inst, v, c, start, span: span || 6, mover: setStart }} />}
       </div>
       <div className="mesa"><div ref={mesa} className={inst === 'guitar' ? 'formas' : 'formas ancha'} role="group" aria-label="Formas del acorde">{F.map((f, i) => <button key={i} className={f.presta ? 'forma presta' : 'forma'} aria-pressed={i === forma} data-guia={'forma-' + i} onClick={() => pon({ c, v: f.v, forma: i })}>{piano ? <MiniPiano v={f.v} c={c} /> : <Mini inst={inst} v={f.v} c={c} w={chico} />}<strong>{f.t}</strong></button>)}
         {inst === 'guitar' && <button className="forma mas" data-guia="libreria" aria-expanded={lib} onClick={() => setLib(true)}><span className="pila"><Ico d={I.libro} /></span><strong>Librería</strong></button>}</div>
