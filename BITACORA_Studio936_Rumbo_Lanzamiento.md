@@ -10,7 +10,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 **Dónde estamos.** Lo publicado llega hasta la guía de usuario nueva (`21408e0`). La rama de trabajo es `claude/cantalo-prueba`: todo lo que está ahí y no en `refactor/js-modules` espera el sí del Owner para publicarse. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
 
 **En camino, en este orden**
-1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): los mismos de la práctica, con los típicos, y en ventana con dibujos.
+1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): construido y probado en la rama. **Espera su sí para publicar.** Sección «Con qué suena la melodía».
 2. **«Empezar una canción»**: maqueta aprobada («Construir la entrada», 31 dic). Cómo se construye está en su sección.
 3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
 
@@ -680,6 +680,14 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Dos arreglos pequeños que aparecieron al tomar las fotos:** en la Caja de ritmos, «Repetir solo» se montaba sobre las perillas en pantallas bajas; en Cántalo, un letrero se montaba sobre su barra.
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
 - **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
+
+## Con qué suena la melodía (31 dic 2026, construida, sin publicar)
+
+- El canal «Letra y melodía» tenía su propia lista, corta, con «Acordeón» repetido y sin la gaita macho. Ahora usa la misma de la práctica (`escoger/src/catalogo.mjs`): un instrumento nuevo aparece en los dos lados.
+- Se escoge en una ventana React: las siete familias con su dibujo a la izquierda y sus instrumentos a la derecha, cada uno con su botón para oírlo. Es la misma desde la fila, el editor grande y el teclado: `Studio936Escoger.sound(botón, { title, now, pick, halt })`.
+- El botón de la fila muestra el dibujo del instrumento escogido.
+- **Prueba:** `pruebas/pantalla/suena.pantalla.js`. **Falta:** el oído del Owner.
+- **Idea, sin aprobar:** la misma ventana para el instrumento y el estilo de arriba, y para el «+» de agregar canal, que todavía son listas del navegador o dibujitos pequeños.
 
 ## Empezar una canción (31 dic 2026, maqueta aprobada, en construcción)
 

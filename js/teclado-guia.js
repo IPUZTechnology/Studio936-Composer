@@ -149,7 +149,7 @@
 
   function paint() {
     if (!box) return; const step = S.mode === 'paso', p = part(); ui.modes.forEach(([m, b]) => { b.classList.toggle('is-on', S.mode === m); b.setAttribute('aria-pressed', String(S.mode === m)); b.disabled = !!rec; });
-    ui.figs.style.display = ui.rest.style.display = step ? '' : 'none'; ui.grid.style.display = ui.rec.style.display = step ? 'none' : ''; ui.figB.forEach(([d, b]) => b.classList.toggle('is-on', d === S.fig)); ui.part.value = p.key; ui.part.disabled = !!rec; ui.inst.value = TR().guideInstrument(); ui.undo.disabled = !undo.length || !!rec;
+    ui.figs.style.display = ui.rest.style.display = step ? '' : 'none'; ui.grid.style.display = ui.rec.style.display = step ? 'none' : ''; ui.figB.forEach(([d, b]) => b.classList.toggle('is-on', d === S.fig)); ui.part.value = p.key; ui.part.disabled = !!rec; ui.undo.disabled = !undo.length || !!rec;
     ui.rec.textContent = rec ? '■ Terminar' : '● Grabar'; ui.rec.classList.toggle('is-rec', !!rec); ui.words.classList.toggle('is-on', S.letra !== false); ui.words.setAttribute('aria-pressed', String(S.letra !== false)); ui.words.disabled = !!rec; lyric(); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); changed();
   }
   function open(where) {
@@ -160,7 +160,7 @@
     if (!document.getElementById('s936tk-css')) { const s = el('style'); s.id = 's936tk-css'; s.textContent = CSS; document.head.append(s); }
     box = el('section', 's936tk'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Tocar la melodía'); const btn = (t, run, l) => { const b = el('button', '', t); b.type = 'button'; if (l) { b.title = l; b.setAttribute('aria-label', l); } b.onclick = () => { run(); b.blur(); }; return b; }, group = (...k) => { const g = el('div', 's936tk-group'); g.append(...k); return g; };
     const top = el('div', 's936tk-bar'), low = el('div', 's936tk-bar'); ui = {}; ui.part = el('select'); ui.part.setAttribute('aria-label', 'Parte de la canción'); parts.forEach((p) => ui.part.append(new Option(p.label, p.key))); ui.part.onchange = () => { S.key = ui.part.value; S.at = 0; S.pick = null; ui.part.blur(); say('Sigue ' + where_() + '.'); paint(); };
-    ui.inst = el('select'); ui.inst.setAttribute('aria-label', 'Con qué suena la melodía'); TR().guideInstruments().forEach(([id, , t]) => ui.inst.append(new Option('Suena con ' + t, id))); ui.inst.onchange = () => { TR().setGuideInstrument(ui.inst.value); ui.inst.blur(); };
+    ui.inst = TR().guideSoundButton('');
     ui.modes = [['paso', btn('Paso a paso', () => { S.mode = 'paso'; say('Elige la figura y toca: cada tecla escribe una nota.'); paint(); })], ['tiempo', btn('A tiempo', () => { S.mode = 'tiempo'; say('Pulsa Grabar, espera los cuatro golpes y toca.'); paint(); })]];
     ui.from = el('select'); ui.from.setAttribute('aria-label', 'Por dónde entra tu teclado'); ui.from.append(new Option('Entra por USB (MIDI)', 'midi')); ui.from.onchange = () => { const v = ui.from.value; ui.from.blur(); if (v === 'midi') { deaf(); status(); say('Toca en tu teclado: cada nota queda escrita.'); } else hear(v.slice(6)); };
     ui.midi = el('span', '', 'Buscando teclado…'); top.append(el('b', '', 'Tocar la melodía'), ui.from, ui.part, group(...ui.modes.map((m) => m[1])), ui.inst, ui.say = el('span', 's936tk-say'), ui.midi, btn('✕', close, 'Cerrar')); ui.say.setAttribute('role', 'status');

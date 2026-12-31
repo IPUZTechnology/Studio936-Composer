@@ -18,6 +18,12 @@
 .es-it.is-soon .es-pick{cursor:default;color:#b9cbc8}.es-it.is-soon .es-art{opacity:.6}.es-it em{flex:none;padding:5px 10px;border-radius:9px;background:rgba(255,182,72,.16);color:#ffc45c;font:650 13px/1 Inter,system-ui,sans-serif}
 .es-win p{margin:14px 0 0;padding:10px 12px;border-radius:11px;background:rgba(255,200,87,.12);color:#ffe2ab;font-size:14px;line-height:1.35}
 .es-win button:focus-visible,.es-chip:focus-visible{outline:2px solid #26e8e0;outline-offset:2px}
+/* Con qué suena un canal. */
+.es-win.es-sound{z-index:2147483600;flex-direction:row;width:640px;height:min(560px,calc(100dvh - 28px));padding:0;overflow:hidden}.es-win.es-sound::before{display:none}
+.es-fams{display:flex;flex:0 0 176px;flex-direction:column;gap:4px;padding:14px 10px;overflow-y:auto;background:rgba(255,255,255,.035);scrollbar-width:thin}
+.es-win .es-fam{display:flex;flex:1 0 50px;align-items:center;gap:12px;max-height:68px;margin:0;padding:4px 12px;border:0;border-radius:13px;background:none;box-shadow:none;color:#cfe2df;font:650 16px/1.2 Inter,system-ui,sans-serif;text-align:left;cursor:pointer}.es-win .es-fam:hover{background:rgba(255,255,255,.07)}.es-win .es-fam[aria-pressed=true]{background:#0d3a3a;box-shadow:inset 0 0 0 1.5px #26e8e0;color:#fff}
+.es-side{display:flex;flex:1;flex-direction:column;gap:16px;min-width:0;padding:20px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(38,232,224,.4) transparent}.es-side h3{margin:0;color:#fff;font:750 20px/1.2 Inter,system-ui,sans-serif;letter-spacing:-.01em;text-transform:none}.es-win .es-side section{flex:none;width:100%}
+@media (max-width:759px){.es-win.es-sound{right:0;bottom:0;left:0;flex-direction:column;width:auto;max-width:none;height:78dvh;border-radius:20px 20px 0 0}.es-fams{flex:none;flex-direction:row;padding:10px;overflow-x:auto}.es-win .es-fam{flex:none;min-height:50px}.es-side{padding:14px 12px calc(14px + env(safe-area-inset-bottom))}}
 @media (max-width:1240px){.es-groups{gap:16px}}
 .es-win.is-phone{right:0;bottom:0;left:0;max-width:none;max-height:76vh;padding:16px 12px calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}.is-phone .es-groups{flex-direction:column}.is-phone section,.es-win.is-text.is-phone section{flex:none;width:100%}
 @media (max-height:840px) and (min-width:761px){.s936pr-tile .es-art{width:32px;height:32px}.s936pr-tile{flex-wrap:nowrap}.s936pr-tile.is-on small{display:none}.es-win .es-pick{min-height:50px}.es-win.is-text .es-pick{min-height:42px}.es-win .es-hear{width:36px;height:36px}}

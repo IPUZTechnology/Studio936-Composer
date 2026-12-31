@@ -310,7 +310,7 @@
       .s936pg-big-scoretitle{font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;display:flex;align-items:center;gap:6px;white-space:nowrap;}
       .s936pg-big-scoretitle small{font-weight:400;text-transform:none;opacity:.6;letter-spacing:0;}
       .s936pg-big-playbtn{background:rgba(16,185,129,.18);color:#34d399;border:1px solid rgba(16,185,129,.4);border-radius:6px;padding:5px 12px;font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;}
-      .s936pg-big-inst{background:#0b0f10;color:#e8f4f2;border:1px solid rgba(16,185,129,.4);border-radius:6px;padding:5px 8px;font-size:11px;max-width:190px;}
+      .s936pg-big-inst{background:#0b0f10;color:#e8f4f2;border:1px solid rgba(16,185,129,.4);border-radius:6px;padding:5px 8px;font-size:13px;min-height:32px;white-space:nowrap;cursor:pointer;}
       body.s936tk-open .s936pg-big-scorepanel{padding-bottom:var(--s936tk-h,0);}
       .s936pg-big-playbtn.is-playing{background:#dc2626;color:#fff;border-color:#ef4444;}
       .s936pg-big-iconbtn{width:26px;height:26px;border-radius:6px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:#c5c6c7;font-size:11px;cursor:pointer;flex-shrink:0;}
@@ -1264,14 +1264,7 @@ Return strictly valid JSON and nothing else.`;
     exportBtn.title = 'Exportar proyecto (próximo cambio)';
     exportBtn.onclick = () => alert('Exportar proyecto DAW: próximo cambio.');
     // El mismo instrumento de la fila: cambiarlo aquí lo cambia allá. El de arriba es el de los acordes.
-    const instSel = document.createElement('select');
-    instSel.className = 's936pg-big-inst';
-    instSel.setAttribute('aria-label', 'Con qué suena la melodía');
-    instSel.title = 'Con esto suena la melodía. El instrumento de arriba es el de los acordes';
-    const TRk = window.Studio936TrackRecorder;
-    (TRk?.guideInstruments?.() || []).forEach(([id, , name]) => instSel.append(new Option('Suena con ' + name, id)));
-    instSel.value = TRk?.guideInstrument?.();
-    instSel.onchange = () => TRk.setGuideInstrument(instSel.value);
+    const instSel = window.Studio936TrackRecorder?.guideSoundButton?.('s936pg-big-inst') || '';
     scoreHead.append(scoreTitle, playBtn, instSel, figures, keyBtn, printBtn, exportBtn);
 
     const scoreBody = document.createElement('div');
