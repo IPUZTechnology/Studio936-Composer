@@ -660,7 +660,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 ## Guía de usuario nueva (maqueta, 31 dic 2026, espera aprobación)
 
 - `maquetas/guia/`: barra de temas, buscador, tarjetas con capturas reales y cada tema señala sobre la pantalla dónde tocar, paso a paso. Reemplaza la ayuda vieja, que habla de menús que ya no existen.
-- Al construir: español e inglés, los 16 temas completos y capturas nuevas en cada idioma. Después siguen las plantillas para empezar una canción.
+- Al construir: español e inglés, los 17 temas completos y capturas nuevas en cada idioma. Después siguen las plantillas para empezar una canción.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
