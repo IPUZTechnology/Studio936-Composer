@@ -348,3 +348,11 @@
 .pd .cb-say h1{white-space:normal;overflow:visible}.pd .cb-bus{flex-basis:272px}
 @media(max-width:1450px){.pd .cb-bus{flex-basis:214px}}
 .pd .cb-roll>svg{z-index:4}
+.pd .cb-take em{white-space:nowrap}
+@media(max-width:1450px){.pd .cb-play .pd-b:first-child{flex:1 1 auto;font-size:14px}.pd .cb-play .pd-b svg{flex:none}}
+/* En el celular. */
+@media(max-width:700px){.pd .cb-lobby .cb-top h1{flex:1 1 100%;order:3}.pd .cb-lobby .cb-top img{display:none}.pd .cb-lobby .cb-top .pd-b:last-child{width:auto}.pd .cb-top .pd-b{white-space:nowrap}
+.pd .cb-views,.pd .cb-place{flex-wrap:nowrap;width:100%}.pd .cb-views button,.pd .cb-place button{flex:1 1 0;padding:0 4px;font-size:13px}.pd .cb-place{order:-1;width:auto;margin:4px 4px 0}.pd .cb-corner{align-items:stretch}.pd .cb-glass{justify-content:flex-start}.pd .cb-place{align-self:stretch}}
+.pd .cb-take em{max-width:calc(100% - 6px);overflow:hidden;text-overflow:ellipsis}
+@media(max-width:1450px){.pd .cb-bus{flex-basis:232px}.pd .cb-play .pd-time{font-size:13px}}
+@media(max-width:1250px) and (min-width:701px){.pd .cb-glass .pd-seg button{padding:0 7px;font-size:13px}.pd .cb-corner{margin-right:4px}.pd .cb-corner .cb-talk{width:max-content}.pd .cb-place{margin-left:auto;margin-right:8px}}
