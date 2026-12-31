@@ -3,7 +3,7 @@ const ES = {
   oficios: { musica: 'Música', letra: 'Letra', sonido: 'Sonido', produccion: 'Producción' },
   modos: { charla: 'Conversar', guia: 'Guíame', control: 'Hazlo tú' },
   modoDice: { charla: 'Te aconsejo y tú decides.', guia: 'Te señalo dónde tocar, un paso a la vez.', control: 'Lo hago yo, después de tu sí. Me puedes parar.' },
-  hola: (h) => (h < 5 || h >= 19 ? 'Buenas noches' : h < 12 ? 'Buenos días' : 'Buenas tardes'), estuve: (t) => (t ? `Estuve mirando «${t}». ¿Por dónde empezamos?` : '¿Por dónde empezamos?'),
+  teDice: 'Calíope te dice', hola: (h) => (h < 5 || h >= 19 ? 'Buenas noches' : h < 12 ? 'Buenos días' : 'Buenas tardes'), estuve: (t) => (t ? `Estuve mirando «${t}». ¿Por dónde empezamos?` : '¿Por dónde empezamos?'),
   escribe: 'Escríbele a Calíope', busca: 'O cuéntame qué buscas', enviar: 'Enviar', seguir: 'Seguir componiendo', guardar: 'Guardar a Calíope', llamar: 'Calíope, tu ayudante', piensa: 'Estoy mirando tu canción…', noEspero: 'No esperar', como: 'Cómo me ayuda', deQue: 'De qué hablamos',
   guiame: 'Guíame', hazlo: 'Hazlo tú', ahoraNo: 'Ahora no', si: 'Sí, hazlo', atras: 'Atrás', saltar: 'Ya lo hice', salir: 'Salir', parar: 'Parar', pausar: 'Pausar', sigue: 'Seguir', deshacer: 'Deshacer todo', gusta: 'Me gusta', cuentame: 'Cuéntame', verGuia: 'Verlo en la guía', entrar: 'Entrar a mi cuenta', otraVez: 'Intentar otra vez',
   estaba: 'Como estaba', queda: 'Como queda', comparar: 'Comparar', lira: 'Suena con mi lira, no con tus grabaciones.',
@@ -36,7 +36,7 @@ const ES = {
 };
 const EN = {
   oficios: { musica: 'Music', letra: 'Lyrics', sonido: 'Sound', produccion: 'Production' }, modos: { charla: 'Talk', guia: 'Guide me', control: 'You do it' }, modoDice: { charla: 'I advise, you decide.', guia: 'I point where to tap, one step at a time.', control: 'I do it, after your yes. You can stop me.' },
-  hola: (h) => (h < 5 || h >= 19 ? 'Good evening' : h < 12 ? 'Good morning' : 'Good afternoon'), estuve: (t) => (t ? `I have been looking at “${t}”. Where do we start?` : 'Where do we start?'),
+  teDice: 'Calíope says', hola: (h) => (h < 5 || h >= 19 ? 'Good evening' : h < 12 ? 'Good morning' : 'Good afternoon'), estuve: (t) => (t ? `I have been looking at “${t}”. Where do we start?` : 'Where do we start?'),
   escribe: 'Write to Calíope', busca: 'Or tell me what you are after', enviar: 'Send', seguir: 'Keep composing', guardar: 'Put Calíope away', llamar: 'Calíope, your helper', piensa: 'I am looking at your song…', noEspero: 'Stop waiting', como: 'How I help', deQue: 'What we talk about',
   guiame: 'Guide me', hazlo: 'You do it', ahoraNo: 'Not now', si: 'Yes, do it', atras: 'Back', saltar: 'I did it', salir: 'Leave', parar: 'Stop', pausar: 'Pause', sigue: 'Go on', deshacer: 'Undo it all', gusta: 'I like it', cuentame: 'Tell me', verGuia: 'See it in the guide', entrar: 'Sign in', otraVez: 'Try again',
   estaba: 'As it was', queda: 'As it is now', comparar: 'Compare', lira: 'Played on my lyre, not your recordings.', permiso: 'May I do it?', propone: 'This would change', haciendo: 'Watch what I am doing', pausa: 'Paused', hecho: 'Done', deshecho: 'Back to how it was', tuyo: 'Done, and you did it', control: 'Calíope is in control', espera: 'Calíope is waiting',
