@@ -651,7 +651,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Limpieza del motor de ritmos (2026-12-31, construida, sin publicar)
+## Limpieza del motor de ritmos (2026-12-31, publicada)
 
 - **Pedido del Owner:** revisar cómo está ensamblado el motor y quitar lo duplicado. Aprobó empezar.
 - **Paso 1, hecho:** salsa, cumbia y bolero se escriben una sola vez, en `js/ritmos.js` (`MANOS`). De ahí leen la banda, la consola, «Escoger» y el panel de batería. La banda toca exactamente lo mismo que antes (19.712 pasos comparados, cero diferencias). En el panel y el Looper cambian «Cumbia · Normal» y «Revuelo» (ahora de cuatro compases, con las frases nuevas del alegre) y «Salsa · Normal» y «Montuno».
