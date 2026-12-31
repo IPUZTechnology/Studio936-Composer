@@ -663,6 +663,8 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 **Revisado en el código:** hoy el Escenario muestra una canción sin que nadie la apruebe (solo se retira después, con reportes). El máster en WAV se descarga y no se guarda en la nube. La portada sube a 1.000 puntos como máximo. La huella SHA-256 existe para la voz grabada, no para el máster.
 
+**Maqueta (31 dic, por aprobar):** `maquetas/revision/` (`armar.sh`), con tres pantallas: Revisión, Enviar a revisión y Mis lanzamientos. El criterio va a la vista como cuatro preguntas (¿es bueno?, ¿nos gusta?, ¿quiere compartir?, ¿cuida a quien oye?) y la persona clasifica: se publica, se publica con recomendaciones, por arreglar o no va con nosotros; y para quién es (todos, explícita o niños). Las preguntas ayudan a decidir, no deciden solas.
+
 **Sin decidir:** las sugerencias A a F (estados, revisar primero al artista, historial por versión, declaración, letras dudosas, porcentajes) y si el Escenario también pide aprobación. No se conecta ningún distribuidor ni se programa sin el sí del Owner.
 
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
