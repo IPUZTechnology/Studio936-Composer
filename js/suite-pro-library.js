@@ -916,6 +916,9 @@
         try { if(live() && live() === localStorage.getItem(SAVED_KEY)) return true; const B = window.Studio936AppBridge; return JSON.stringify(music(B.fillProject(item.project))) === JSON.stringify(music(B.getProjectSnapshot())); } catch(_) { return false; }
     }
 
+    // La huella de lo que hay en el editor, sin lo que hizo el Estudio: dice si la canción cambió desde que se pasó.
+    function printNow(){ try { const { produccion, ...p } = window.Studio936AppBridge.getProjectSnapshot(); return Nube.printSong(music(p)); } catch(_) { return ''; } }
+
     const isOpenSong = (id) => !!id && getCurrentOpenCompositionId() === id;
     function getCurrentOpenCompositionId(){
         try { return localStorage.getItem(CURRENT_OPEN_KEY) || null; } catch(_) { return null; }
@@ -1395,8 +1398,8 @@
     wakeStore().catch((e) => console.warn(e)).then(storeWake);
 
     window.Studio936Library = {
-        sendMaster(m){ master = { ...m, song: getCurrentOpenCompositionId() }; open({ tab: 'releases' }); },
-        open, close, toggle: toggleWindow, hush, isSaved, isOpenSong, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
+        sendMaster(m){ master = { song: getCurrentOpenCompositionId(), ...m }; open({ tab: 'releases' }); },
+        open, close, toggle: toggleWindow, hush, isSaved, isOpenSong, printNow, openSong: () => openItem()?.id || null, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
         importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
         getCurrentOpenCompositionId, setCurrentOpenCompositionId,

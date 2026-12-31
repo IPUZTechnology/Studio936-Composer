@@ -1,8 +1,10 @@
 // El motor del Estudio: arma los canales, los limpia, los hace sonar con la mezcla y saca el máster. Lo que se oye y lo que se descarga salen de la misma mesa.
 import { useSyncExternalStore } from 'react';
-import { asStudio, boost, cleanFix, family, firstMix, gainOf, heardIn, leadOf, moveIn, partIds, printOf, settle, TONES, trimOf } from './mezcla.mjs';
+import { asStudio, boost, cleanFix, family, firstMix, folded, gainOf, heardIn, leadOf, moveIn, partIds, printOf, rideAt, rideGain, settle, TONES, trimOf } from './mezcla.mjs';
 import { needs, suggest } from './preparar.mjs';
 import * as Pro from './pro.js';
+import * as Sala from './sala.js';
+import * as Cinta from './cinta.mjs';
 const W = window, KEY = 's936_produccion_v1', SLOW = 8000, BARS = 260, X = () => W.Studio936Exportar, ctx = () => W.__studio936AudioCtx, lin = (d) => Math.pow(10, d / 20);
 let ver = 0; const subs = new Set(), tell = () => { ver++; subs.forEach((f) => f()); };
 export const useMotor = () => useSyncExternalStore((f) => (subs.add(f), () => subs.delete(f)), () => ver);
@@ -15,7 +17,7 @@ function crew(url) {
     return new Promise((ok, no) => { const id = ++turn; asks.set(id, { ok, no, part }); worker.postMessage({ ...msg, id }, give || []); });
   }; return { ask, quit };
 }
-const { ask } = crew('js/master-trabajo.js?v=1'), prep = crew('js/preparar-trabajo.js?v=1');
+const { ask } = crew('js/master-trabajo.js?v=1'), prep = crew('js/preparar-trabajo.js?v=2');
 const copy = (b) => Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i).slice());
 
 // ── El lugar ── Un eco hecho siempre igual, para que el máster suene como la mezcla. n: cuánto dura; pre: qué tan lejos está la pared; k: qué tan rápido se apaga; dark: cuánto brillo pierde.
@@ -33,99 +35,165 @@ function desk(c, list, out, live, song) {
   const wet = c.createConvolver(), cut = c.createBiquadFilter(); cut.type = 'highpass'; cut.frequency.value = 260; cut.connect(wet); wet.connect(out); let playing = [], origin = null, last = null, place = '';
   const lines = list.map((t) => {
     const f = TONES.map(([, type, hz, q]) => { const n = c.createBiquadFilter(); n.type = type; n.frequency.value = hz; n.Q.value = q; return n; }), g = (v = 1) => { const n = c.createGain(); n.gain.value = v; return n; };
-    const even = g(), force = g(0), room1 = c.createBiquadFilter(), give = g(0), hole = g(), holeBy = g(0), vol = g(0), dry = g(), air = c.createBiquadFilter(), pan = c.createStereoPanner(), send = g(0); room1.type = 'peaking'; room1.frequency.value = 2400; room1.Q.value = .6; air.type = 'lowpass'; air.frequency.value = 20000; air.Q.value = .5;
+    const even = g(), force = g(0), room1 = c.createBiquadFilter(), give = g(0), hole = g(), holeBy = g(0), vol = g(0), ride = g(), main = g(), raw = g(0), dry = g(), air = c.createBiquadFilter(), pan = c.createStereoPanner(), send = g(0); room1.type = 'peaking'; room1.frequency.value = 2400; room1.Q.value = .6; air.type = 'lowpass'; air.frequency.value = 20000; air.Q.value = .5;
     [...f, room1, air].forEach((n) => { try { n.gain.automationRate = n.frequency.automationRate = 'k-rate'; } catch (_) {} }); // muestra por muestra saldría cinco veces más lento
-    f.forEach((n, i) => n.connect(f[i + 1] || even)); even.connect(room1); room1.connect(hole); hole.connect(vol); vol.connect(air); air.connect(pan); pan.connect(dry); dry.connect(out); pan.connect(send); send.connect(cut); force.connect(even.gain); give.connect(room1.gain); holeBy.connect(hole.gain);
-    let ear = null; if (live) { ear = c.createAnalyser(); ear.fftSize = 1024; vol.connect(ear); } return { t, f, force, give, holeBy, vol, dry, air, pan, send, ear, into: f[0], knobs: [...f.map((n) => n.gain), force.gain, vol.gain, pan.pan, dry.gain, send.gain, air.frequency, give.gain, holeBy.gain] };
+    main.connect(f[0]); raw.connect(f[0]); f.forEach((n, i) => n.connect(f[i + 1] || even)); even.connect(room1); room1.connect(hole); hole.connect(vol); vol.connect(ride); ride.connect(air); air.connect(pan); pan.connect(dry); dry.connect(out); pan.connect(send); send.connect(cut); force.connect(even.gain); give.connect(room1.gain); holeBy.connect(hole.gain);
+    let ear = null; if (live) { ear = c.createAnalyser(); ear.fftSize = 1024; ride.connect(ear); } return { t, f, force, give, holeBy, vol, dry, air, pan, send, ear, main, raw, ride, knobs: [...f.map((n) => n.gain), force.gain, vol.gain, pan.pan, dry.gain, send.gain, air.frequency, give.gain, holeBy.gain, main.gain, raw.gain] };
   });
   // En qué queda cada perilla en una parte. El orden es el de knobs.
   function values(st, test, part) {
-    const lead = leadOf(list), k0 = lead && heardIn(st, lead.id, part), heard = (id, k) => !k.mute && (!test || test(id)), duck = st.open && lead && heard(lead.id, k0) && k0.vol > 3;
-    return lines.map((l) => { const k = heardIn(st, l.t.id, part), d = k.d, on = duck && l.t !== lead ? 1 : 0; return [...k.eq.map(boost), k.force / 100, heard(l.t.id, k) ? gainOf(k.vol) * trimOf(l.t.lufs) : 0, k.p, 1 - d * .42, .02 + Math.pow(d, 1.3) * .5, 20000 * Math.pow(.32, d), on * -3.5, on * -.13]; });
+    const gone = folded(st), lead = leadOf(list.filter((t) => !gone.has(t.id))), k0 = lead && heardIn(st, lead.id, part), heard = (id, k) => !k.mute && !gone.has(id) && (!test || test(id)), duck = st.open && lead && heard(lead.id, k0) && k0.vol > 3;
+    return lines.map((l) => { const k = heardIn(st, l.t.id, part), d = k.d, on = duck && l.t !== lead ? 1 : 0, bare = live && M.raw === l.t.id, two = bare && l.t.base && l.t.base.buffer !== l.t.buffer; return [...k.eq.map((v) => (bare ? 0 : boost(v))), bare ? 0 : k.force / 100, heard(l.t.id, k) ? gainOf(k.vol) * trimOf(two ? l.t.base.lufs : l.t.lufs) : 0, k.p, 1 - d * .42, .02 + Math.pow(d, 1.3) * .5, 20000 * Math.pow(.32, d), on * -3.5, on * -.13, two ? 0 : 1, two ? 1 : 0]; });
   }
   function apply(hard) {
     const [st, test] = last, own = Object.keys(st.parts).length > 0, now = c.currentTime, pos = origin == null ? 0 : Math.max(0, now - origin), at = Math.max(0, song.spans.findLastIndex((s) => s.at <= pos + .001)), here = values(st, test, own && song.ids[at]), later = own && origin != null ? song.spans.map((s, i) => (i > at ? [s.at, values(st, test, song.ids[i])] : null)).filter(Boolean) : [];
     if (place !== st.place) { place = st.place; wet.buffer = room(c.sampleRate, place); }
     lines.forEach((l, i) => l.knobs.forEach((p, j) => { let v = here[i][j]; if (live) { p.cancelScheduledValues(now); hard ? p.setValueAtTime(v, now) : p.setTargetAtTime(v, now, .025); } else p.setValueAtTime(v, 0); for (const [t, all] of later) if (all[i][j] !== v) { v = all[i][j]; p.setTargetAtTime(v, origin + t, .03); } }));
   }
+  // La línea de volumen dibujada: desde aquí hasta el final.
+  function rides() { const st = last[0], now = c.currentTime, from = origin == null ? 0 : Math.max(0, now - origin); lines.forEach((l) => { const p = l.ride.gain, r = st.ride[l.t.id], bare = live && M.raw === l.t.id; p.cancelScheduledValues(now); if (!r || bare) { p.setValueAtTime(1, now); return; } p.setValueAtTime(rideGain(rideAt(r, from)), now); if (origin != null) for (let i = 0; i < r.length; i++) { const [t, y] = r[i]; if (t <= from) continue; const a = i ? Math.max(from, r[i - 1][0]) : from, y0 = rideAt(r, a), n = Math.abs(y - y0) < 1 ? 1 : 6; for (let k = 1; k <= n; k++) p.linearRampToValueAtTime(rideGain(y0 + (y - y0) * k / n), origin + a + (t - a) * k / n); } }); }
   return {
-    lines, set(st, test) { last = [st, test]; if (live || origin != null) apply(false); },
-    start(at, from) { origin = at - from; apply(true); const lead = leadOf(list), src = (buffer, to) => { if (!buffer || from >= buffer.duration) return; const s = c.createBufferSource(); s.buffer = buffer; to.forEach((n) => s.connect(n)); s.start(at, from); playing.push(s); }; lines.forEach((l) => { src(l.t.buffer, [l.into]); src(l.t.even, [l.force]); }); if (lead) src(lead.sings, lines.filter((l) => l.t !== lead).flatMap((l) => [l.give, l.holeBy])); },
+    lines, rides, set(st, test) { last = [st, test]; if (live || origin != null) apply(false); },
+    start(at, from) { origin = at - from; apply(true); rides(); const gone = folded(last[0]), lead = leadOf(list.filter((t) => !gone.has(t.id))), src = (buffer, to) => { if (!buffer || from >= buffer.duration) return; const s = c.createBufferSource(); s.buffer = buffer; to.forEach((n) => s.connect(n)); s.start(at, from); playing.push(s); }; lines.forEach((l) => { if (gone.has(l.t.id)) return; src(l.t.buffer, [l.main]); src(l.t.even, [l.force]); if (live && l.t.base && l.t.base.buffer !== l.t.buffer) src(l.t.base.buffer, [l.raw]); }); if (lead) src(lead.sings, lines.filter((l) => l.t !== lead).flatMap((l) => [l.give, l.holeBy])); },
     stop() { origin = null; playing.forEach((s) => { try { s.stop(); } catch (_) {} s.disconnect(); }); playing = []; }, off() { this.stop(); try { wet.disconnect(); lines.forEach((l) => l.dry.disconnect()); } catch (_) {} }
   };
 }
 
 // ── Lo que se ve ──
 export const M = {
-  phase: '', part: 0, what: '', bad: '', notes: [], song: null, st: null, solo: null, sel: null, step: 'mezclar', piece: '', side: 'despues', band: false, blind: null, pro: null, playing: false, pos: 0, past: [], ear: 'master', where: 'sala', mix: null, out: null, ref: null, making: 0, gone: false, out3: { inst: true, acap: false, corta: false }, pack: null
+  phase: '', part: 0, what: '', bad: '', notes: [], song: null, st: null, solo: null, sel: null, step: 'mezclar', piece: '', view: '', reels: [], reel: null, home: null, old: null, landed: '', plan: null, rels: null, raw: null, desk: 'banda', win: -1, clip: null, note: null, hint: '', blind: null, pro: null, playing: false, pos: 0, past: [], ear: 'master', where: 'sala', mix: null, out: null, ref: null, making: 0, gone: false, out3: { inst: true, acap: false, corta: false }, pack: null
 };
-let job = null, table = null, exit = null, base = 0, print = '', keep = 0, wait = 0, mixPrint = '', outPrint = '', lab = null, saveAt = 0, row = Promise.resolve();
-const songPrint = () => { try { const { produccion, updated, savedAt, ...p } = W.Studio936AppBridge.getProjectSnapshot(); return JSON.stringify(p); } catch (_) { return Math.random() + ''; } };
-const save = () => { clearTimeout(saveAt); saveAt = setTimeout(() => { try { localStorage.setItem(KEY, JSON.stringify(M.st)); } catch (_) {} }, 150); };
-const saveNow = () => { if (!M.st) return; clearTimeout(saveAt); try { localStorage.setItem(KEY, JSON.stringify(M.st)); } catch (_) {} };
+let job = null, table = null, exit = null, base = 0, hot = null, keep = 0, wait = 0, mixPrint = '', outPrint = '', lab = null, needles = null, saveAt = 0, row = Promise.resolve();
+// La canción que está abierta en el DAW.
+const lib = () => W.Studio936Library, homeNow = () => { let p = {}; try { p = W.Studio936AppBridge.getProjectSnapshot() || {}; } catch (_) {} return { id: lib()?.openSong?.() || null, title: p.title || W.Studio936AppBridge?.getTitle?.() || 'Canción', author: p.author || '', style: p.style || '', print: lib()?.printNow?.() || '' }; };
+const matches = (m, h) => (m.song || h.id ? m.song === h.id || (!m.song && m.title === h.title && m.print === h.print) : m.title === h.title), isHome = (m) => !!m && !!M.home && matches(m, M.home);
+const words = () => (M.song ? canFix().map((t) => t.name) : []);
+const keepSt = () => { if (!M.st || !M.reel) return; const m = { ...M.reel, st: M.st, todo: lanes().every((t) => t.found) ? words() : M.reel.todo }; M.reel = m; M.reels = M.reels.map((x) => (x.id === m.id ? m : x)); Sala.note(m); if (isHome(m)) try { localStorage.setItem(KEY, JSON.stringify(M.st)); } catch (_) {} }; // con la canción abierta, su producción también viaja en ella
+const save = () => { clearTimeout(saveAt); saveAt = setTimeout(keepSt, 250); };
+const saveNow = () => { clearTimeout(saveAt); keepSt(); };
 export const dur = () => M.song?.len || 0;
-const BAD = { vacia: 'La canción todavía no tiene acordes ni partes. Compón algo y vuelve.', muda: 'No hay nada sonando: revisa que no esté todo apagado en los canales.' };
+const BAD = { vacia: 'La canción todavía no tiene acordes ni partes. Compón algo y vuelve.', muda: 'No hay nada sonando: revisa que no esté todo apagado en los canales.', perdida: 'Ya no está el sonido de esta copia. Pasa la canción otra vez desde el DAW: tu mezcla se conserva.' }, NOROOM = 'Puede que falte memoria en este equipo: cierra otras pestañas y prueba otra vez.';
 
-const first = () => (M.st.step ? M.st.step : lanes().length ? 'preparar' : 'mezclar');
 export const lanes = () => (M.song ? M.song.tracks.filter((t) => t.lane) : []);
-const track = (id) => M.song?.tracks.find((t) => t.id === id);
+export const track = (id) => M.song?.tracks.find((t) => t.id === id);
+const lone = (rate, chans) => { const b = ctx().createBuffer(chans.length, chans[0].length, rate); chans.forEach((x, i) => b.copyToChannel(x, i)); return b; }, sound = (b) => ({ rate: b.sampleRate, chans: Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)) });
 const measure = async (t, buffer) => { const x = copy(buffer), r = await ask({ op: 'canal', chans: x, rate: buffer.sampleRate, voice: leadOf([t]) === t }, x.map((c) => c.buffer)); return { buffer, lufs: r.lufs > -69 ? r.lufs : -20, even: curve(r.even), sings: r.sings && curve(r.sings) }; };
-export async function enter() {
-  M.gone = false; clearTimeout(keep); W.Studio936SuiteProChart?.stopChartRhythmConsole?.({}); W.Studio936AppBridge?.stopPlayback?.(); W.Studio936Library?.hush?.(); try { await ctx()?.resume(); } catch (_) {}
-  const now = songPrint(); if (M.song && now === print) { tell(); if (final4()) make(); return; }
-  drop(); const me = job = {}; Object.assign(M, { phase: 'arma', part: 0, what: 'Preparando los sonidos', bad: '', piece: '' }); tell(); await new Promise((r) => setTimeout(r, 40));
+
+// ── La puerta y la sala ──
+const hushAll = async () => { M.gone = false; clearTimeout(keep); W.Studio936SuiteProChart?.stopChartRhythmConsole?.({}); W.Studio936AppBridge?.stopPlayback?.(); lib()?.hush?.(); try { await ctx()?.resume(); } catch (_) {} };
+const list = async () => { M.reels = await Sala.list(); if (M.reel) M.reels = M.reels.map((m) => (m.id === M.reel.id ? M.reel : m)); };
+// Sin copia o con la canción cambiada, pregunta; si no cambió nada, entra derecho a su cabina.
+export async function open() { await hushAll(); M.bad = ''; M.home = homeNow(); await list(); const m = M.reels.find((x) => matches(x, M.home)); if (m && !m.song && M.home.id) { m.song = M.home.id; Sala.note(m); } if (m && m.print === M.home.print) return enter(m); askPass(m); }
+function askPass(m) { halt(); M.old = m || null; M.plan = null; try { M.plan = X().channels(); } catch (e) { M.bad = BAD[e.message] || BAD.vacia; } M.view = 'pasar'; M.phase = M.phase === 'lista' ? 'lista' : ''; tell(); }
+export async function lobby() { halt(); saveNow(); M.bad = ''; M.home = homeNow(); M.view = 'sala'; tell(); await list(); tell(); try { M.rels = await lib()?.releases?.() || null; tell(); } catch (_) {} }
+export const relOf = (m) => (m.song && M.rels ? M.rels.find((r) => r.source === 'compositions:' + m.song) : null), changed = (m) => isHome(m) && m.print !== M.home.print, atHome = () => isHome(M.reel);
+export async function removeReel(id) { if (M.reel?.id === id) { drop(); M.reel = null; } if (hot?.id === id) hot = null; await Sala.drop(id); await list(); tell(); }
+export const repass = () => askPass(M.reels.find((m) => matches(m, M.home)));
+// Pasar: se arma cada canal, se guarda la copia y queda en la sala. Si ya había una, cambia el sonido y se conserva lo hecho.
+export async function pass() {
+  saveNow(); drop(); M.reel = null; const me = job = {}, old = M.old, h = M.home; Object.assign(M, { phase: 'pasa', part: 0, what: 'Preparando los sonidos', bad: '' }); tell(); await new Promise((r) => setTimeout(r, 40));
   try {
-    let last = 0; const s = await X().stems(me, (f, name) => { M.part = f * .85; M.what = name; if (performance.now() - last > 90) { last = performance.now(); tell(); } }); if (job !== me) return; let had = null; try { had = JSON.parse(localStorage.getItem(KEY)); } catch (_) {}
-    for (let i = 0; i < s.tracks.length; i++) { const t = s.tracks[i]; M.part = .85 + .1 * i / s.tracks.length; M.what = 'Midiendo ' + t.name; tell(); t.base = await measure(t, t.buffer); if (job !== me) return; t.have = ''; wear(t, t.base); }
-    const old = !!had?.tracks; s.ids = partIds(s.spans); s.len = Math.max(...s.tracks.map((t) => t.buffer.duration)); M.song = s; print = now; M.st = settle(had, s.tracks, s.ids); M.past = old ? [] : [{ ...M.st, open: false, tracks: asStudio(s.tracks) }]; M.fresh = !old; M.sel = (leadOf(s.tracks) || s.tracks[0]).id; M.notes = s.notes; M.pos = 0;
-    const fixed = lanes().filter((t) => M.st.fix[t.id]?.on), hearing = (t) => { row = row.then(() => hearLane(t, me)); }; if (fixed.length) { M.what = 'Arreglando las grabaciones'; M.part = .95; tell(); } fixed.forEach(hearing); fixed.forEach((t) => refit(t, -1)); lanes().forEach(hearing); await settled(); if (job !== me) return;
-    M.step = first(); if (M.step === 'preparar') M.sel = (leadOf(lanes()) || lanes()[0] || { id: 'banda' }).id; M.phase = 'lista'; wire(); save(); tell(); if (final4()) make(); return;
-  } catch (e) { if (job !== me || e.message === 'cancelado') return; console.warn('[Estudio]', e); M.phase = 'mal'; M.bad = BAD[e.message] || 'No pude preparar los canales. Puede que falte memoria en este equipo: cierra otras pestañas y prueba otra vez.'; }
+    let last = 0, st = old?.st; const s = await X().stems(me, (f, name) => { M.part = f * .9; M.what = name; if (performance.now() - last > 90) { last = performance.now(); tell(); } }); if (job !== me) return; if (!st) try { st = JSON.parse(localStorage.getItem(KEY)); } catch (_) {} if (!st?.tracks) st = null;
+    const key = document.getElementById('s936KeySelect'), at = key?.selectedIndex ?? -1, song = { spans: s.spans, tune: s.tune, notes: s.notes, bpm: s.bpm, dur: s.dur, key: at >= 0 ? { root: at, minor: /m$/.test(key.selectedOptions[0].textContent), name: key.selectedOptions[0].textContent.trim() } : null, tracks: s.tracks.map(({ buffer, dry, takes, ...t }) => ({ ...t, sounds: [dry || buffer, ...(takes || [])].map(sound) })) };
+    M.what = 'Guardando la copia'; M.part = .92; tell(); if (old) try { const was = await Sala.load(old); was.tracks.filter((t) => t.guest && !song.tracks.some((x) => x.id === t.id)).forEach((t) => song.tracks.push(t)); } catch (_) {}
+    if (old && st) st = { ...st, oks: {} }; const m = await Sala.put({ sent: 0, todo: [], ...old, id: old?.id || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), song: h.id || old?.song || null, title: s.title, author: h.author, style: h.style, print: h.print, at: Date.now(), fresh: true, again: !!old, st, n: song.tracks.length, len: s.dur }, song); if (job !== me) return;
+    hot = { id: m.id, song }; job = null; M.phase = ''; M.landed = m.id; if (m.loose) M.bad = 'Este equipo no tiene espacio para guardar la copia. Puedes trabajarla ahora, pero se pierde al cerrar la página.'; M.view = 'sala'; await list(); tell(); lib()?.releases?.().then((r) => { M.rels = r || null; tell(); }).catch(() => {});
+  } catch (e) { if (job !== me || e.message === 'cancelado') return; console.warn('[Estudio]', e); job = null; M.phase = ''; M.bad = BAD[e.message] || 'No pude pasar la canción. ' + NOROOM; tell(); }
+}
+export const stopPass = () => { if (M.phase !== 'pasa') return; drop(); askPass(M.old); };
+// Entrar a la cabina de una canción.
+export async function enter(m) {
+  await hushAll(); M.view = 'cabina'; M.home = homeNow(); if (M.song && M.reel?.id === m.id && M.reel.rev === m.rev) { tell(); if (final4()) make(); return; }
+  if (M.reel) saveNow(); drop(); const me = job = {}; M.reel = m; Object.assign(M, { phase: 'arma', part: 0, what: 'Poniendo la cinta', bad: '', piece: '', desk: 'banda' }); tell(); await new Promise((r) => setTimeout(r, 40));
+  try {
+    const s = hot?.id === m.id ? { ...hot.song, tracks: hot.song.tracks.map((t) => ({ ...t })) } : await Sala.load(m, (f, name) => { M.part = f * .4; M.what = name; tell(); }); hot = null; if (job !== me) return; const st = m.st || {};
+    for (let i = 0; i < s.tracks.length; i++) {
+      const t = s.tracks[i]; M.part = .4 + .55 * i / s.tracks.length; M.what = t.name; tell(); t.kind = t.sound; if (t.lane && st.voz?.[t.id]) t.sound = 'voz';
+      t.dry = lone(t.sounds[0].rate, t.sounds[0].chans); t.takes = t.sounds.slice(1).map((x) => lone(x.rate, x.chans)); delete t.sounds; if (t.fx) t.pass = X().passOf(t.lane, t.fx, s.bpm); t.base = await measure(t, t.pass ? await t.pass(copy(t.dry), t.dry.sampleRate) : t.dry); if (job !== me) return; t.have = ''; wear(t, t.base);
+    }
+    const old = !!m.st?.tracks; s.title = m.title; s.ids = partIds(s.spans); s.len = Math.max(...s.tracks.map((t) => t.buffer.duration)); M.song = s; M.st = settle(m.st, s.tracks, s.ids); M.past = old ? [] : [{ ...M.st, open: false, tracks: asStudio(s.tracks) }]; M.fresh = !old; const seen = s.tracks.filter((t) => !folded(M.st).has(t.id)); M.sel = (leadOf(seen) || seen[0]).id; M.notes = s.notes || []; M.pos = 0;
+    lanes().forEach((t) => { row = row.then(() => hearLane(t, me)); }); const work = s.tracks.filter((t) => fixWant(t)); if (work.length) { M.what = 'Poniendo tus arreglos'; M.part = .95; tell(); work.forEach((t) => refit(t, -1)); await settled(); } if (job !== me) return;
+    M.step = ['masterizar', 'entregar'].includes(M.st.step) ? M.st.step : 'mezclar'; M.st = { ...M.st, step: M.step }; M.reel = { ...m, fresh: false, seen: Date.now() }; M.phase = 'lista'; wire(); saveNow(); tell(); if (final4()) make(); return;
+  } catch (e) { if (job !== me || e.message === 'cancelado') return; console.warn('[Estudio]', e); M.phase = 'mal'; M.bad = BAD[e.message] || 'No pude abrir la cabina. ' + NOROOM; }
   tell();
 }
+// Volver al DAW con esta canción abierta, para grabarle algo o tomar sus acordes. Falso si la persona se arrepiente.
+export async function goHome() { if (atHome()) return true; if (!M.reel.song) { M.bad = 'Esta copia no está en tu Librería: ábrela tú en el DAW y vuelve.'; tell(); return false; } halt(); saveNow(); const ok = await lib().openComposition(M.reel.song); if (!ok) return false; await new Promise((r) => setTimeout(r, 900)); M.home = homeNow(); tell(); return atHome(); }
+export async function bringSong(id) { const ok = await lib().openComposition(id); if (!ok) return false; await new Promise((r) => setTimeout(r, 900)); M.home = homeNow(); await list(); askPass(M.reels.find((m) => matches(m, M.home))); return true; }
+export const retry = () => enter(M.reel);
 const final4 = () => M.step === 'masterizar' || M.step === 'entregar';
 
 // ── Preparar ── La grabación (dry) nunca se toca: de ella sale otra, limpia y afinada, y esa es la que pasa por los pedales y la mezcla.
 function wear(t, w) { t.buffer = w.buffer; t.lufs = w.lufs; t.even = w.even; t.sings = w.sings; if (M.playing && !final4()) play(now()); }
-async function hearLane(t, me) {
-  if (job !== me || t.found) return; try {
-    const voice = family(t.sound, t.id) === 'voz', head = leadOf(M.song.tracks), x = copy(t.dry), key = document.getElementById('s936KeySelect'), at = key?.selectedIndex ?? -1, lead = voice && head !== t ? head.dry.getChannelData(0).slice() : null;
-    t.found = await prep.ask({ op: 'oye', unit: t.id, channels: x, rate: t.dry.sampleRate, kind: voice ? 'voz' : family(t.sound, t.id) === 'bateria' || family(t.sound, t.id) === 'perc' ? 'bateria' : 'otro', tune: M.song.tune || [], key: at >= 0 ? { root: at, minor: /m$/.test(key.selectedOptions[0].textContent) } : null, spans: M.song.spans, lead }, [...x, ...(lead ? [lead] : [])].map((c) => c.buffer));
-  } catch (e) { if (job !== me) return; console.warn('[Estudio]', t.name, e); t.found = { bad: true }; } tell();
+const who = (t) => (family(t.sound, t.id) === 'voz' ? 'voz' : /^(bateria|perc)$/.test(family(t.sound, t.id)) ? 'bateria' : 'otro');
+// unit: cada sonido que conoce el trabajador se llama por su canal y su toma. '0' es como llegó.
+const unit = (id, k = '0') => (track(k) ? k + '#0' : id + '#' + k), soundOf = (t, k) => (k === '0' ? t.dry : track(k)?.dry || t.takes[k - 1]);
+async function listen(t, k, me) {
+  const u = unit(t.id, k), o = track(k) || t; if (o.ears?.[u]) return o.ears[u]; const b = soundOf(t, k), x = copy(b); let r = null;
+  if (!t.lane) { await prep.ask({ op: 'guarda', unit: u, channels: x, rate: b.sampleRate }, x.map((c) => c.buffer)); r = {}; }
+  else { const voice = who(t) === 'voz', head = leadOf(M.song.tracks), lead = voice && head !== t && !track(k) ? head.dry.getChannelData(0).slice() : null; r = await prep.ask({ op: 'oye', unit: u, channels: x, rate: b.sampleRate, kind: who(t), tune: M.song.tune || [], key: M.song.key, spans: M.song.spans, lead }, [...x, ...(lead ? [lead] : [])].map((c) => c.buffer)); }
+  if (job === me) (o.ears = o.ears || {})[u] = r; return r;
 }
-const fixWant = (t) => { const f = M.st.fix[t.id]; return f?.on ? JSON.stringify(f) : ''; };
-function refit(t, wait = 0) {
+async function hearLane(t, me) { if (job !== me || t.found) return; try { const r = await listen(t, '0', me); if (job !== me) return; t.found = r; } catch (e) { if (job !== me) return; console.warn('[Estudio]', t.name, e); t.found = { bad: true }; } if (M.phase === 'lista') save(); tell(); }
+const fixWant = (t) => { const f = M.st.fix[t.id], e = M.st.edit[t.id]; return f?.on || e ? JSON.stringify([f?.on ? f : 0, e || 0]) : ''; };
+export function refit(t, wait = 0) {
   clearTimeout(t.timer); t.timer = 0; const want = fixWant(t); if (want === t.have) { t.doing = 0; return; } if (!want || t.done?.want === want) { t.have = want; t.doing = 0; wear(t, want ? t.done : t.base); return; }
   t.doing = t.doing || .02; if (wait < 0) { row = row.then(() => mend(t, job)); return; } t.timer = setTimeout(() => { t.timer = 0; row = row.then(() => mend(t, job)); }, wait);
 }
 async function mend(t, me) {
   const want = fixWant(t); if (job !== me) return; if (!want || want === t.have) { if (!t.timer) t.doing = 0; return tell(); }
   try {
-    if (t.found?.bad) throw new Error('sin oír'); const f = M.st.fix[t.id], how = Object.fromEntries(['noise', 'hum', 'air', 'ess', 'tune', 'time'].map((k) => [k, f[k] / 100])), rate = t.dry.sampleRate;
-    const chans = await prep.ask({ op: 'arregla', unit: t.id, how: { ...how, voice: f.voice, choir: f.choir } }, [], (p) => { t.doing = .02 + p * .85; tell(); }); if (job !== me) return;
-    let b; if (t.pass) b = await t.pass(chans, rate); else { b = ctx().createBuffer(chans.length, chans[0].length, rate); chans.forEach((x, i) => b.copyToChannel(x, i)); } const w = await measure(t, b); if (job !== me) return; t.done = { ...w, want }; if (fixWant(t) === want) { t.have = want; wear(t, t.done); }
+    const f = M.st.fix[t.id]?.on ? M.st.fix[t.id] : {}, e = M.st.edit[t.id], how = Object.fromEntries(['noise', 'hum', 'air', 'ess', 'tune', 'time'].map((k) => [k, (f[k] || 0) / 100])), rate = t.dry.sampleRate; let u = unit(t.id);
+    for (const k of new Set(['0', ...(e?.clips || []).map((c) => c.take)])) if (soundOf(t, k)) { await listen(t, k, me); if (job !== me) return; }
+    if (e?.clips) { u = t.id + '#e'; const cut = JSON.stringify(e.clips); if (t.cut !== cut) { await prep.ask({ op: 'corta', unit: u, size: t.dry.length, rate, clips: e.clips.filter((c) => soundOf(t, c.take)).map((c) => ({ ...c, unit: unit(t.id, c.take) })) }); if (job !== me) return; t.cut = cut; } }
+    const chans = await prep.ask({ op: 'arregla', unit: u, how: { ...how, voice: f.voice || 'natural', choir: !!f.choir }, notes: e?.notes || {} }, [], (p) => { t.doing = .02 + p * .85; tell(); }); if (job !== me) return;
+    const b = t.pass ? await t.pass(chans, rate) : lone(rate, chans), w = await measure(t, b); if (job !== me) return; t.done = { ...w, want }; if (fixWant(t) === want) { t.have = want; wear(t, t.done); }
   } catch (e) { if (job !== me) return; console.warn('[Estudio]', t.name, e); if (fixWant(t) === want) { t.have = want; wear(t, t.base); } M.bad = 'No pude arreglar «' + t.name + '». Suena como la grabaste.'; }
   if (fixWant(t) === t.have) t.doing = 0; tell();
 }
-const settled = async () => { const me = job; while (job === me && M.song && lanes().some((t) => t.doing)) await new Promise((r) => setTimeout(r, 80)); };
+const settled = async () => { const me = job; while (job === me && M.song && M.song.tracks.some((t) => t.doing)) await new Promise((r) => setTimeout(r, 80)); };
 export const fixOf = (t) => (M.st.fix[t.id] ? M.st.fix[t.id] : suggest(t.found && !t.found.bad ? t.found : null));
-export function setFix(id, o, wait = 350) { const t = track(id), was = fixOf(t); change({ fix: { ...M.st.fix, [id]: cleanFix({ ...was, on: true, ...o }) } }); M.side = 'despues'; refit(t, wait); bench?.ear(); tell(); }
-export function unfix(id) { const f = M.st.fix[id]; if (!f) return; mark(); change({ fix: { ...M.st.fix, [id]: { ...f, on: false } } }); refit(track(id)); tell(); }
-export const canFix = () => lanes().filter((t) => Object.keys(needs(t.found)).length && !M.st.fix[t.id]?.on);
-export function fixAll() { const l = canFix(); if (!l.length) return; mark(); const fix = { ...M.st.fix }; l.forEach((t) => { fix[t.id] = { ...suggest(t.found), ...(M.st.fix[t.id] ? { voice: M.st.fix[t.id].voice, choir: M.st.fix[t.id].choir } : {}), on: true }; }); change({ fix }); M.side = 'despues'; l.forEach((t) => refit(t)); tell(); }
-// Para oír: el canal escogido, original o arreglado, solo o con la banda. Las dos versiones suenan a la vez y se abre una.
-let bench = null;
-function benchFor(id) {
-  const c = ctx(), t = track(id); if (!t?.lane) return null; const all = { antes: t.base, ...(t.have && t.done ? { despues: t.done } : {}) }, gains = {}, list = [], loud = (w) => trimOf(w.lufs) * (M.band ? gainOf(M.st.tracks[id].vol) : 1.5); for (const k of Object.keys(all)) { gains[k] = c.createGain(); gains[k].gain.value = 0; gains[k].connect(exit); }
-  const ear = () => { const on = all[M.side] ? M.side : 'antes'; for (const [k, g] of Object.entries(gains)) g.gain.setTargetAtTime(k === on ? loud(all[k]) : 0, c.currentTime, .012); };
-  return { ear, start(at, from) { ear(); for (const [k, w] of Object.entries(all)) if (from < w.buffer.duration) { const s = c.createBufferSource(); s.buffer = w.buffer; s.connect(gains[k]); s.start(at, from); list.push(s); } }, stop() { list.forEach((s) => { try { s.stop(); } catch (_) {} s.disconnect(); }); Object.values(gains).forEach((g) => g.disconnect()); } };
+const some = (f) => { const c = cleanFix(f); return { ...c, on: c.on && (c.voice !== 'natural' || c.choir || ['noise', 'hum', 'air', 'ess', 'tune', 'time'].some((k) => c[k] > 0)) }; };
+export function setFix(id, o, wait = 350) { const t = track(id), was = fixOf(t); change({ fix: { ...M.st.fix, [id]: some({ ...was, on: true, ...o }) } }); setRaw(null); refit(t, wait); tell(); }
+export const canFix = () => lanes().filter((t) => !folded(M.st).has(t.id) && Object.keys(needs(t.found)).length && !M.st.fix[t.id]?.on);
+export function fixAll() { const l = canFix(); if (!l.length) return; mark(); const fix = { ...M.st.fix }; l.forEach((t) => { fix[t.id] = { ...suggest(t.found), ...(M.st.fix[t.id] ? { voice: M.st.fix[t.id].voice, choir: M.st.fix[t.id].choir } : {}), on: true }; }); change({ fix }); setRaw(null); l.forEach((t) => refit(t)); tell(); }
+// Oír el canal como llegó, sin máquinas, en el mismo lugar y al mismo volumen. Las dos versiones suenan a la vez y se abre una.
+export function setRaw(id) { if (M.raw === id) return; M.raw = id; table?.set(M.st, only()); table?.rides(); tell(); }
+const only = () => (M.solo ? (id) => id === M.solo : null);
+// «Es una voz»: el estudio la oye otra vez como voz, y aparecen el afinador y el cambio de voz.
+export async function setVoice(id, on) { mark(); const voz = { ...M.st.voz }; if (on) voz[id] = true; else delete voz[id]; change({ voz }); await voices(); }
+async function voices() { const me = job; for (const t of lanes()) { const want = M.st.voz[t.id] ? 'voz' : t.kind; if (t.sound === want) continue; t.sound = want; t.found = t.ears = t.done = t.heard = t.cells = null; t.cut = ''; t.have = '…'; tell(); t.base = await measure(t, t.base.buffer); if (job !== me) return; row = row.then(() => hearLane(t, me)); refit(t, -1); } }
+// ── La mesa de edición ── desk: qué se ve en la ventana. win: qué parte se edita (−1, toda). La mezcla por partes se suelta al entrar: aquí se trabaja la cinta.
+export function setDesk(k) { if (k === M.desk) return; if (M.desk === 'banda') { M.piece = ''; const t = now(), l = M.song.spans, id = M.sel, has = (s) => M.song.tracks.some((x) => x.id === id) && envOf(id).slice(Math.round(s.at * 100), Math.round((s.at + s.dur) * 100)).some((v) => v > .01), here = l.findIndex((s) => t >= s.at - .01 && t < s.at + s.dur - .01); M.win = here >= 0 && has(l[here]) ? here : l.findIndex(has); if (M.win >= 0 && M.win !== here) seek(l[M.win].at); } M.desk = k; M.clip = M.note = null; tell(); }
+export function setWin(i) { M.win = i; M.clip = M.note = null; if (i >= 0) { const s = M.song.spans[i], t = now(); if (t < s.at || t >= s.at + s.dur) seek(s.at); } tell(); }
+export const setClip = (id) => { if (M.clip !== id) { M.clip = id; M.hint = ''; tell(); } }, setNoteSel = (id) => { if (M.note !== id) { M.note = id; tell(); } }, hint = (t) => { M.hint = t; tell(); };
+// Las tomas de un canal: como llegó, cada grabación por separado y los canales que se le sumaron.
+export function takesOf(id) { const t = track(id), extra = t.takes.length; return [{ k: '0', name: extra ? 'Todas juntas' : 'Toma 1' }, ...t.takes.map((_, i) => ({ k: String(i + 1), name: 'Toma ' + (i + 1) })), ...(M.st.joins[id] || []).map((k) => ({ k, name: track(k).name, join: true }))]; }
+const envs = new WeakMap(); export const envOf = (id, k = '0') => { const b = soundOf(track(id), k); if (!b) return new Float32Array(1); if (!envs.has(b)) envs.set(b, Cinta.envOf(Array.from({ length: b.numberOfChannels }, (_, i) => b.getChannelData(i)), b.sampleRate)); return envs.get(b); };
+export function phrasesOf(id) { const t = track(id), key = takesOf(id).map((x) => x.k).join('|'); if (t.cells?.key !== key) t.cells = { key, list: Cinta.phrases(takesOf(id).map((x) => envOf(id, x.k)), M.song.bpm, dur(), t.lane && who(t) === 'voz' ? M.song.tune : []) }; return t.cells.list; }
+export const clipsOf = (id) => M.st.edit[id]?.clips || Cinta.start(phrasesOf(id));
+export function setEdit(id, o, wait = 300) { const e = { clips: null, notes: {}, ...M.st.edit[id], ...o }, edit = { ...M.st.edit }; if (e.clips || Object.keys(e.notes).length) edit[id] = e; else delete edit[id]; setRaw(null); change({ edit }); refit(track(id), wait); tell(); }
+export function setRide(id, l) { const ride = { ...M.st.ride }; if (l && l.some((p) => p[1] !== 50)) ride[id] = l; else delete ride[id]; change({ ride }); table?.rides(); }
+// Un canal que en realidad es otra toma de este: deja de sonar aparte. Se puede devolver.
+export const canJoin = (id) => { const t = track(id), gone = folded(M.st); return t.lane ? lanes().filter((x) => x.id !== id && !gone.has(x.id) && !M.st.joins[x.id] && family(x.sound, x.id) === family(t.sound, id)) : []; };
+const rejoin = (joins) => { change({ joins }); if (M.playing) play(now()); };
+export function join(id, other) { mark(); rejoin({ ...M.st.joins, [id]: [...(M.st.joins[id] || []), other] }); }
+export function part2(id, other) { mark(); const e = M.st.edit[id], joins = { ...M.st.joins, [id]: M.st.joins[id].filter((x) => x !== other) }; if (!joins[id].length) delete joins[id]; if (e?.clips) M.st = { ...M.st, edit: { ...M.st.edit, [id]: { ...e, clips: e.clips.map((c) => (c.take === other ? { ...c, id: Cinta.newId(), take: '0', from: c.a } : c)) } } }; rejoin(joins); refit(track(id)); }
+// Las notas que se oyeron, para verlas y moverlas. take: las de una toma sin cortar; sin take, las de la cinta armada.
+export function readNotes(id, take) { const t = track(id), me = job, cut = !take && M.st.edit[id]?.clips, k = take || (cut ? 'e' : '0'), key = cut ? JSON.stringify(cut) : 'x'; t.heard = t.heard || {}; if (t.heard[k]?.key === key || t.heard[k]?.wait === key) return t.heard[k]?.r ? t.heard[k] : null; t.heard[k] = { ...t.heard[k], wait: key };
+  row = row.then(async () => { if (job !== me) return; try { if (!cut) await listen(t, k, me); else if (t.cut !== key) { t.heard[k].wait = ''; return; } const r = await prep.ask({ op: 'notas', unit: cut ? id + '#e' : unit(id, k) }); if (job === me && r) { t.heard[k] = { key, r, midi: r.midi, notes: r.notes }; tell(); } } catch (e) { console.warn('[Estudio] notas', e); } }); return t.heard[k]?.r ? t.heard[k] : null; }
+
+// Los puestos vacíos: el bajo o la batería de la banda, con los acordes de la canción.
+export async function invite(role) {
+  if (M.inviting) return; const me = job; M.inviting = role; M.part = 0; M.bad = ''; tell(); try {
+    const g = await X().invite(role, {}, (f) => { M.part = f; tell(); }); if (job !== me) return; const { buffer, ...rest } = g, t = { ...rest, kind: rest.sound, dry: buffer, takes: [], have: '' }; t.base = await measure(t, buffer); if (job !== me) return; const was = M.playing, at = now(); halt(); Object.assign(t, t.base); M.song.tracks.push(t);
+    const place = firstMix(M.song.tracks)[t.id]; M.st = { ...M.st, tracks: { ...M.st.tracks, [t.id]: place } }; M.past = []; M.reel = { ...M.reel, n: M.song.tracks.length }; unwire(); wire(); M.sel = t.id; save(); await Sala.addTrack(M.reel, { spans: M.song.spans, tune: M.song.tune, notes: M.song.notes, bpm: M.song.bpm, dur: M.song.dur, key: M.song.key, tracks: M.song.tracks.map((x) => ({ ...x, sound: x.kind, sounds: [x.dry, ...x.takes].map(sound) })) }); if (was) play(at);
+  } catch (e) { if (job !== me) return; console.warn('[Estudio]', e); M.bad = e.message === 'vacia' ? 'Esta canción no tiene acordes en el Chart, y sin ellos la banda no sabe qué tocar.' : 'No pude traer a ese músico. Prueba otra vez.'; } M.inviting = ''; tell();
 }
-const only = () => (M.step === 'preparar' ? (M.sel === 'banda' ? (id) => !track(id).lane : M.band ? (id) => id !== M.sel : () => false) : M.solo ? (id) => id === M.solo : null);
-export function setSide(k) { M.side = k; bench?.ear(); tell(); }
-export function setBand(on) { M.band = on; if (M.playing) play(now()); tell(); }
-function wire() { const c = ctx(); exit = c.createGain(); exit.gain.value = .6; const guard = c.createDynamicsCompressor(); guard.threshold.value = -3; guard.knee.value = 0; guard.ratio.value = 20; guard.attack.value = .002; guard.release.value = .12; exit.connect(guard); guard.connect(c.destination); table = desk(c, M.song.tracks, exit, true, M.song); table.set(M.st, only()); }
-function drop() { if (job) { job.off = true; job.stop?.(); } job = null; lanes().forEach((t) => clearTimeout(t.timer)); prep.quit('cancelado'); row = Promise.resolve(); halt(); table?.off(); exit?.disconnect(); lab?.off(); table = exit = lab = null; Object.assign(M, { song: null, st: null, solo: null, mix: null, out: null, ref: null, making: 0, ear: 'master', past: [], phase: '', pro: null, blind: null, pack: null }); mixPrint = outPrint = print = ''; }
-export function leave() { saveNow(); halt(); M.gone = true; M.making = 0; wait++; if (M.phase !== 'lista') drop(); else keep = setTimeout(drop, 180000); tell(); } // los canales esperan tres minutos por si se vuelve; después se suelta la memoria
+function wire() { const c = ctx(); exit = c.createGain(); exit.gain.value = .6; const guard = c.createDynamicsCompressor(); guard.threshold.value = -3; guard.knee.value = 0; guard.ratio.value = 20; guard.attack.value = .002; guard.release.value = .12; exit.connect(guard); guard.connect(c.destination); const two = c.createChannelSplitter(2); exit.connect(two); needles = [0, 1].map((i) => { const a = c.createAnalyser(); a.fftSize = 1024; two.connect(a, i); return a; }); table = desk(c, M.song.tracks, exit, true, M.song); table.set(M.st, only()); }
+const unwire = () => { table?.off(); exit?.disconnect(); table = exit = null; };
+function drop() { if (job) { job.off = true; job.stop?.(); } job = null; M.song?.tracks.forEach((t) => clearTimeout(t.timer)); prep.quit('cancelado'); row = Promise.resolve(); halt(); unwire(); lab?.off(); lab = null; Object.assign(M, { song: null, st: null, solo: null, mix: null, out: null, ref: null, making: 0, ear: 'master', past: [], phase: '', pro: null, blind: null, pack: null, raw: null, inviting: '' }); mixPrint = outPrint = ''; }
+export function leave() { saveNow(); halt(); M.gone = true; M.making = 0; wait++; if (M.phase !== 'lista') { drop(); hot = null; } else keep = setTimeout(drop, 180000); tell(); } // los canales esperan tres minutos por si se vuelve; después se suelta la memoria
 
 // ── Mover la mezcla ── mark: guarda antes un punto para «Deshacer».
 let marked = ''; export const mark = (what = '') => { if (what && what === marked) return; marked = what; M.past = [...M.past.slice(-49), M.st]; }; export const done = () => { marked = ''; };
@@ -133,31 +201,33 @@ export function change(patch) { M.st = { ...M.st, ...patch }; table?.set(M.st, o
 export const move = (id, o) => change(moveIn(M.st, id, M.piece, o)), at = (id) => heardIn(M.st, id, M.piece);
 export function setPiece(id) { M.piece = id; const i = M.song.ids.indexOf(id); if (i >= 0) { const s = M.song.spans[i], t = now(); if (t < s.at || t >= s.at + s.dur) seek(s.at); } tell(); }
 export function samePiece() { const parts = { ...M.st.parts }; delete parts[M.piece]; mark(); change({ parts }); }
-export function undo() { if (!M.past.length) return; const { oks, step, who } = M.st; M.st = { ...M.past[M.past.length - 1], oks, step, who }; M.past = M.past.slice(0, -1); marked = ''; table?.set(M.st, only()); save(); lanes().forEach((t) => refit(t)); if (final4()) make(); tell(); }
-export function magic() { mark(); M.fresh = false; M.piece = ''; change({ tracks: firstMix(M.song.tracks), parts: {}, open: true }); }
+export function undo() { if (!M.past.length) return; const { oks, step, who } = M.st; M.raw = null; M.st = { ...M.past[M.past.length - 1], oks, step, who }; M.past = M.past.slice(0, -1); marked = ''; table?.set(M.st, only()); table?.rides(); save(); M.song.tracks.forEach((t) => refit(t)); voices(); if (M.playing && !final4()) play(now()); if (final4()) make(); tell(); }
+export function magic() { mark(); setRaw(null); M.fresh = false; M.piece = ''; change({ tracks: firstMix(M.song.tracks), parts: {}, open: true }); }
 export function setSolo(id) { M.solo = M.solo === id ? null : id; table?.set(M.st, only()); tell(); }
-export const pick = (id) => { if (M.sel === id) return; M.sel = id; if (M.step === 'preparar') { table?.set(M.st, only()); if (M.playing) play(now()); } tell(); };
+export const pick = (id) => { if (M.sel === id) return; M.sel = id; setRaw(null); tell(); };
 
 // ── Sonar ──
 const lead = .06; let ends = 0;
 export function now() { return M.playing ? Math.min(dur(), Math.max(0, ctx().currentTime - base)) : M.pos; }
-export function halt() { if (!M.playing) return; M.pos = now(); M.playing = false; clearInterval(ends); table?.stop(); bench?.stop(); bench = null; lab?.stop(); tell(); }
+export function halt() { if (!M.playing) return; M.pos = now(); M.playing = false; clearInterval(ends); table?.stop(); lab?.stop(); tell(); }
 export async function play(from) {
   if (M.phase !== 'lista') return; const c = ctx(); if (M.playing) halt(); let at = from ?? M.pos; if (at >= dur() - .05) at = 0; if (c.state !== 'running') await c.resume().catch(() => {}); if (M.gone) return; const t = c.currentTime + lead; base = t - at;
   const w = loop(); if (w && (at < w[0] - .05 || at > w[1] - .1)) { at = w[0]; base = t - at; }
-  if (final4()) { if (!lab) return; lab.start(t, at); } else { table.stop(); table.set(M.st, only()); if (M.step === 'preparar' && (bench = benchFor(M.sel))) bench.start(t, at); table.start(t, at); } M.playing = true; M.pos = at; clearInterval(ends); ends = setInterval(() => { const w = loop(); if (w && now() >= w[1] - .06) return play(w[0]); if (now() >= dur() - .02) { halt(); M.pos = 0; tell(); } }, 120); tell();
+  if (final4()) { if (!lab) return; lab.start(t, at); } else { table.stop(); table.set(M.st, only()); table.start(t, at); } M.playing = true; M.pos = at; clearInterval(ends); ends = setInterval(() => { const w = loop(); if (w && now() >= w[1] - .06) return play(w[0]); if (now() >= dur() - .02) { halt(); M.pos = 0; tell(); } }, 120); tell();
 }
 // La muestra del motor profesional dura 30 segundos: mientras se compara, se repite ese pedazo.
 const loop = () => (final4() && M.pro && !M.pro.full && (M.ear === 'pro' || (M.blind && !M.blind.won)) ? [M.pro.at, Math.min(dur(), M.pro.at + M.pro.buffer.duration)] : null);
 export const toggle = () => (M.playing ? halt() : play()); export function seek(t) { t = Math.max(0, Math.min(dur() - .1, t)); if (M.playing) play(t); else { M.pos = t; tell(); } }
 const tmp = new Float32Array(1024); export function level(id) { const l = M.playing && M.step === 'mezclar' && table?.lines.find((x) => x.t.id === id); if (!l) return 0; l.ear.getFloatTimeDomainData(tmp); let s = 0; for (const v of tmp) s += v * v; return Math.max(0, Math.min(1, (10 * Math.log10(s / 1024 + 1e-9) + 48) / 40)); }
+// Las agujas: cuánto sale por cada lado, en decibeles.
+export const vu = (i) => { if (!M.playing || final4() || !needles) return -60; needles[i].getFloatTimeDomainData(tmp); let s = 0; for (const v of tmp) s += v * v; return 10 * Math.log10(s / 1024 + 1e-9); };
 
 // ── Masterizar ──
 async function mixdown(keep) {
   const c = ctx(), rate = c.sampleRate, list = keep ? M.song.tracks.filter(keep) : M.song.tracks, off = new OfflineAudioContext(2, Math.ceil((dur() + tailOf(M.st)) * rate), rate), d = desk(off, list, off.destination, false, M.song); d.set(M.st, null); d.start(0, 0); return off.startRendering();
 }
-export async function go(step) { if (step === M.step || M.phase !== 'lista') return; const was = M.playing, t = now(), had = final4(); halt(); M.pos = t; M.step = step; M.solo = null; M.bad = ''; M.st = { ...M.st, step }; save(); if (step === 'preparar' && !track(M.sel)?.lane) M.sel = (leadOf(lanes()) || lanes()[0] || { id: 'banda' }).id; if (step === 'mezclar' && !track(M.sel)) M.sel = M.song.tracks[0].id; table.set(M.st, only()); tell(); if (final4()) { if (step === 'entregar' && (M.blind || M.ear !== 'master')) { M.blind = null; M.where = 'sala'; hear(best()); put('sala'); } await make(); } if (was && M.step === step && !M.gone && (final4() || !had)) play(t); }
-const mixWant = () => JSON.stringify([M.st.tracks, M.st.parts, M.st.open, M.st.place, lanes().map(fixWant)]);
+export async function go(step) { if (step === M.step || M.phase !== 'lista') return; const was = M.playing, t = now(), had = final4(); halt(); M.pos = t; M.step = step; M.solo = M.raw = null; M.bad = ''; M.st = { ...M.st, step }; save(); table.set(M.st, only()); tell(); if (final4()) { if (step === 'entregar' && (M.blind || M.ear !== 'master')) { M.blind = null; M.where = 'sala'; hear(best()); put('sala'); } await make(); } if (was && M.step === step && !M.gone && (final4() || !had)) play(t); }
+const mixWant = () => JSON.stringify([M.st.tracks, M.st.parts, M.st.open, M.st.place, M.st.ride, M.st.joins, M.st.voz, M.song.tracks.map(fixWant)]);
 const master1 = async (b, part) => { const x = copy(b), r = await ask({ op: 'master', chans: x, rate: b.sampleRate, bars: BARS, how: { style: M.st.style, much: M.st.much / 100 } }, x.map((y) => y.buffer), part); if (!r) throw new Error('muda'); const { chans, ...rest } = r, o = ctx().createBuffer(2, chans[0].length, b.sampleRate); chans.forEach((y, i) => o.copyToChannel(y, i)); return { ...rest, buffer: o }; };
 const gauge = (b, bars = BARS) => { const x = copy(b).slice(0, 2); return ask({ op: 'mide', chans: x, rate: b.sampleRate, bars }, x.map((y) => y.buffer)); };
 export async function make() {
@@ -166,7 +236,7 @@ export async function make() {
     const want = mixWant(), full = want + M.st.style + M.st.much; if (M.out && full === outPrint) { M.making = 0; if (!lab) booth(); return tell(); }
     if (!M.mix || want !== mixPrint) { const b = await mixdown(); if (me !== wait) return; const r = await gauge(b); if (me !== wait) return; M.mix = { ...r, buffer: b }; mixPrint = want; }
     M.making = .2; tell(); const o = await master1(M.mix.buffer, (p) => { if (me === wait) { M.making = .2 + p * .8; tell(); } }); if (me !== wait) return; o.ends = ends2(o.buffer); M.out = o; outPrint = full; if (M.pro && M.pro.print !== mixPrint) { M.pro = M.blind = null; if (M.ear === 'pro') M.ear = 'master'; } else if (M.pro) await fair(); M.making = 0; booth();
-  } catch (e) { if (me !== wait) return; console.warn('[Estudio]', e); M.making = 0; M.bad = e.message === 'muda' ? 'La mezcla está en silencio: vuelve a Mezclar y prende algún canal.' : 'No pude masterizar. Puede que falte memoria: cierra otras pestañas y prueba otra vez.'; }
+  } catch (e) { if (me !== wait) return; console.warn('[Estudio]', e); M.making = 0; M.bad = e.message === 'muda' ? 'La mezcla está en silencio: vuelve a la Cabina y prende algún canal.' : 'No pude masterizar. Puede que falte memoria: cierra otras pestañas y prueba otra vez.'; }
   tell();
 }
 // Cómo empieza y cómo termina el archivo: silencio de más, o un corte.
@@ -182,7 +252,7 @@ const chorus = () => { const l = M.song.spans, s = l.find((x) => /coro|chorus/i.
 const flat = async (b) => (b.sampleRate === 44100 || b.sampleRate === 48000 ? b : await (async () => { const o = new OfflineAudioContext(2, Math.ceil(b.duration * 48000), 48000), s = o.createBufferSource(); s.buffer = b; s.connect(o.destination); s.start(); return o.startRendering(); })());
 const wavOf = (b, gain) => new Blob([X().wav([b.getChannelData(0), b.getChannelData(1)], b.sampleRate, gain)], { type: 'audio/wav' });
 export async function samplePro() {
-  if (!M.mix || M.making) return; const me = job, print = mixPrint, at = chorus(); let style = ''; try { style = W.Studio936AppBridge.getProjectSnapshot().style || ''; } catch (_) {}
+  if (!M.mix || M.making) return; const me = job, print = mixPrint, at = chorus(); const style = M.reel.style || '';
   const got = await Pro.sample(async () => wavOf(await flat(M.mix.buffer), Math.min(1, .89 / lin(M.mix.peak))), { at, style, much: M.st.much }, tell); if (!got || job !== me || print !== mixPrint) { if (got) { Pro.state.why = 'cambio'; tell(); } return; }
   try { const b = await ctx().decodeAudioData(got.audio), r = await gauge(b); if (job !== me) return; M.pro = { ...r, buffer: b, at: got.at ?? at, id: got.id, full: false, print }; await fair(); booth(); } catch (e) { console.warn('[Estudio]', e); Pro.state.why = 'mala'; } tell();
 }
@@ -210,7 +280,8 @@ export async function bring(file) {
 // ── Entregar ──
 const give = (blob, name) => { const url = URL.createObjectURL(blob), a = document.createElement('a'); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000); M.saved = name; tell(); setTimeout(() => { if (M.saved === name) { M.saved = ''; tell(); } }, 6000); };
 // El mismo archivo que se descarga, camino a la revisión del estudio.
-export const master = () => { const o = final(); return o && { title: M.song.title, blob: wavOf(o.buffer) }; };
+export const master = () => { const o = final(); return o && { title: M.song.title, song: M.reel.song || null, blob: wavOf(o.buffer) }; };
+export const sent = () => { M.reel = { ...M.reel, sent: Date.now() }; saveNow(); };
 export function download() { const o = final(); if (o) give(wavOf(o.buffer), X().fileName(M.song.title) + ' - máster.wav'); }
 const isVoice = (t) => !!t.lane && family(t.sound, t.id) === 'voz';
 export const versions = () => { const v = M.song.tracks.some(isVoice), b = M.song.tracks.some((t) => !isVoice(t)); return [['inst', 'Instrumental, sin voz', dur(), v && b], ['acap', 'Solo la voz', dur(), v && b], ['corta', 'Corta para redes', 30, dur() > 32]].filter((x) => x[3]); };
@@ -222,7 +293,7 @@ export const okState = (step) => { const o = M.st.oks[step]; return !o?.at ? '' 
 export function setOk(step, o) { M.st = { ...M.st, oks: { ...M.st.oks, [step]: { who: '', at: 0, print: '', ...M.st.oks[step], ...o } } }; save(); tell(); }
 export const sign = (step) => (okState(step) === 'si' ? setOk(step, { at: 0, print: '' }) : setOk(step, { at: Date.now(), print: printOf(M.st, step) }));
 function credits() {
-  const o = final(), num = (x) => x.toFixed(1).replace('.', ',').replace('-', '−'); let author = ''; try { author = W.Studio936AppBridge.getProjectSnapshot().author || ''; } catch (_) {}
+  const o = final(), num = (x) => x.toFixed(1).replace('.', ',').replace('-', '−'); const author = M.reel.author || '';
   const l = [M.song.title, author, '', 'Hecho en Studio 9:36', '', 'CRÉDITOS DE PRODUCCIÓN']; ROLES.forEach(([k, t]) => { const v = M.st.oks[k], s = okState(k); if (v?.who || s) l.push(t + ': ' + (v.who || 'sin nombre') + (s === 'si' ? ', aprobado el ' + new Date(v.at).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : s ? ', aprobado antes del último cambio' : ', sin visto bueno')); });
   l.push('', 'EL ARCHIVO', 'WAV de 24 bits, ' + num(o.buffer.sampleRate / 1000) + ' kHz, ' + num(o.lufs) + ' LUFS, pico ' + num(o.peak) + ' dB', 'Máster: ' + (best() === 'pro' ? 'motor profesional (RoEx)' : 'Studio 9:36')); return l.join('\r\n') + '\r\n';
 }
