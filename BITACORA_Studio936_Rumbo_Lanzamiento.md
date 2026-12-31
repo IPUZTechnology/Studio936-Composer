@@ -38,6 +38,8 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
+- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
+
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
 - Su voz con micrófono, Flow 8 y audífonos: grabar, limpiar y afinar.
@@ -53,7 +55,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 
 **Más adelante**
 - Reguetón, afro, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
-- Copiloto de composición, conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
+- Conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
 
 ---
 
@@ -752,6 +754,30 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **En iPad (31 dic, captura del Owner):** en el Estudio publicado los dibujos de los instrumentos salían corridos a la derecha. Safari acomoda mal los dibujos HTML metidos dentro de un SVG (`foreignObject`). La cabina ya no los usa. Al probarla en el motor de Safari salieron otras tres cosas, ya corregidas: los controles de volumen se veían todos a la misma altura (ahora los dibuja el estudio), las pantallitas de las máquinas salían pequeñas y en el iPad parado los botones se montaban. `pruebas/pantalla/safari.js` lo revisa todo en ese motor.
 - **Sin probar:** con voces reales y el oído del Owner, en un iPad o celular de verdad con una canción larga (memoria y espacio), y el motor profesional real.
 - **Límites:** la copia vive en ese equipo y no sube a la nube. Las tomas nuevas se graban en el DAW y llegan con la versión nueva; no se graba dentro de la cabina. En el celular los pedazos cortos no muestran las bolitas de fundido: se usan las perillas.
+
+## Calíope, la ayudante del estudio (31 dic 2026, primera parte publicada con el sí del Owner)
+
+- **Pedido del Owner:** un agente que acompañe siempre al compositor, al cantante y al productor; experto en sonido y en Studio 9:36; se le escribe o se le habla; «yo le subiría, le cambiaría esto». Debe poder sugerir y hacer cambios en la configuración si se le da el OK. El nombre es suyo. Antes solo estaba anotado como «copiloto», sin nada construido.
+- **Después de la primera maqueta** pidió cambiarla: que converse por texto y voz, que lleve de la mano señalando dónde tocar (como la guía de usuario, que le gustó mucho), que se pueda dejar en modo chat o que tome el control. Es «ingeniero de sonido, músico, poeta y productor musical». Su usuario es bueno en música y malo en tecnología. Su vara: que no sea «otro chat más». Dio libertad de diseño: «sorpréndeme con diseño, inteligencia, elegancia y arte».
+- **Maqueta, segunda versión:** `maquetas/caliope/` (`armar.sh`). Llega como una lira del tamaño de la pantalla (`Llegada.jsx`) con cuatro cuerdas, una por oficio: Música, Letra, Sonido y Producción. Cada cuerda dice qué encontró, suena y abre su conversación.
+- **Tres maneras de ayudar:** Conversar; Guíame (una luz sobre el botón de verdad, un paso a la vez); Hazlo tú (pide el sí, hace los pasos a la vista, y se puede pausar, parar o deshacer todo; si alguien toca el estudio, se detiene). Nunca borra grabaciones, publica ni gasta.
+- **Comparar suena:** «Como estaba» y «Como queda» tocan el Coro con una lira hecha con cuentas (`suena.js`, sin grabaciones de nadie), y la melodía se dibuja sobre sus notas. Afinación medida: menos de 2 centésimas de semitono en siete notas.
+- **Dónde vive:** una franja a la derecha con su lira y el micrófono; al abrirla el estudio se corre. En el celular va abajo y la pantalla se acerca a lo que señala. Guardada dice una sola idea, y nunca mientras se graba. El marfil es solo de ella.
+- **Cómo se prepara** (el Owner preguntó cómo se entrena): no se entrena un modelo; en cada respuesta recibe el cuaderno del estudio (guía y acciones), un cuaderno de oficio por estilo que corrige el Owner, y los datos de la canción. Un examen de unos 40 casos mide si aconseja bien, y se repite cuando cambia el cuaderno o el modelo. El borrador está en un documento privado del Owner.
+- **El Owner dijo que sí a construirla (31 dic)**, empezando por los canales y por texto; después la voz y la cabina. Publicar necesita otro sí.
+- **Su cara (31 dic, escogida por el Owner):** una ilustración que hizo el Owner con Gemini (Nano Banana): pelo cobrizo y lira de cristal, por ser la más limpia. Antes se probaron siluetas dibujadas con código y no le gustaron. Está en `caliope/caliope.webp` y `caliope/caliope-cara.webp` (el botón pequeño); para cambiarla basta el archivo y las medidas de `caliope/src/retrato.js`. El nombre Calíope es fijo, el cliente no lo cambia.
+- **Su llegada:** el polvo de estrellas se junta y es ella; un aro de oro se dibuja alrededor, titilan sus estrellas, y las cuerdas brillan y vibran cuando suenan (`caliope/src/escena.js`). Página para verla sola: `maquetas/caliope-figura/armar.sh`.
+- **Permiso de la imagen (revisado el 31 dic):** las condiciones de Google (vigentes desde el 30 de julio de 2026, https://policies.google.com/terms) dicen que Google no reclama la propiedad de lo generado, y no traen una cláusula que prohíba venderlo. Piden no hacer pasar lo hecho con IA por hecho a mano. No es un concepto legal: antes de registrarla como marca conviene preguntarle a un abogado.
+- **Qué puede ver y oír:** acordes, melodía, letra, partes, tempo, clave y mezcla. La IA no oye audio: el estudio mide (ruido, afinación, volumen, tono; `js/preparar-cuentas.js`) y ella lee las medidas.
+- **Cómo aprende el estudio:** lee la guía de usuario (`guia/src/temas.mjs`) y una lista cerrada de acciones sobre lo que ya existe (`Studio936AppBridge`: `setBPM`, `setKey`, `applyEditorChord`, `setChannelVolume`…). Al actualizar la guía, aprende sola.
+- **Costo (precios del 31 dic; las cantidades son estimadas, sin medir):** unos 2 centavos de dólar por respuesta con Claude Sonnet 5.6, y cerca de 0,1 con Haiku 5.5 para órdenes sencillas. Una sesión de 30 respuestas, unos 0,60 USD con Sonnet. Oír a la persona, casi nada (Whisper, 0,0005 USD por minuto); que conteste con voz de Cloudflare, cerca de 1 centavo más por respuesta. El tope de hoy de todo el estudio, 10 USD al mes, alcanza para unas 500 respuestas: hay que subirlo antes de vender.
+- **Orden propuesto:** 1) texto, consejos y cambios con permiso en los canales; 2) la cabina y el máster; 3) voz de ida y vuelta.
+- **Primera parte, publicada (31 dic):** `caliope/` (React) con su cargador `js/caliope.js`, y en el servidor `src/caliope.js` y `src/cuaderno-estudio.js`. Franja a la derecha, llegada, conversación por texto, y las tres maneras: Conversar, Guíame y Hazlo tú. Puede cambiar acordes, notas, palabras, velocidad, clave, volumen, silencio, estilo e instrumento; nada más. El estudio revisa cada idea antes de mostrarla y quita la que no cabe en la canción.
+- **Permiso y deshacer:** nada cambia sin «Sí, hazlo». Si alguien toca el estudio, espera. «Parar» deja lo hecho y ofrece deshacerlo; al deshacer respeta lo que la persona cambió después. Mientras se graba no se abre.
+- **Privacidad:** a la IA le llega la canción (acordes, notas, letra, medidas), no el autor ni la cuenta.
+- **El cuaderno del estudio** se arma de la guía de usuario: `node herramientas/caliope-cuaderno.mjs` después de cambiar `guia/src/temas.mjs`.
+- **Pruebas:** `pruebas/caliope.prueba.mjs` (cuentas) y `pruebas/pantalla/caliope.pantalla.js` (llega, conversa, guía hasta aplicar tocando de verdad, hace, para y deshace, en 1864, 1366, 1194, 834 y 390, español e inglés). La IA de esa prueba es de mentira.
+- **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
 
 ## Tiple: qué falta (31 dic 2026)
 
