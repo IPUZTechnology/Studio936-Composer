@@ -657,7 +657,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Lo que se marcó para repetir no se pierde al recoger «Compases».
 - Prueba: `pruebas/pantalla/un-panel.pantalla.js`.
 
-## Guía de usuario nueva (31 dic 2026, construida, falta el sí del Owner para publicar)
+## Guía de usuario nueva (31 dic 2026, publicada)
 
 - **Pedido del Owner:** que se vea como la de Autopilot, con fotografías reales y una barra. Maqueta aprobada: `maquetas/guia/`.
 - **Qué es:** el botón «Ayuda» abre `guia/` (React). Barra con 17 temas en cinco grupos, buscador sin tildes, tarjetas con pantallas reales y respuestas rápidas. Cada tema oscurece la pantalla y alumbra el botón que hay que tocar, paso a paso, y un botón lleva a esa parte del estudio. En el celular la foto se acerca al botón. Textos en español e inglés.
