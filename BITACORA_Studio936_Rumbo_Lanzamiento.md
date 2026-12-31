@@ -650,6 +650,21 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
+## Revisión y aprobación antes de publicar (2026-12-31, plan entregado, sin programar)
+
+**Requisitos definidos por el Owner:**
+
+1. Ninguna canción se publica sin revisión y aprobación.
+2. La canción siempre es del artista. El estudio lo representa ante el distribuidor.
+3. La revisión puede aprobar, recomendar mejoras, pedir arreglos o responder que no va con nuestra línea.
+4. El criterio es el artista: que sea bueno, que nos guste y que quiera compartir su música. No el género.
+5. Se cuida el lenguaje y el impacto social, con atención especial al contenido para niños.
+6. Debe poder trabajar con varios distribuidores.
+
+**Revisado en el código:** hoy el Escenario muestra una canción sin que nadie la apruebe (solo se retira después, con reportes). El máster en WAV se descarga y no se guarda en la nube. La portada sube a 1.000 puntos como máximo. La huella SHA-256 existe para la voz grabada, no para el máster.
+
+**Sin decidir:** las sugerencias A a F (estados, revisar primero al artista, historial por versión, declaración, letras dudosas, porcentajes) y si el Escenario también pide aprobación. No se conecta ningún distribuidor ni se programa sin el sí del Owner.
+
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
 
 - **Decidido por el Owner:** se vende con Autopilot (su página, sus pagos y sus clientes). El estudio solo abre lo que el plan permite. No se hace otro sistema de ventas.
