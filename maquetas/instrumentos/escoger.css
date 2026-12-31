@@ -1,0 +1,16 @@
+/* Propuesta: la ventana para escoger instrumento y estilo. Mismos colores de la pantalla de práctica. */
+.es-tiles{display:flex;gap:8px;width:100%}
+.es-tiles>button{display:flex;flex:1 1 0;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:88px;padding:6px;border:0;border-radius:13px;background:#0d1517;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:#b9cbc8;font:650 14px/1.2 Inter,system-ui,sans-serif;cursor:pointer}
+.es-tiles>button:hover{background:#14211f;color:#fff}.es-tiles>button.is-on{background:#0d3a3a;box-shadow:inset 0 0 0 2px #26e8e0;color:#fff}.es-tiles small{font-size:13px;color:#8ff5ee;white-space:nowrap}
+.es-art{display:flex;align-items:center;justify-content:center;flex:none}
+.es-win{position:fixed;z-index:9999;display:flex;gap:26px;max-width:calc(100vw - 40px);padding:20px 22px 22px;border-radius:20px;background:#0d1719;box-shadow:0 26px 80px rgba(0,0,0,.8),inset 0 0 0 1px rgba(38,232,224,.42);color:#eafffc;font-family:Inter,system-ui,sans-serif}
+.es-win::before{content:"";position:absolute;top:-8px;left:calc(var(--p) - 8px);width:16px;height:16px;rotate:45deg;background:#0d1719;box-shadow:inset 1px 1px 0 rgba(38,232,224,.42)}
+.es-win section{display:flex;flex-direction:column;gap:10px;width:330px}.es-win section.is-text{width:230px}.es-win section>div{display:flex;flex-direction:column;gap:7px}
+.es-win h4{margin:0;font:700 15px/1.2 Inter,system-ui,sans-serif;color:#9dbab6;letter-spacing:0;text-transform:none}
+.es-it{display:flex;align-items:center;border-radius:13px;background:rgba(255,255,255,.05);padding-right:8px}.es-it:hover{background:rgba(255,255,255,.09)}.es-it.is-on{background:#0d3a3a;box-shadow:inset 0 0 0 1.500px #26e8e0}
+.es-it>button:first-child{display:flex;align-items:center;gap:13px;flex:1;min-width:0;min-height:58px;padding:7px 8px 7px 13px;border:0;background:none;color:#fff;text-align:left;font:inherit;cursor:pointer}.is-text .es-it>button:first-child{min-height:46px}
+.es-it span:not(.es-art,.s936ic){display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}.es-it strong{font-size:16px;font-weight:650;line-height:1.2}.es-it small{font-size:13.500px;color:#9dbab6;line-height:1.25}
+.es-it i{display:flex}.es-it i svg{width:20px;height:20px;fill:none;stroke:#26e8e0;stroke-width:2.800;stroke-linecap:round;stroke-linejoin:round}
+.es-hear{display:flex;align-items:center;justify-content:center;flex:none;width:40px;height:40px;padding:0;border:0;border-radius:50%;background:rgba(38,232,224,.14);cursor:pointer}.es-hear:hover{background:#26e8e0}.es-hear svg{width:18px;height:18px;fill:#26e8e0}.es-hear:hover svg{fill:#04292a}
+.es-it.is-soon>button{cursor:default}.es-it.is-soon :is(.es-art,span){opacity:.7}.es-it em{flex:none;padding:5px 10px;border-radius:9px;background:rgba(255,182,72,.16);color:#ffc45c;font:650 13px/1 Inter,system-ui,sans-serif}
+.es-art .s936ic{display:flex;width:40px;height:40px}.es-art .s936ic :is(svg,img){width:100%;height:100%}.es-tiles .s936ic{width:42px;height:42px}

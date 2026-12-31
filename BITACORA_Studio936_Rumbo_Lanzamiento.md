@@ -651,6 +651,12 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
+## Escoger instrumento y estilo (2026-12-30, propuesta, sin programar)
+
+- **Pedido del Owner:** los instrumentos están mal clasificados (el ukelele solo, el tres cubano en guitarras) y las listas que se abren no son del estudio.
+- **Revisado:** esas listas son las del sistema (`<select>`), no pantallas nuestras; pasa igual en Estilo. En Bajo, escoger «Contrabajo» deja el selector vacío: falta en `#instrumentSelect` (error por corregir). El tiple nunca se construyó: solo hubo una muestra para oír.
+- **Maqueta:** `maquetas/instrumentos/` (React y flex). Familias: Piano, Guitarra, Bajo, Típicos (ukelele, tres, banjo, acordeón, gaitas, millo y, más adelante, tiple), Cuerdas, Vientos, Sintes, Batería y Voz. Cada sonido se oye antes de escogerlo.
+
 ## Revisión y aprobación antes de publicar (2026-12-31, publicada)
 
 **Requisitos definidos por el Owner:**
