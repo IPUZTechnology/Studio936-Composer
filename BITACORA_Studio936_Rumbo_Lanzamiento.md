@@ -1,7 +1,20 @@
 # BITÁCORA — Studio 936 Composer
 ## Rumbo a lanzamiento (meta: 3 meses)
 
-**Última actualización:** 31 diciembre 2026. Una sesión nueva empieza por `CLAUDE.md`. Lo vigente es «Lo que sigue», aquí abajo, y las secciones de diciembre 2026; el plan de septiembre que viene después es historia.
+**Última actualización:** 31 diciembre 2026. Una sesión nueva empieza por `CLAUDE.md` y sigue con «Traspaso para otra cuenta», aquí abajo. Lo vigente es «Lo que sigue», aquí abajo, y las secciones de diciembre 2026; el plan de septiembre que viene después es historia.
+
+## Traspaso para otra cuenta (31 dic 2026)
+
+Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios: `Studio936-Composer` y `studio936-composer-api`. Con leer `CLAUDE.md` y esta sección se puede arrancar.
+
+**Dónde estamos.** Lo publicado llega hasta la guía de usuario nueva (`21408e0`). La rama de trabajo es `claude/cantalo-prueba`: todo lo que está ahí y no en `refactor/js-modules` espera el sí del Owner para publicarse. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
+
+**En camino, en este orden**
+1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): los mismos de la práctica, con los típicos, y en ventana con dibujos.
+2. **«Empezar una canción»**: maqueta aprobada («Construir la entrada», 31 dic). Cómo se construye está en su sección.
+3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
+
+**Después:** actualizar la guía (`guia/src/temas.mjs` y sus fotos con `herramientas/guia-fotos.js`) cuando cambie cómo se empieza una canción.
 
 ## Lo que sigue (30 dic 2026)
 
@@ -668,12 +681,31 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
 - **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
 
-## Empezar una canción (31 dic 2026, maqueta, espera el sí del Owner)
+## Empezar una canción (31 dic 2026, maqueta aprobada, en construcción)
 
 - `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?»: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se puede apagar. En Librería → Composiciones, el botón principal pasa a «Empezar una canción» y abre lo mismo.
 - **Con un ritmo:** los 22 estilos que ya toca el estudio, para oírlos antes; cada uno con su forma, sus acordes, su tono y su tempo. Se trae todo o solo el ritmo. **Cantando** abre Cántalo; **En blanco**, el estudio vacío.
 - La canción nueva entra a Composiciones desde el comienzo, y la que estaba abierta se guarda primero.
 - Las formas, los acordes y los tempos de la maqueta son de muestra: se afinan al construir.
+- **Plan de construcción:**
+  - Aplicación React `empezar/` con su puerta `js/empezar.js` (como `guia/` y `js/guia.js`). Después del video, una vez por pestaña (`s936_entro` en sessionStorage, `js/bienvenida.js`); mientras corre el video se baja, para que no se vea el estudio en medio.
+  - La canción se arma como en `js/karaoke-daw.js` (`project` con `arrangement`, `estructura`, `chart.beats` y `clave`) y entra con `Studio936Library.beforeNewSong`, `addFromFile` y `openComposition(id, true)`: así nace en Composiciones y no se recarga la página.
+  - Tempos: los de `libreria/src/banda.mjs` (la salsa va a 92 porque un compás del estudio son los dos de la clave). El estudio no deja pasar de 160.
+  - «Solo el ritmo»: hoy la banda se calla si no hay acorde (`events` en `js/orquesta.js` y `scheduleChartPracticeGroove` en el Chart). Hay que dejar sonar la batería y la percusión.
+  - Para oír un estilo, `escoger/src/oir.js`, con los acordes de la plantilla.
+  - Cuidado: `openItem` (`js/suite-pro-library.js`) reconoce la canción abierta por su nombre. Si se le cambia el nombre a una nueva sin grabaciones, no la reconoce y podría duplicarla: guardar en el proyecto el número de su canción.
+  - A quien entra por primera vez no se le pregunta si guarda la canción de muestra.
+  - Reemplaza a `openNewSongModal` de `js/suite-pro-compose-v66-cambio50.js`.
+
+## Tiple: qué falta (31 dic 2026)
+
+- El Owner ya mandó tres canciones con tiple. Sirven para saber cómo debe sonar, pero no para armar el instrumento: el tiple está mezclado con batería, bajo y otro tiple, y las grabaciones tienen dueño, así que no se pueden vender dentro del estudio.
+- Lo que hace falta es un tiple tocado nota por nota, sin nada más sonando y con permiso. Se puede grabar con un celular bueno o por el Flow 8, en un cuarto callado, en unos 20 minutos:
+  1. Cada uno de los cuatro órdenes al aire y en los trastes 2, 4, 5, 7, 9 y 12, dejando apagar la nota sola (unos 4 segundos). Una pasada suave y una fuerte.
+  2. Los armónicos del traste 12, y del 7 y el 5 si salen limpios.
+  3. Tres rasgueos lentos hacia abajo y tres hacia arriba con las cuerdas al aire, y el golpe apagado («aplatillado»).
+  4. Todo en WAV, sin efectos, y al comienzo decir con qué afinación está.
+- Con eso se hace en `herramientas/` igual que los demás instrumentos grabados, y se quita el «Pronto» de `escoger/src/catalogo.mjs`.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
