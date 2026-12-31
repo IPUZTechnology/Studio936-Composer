@@ -7,7 +7,7 @@
 
 Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios: `Studio936-Composer` y `studio936-composer-api`. Con leer `CLAUDE.md` y esta sección se puede arrancar.
 
-**Dónde estamos.** Lo publicado llega hasta los instrumentos de «Letra y melodía» (31 dic). Lo construido y sin publicar es «Empezar una canción», en la rama `claude/project-thread-8lkyti`: espera el sí del Owner. `claude/cantalo-prueba` y `refactor/js-modules` estaban iguales el 31 dic. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
+**Dónde estamos.** Lo publicado llega hasta el Estudio final (31 dic, `f1b79a5`), que ya está unido a la rama de abajo. Lo construido y sin publicar es «Empezar una canción», en la rama `claude/project-thread-8lkyti`: espera el sí del Owner. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
 
 **En camino, en este orden**
 1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): publicado (31 dic); falta su oído. Sección «Con qué suena la melodía».
@@ -34,6 +34,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
+- **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -699,6 +700,36 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Por dentro:** React en `empezar/`, puerta en `js/empezar.js`; se baja mientras corre el video.
 - **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular).
 - **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
+
+## Estudio final (31 dic 2026, publicado)
+
+- **Aprobado por el Owner:** el flujo componer → preparar → mezclar → masterizar → entregar → revisión → publicar, con «consolas de treble, de cambio de voces, de canales», y el motor profesional como conector: «el que quiera pagar, paga».
+- **Una sola puerta:** el botón Studio. Salió «Producir». Se vuelve siempre al paso donde se iba.
+- **Preparar** (`js/preparar-cuentas.js`, `js/preparar-trabajo.js`, `produccion/src/preparar.mjs`): oye cada grabación y dice qué encontró: ruido, zumbido, respiraciones, eses, notas fuera de tono, coros a destiempo y sonido saturado. «Arreglar todo» o perilla por perilla. Cambio de voz (grave, aguda, doblada, radio, robot) y coros con la misma voz. **La grabación nunca se toca:** se guarda cómo arreglarla y se rehace al abrir. Se limpia antes de los pedales (`stems` de `js/exportar.js` entrega la toma seca y cómo pasarla por ellos).
+- **Mezclar:** tono de cinco puntos (antes tres; las mezclas viejas suenan igual), una mezcla distinta por parte y cuatro lugares. Lo de cada parte se guarda solo si cambia (`parts`).
+- **Masterizar:** nuestro máster de siempre. Al lado, el motor profesional: pide permiso antes de enviar, trae 30 segundos y se compara a ciegas al mismo volumen. Habla con `/api/motor` del servidor (`src/motor.js`, publicado primero). Sin la clave dice que todavía no está conectado.
+- **Entregar:** pruebas del archivo, versiones (instrumental, solo la voz, corta de 30 segundos), un .zip con los créditos y «Enviar a revisión». **Vistos buenos** (idea del Owner): grabación, mezcla, máster y dirección escriben su nombre y aprueban con un clic; si algo cambia después, se avisa. Se guardan con la canción, en un solo equipo.
+- **Si la revisión pide un cambio:** en «Mis lanzamientos» salen «Arreglar la canción» y «Arreglar en el Estudio».
+- **Pruebas:** `pruebas/preparar.prueba.js`, `pruebas/mezcla.prueba.mjs`, `pruebas/pantalla/estudio.pantalla.js`, `produccion.pantalla.js` y `produccion-tamanos.pantalla.js` (1366, 1194, 834 y 390).
+- **Sin probar:** el oído del Owner con voces reales (limpieza, cambio de voz y coros), iPad y celular reales, y RoEx de verdad.
+- **Por decidir (Owner):** que cada persona apruebe desde su propia cuenta y que los créditos viajen con el lanzamiento. Hoy la revisión recibe solo el máster; los créditos van en la descarga.
+
+### La propuesta (31 dic 2026)
+
+- **Pedido del Owner:** revisar la opción «Estudio» y proponer la etapa final, entre los canales y la revisión.
+- **Lo que hay hoy:** el botón Studio y «Producir» abren la misma sala de producción (Mezclar, Masterizar y «Enviar a revisión»), publicada el 30 y el 31 de diciembre. Se corrió su prueba de pantalla: abre, mezcla, saca el WAV de 24 bits a −14 LUFS y −1 dB. El Estudio de antes tenía baterías, mezclador, grabador y MIDI en un panel que ningún botón mostraba; salió en la limpieza y está en el commit `7e506a3`. No masterizaba.
+- **Maqueta:** `maquetas/estudio-final/` (`armar.sh`). Crece sobre la sala de hoy, con cuatro pasos:
+  1. **Preparar** (nuevo): el estudio dice qué encontró en cada canal y lo arregla. Junta «Limpiar» y «Afinar», que ya existen para la voz. Falta construir: oír todos los canales, quitar zumbido a instrumentos, emparejar coros y avisar de lo saturado.
+  2. **Mezclar:** la sala de hoy, más la mezcla por partes y el lugar (cabina, sala, teatro, iglesia).
+  3. **Masterizar:** el de hoy, más un motor profesional para escoger, y la comparación a ciegas.
+  4. **Entregar** (nuevo): medidas, versiones (completa, instrumental, solo voz y corta) y el formulario de revisión que ya existe.
+- **Una sola puerta:** se propone dejar el botón Studio y quitar «Producir», que hace lo mismo.
+- **Motores que se pueden conectar** (leído en sus páginas el 31 dic, sin probar ninguno):
+  - **RoEx Tonn:** máster 2,20 USD por canción, mezcla de canales 2,50, limpiar un canal 0,10. Bajan con paquetes grandes. La muestra de 30 segundos del máster es gratis. Sin mensualidad; los créditos vencen a los 12 meses. La clave la aprueban ellos. Sus condiciones dejan usar lo enviado para «mejorar» su servicio: preguntar por escrito si entrenan con las canciones.
+  - **LANDR:** desde 2,50 USD por canción; hay que hablar con ventas.
+  - **Dolby.io:** la dirección de su documentación de máster ya lleva a otro producto; no contar con él.
+- **Por dentro, si se aprueba:** el motor se llama desde el servidor, con la clave en Cloudflare. La canción sale del equipo, así que se pide permiso antes. Nunca se cobra sin avisar.
+- **Falta:** el sí del Owner, y su oído para saber si un motor de pago suena mejor que el nuestro.
 
 ## Tiple: qué falta (31 dic 2026)
 

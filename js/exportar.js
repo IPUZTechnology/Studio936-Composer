@@ -98,7 +98,7 @@
     // La canción completa pasa por el mismo limitador de la aplicación; los canales salen limpios, para mezclar en otro programa.
     if (!solo) { const c = off.createDynamicsCompressor(), m = root.__studio936MasterBus; ['threshold', 'knee', 'ratio', 'attack', 'release'].forEach((k) => { c[k].value = m[k].value; }); c.connect(off.destination); bus = c; }
     const channel = (gain, pan) => { const g = off.createGain(), p = off.createStereoPanner(); g.gain.value = gain; p.pan.value = pan; g.connect(p); p.connect(bus); return g; }, takes = solo ? (solo.lane ? [solo.lane] : []) : P.lanes; off.s936bus = bus;
-    takes.forEach((l) => { const side = channel(l.gain, l.pan), out = root.Studio936Pedales?.offline(off, l.id, l.fx, P.bpm, side) || side; l.hits.forEach((h) => {
+    takes.forEach((l) => { const side = l.dry ? bus : channel(l.gain, l.pan), out = (!l.dry && root.Studio936Pedales?.offline(off, l.id, l.fx, P.bpm, side)) || side; l.hits.forEach((h) => {
       const buffer = P.buffers.get(h.take.id), dur = buffer ? Math.min(h.dur, buffer.duration - h.from) : 0; if (!(dur > .01)) return; const s = off.createBufferSource(), e = off.createGain(), f = Math.min(.005, dur / 3);
       s.buffer = buffer; s.connect(e); e.connect(out); if (h.held) e.gain.setValueAtTime(1, h.at); else { e.gain.setValueAtTime(0, h.at); e.gain.linearRampToValueAtTime(1, h.at + f); } if (!h.tied || dur < h.dur) { e.gain.setValueAtTime(1, h.at + dur - f); e.gain.linearRampToValueAtTime(0, h.at + dur); } s.start(h.at, h.from, dur);
     }); });
@@ -128,18 +128,21 @@
     return { title: P.title, bpm: P.bpm, bars: at, notes, tracks: out, chords: Array.from({ length: at }, (_, b) => [...new Set(P.steps.slice(b * 4, b * 4 + 4).map((s) => s.chord).filter(Boolean))]) };
   }
   // Todos los canales para la sala de producción (js/produccion.js): enteros, al centro y sin su volumen, que va aparte en gain y pan.
+  // De una grabación viene lo que se cantó o se tocó, sin pedales (dry), y cómo pasarla por ellos (pass): el Estudio limpia y afina antes de los efectos.
   async function stems(job, tell) {
+    const pass = (l) => async (chans, rate) => { const D = root.Studio936Pedales, off = new OfflineAudioContext(2, chans[0].length + Math.ceil((D?.tail(l.id, l.fx, P.bpm) || 0) * rate), rate), b = off.createBuffer(chans.length, chans[0].length, rate), s = off.createBufferSource(), p = off.createStereoPanner(); chans.forEach((x, i) => b.copyToChannel(x, i)); s.buffer = b; p.connect(off.destination); s.connect(D?.offline(off, l.id, l.fx, P.bpm, p) || p); s.start(); return off.startRendering(); };
     const P = plan(), list = P.tracks.map((t) => { const l = t.lane, m = l || (t.melody ? P.melody : P.chart), id = l ? 'canal:' + l.id : t.melody ? 'melodia' : 'banda:' + t.role; return { t, id, name: l ? l.label : t.name, sound: l ? l.id : t.melody ? P.melody.inst : t.role === 'drums' || t.role === 'perc' ? 'bateria' : t.role === 'bajo' ? 'bajo' : P.cast[t.role] || P.mine, gain: m.gain, pan: Math.max(-1, Math.min(1, m.pan + (t.role && P.band ? orq().side(t.role) : 0))) }; });
-    P.flat = true; P.lanes.forEach((l) => { l.gain = 1; l.pan = 0; }); Object.assign(P.chart, { gain: P.chart.on ? 1 : P.chart.gain, pan: 0 }); if (P.melody.gain > 0) Object.assign(P.melody, { gain: 1, pan: 0 });
+    P.flat = true; P.lanes.forEach((l) => { l.dry = true; }); Object.assign(P.chart, { gain: P.chart.on ? 1 : P.chart.gain, pan: 0 }); if (P.melody.gain > 0) Object.assign(P.melody, { gain: 1, pan: 0 });
     const notes = await ready(P), done = [], part = list.map(() => 0), c = ctx(), jobs = []; let next = 0; job.stop = () => jobs.forEach((j) => { j.off = true; j.stop?.(); });
     const say = (i, f) => { part[i] = f; tell(part.reduce((a, x) => a + x, 0) / list.length, list[i].name); };
     // De a tres: cada uno se arma en su propio hilo y la espera baja a menos de la mitad.
     const hand = async () => { while (next < list.length) {
       const i = next++, { t, ...s } = list[i], mine = {}; if (job.off) throw new Error('cancelado'); jobs.push(mine); say(i, 0); const b = await render(P, t, mine, (f) => say(i, f)), l = b.getChannelData(0), r = b.getChannelData(1); say(i, 1); if (peak(b) < .0005) continue;
-      let same = true; for (let k = 0; k < l.length && same; k += 7) same = Math.abs(l[k] - r[k]) < 1e-5; if (same) { const one = c.createBuffer(1, l.length, b.sampleRate); one.copyToChannel(l, 0); s.buffer = one; } else s.buffer = b; done[i] = s; // igual en los dos lados: la mitad de memoria
+      let same = true; for (let k = 0; k < l.length && same; k += 7) same = Math.abs(l[k] - r[k]) < 1e-5; if (same) { const one = c.createBuffer(1, l.length, b.sampleRate); one.copyToChannel(l, 0); s.buffer = one; } else s.buffer = b; // igual en los dos lados: la mitad de memoria
+      if (t.lane) { const one = t.lane.hits.every((h) => (P.buffers.get(h.take.id)?.numberOfChannels || 1) < 2) ? Math.SQRT1_2 : 1; s.lane = t.lane.id; s.dry = s.buffer; if (same) s.gain *= one; /* lo de un solo micrófono siempre entró 3 dB más bajo */ if (root.Studio936Pedales?.active(t.lane.fx)) { s.pass = pass(t.lane); s.buffer = await s.pass(Array.from({ length: s.dry.numberOfChannels }, (_, k) => s.dry.getChannelData(k)), s.dry.sampleRate); if (same) s.gain *= Math.SQRT2; } } done[i] = s;
     } };
     await Promise.all([hand(), hand(), hand()]); const out = done.filter(Boolean);
-    if (!out.length) throw new Error('muda'); return { title: P.title, bpm: P.bpm, dur: P.total, spans: P.spans, notes, tracks: out };
+    if (!out.length) throw new Error('muda'); return { title: P.title, bpm: P.bpm, dur: P.total, spans: P.spans, notes, tracks: out, tune: P.melody.notes.map((n) => ({ start: n.at, dur: n.dur, midi: n.midi })) };
   }
   const peak = (b) => { let top = 0; for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > top) top = v; } } return top; };
   const toWav = (b, gain) => wav([b.getChannelData(0), b.getChannelData(1)], b.sampleRate, gain);
@@ -272,5 +275,5 @@
     }
     if (!D.busy) { const x = button('✕', close); x.setAttribute('aria-label', 'Cerrar'); top.append(x); } D.box.replaceChildren(inn);
   }
-  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, wav, fileName };
+  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, wav, zip, fileName };
 })(typeof window !== 'undefined' ? window : globalThis);

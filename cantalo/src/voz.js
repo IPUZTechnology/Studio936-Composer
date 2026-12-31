@@ -2,7 +2,7 @@
 import { pieces, gather } from '../../karaoke/src/letra.mjs';
 const NOISE = .65, LOW = .25, HOP = .02; let worker = null, turn = 0; const waits = new Map();
 function ask(m) {
-  if (!worker) { worker = new Worker('../js/afinar-trabajo.js?v=2'); worker.onmessage = ({ data: d }) => { const w = waits.get(d.job); waits.delete(d.job); if (w) d.error ? w[1](new Error(d.error)) : w[0](d); }; worker.onerror = (e) => { waits.forEach((w) => w[1](new Error(e.message || 'afinar'))); waits.clear(); worker = null; }; }
+  if (!worker) { worker = new Worker('../js/afinar-trabajo.js?v=3'); worker.onmessage = ({ data: d }) => { const w = waits.get(d.job); waits.delete(d.job); if (w) d.error ? w[1](new Error(d.error)) : w[0](d); }; worker.onerror = (e) => { waits.forEach((w) => w[1](new Error(e.message || 'afinar'))); waits.clear(); worker = null; }; }
   return new Promise((ok, no) => { m.job = ++turn; waits.set(m.job, [ok, no]); worker.postMessage(m); });
 }
 // tk: la grabación. notes: [{ a, b, pitch, to }]. Deja tk.wet (Float32Array) y tk.tune, listos para sonar y para seguir en Afinar mi voz.

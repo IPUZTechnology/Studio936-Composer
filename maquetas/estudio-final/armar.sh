@@ -1,0 +1,6 @@
+#!/bin/sh
+# sh armar.sh <carpeta de salida> — la propuesta del Estudio final. Abre index.html, o index.html#mezclar, #masterizar, #entregar.
+cd "$(dirname "$0")" && OUT="${1:?carpeta de salida}" && mkdir -p "$OUT/js" "$OUT/img/ico" && export NODE_PATH="$PWD/../../libreria/node_modules" && E="$NODE_PATH/.bin/esbuild"
+"$E" Estudio.jsx --bundle --jsx=automatic --charset=utf8 --target=es2022 --define:process.env.NODE_ENV='"production"' --outfile="$OUT/estudio.js" --log-level=warning
+cp ../../js/iconos.js "$OUT/js/" && cp ../../img/ico/*-c.svg "$OUT/img/ico/" && cp ../../docs/icon/teclas/studio.png "$OUT/img/"
+echo '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Estudio final</title><meta name="claude:search" content="Maqueta interactiva de la etapa final de producción de un estudio de música en el navegador: preparar las grabaciones, mezclar en una sala, masterizar y entregar a revisión. Pantalla oscura con turquesa. No suena ni guarda nada."><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&amp;display=swap"><link rel="stylesheet" href="estudio.css"></head><body style="margin:0;background:#07090b"><div id="raiz"></div><script src="js/iconos.js"></script><script src="estudio.js"></script></body></html>' > "$OUT/index.html"
