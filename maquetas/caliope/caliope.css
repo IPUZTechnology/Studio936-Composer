@@ -1,4 +1,6 @@
 /* Calíope. El acomodo es con flexbox; encima solo van la luz, el letrero y su mano. El marfil es de ella: lo que se ve en marfil es lo que señala o está tocando. */
+/* Bodoni Moda, de The Bodoni Moda Project Authors. Licencia SIL Open Font 1.1, permite vender. */
+@font-face{font-family:'Bodoni Moda';font-style:italic;font-weight:400 500;font-display:swap;src:url(img/bodoni-moda-italic.woff2) format('woff2')}
 html,body,#raiz{height:100%;margin:0}body{background:#07090b;color-scheme:dark}
 .cal{--m:#ffe7b8;--t:#26e8e0;display:flex;height:100%;font:500 16px/1.45 Inter,system-ui,sans-serif;color:#dfe9ea;overflow:hidden}
 .cal *{box-sizing:border-box;min-width:0}.cal :is(h2,h3,p,ol){margin:0;padding:0}.cal ol{list-style:none}.cal button{font:700 15px/1.15 Inter,system-ui,sans-serif;color:#eef6f6;border:0;cursor:pointer}.cal :is(button,input):focus-visible{outline:2px solid var(--m);outline-offset:2px}.cal button:disabled{opacity:.4;cursor:default}
