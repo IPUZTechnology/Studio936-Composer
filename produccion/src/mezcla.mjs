@@ -53,14 +53,26 @@ export const FIX = { on: false, noise: 0, hum: 0, air: 0, ess: 0, tune: 0, time:
 export const cleanFix = (f) => { const o = { ...FIX, on: !!f?.on, choir: !!f?.choir, voice: VOICES.some((v) => v[0] === f?.voice) ? f.voice : 'natural' }; ['noise', 'hum', 'air', 'ess', 'tune', 'time'].forEach((k) => { o[k] = clamp(f?.[k] ?? 0, 0, 100); }); return o; };
 // Lo guardado se limpia; un canal nuevo entra con su lugar en la primera mezcla.
 const channel = (w) => ({ vol: clamp(w.vol, 0, 100), p: clamp(w.p, -1, 1), d: clamp(w.d, 0, 1), eq: five(w.eq).map((v) => clamp(v ?? 50, 0, 100)), force: clamp(w.force, 0, 100), mute: !!w.mute });
+// Lo que se le hizo a la cinta de un canal. clips: los pedazos de la elegida, en segundos de la canción (null: como llegó). notes: las notas movidas a mano.
+export const CLIP = { fin: 0, fout: 0, gain: 50, pitch: 50, len: 50, rev: false, mute: false };
+export function cleanEdit(e) {
+  if (!e || typeof e !== 'object') return null; const n = (v, a, b, d) => clamp(Number.isFinite(+v) ? v : d, a, b), clips = Array.isArray(e.clips) ? e.clips.slice(0, 400).filter((c) => c && typeof c === 'object').map((c, i) => { const a = n(c.a, 0, 36000, 0); return { id: String(c.id || 'c' + i).slice(0, 24), take: String(c.take ?? '0').slice(0, 60), a, b: n(c.b, a + .02, 36000, a + 1), from: n(c.from, 0, 36000, a), ...Object.fromEntries(['fin', 'fout', 'gain', 'pitch', 'len'].map((k) => [k, n(c[k], 0, 100, CLIP[k])])), rev: !!c.rev, mute: !!c.mute }; }) : null;
+  const notes = {}; if (e.notes && typeof e.notes === 'object') for (const [k, v] of Object.entries(e.notes).slice(0, 2000)) if (v && typeof v === 'object') notes[k] = { to: v.to == null ? null : n(v.to, 12, 120, 60), vib: n(v.vib, 0, 100, 50), vol: n(v.vol, 0, 100, 50) }; return clips || Object.keys(notes).length ? { clips, notes } : null;
+}
+const line = (l) => (Array.isArray(l) ? l.filter((p) => Array.isArray(p) && Number.isFinite(p[0]) && Number.isFinite(p[1])).slice(0, 400).map(([t, y]) => [clamp(t, 0, 36000), clamp(y, 0, 100)]).sort((a, b) => a[0] - b[0]) : []);
 export function settle(saved, list, ids = []) {
-  const fresh = firstMix(list), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), s = obj(saved), was = obj(s.tracks), tracks = {}, parts = {}, fix = {}, oks = {};
-  for (const t of list) { const w = was[t.id]; tracks[t.id] = w && typeof w === 'object' ? channel(w) : fresh[t.id]; const f = obj(s.fix)[t.id]; if (t.lane && f && typeof f === 'object') fix[t.id] = cleanFix(f); }
+  const fresh = firstMix(list), obj = (v) => (v && typeof v === 'object' && !Array.isArray(v) ? v : {}), s = obj(saved), was = obj(s.tracks), tracks = {}, parts = {}, fix = {}, oks = {}, voz = {}, edit = {}, ride = {}, joins = {}, has = (id) => list.some((t) => t.id === id && t.lane);
+  for (const t of list) { const w = was[t.id]; tracks[t.id] = w && typeof w === 'object' ? channel(w) : fresh[t.id]; const f = obj(s.fix)[t.id]; if (t.lane && f && typeof f === 'object') fix[t.id] = cleanFix(f); const e = cleanEdit(obj(s.edit)[t.id]), r = line(obj(s.ride)[t.id]); if (e) edit[t.id] = e; if (r.length > 1) ride[t.id] = r; if (t.lane && obj(s.voz)[t.id]) voz[t.id] = true; const j = obj(s.joins)[t.id]; if (t.lane && Array.isArray(j)) { const l = j.filter((x) => x !== t.id && has(x)); if (l.length) joins[t.id] = l; } }
   for (const p of ids) for (const t of list) { const o = obj(obj(obj(s.parts)[p])[t.id]), whole = channel({ ...tracks[t.id], ...o }), own = Object.fromEntries(Object.keys(o).filter((k) => k in whole).map((k) => [k, whole[k]])); if (Object.keys(own).length) (parts[p] = parts[p] || {})[t.id] = own; }
   for (const k of STEPS) { const o = obj(s.oks)[k]; if (o && typeof o === 'object') oks[k] = { who: String(o.who || '').slice(0, 60), at: clamp(o.at, 0, 9e15), print: String(o.print || '').slice(0, 40) }; }
-  return { v: 2, tracks, parts, fix, oks, place: PLACES.some((p) => p[0] === s.place) ? s.place : 'sala', step: STEPS.includes(s.step) ? s.step : '', who: s.who === 'pro' ? 'pro' : 'casa', open: s.open !== false, style: ['natural', 'calido', 'brillo', 'fuerza'].includes(s.style) ? s.style : 'natural', much: clamp(s.much ?? 50, 0, 100) };
+  return { v: 3, tracks, parts, fix, oks, voz, edit, ride, joins, place: PLACES.some((p) => p[0] === s.place) ? s.place : 'sala', step: STEPS.includes(s.step) ? s.step : '', who: s.who === 'pro' ? 'pro' : 'casa', open: s.open !== false, style: ['natural', 'calido', 'brillo', 'fuerza'].includes(s.style) ? s.style : 'natural', much: clamp(s.much ?? 50, 0, 100) };
 }
 // De qué depende cada visto bueno: si algo de eso cambia después, se avisa.
 const mark = (v) => { const t = JSON.stringify(v); let a = 5381; for (let i = 0; i < t.length; i++) a = (a * 33 + t.charCodeAt(i)) >>> 0; return a.toString(36) + '.' + t.length; };
-export function printOf(st, step) { const a = [st.fix], b = [...a, st.tracks, st.parts, st.open, st.place], c = [...b, st.style, st.much, st.who]; return mark(step === 'preparar' ? a : step === 'mezclar' ? b : c); }
+export function printOf(st, step) { const a = [st.fix, st.edit, st.voz, st.joins], b = [...a, st.tracks, st.parts, st.open, st.place, st.ride], c = [...b, st.style, st.much, st.who]; return mark(step === 'preparar' ? a : step === 'mezclar' ? b : c); }
+// Los canales que pasaron a ser una toma de otro ya no suenan aparte.
+export const folded = (st) => new Set(Object.values(st.joins || {}).flat());
+// La línea de volumen: 50 es como está, 100 sube 9 dB, 0 apaga. y en un instante: recta entre punto y punto.
+export const rideGain = (y) => (y >= 50 ? Math.pow(10, (y - 50) * .18 / 20) : Math.pow(y / 50, 2));
+export function rideAt(l, t) { if (!l?.length) return 50; if (t <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (t <= l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return p + (q - p) * (b > a ? (t - a) / (b - a) : 1); } return l[l.length - 1][1]; }
 export const leadOf = (list) => list.find((t) => family(t.sound, t.id) === 'voz') || null;
