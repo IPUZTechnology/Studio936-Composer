@@ -747,9 +747,9 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
   4. **Canción con pocos canales:** puestos vacíos para grabar una voz o invitar músicos, y «Es una voz» cuando el estudio no la reconoce.
 - **Ya existe por dentro:** limpiar, afinar, tono, parejo, voces, lugar, mezcla por partes, máster y entrega. **Falta construir:** la copia aparte y sus versiones, la sala, «Es una voz», grabar e invitar músicos desde la cabina, y la pantalla nueva.
 - **Mesa de edición** (pedida por el Owner al ver la cabina: «un productor graba demasiadas cosas, puede cortar, cambiar, fade»): `#tomas` y `#notas` en la maqueta, espera su sí. El vidrio de los músicos se cambia por la cinta del canal:
-  - **Tomas y cortes:** todas las tomas una debajo de otra; en cada frase se toca la mejor y queda en «La elegida». «Escoger lo mejor» arma la primera versión. Cada pedazo se mueve, se recorta, se parte, se duplica, se pone al revés, se calla y se funde a la entrada y a la salida.
+  - **Tomas y cortes:** todas las tomas una debajo de otra; en cada frase se toca la mejor y queda en «La elegida». «Escoger lo mejor» arma la primera versión. Cada pedazo se mueve, se recorta, se parte, se duplica, se pone al revés, se calla y se funde a la entrada y a la salida. «Cuadrar al ritmo» lleva a su tiempo lo que entró tarde, y la línea de volumen se dibuja con puntos a lo largo de la parte.
   - **Nota por nota:** cada nota se arrastra a su sitio, con vibrato y volumen propios.
-  - **Ya lo hace el DAW:** mover, partir, recortar, cortar, copiar, pegar, duplicar y deshacer pedazos, y afinar la voz nota por nota (`js/suite-pro-track-recorder.js`, `js/afinar.js`). **Falta:** guardar todas las tomas de una frase y escoger entre ellas, los fundidos, el volumen, tono y duración de cada pedazo, y ponerlo al revés.
+  - **Ya lo hace el DAW:** mover, partir, recortar, cortar, copiar, pegar, duplicar y deshacer pedazos, y afinar la voz nota por nota (`js/suite-pro-track-recorder.js`, `js/afinar.js`). **Falta:** cuadrar un pedazo al ritmo, la línea de volumen, guardar todas las tomas de una frase y escoger entre ellas, los fundidos, el volumen, tono y duración de cada pedazo, y ponerlo al revés.
 - **Por arreglar:** varias fotos de la guía todavía muestran el botón «Producir», que ya no está.
 
 ## Tiple: qué falta (31 dic 2026)
