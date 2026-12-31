@@ -38,7 +38,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
-- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): aprobada, en construcción (canales y texto primero). Es el «copiloto» que estaba anotado. Sección «Calíope».
+- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -755,7 +755,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Sin probar:** con voces reales y el oído del Owner, en un iPad o celular de verdad con una canción larga (memoria y espacio), y el motor profesional real.
 - **Límites:** la copia vive en ese equipo y no sube a la nube. Las tomas nuevas se graban en el DAW y llegan con la versión nueva; no se graba dentro de la cabina. En el celular los pedazos cortos no muestran las bolitas de fundido: se usan las perillas.
 
-## Calíope, la ayudante del estudio (31 dic 2026, en construcción)
+## Calíope, la ayudante del estudio (31 dic 2026, primera parte publicada con el sí del Owner)
 
 - **Pedido del Owner:** un agente que acompañe siempre al compositor, al cantante y al productor; experto en sonido y en Studio 9:36; se le escribe o se le habla; «yo le subiría, le cambiaría esto». Debe poder sugerir y hacer cambios en la configuración si se le da el OK. El nombre es suyo. Antes solo estaba anotado como «copiloto», sin nada construido.
 - **Después de la primera maqueta** pidió cambiarla: que converse por texto y voz, que lleve de la mano señalando dónde tocar (como la guía de usuario, que le gustó mucho), que se pueda dejar en modo chat o que tome el control. Es «ingeniero de sonido, músico, poeta y productor musical». Su usuario es bueno en música y malo en tecnología. Su vara: que no sea «otro chat más». Dio libertad de diseño: «sorpréndeme con diseño, inteligencia, elegancia y arte».
@@ -772,12 +772,12 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Cómo aprende el estudio:** lee la guía de usuario (`guia/src/temas.mjs`) y una lista cerrada de acciones sobre lo que ya existe (`Studio936AppBridge`: `setBPM`, `setKey`, `applyEditorChord`, `setChannelVolume`…). Al actualizar la guía, aprende sola.
 - **Costo (precios del 31 dic; las cantidades son estimadas, sin medir):** unos 2 centavos de dólar por respuesta con Claude Sonnet 5.6, y cerca de 0,1 con Haiku 5.5 para órdenes sencillas. Una sesión de 30 respuestas, unos 0,60 USD con Sonnet. Oír a la persona, casi nada (Whisper, 0,0005 USD por minuto); que conteste con voz de Cloudflare, cerca de 1 centavo más por respuesta. El tope de hoy de todo el estudio, 10 USD al mes, alcanza para unas 500 respuestas: hay que subirlo antes de vender.
 - **Orden propuesto:** 1) texto, consejos y cambios con permiso en los canales; 2) la cabina y el máster; 3) voz de ida y vuelta.
-- **Primera parte, construida (31 dic, sin publicar):** `caliope/` (React) con su cargador `js/caliope.js`, y en el servidor `src/caliope.js` y `src/cuaderno-estudio.js`. Franja a la derecha, llegada, conversación por texto, y las tres maneras: Conversar, Guíame y Hazlo tú. Puede cambiar acordes, notas, palabras, velocidad, clave, volumen, silencio, estilo e instrumento; nada más. El estudio revisa cada idea antes de mostrarla y quita la que no cabe en la canción.
+- **Primera parte, publicada (31 dic):** `caliope/` (React) con su cargador `js/caliope.js`, y en el servidor `src/caliope.js` y `src/cuaderno-estudio.js`. Franja a la derecha, llegada, conversación por texto, y las tres maneras: Conversar, Guíame y Hazlo tú. Puede cambiar acordes, notas, palabras, velocidad, clave, volumen, silencio, estilo e instrumento; nada más. El estudio revisa cada idea antes de mostrarla y quita la que no cabe en la canción.
 - **Permiso y deshacer:** nada cambia sin «Sí, hazlo». Si alguien toca el estudio, espera. «Parar» deja lo hecho y ofrece deshacerlo; al deshacer respeta lo que la persona cambió después. Mientras se graba no se abre.
 - **Privacidad:** a la IA le llega la canción (acordes, notas, letra, medidas), no el autor ni la cuenta.
 - **El cuaderno del estudio** se arma de la guía de usuario: `node herramientas/caliope-cuaderno.mjs` después de cambiar `guia/src/temas.mjs`.
 - **Pruebas:** `pruebas/caliope.prueba.mjs` (cuentas) y `pruebas/pantalla/caliope.pantalla.js` (llega, conversa, guía hasta aplicar tocando de verdad, hace, para y deshace, en 1864, 1366, 1194, 834 y 390, español e inglés). La IA de esa prueba es de mentira.
-- **Falta:** el sí del Owner para publicar (primero el servidor, después el estudio), su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
+- **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
 
 ## Tiple: qué falta (31 dic 2026)
 
