@@ -668,6 +668,13 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
 - **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
 
+## Empezar una canción (31 dic 2026, maqueta, espera el sí del Owner)
+
+- `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?»: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se puede apagar. En Librería → Composiciones, el botón principal pasa a «Empezar una canción» y abre lo mismo.
+- **Con un ritmo:** los 22 estilos que ya toca el estudio, para oírlos antes; cada uno con su forma, sus acordes, su tono y su tempo. Se trae todo o solo el ritmo. **Cantando** abre Cántalo; **En blanco**, el estudio vacío.
+- La canción nueva entra a Composiciones desde el comienzo, y la que estaba abierta se guarda primero.
+- Las formas, los acordes y los tempos de la maqueta son de muestra: se afinan al construir.
+
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
 - **Pedido del Owner:** revisar cómo está ensamblado el motor y quitar lo duplicado. Aprobó empezar.
