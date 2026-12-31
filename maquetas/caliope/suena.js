@@ -23,7 +23,7 @@ function cuerda(midi) {
   return (cuerdas[midi] = b);
 }
 function pulsa(midi, t, vol, pan = 0) { const s = C.createBufferSource(), g = C.createGain(), q = C.createStereoPanner(); s.buffer = cuerda(midi); g.gain.value = vol; q.pan.value = pan; s.connect(g); g.connect(q); q.connect(out); s.start(t); return s; }
-export const toque = (notas) => { abre(); const t = C.currentTime + .02; notas.forEach((m, i) => pulsa(m, t + i * .055, .3)); };
+export const toque = (notas, paso = .055, vol = .3) => { abre(); const t = C.currentTime + .02; notas.forEach((m, i) => pulsa(m, t + i * paso, vol)); };
 
 const AC = { Am7: [45, 52, 60, 64, 67], D7: [38, 50, 57, 60, 66], Gmaj7: [43, 50, 59, 62, 66], Cmaj7: [48, 55, 59, 64, 67], Bm7: [47, 54, 57, 62, 66], Em7: [40, 52, 59, 62, 67] };
 // [tiempo en que entra, nota]. Es el Coro de la canción inventada de las fotos: cuatro compases de cuatro.

@@ -37,7 +37,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 
-- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): maqueta hecha, sin construir. Espera su sí. Es el «copiloto» que estaba anotado. Sección «Calíope».
+- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): aprobada, en construcción (canales y texto primero). Es el «copiloto» que estaba anotado. Sección «Calíope».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -738,7 +738,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Por dentro, si se aprueba:** el motor se llama desde el servidor, con la clave en Cloudflare. La canción sale del equipo, así que se pide permiso antes. Nunca se cobra sin avisar.
 - **Falta:** el sí del Owner, y su oído para saber si un motor de pago suena mejor que el nuestro.
 
-## Calíope, la ayudante del estudio (31 dic 2026, maqueta, sin construir)
+## Calíope, la ayudante del estudio (31 dic 2026, en construcción)
 
 - **Pedido del Owner:** un agente que acompañe siempre al compositor, al cantante y al productor; experto en sonido y en Studio 9:36; se le escribe o se le habla; «yo le subiría, le cambiaría esto». Debe poder sugerir y hacer cambios en la configuración si se le da el OK. El nombre es suyo. Antes solo estaba anotado como «copiloto», sin nada construido.
 - **Después de la primera maqueta** pidió cambiarla: que converse por texto y voz, que lleve de la mano señalando dónde tocar (como la guía de usuario, que le gustó mucho), que se pueda dejar en modo chat o que tome el control. Es «ingeniero de sonido, músico, poeta y productor musical». Su usuario es bueno en música y malo en tecnología. Su vara: que no sea «otro chat más». Dio libertad de diseño: «sorpréndeme con diseño, inteligencia, elegancia y arte».
@@ -747,6 +747,8 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Comparar suena:** «Como estaba» y «Como queda» tocan el Coro con una lira hecha con cuentas (`suena.js`, sin grabaciones de nadie), y la melodía se dibuja sobre sus notas. Afinación medida: menos de 2 centésimas de semitono en siete notas.
 - **Dónde vive:** una franja a la derecha con su lira y el micrófono; al abrirla el estudio se corre. En el celular va abajo y la pantalla se acerca a lo que señala. Guardada dice una sola idea, y nunca mientras se graba. El marfil es solo de ella.
 - **Cómo se prepara** (el Owner preguntó cómo se entrena): no se entrena un modelo; en cada respuesta recibe el cuaderno del estudio (guía y acciones), un cuaderno de oficio por estilo que corrige el Owner, y los datos de la canción. Un examen de unos 40 casos mide si aconseja bien, y se repite cuando cambia el cuaderno o el modelo. El borrador está en un documento privado del Owner.
+- **El Owner dijo que sí a construirla (31 dic)**, empezando por los canales y por texto; después la voz y la cabina. Publicar necesita otro sí.
+- **Su figura:** se la imagina como la sombra de una mujer tocando la lira, que salga a un escenario brillante, con magia. Cuatro opciones animadas en `maquetas/caliope-figura/` (Polvo de estrellas, La sombra, Hilo de oro, Solo la lira). Dibujo original (`figura.js`), sin parecerse a nadie. Espera que escoja.
 - **Qué puede ver y oír:** acordes, melodía, letra, partes, tempo, clave y mezcla. La IA no oye audio: el estudio mide (ruido, afinación, volumen, tono; `js/preparar-cuentas.js`) y ella lee las medidas.
 - **Cómo aprende el estudio:** lee la guía de usuario (`guia/src/temas.mjs`) y una lista cerrada de acciones sobre lo que ya existe (`Studio936AppBridge`: `setBPM`, `setKey`, `applyEditorChord`, `setChannelVolume`…). Al actualizar la guía, aprende sola.
 - **Costo (precios del 31 dic; las cantidades son estimadas, sin medir):** unos 2 centavos de dólar por respuesta con Claude Sonnet 5.6, y cerca de 0,1 con Haiku 5.5 para órdenes sencillas. Una sesión de 30 respuestas, unos 0,60 USD con Sonnet. Oír a la persona, casi nada (Whisper, 0,0005 USD por minuto); que conteste con voz de Cloudflare, cerca de 1 centavo más por respuesta. El tope de hoy de todo el estudio, 10 USD al mes, alcanza para unas 500 respuestas: hay que subirlo antes de vender.

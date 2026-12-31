@@ -1,0 +1,5 @@
+#!/bin/sh
+# sh armar.sh <carpeta de salida> — las cuatro figuras de Calíope, para escoger. index.html#polvo, #sombra, #trazo o #lira abre una; «?t=6» la deja quieta en ese segundo, para tomar fotos.
+cd "$(dirname "$0")" && OUT="${1:?carpeta de salida}" && mkdir -p "$OUT/img" && export NODE_PATH="$PWD/../../libreria/node_modules" && E="$NODE_PATH/.bin/esbuild"
+"$E" Figura.jsx --bundle "--external:*.woff2" --jsx=automatic --charset=utf8 --target=es2022 --define:process.env.NODE_ENV='"production"' --outfile="$OUT/figura.js" --log-level=warning && cp ../caliope/img/bodoni-moda-italic.woff2 "$OUT/img/"
+echo '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><title>Calíope: su figura</title><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400..800&amp;display=swap"><link rel="stylesheet" href="figura.css"></head><body><div id="raiz"></div><script src="figura.js"></script></body></html>' > "$OUT/index.html"
