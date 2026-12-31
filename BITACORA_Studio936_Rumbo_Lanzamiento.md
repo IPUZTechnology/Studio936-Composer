@@ -650,7 +650,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - En el editor, la barra suelta de Figura se esconde (el editor trae la suya y le tapaba la ✕).
 - Pruebas: `pruebas/secciones.prueba.js`.
 
-## Revisión y aprobación antes de publicar (2026-12-31, plan entregado, sin programar)
+## Revisión y aprobación antes de publicar (2026-12-31, construida, sin publicar)
 
 **Requisitos definidos por el Owner:**
 
@@ -663,7 +663,19 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 **Revisado en el código:** hoy el Escenario muestra una canción sin que nadie la apruebe (solo se retira después, con reportes). El máster en WAV se descarga y no se guarda en la nube. La portada sube a 1.000 puntos como máximo. La huella SHA-256 existe para la voz grabada, no para el máster.
 
-**Maqueta (31 dic, por aprobar):** `maquetas/revision/` (`armar.sh`), con tres pantallas: Revisión, Enviar a revisión y Mis lanzamientos. El criterio va a la vista como cuatro preguntas (¿es bueno?, ¿nos gusta?, ¿quiere compartir?, ¿cuida a quien oye?) y la persona clasifica: se publica, se publica con recomendaciones, por arreglar o no va con nosotros; y para quién es (todos, explícita o niños). Las preguntas ayudan a decidir, no deciden solas.
+**Construido (31 dic, maqueta aprobada por el Owner; en ramas, sin publicar y sin ningún distribuidor conectado):**
+
+- **Servidor** (repo de la API, rama `claude/revision`, `src/revision.js`): lanzamientos con versiones, máster y portada privados, huella SHA-256 comprobada al subir, y la fila de revisión. Solo el dueño (`STUDIO_OWNERS`) revisa. Cambiar una canción ya respondida crea otra versión, que se revisa de nuevo.
+- **Mis lanzamientos** (Librería): enviar, guardar en borrador, retirar, ver la respuesta con sus notas en el minuto exacto y enviar otra vez. Si no pone portada, sale la que dibuja el estudio.
+- **Producción:** botón «Enviar a revisión» junto a «Descargar máster». Lleva el máster al formulario con la letra y la portada de la canción abierta.
+- **Revisión** (solo el dueño): oír, leer la letra, poner notas en un punto, las cuatro preguntas, la clasificación sugerida (decide la persona), para quién es y el mensaje. «Respondidas» guarda cada respuesta.
+- **Escenario:** lo que se sube para «Todos» sale cuando se aprueba. Mientras tanto suena con su enlace. **Al publicar, las canciones que hoy están para «Todos» también quedan en revisión** y dejan de salir en las listas hasta aprobarlas.
+- **Sin probar:** subir un máster grande (unos 60 MB) al servidor real, y un iPhone real.
+- **No construido, sin aprobar:** señalar letras delicadas con IA (E) y el reparto configurable (F).
+
+**Pendiente, pregunta del Owner: ¿cómo sabe el artista cuánto gana y cuánto le llega?** Hoy no hay dónde verlo, y nadie puede predecirlo. Propuesta: el reparto a la vista antes de firmar, y después una parte «Mis ganancias» dentro de «Mis lanzamientos», por canción y por tienda (lo que pagaron, lo que se descontó y lo que le llega). Falta el porcentaje (decisión del Owner) y confirmar qué reportes entrega Too Lost.
+
+**Maqueta (31 dic, aprobada):** `maquetas/revision/` (`armar.sh`), con tres pantallas: Revisión, Enviar a revisión y Mis lanzamientos. El criterio va a la vista como cuatro preguntas (¿es bueno?, ¿nos gusta?, ¿quiere compartir?, ¿cuida a quien oye?) y la persona clasifica: se publica, se publica con recomendaciones, por arreglar o no va con nosotros; y para quién es (todos, explícita o niños). Las preguntas ayudan a decidir, no deciden solas.
 
 **Sin decidir:** las sugerencias A a F (estados, revisar primero al artista, historial por versión, declaración, letras dudosas, porcentajes) y si el Escenario también pide aprobación. No se conecta ningún distribuidor ni se programa sin el sí del Owner.
 

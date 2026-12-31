@@ -1386,6 +1386,7 @@
         box.addEventListener('keydown', (e) => { if(!e.target.closest('input,textarea,select')) e.stopPropagation(); });
     }
     function show(){ build(); if(paint && !painted){ painted = true; paint(document.getElementById(PANEL_ID)); } box.classList.toggle('is-open', isOpen && !mini); box.classList.toggle('is-mini', mini); bump(); }
+    let master = null; // el máster que llega de la sala de Producción, listo para enviar a revisión
     let door = null; // la consola (desde su botón de arriba) o el Looper (desde la práctica): al salir se vuelve al estudio, no a la Librería
     function open(to){
         door = to && to.desk ? {} : to && to.looper ? { looper: to.looper } : null;
@@ -1406,6 +1407,7 @@
     wakeStore().catch((e) => console.warn(e)).then(storeWake);
 
     window.Studio936Library = {
+        sendMaster(m){ master = { ...m, song: getCurrentOpenCompositionId() }; open({ tab: 'releases' }); },
         open, close, toggle: toggleWindow, hush, isSaved, isOpenSong, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
         importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
@@ -1416,7 +1418,7 @@
         motor: {
             mount(f){ paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
             subscribe: (f) => { watchers.add(f); return () => watchers.delete(f); }, version: () => version, bump,
-            get store(){ return store; }, get karaokes(){ return karaokeList; }, get owner(){ return owner; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
+            get store(){ return store; }, get karaokes(){ return karaokeList; }, get owner(){ return owner; }, get master(){ return master; }, takeMaster(){ const m = master; master = null; return m; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
             get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get door(){ return door; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
             go(t){ tab = t; searchQuery = ''; bump(); }, search(q){ searchQuery = q; bump(); }, setView(v){ viewMode = v; localStorage.setItem(VIEW_MODE_KEY, v); bump(); }, ask, confirm: s936Confirm, shut: () => ask(null), setAgain(v){ again = v; bump(); },
             play, toggle, step, seek, at, dur, levels, enqueue, setVolume, mixOf, setMix, ready, find, waveOf: (kind, id) => { const k = kind === 'compositions' ? find(kind, id)?.previewAudioId : id; return waves[k] || null; },
