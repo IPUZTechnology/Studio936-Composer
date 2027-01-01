@@ -1,7 +1,7 @@
 // Negocio: cuánto entra, cuánto cuesta, dónde está el equilibrio y cuánto se puede regalar. «Hoy» usa lo que pasó de verdad; «Simular» se mueve.
 import { useRef, useState } from 'react';
 import { Ico, Btn } from '../../libreria/src/piezas.jsx';
-import { business } from './negocio.mjs';
+import { business } from '../../libreria/src/negocio.mjs';
 import { PLANS, Plans, D } from './Duenos.jsx';
 
 const n0 = (v) => Math.round(v).toLocaleString('es-CO'), usd = (v, c = Math.abs(v) < 100 ? 2 : 0) => (v < 0 ? '−' : '') + 'US$' + Math.abs(v).toLocaleString('es-CO', { minimumFractionDigits: c, maximumFractionDigits: c }), big = (v) => (v <= -.5 ? '−' : '') + 'US$' + n0(Math.abs(v));
