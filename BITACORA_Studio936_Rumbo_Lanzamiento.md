@@ -39,7 +39,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 
 - **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
-- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina están construidas en borrador y esperan su sí. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
+- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
 - **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
 
@@ -808,7 +808,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Primera prueba del Owner (31 dic, arreglo publicado el 1 de enero de 2027 con su sí):** pidió ayuda con una estrofa y contestó «Todavía no estoy encendida para tu cuenta». Ese aviso salía igual si faltaba la clave en Cloudflare (`STUDIO_ANTHROPIC_API_KEY`) o el permiso de la cuenta (`STUDIO_OWNERS`). Ahora dice cuál de las dos es, y los caminos que ofrece tienen que ver con lo pedido: para letra, poner la letra sobre las notas.
 - **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
 
-### Su voz y la cabina (1 ene 2027, en borrador, sin publicar)
+### Su voz y la cabina (1 ene 2027, publicada con el sí del Owner)
 
 - **Hablarle:** el botón del micrófono está donde va «Enviar» cuando no hay nada escrito. Ella nota cuándo la persona terminó de hablar, aunque haya ruido en el cuarto. Graba con `js/grabar.js`, el mismo de los canales; el audio se vuelve texto y no se guarda. Con ella escuchando basta decir «sí», «no», «guíame» o «deshazlo».
 - **Que conteste con voz:** si le hablan, contesta hablando; si le escriben, contesta por escrito y queda el botón «Oírla». Tres voces (Clara, Serena, Cálida) y Callada. Los acordes se dicen con su nombre: «La menor siete». Si la voz del servidor falla, usa la del equipo.
