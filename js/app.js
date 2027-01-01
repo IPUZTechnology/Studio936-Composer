@@ -3584,11 +3584,8 @@ function installStudio936AppBridge(){
                 if(titleOverride) sessionStorage.setItem('s936_new_title', titleOverride);
                 if(authorOverride) sessionStorage.setItem('s936_new_author', authorOverride);
                 localStorage.setItem('studio936ComposerV25SongStructure', JSON.stringify(blank));
-                // Limpiar TODOS los cachés s936_ del Chart y Structure,
-                // pero NUNCA la librería del usuario (s936_library_v2)
-                Object.keys(localStorage)
-                    .filter(k => k.startsWith('s936_') && !k.startsWith('s936_library'))
-                    .forEach(k => localStorage.removeItem(k));
+                // Solo lo de la canción: los pedales guardados y la medida de la tarjeta son de la persona (js/song-voz.js).
+                window.Studio936SongVoz.clear();
                 setTimeout(() => location.reload(), 80);
                 return true;
             } catch(e) { console.warn('newSong error:', e); return false; }
