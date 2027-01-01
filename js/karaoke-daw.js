@@ -81,7 +81,7 @@
   // Del Looper llega con sus pistas y sus partes ya hechas: { title, bpm, stems: [{ role, name, volume, blob }], cut }.
   async function build(id, tell, whole1) {
     const s = whole1 ? { title: whole1.title, artist: whole1.author, bpm: whole1.bpm, key: whole1.key, lines: [], stems: whole1.stems || [{ role: 'mezcla' }] } : await song(id); if (!s) throw { says: 'Ese karaoke ya no está en este equipo.' };
-    const blobs = whole1 ? (whole1.stems || [whole1]).map((x) => x.blob) : await Promise.all(s.stems.map((_, i) => run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + i)))); if (blobs.some((b) => !b)) throw { says: 'El audio de este karaoke ya no está en este equipo.' };
+    const blobs = whole1 ? (whole1.stems || [whole1]).map((x) => x.blob) : await Promise.all(s.stems.map((_, i) => run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + i)).then((b) => b || (tell('Trayendo de tu nube', .02), root.Studio936Respaldo?.file('karaoke', id, String(i)))))); if (blobs.some((b) => !b)) throw { says: NOT };
     let list = s.stems.map((x, i) => ({ role: x.role, name: x.name, volume: x.volume, blob: blobs[i], key: (whole1?.stems ? 'looper_' : whole1 ? 'audio_' : 'karaoke_') + id + '_' + i })); const whole = list.find((x) => x.role === 'mezcla');
     if (whole && list.length > 1) { list = list.filter((x) => x !== whole); tell('Sacando lo demás', .05); const r = await rest(whole.blob, list.map((x) => x.blob)); if (r) list.push({ role: list.length > 1 ? 'otros' : 'musica', blob: r, key: whole.key + '_resta' }); }
     let all = null, low = null, dur = 0; const first = list.some((x) => x.role === 'bateria') ? ['bateria'] : null, deep = first ? ['bateria', 'bajo'] : null, add = (to, x) => { if (!to) return x.slice(); const [big, sm] = to.length >= x.length ? [to, x] : [x.slice(), to]; for (let i = 0; i < sm.length; i++) big[i] += sm[i]; return big; };
@@ -103,10 +103,11 @@
     tell('Lista', 1); return { project, title: s.title, author: s.artist || '', canales: list.length, waltz: !!p.waltz, bpm: p.bpm, acordes: chords?.put || 0, melodia: !!sung, letra: !!(s.lines || []).length };
   }
   // El sonido de la canción completa: la grabación original si está; si solo se trajeron canales, todos juntos.
+  const NOT = 'El audio de este karaoke no está en este equipo. Si lo tienes en tu nube, entra con tu cuenta y revisa el internet.';
   async function whole(id, keys, tell) {
-    const s = await song(id), at = s ? s.stems.findIndex((x) => x.role === 'mezcla') : -1, blob = at < 0 ? null : await run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + at)); if (blob) return { blob, dur: s.dur };
+    const s = await song(id), at = s ? s.stems.findIndex((x) => x.role === 'mezcla') : -1, blob = at < 0 ? null : await run(['audio'], 'readonly', (t) => t.objectStore('audio').get(id + '/' + at)) || await root.Studio936Respaldo?.file('karaoke', id, String(at)); if (blob) return { blob, dur: s.dur };
     const { flac } = await import('./separar-flac.js'); let sum = null;
-    for (const [i, k] of keys.entries()) { tell(.8 * i / keys.length); const one = await root.Studio936TrackRecorder.localAudio(k); if (!one) return null; const b = await decode(one, 44100), n = b.length; if (!sum || n > sum[0].length) sum = [0, 1].map((c) => { const o = new Float32Array(n); if (sum) o.set(sum[c]); return o; }); for (const c of [0, 1]) { const x = b.getChannelData(Math.min(c, b.numberOfChannels - 1)), o = sum[c]; for (let j = 0; j < n; j++) o[j] += x[j]; } }
+    for (const [i, k] of keys.entries()) { tell(.8 * i / keys.length); const one = await root.Studio936TrackRecorder.localAudio(k) || await root.Studio936Respaldo?.file('canal', k); if (!one) return null; const b = await decode(one, 44100), n = b.length; if (!sum || n > sum[0].length) sum = [0, 1].map((c) => { const o = new Float32Array(n); if (sum) o.set(sum[c]); return o; }); for (const c of [0, 1]) { const x = b.getChannelData(Math.min(c, b.numberOfChannels - 1)), o = sum[c]; for (let j = 0; j < n; j++) o[j] += x[j]; } }
     let top = 1; for (const o of sum) for (const v of o) top = Math.max(top, Math.abs(v)); const n = sum[0].length, f = flac(44100, n), step = 441000;
     for (let a = 0; a < n; a += step) { f.add(...sum.map((o) => Int16Array.from(o.subarray(a, a + step), (v) => Math.round(v / top * 32767)))); tell(.8 + .2 * a / n); await new Promise((r) => setTimeout(r)); } return { blob: f.end(), dur: n / 44100 };
   }

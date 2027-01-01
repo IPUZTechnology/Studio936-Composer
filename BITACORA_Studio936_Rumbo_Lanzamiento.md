@@ -56,7 +56,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 **Antes de vender**
 - Cambiar el motor de separar canales por uno con licencia comercial.
 - Prender los correos de las cuentas (ya construidos), planes y pagos; dominio propio.
-- Karaokes, audios y álbumes en la nube.
+- Karaokes, audios, álbumes y el trabajo del Estudio en la nube: publicado con su sí (1 ene 2027). Falta probarlo con sus canciones y en su iPad. Sección «Mi nube».
 
 **Más adelante**
 - Reguetón, afro, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
@@ -1141,7 +1141,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Si el estudio empieza a sonar, la Librería se calla,** y al revés.
 - Sirve con los temas del estudio: el fondo y los botones cambian, las portadas conservan sus colores.
 - **De paso:** Escape en los filtros de Escenario ya no cierra la Librería, y la práctica ya no se cae con un acorde sin dibujo en guitarra.
-- **Límite conocido:** hacer el audio de una canción completa tarda; en el equipo de prueba, más de un minuto para una de 4:30. Muestra el avance. Los audios, las portadas propias y los karaokes viven solo en ese equipo, no en la nube.
+- **Límite conocido:** hacer el audio de una canción completa tarda; en el equipo de prueba, más de un minuto para una de 4:30. Muestra el avance. Los audios, las portadas propias y los karaokes viven solo en ese equipo, no en la nube. (Ya no: desde el 1 ene 2027 suben con la cuenta. Sección «Mi nube».)
 - **Pruebas:** `pruebas/portadas.prueba.mjs`.
 
 ### Karaokes en la Librería y en el DAW (29 dic 2026)
@@ -1476,3 +1476,36 @@ Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el 
 - **Archivos:** `conectar/` (React), `js/entrada.js`, `js/grabar.js`, `js/suite-pro-track-recorder.js`, `cantalo/motor.js`, `libreria/src/looper.js`. **Pruebas:** `pruebas/conectar.prueba.mjs`; `pruebas/pantalla/conectar.pantalla.js`, `conectar-medidas.pantalla.js` y `conectar-safari.js`, con un Flow 8 de mentira.
 - **Por mejorar:** al dar ▶, cada parte del estudio lee el reloj por su cuenta. Con el computador muy cargado, una prueba salió una vez 8,7 ms corrida (`grabar.pantalla.js`, ● y después ▶); sola da 0 ms. Se arregla mandando el mismo instante a todos en `chart-practice-start`.
 - **Sin probar:** ningún aparato real: que el Flow 8 entregue voz y guitarra separadas en las entradas 1 y 2, la medida con audífonos de verdad, un teclado, un pedal y un iPad.
+
+### Mi nube — publicada con el sí del Owner (1 ene 2027)
+**Por qué.** Solo subían las composiciones y las grabaciones de los canales. Karaokes, audios, álbumes, listas y el trabajo del Estudio se perdían si el equipo borraba sus datos.
+
+**Qué sube:** lo que no se puede rehacer.
+- Karaokes (letra, tiempos y canales), audios de la Librería, portadas propias, álbumes, listas de la Rockola y de la Radio, y el audio de los canales que nacieron de un karaoke o de un audio.
+- **Del Estudio, el trabajo y no el sonido:** mezcla, cortes, notas, arreglos, vistos buenos y una copia de cómo era la canción al pasarla (unos 11 KB en la prueba; el sonido de una de 4:30 ocupa unos 400 MB). El otro equipo lo arma de nuevo con las grabaciones, que ya están en la nube.
+
+**Qué no sube:** el sonido ya armado del Estudio, los sonidos y juegos propios de la Caja de ritmos, los pedales guardados y el máster pagado de RoEx. Una toma de más de 24 MB sigue subiendo en 16 bits; la de 24 queda en el equipo.
+
+**Para que nada se pierda**
+- Que algo falte en un equipo nunca lo borra de la nube. Solo se quita cuando la persona lo quita, y queda 30 días en la papelera.
+- Dos equipos cambian cosas distintas: se juntan. Cambian lo mismo: quedan las dos, y una dice «(versión de este equipo)».
+- Sin internet se sigue trabajando y sube solo al volver, desde donde iba. Mientras se graba, espera.
+- Lo pesado se baja al tocarlo, o con «Traer todo». «Dejar en la nube» libera el equipo, solo si la copia ya está completa.
+- Con datos del celular, los audios grandes esperan wifi si el equipo lo deja saber (Safari no lo dice).
+- Cada cuenta ve solo lo suyo. Nada de aquí es público.
+
+**Topes, aceptados por el Owner** el 1 ene 2027, igual que el que todo suba solo al entrar con la cuenta (`SPACE` en `src/nube.js` del servidor). Cloudflare R2 cobra US$0,0185 por GB al mes, los primeros 10 GB son gratis y bajar no cuesta (leído el 31 dic 2026).
+
+| Plan | Tope puesto | Costo si lo llena |
+|---|---|---|
+| Gratis | 1 GB | 2 centavos al mes |
+| Músico | 10 GB | 19 centavos al mes |
+| Pro, equipo y dueños | 50 GB | 93 centavos al mes |
+
+Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando haya más cuentas. Las grabaciones de los canales cuentan, pero nunca se rechazan. Si se llena, avisa y todo sigue en el equipo.
+
+- **Pantalla:** Librería, «Mi nube»: qué está a salvo, cuánto ocupa, qué falta, traer y papelera.
+- **Archivos:** `js/respaldo.js` (sube, baja y junta), `libreria/src/MiNube.jsx`, `nube.css`; `produccion/src/motor.js` y `sala.js` (armar lo que llegó). Servidor: `src/nube.js`.
+- **Pruebas:** `pruebas/respaldo.prueba.js`; `pruebas/pantalla/nube.pantalla.js` y `nube-estudio.pantalla.js` (dos equipos contra el código del servidor); `safari-nube.js` (WebKit guardando en disco: se borran los datos y todo vuelve).
+- **Límites:** la banda que se arma en otro equipo varía un poco, como ya varía cada vez que se arma. Una canción pasada al Estudio antes de esto, y cambiada después, hay que pasarla otra vez para seguirla en otro equipo; su mezcla no se pierde. Una ventana privada de Safari no guarda archivos: ahora la pantalla lo dice en vez de darlos por guardados.
+- **Sin probar:** la cuenta real de Cloudflare, dos aparatos de verdad, un iPad, internet lento y canciones reales del Owner. El oído es el suyo.
