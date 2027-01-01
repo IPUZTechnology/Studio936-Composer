@@ -41,7 +41,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
-- **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
+- **«Conectar mi equipo»** (1 ene): publicada con el sí del Owner (PR 97). Falta que la pruebe con su Flow 8. Sección «Conectar mi equipo».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -1425,3 +1425,17 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Ya fallaba antes:** `grabar-voz-casos.pantalla.js`, caso «l» (1366×768): la barra de la práctica se sale 19 px. No se tocó.
 
 **Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.
+
+### Conectar mi equipo — publicada con el sí del Owner (1 ene 2027)
+Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el equipo puesto, dice su nombre en verde.
+- **Enchufar:** reconoce la tarjeta apenas aparece. Si no la ve, lo dice; si hay varias, pregunta cuál; también sirve solo el micrófono del aparato.
+- **Probar:** una barra por entrada y qué hay en cada una (voz, guitarra, bajo…, «Estéreo: 1 y 2 juntas» o nada). Dice «Te oigo», «Esperando» o «Muy fuerte».
+- **Medir:** ocho golpes cortos que vuelven por el micrófono. Es la cuenta de la Consola y se guarda en el mismo sitio. Si no los oye, explica qué hacer. Se puede dejar para después.
+- **Listo:** el equipo y la medida sirven en los canales, los bloques, Mi voz, Tus capas, el Looper, la Consola y Cántalo. Lo que la persona ajuste a mano después de medir se suma.
+- **Voz y guitarra a la vez:** un solo ● graba dos canales, cada uno con su entrada y a tiempo. La pantalla dice «Voz y Guitarra» y se ven crecer las dos ondas. Con otro canal escogido graba como siempre. Si a una entrada no le llega sonido, no crea una toma vacía y lo dice.
+- **Se suelta el cable:** avisa y guarda lo que alcanzó a entrar; al volver sigue con las mismas entradas y la misma medida.
+- **Teclado y pedal MIDI:** dice si el teclado entra (muestra la nota) y aprende el pedal pisándolo una vez; después graba y para en el DAW. Con otra ventana encima, el pedal no toca el ●. Safari no recibe MIDI y la pantalla lo dice.
+- **Aplicación de computador:** si las entradas vienen sueltas (`s936:`), usa la pareja 1 y 2.
+- **Archivos:** `conectar/` (React), `js/entrada.js`, `js/grabar.js`, `js/suite-pro-track-recorder.js`, `cantalo/motor.js`, `libreria/src/looper.js`. **Pruebas:** `pruebas/conectar.prueba.mjs`; `pruebas/pantalla/conectar.pantalla.js`, `conectar-medidas.pantalla.js` y `conectar-safari.js`, con un Flow 8 de mentira.
+- **Por mejorar:** al dar ▶, cada parte del estudio lee el reloj por su cuenta. Con el computador muy cargado, una prueba salió una vez 8,7 ms corrida (`grabar.pantalla.js`, ● y después ▶); sola da 0 ms. Se arregla mandando el mismo instante a todos en `chart-practice-start`.
+- **Sin probar:** ningún aparato real: que el Flow 8 entregue voz y guitarra separadas en las entradas 1 y 2, la medida con audífonos de verdad, un teclado, un pedal y un iPad.
