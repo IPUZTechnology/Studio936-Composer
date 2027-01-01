@@ -25,7 +25,7 @@
     const out = []; String(text || '').split(/\n+/).map((l) => l.trim()).filter(Boolean).forEach((line, n) => line.split(/\s+/).filter((w) => /[\p{L}\d]/u.test(w)).forEach((w) => { const p = split(w); p.forEach((t, i) => out.push({ text: t, join: i < p.length - 1, line: n })); }));
     return out;
   }
-  const pos = (n) => n.bar * 4 + n.beat, sorted = (l) => l.slice().sort((a, b) => pos(a) - pos(b)), plain = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\d]/gu, '');
+  const pos = (n) => n.bar * (root.Studio936Compas?.n?.() || 4) + n.beat, sorted = (l) => l.slice().sort((a, b) => pos(a) - pos(b)), plain = (t) => String(t || '').toLowerCase().replace(/[^\p{L}\d]/gu, '');
   function textOf(syl, s, e) { let t = ''; for (let i = s; i <= e && i < syl.length; i++) t += syl[i].text + (syl[i].join ? (i === e ? '-' : '') : i === e ? '' : ' '); return t; }
   const put = (n, syl, s, e) => (s >= 0 && s < syl.length ? { ...n, syllable: textOf(syl, s, Math.min(e, syl.length - 1)), s, e: Math.min(e, syl.length - 1) } : clear(n));
   function clear(n) { const { s, e, ...rest } = n; return { ...rest, syllable: '' }; }

@@ -389,9 +389,12 @@ let channelMix = {
 function buildPiano(){
     return Piano.buildPiano(els.piano, keyMap, triggerKeyboardNote);
 }
+// En cuánto cuenta la canción (js/compas.js): lo manda el estilo.
+const Compas = window.Studio936Compas;
+function meter(){ return Compas.de(project.style); }
 function buildStepGrid(){
-    els.stepGrid.innerHTML='';
-    for(let i=0;i<16;i++){ const s=document.createElement('div'); s.className='step ' + (i%4===0?'beat':''); s.dataset.step=i; els.stepGrid.appendChild(s); }
+    els.stepGrid.innerHTML=''; const m = meter();
+    for(let i=0;i<m.pasos;i++){ const s=document.createElement('div'); s.className='step ' + (i%m.pulso===0?'beat':''); s.dataset.step=i; els.stepGrid.appendChild(s); }
 }
 
 
@@ -1000,20 +1003,22 @@ const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae'
 function autoDrums(sectionKey,step,bar){
     const style = practiceStyle || project.style, R = window.Studio936Ritmos, orq = window.Studio936Orquesta;
     if(!practiceOwn && Object.values(project.drumPatterns?.[sectionKey]?.lanes || {}).some(lane=>Object.keys(lane?.hits || {}).length)) return null;
-    const s = ((Number(step)||0)%16+16)%16, at = Number(bar)||0, key = String(sectionKey||'').replace(/\d+$/,'');
+    const N = meter().pasos, s = ((Number(step)||0)%N+N)%N, at = Number(bar)||0, key = String(sectionKey||'').replace(/\d+$/,'');
     if(orq?.BANDS[style]?.sinKit) return orq.on() ? {kit:'studio',hits:[]} : {kit:'studio',hits:orq.percAt(style,sectionKey,at,s).map(([laneId,velocity])=>({laneId,velocity:velocity*.72}))};
     if(!R || !AUTO_DRUMS.includes(style)) return null;
-    const force = /intro|outro/.test(key) ? 0 : /chorus|solo/.test(key) && !/prechorus/.test(key) ? 2 : 1, all = R.GENRES.find(g=>g.id===style).variants, p = R.preset(style,all[Math.min(force,all.length-1)]);
-    const list = R.at({...p, fill:force ? (at%8===7 ? 2 : 1) : 0, crash:force===2 && at%8===0}, at%4*16+s, 4), late = orq?.on() ? 0 : 15/(project.bpm||95);
+    const force = /intro|outro/.test(key) ? 0 : /chorus|solo/.test(key) && !/prechorus/.test(key) ? 2 : 1, all = R.GENRES.find(g=>g.id===style).variants, p = R.medida(R.preset(style,all[Math.min(force,all.length-1)]),N);
+    const list = R.at({...p, fill:force ? (at%8===7 ? 2 : 1) : 0, crash:force===2 && at%8===0}, at%4*N+s, 4), late = orq?.on() ? 0 : 15/(project.bpm||95);
     return {kit:['soft','urban'].includes(p.kit) || style === 'metal' ? p.kit : 'studio', hits:list.map(h=>({laneId:h.id,velocity:h.vel*(style === 'jazz' ? 1 : .72),late:h.late*late}))};
 }
+// La batería escrita a mano está en compases de 16 pasos: en una canción de a tres suenan los primeros doce de cada uno.
+function writtenStep(step){ const N = meter().pasos, s = Number(step)||0; return Math.floor(s/N)*16 + s%N; }
 function scheduleSongDrums(sectionKey,step,when,bar){
     if(channelMix.drums.mute) return [];
     const pattern = defaultDrumPattern(sectionKey);
     if(pattern?.enabled === false || project.drumsEnabled === false) return [];
     const auto = autoDrums(String(sectionKey || currentSectionKey() || 'intro'),step,bar);
     if(auto){ auto.hits.forEach(hit=>{ playSongDrumLane(hit.laneId,hit.velocity,{...pattern,kit:auto.kit},when+(hit.late||0)); if(project.instrument === 'drums') setVisual(when,()=>window.Studio936DrumSurface?.flashLane?.(hit.laneId,hit.velocity,170)); }); return auto.hits; }
-    const hits = DrumPatterns?.hitsAtStep ? DrumPatterns.hitsAtStep(pattern,step) : [];
+    const hits = DrumPatterns?.hitsAtStep ? DrumPatterns.hitsAtStep(pattern,writtenStep(step)) : [];
     hits.forEach((hit,index) => {
         const offset = Math.max(0,index * .006);
         playSongDrumLane(hit.laneId,hit.velocity,pattern,when + offset);
@@ -1083,7 +1088,7 @@ function flashMainDrumStep(stepBar,types={}){
     if(!DrumSurface?.flashLane) return false;
     const pattern = defaultDrumPattern(currentSectionKey());
     const hits = DrumPatterns?.hitsAtStep
-        ? DrumPatterns.hitsAtStep(pattern, Number(stepInChord) || Number(stepBar) || 0)
+        ? DrumPatterns.hitsAtStep(pattern, writtenStep(Number(stepInChord) || Number(stepBar) || 0))
         : [];
     const lanes = hits.length
         ? hits
@@ -1306,7 +1311,7 @@ function syncProjectFromControls(readChord=true){
     if(els.routingSelect) project.routingMode = els.routingSelect.value;
     if(els.fretModeSelect) project.fretMode = els.fretModeSelect.value;
     if(els.tuningSelect){ project.tuningHz = els.tuningSelect.value === 'custom' ? clamp(Number(els.tuningCustom.value)||440,390,470) : clamp(Number(els.tuningSelect.value)||440,390,470); }
-    project.bpm = Number(els.bpmSlider.value);
+    project.bpm = Compas.real(Number(els.bpmSlider.value),meter());
     project.grooveVol = clamp(Number(els.grooveVol.value)||7,1,10);
     project.soloOn = soloEnabled;
     saveSoloForSection(editorSectionKey(), false);
@@ -1560,7 +1565,7 @@ const Editor = EditorModule.setup({
     setStepInChord:v=>{ stepInChord=v; }
 });
 function currentItem(){ const seq=currentSeq(); return seq[Math.min(chordIdx,seq.length-1)] || chord('C','C2','C3 E3 G3',1); }
-function chordDurationSteps(item){ return Math.max(1,Number(item.bars)||1) * 16; }
+function chordDurationSteps(item){ return Math.max(1,Number(item.bars)||1) * meter().pasos; }
 function stepOffset(step,style){
     const s = styles[style] || styles.funk;
     if(!s.swing) return 0;
@@ -1621,15 +1626,15 @@ function scheduler(){
 function scheduleStep(time){
     const item = currentItem();
     const section = currentSectionKey();
-    const stepBar0Debug = stepInChord % 16;
+    const M = meter(), N = M.pasos, stepBar0Debug = stepInChord % N;
     if(stepBar0Debug === 0) console.log('[S936_AUDIO_DEBUG] SCHEDULER_SOURCE', {source:'main', section, style:project.style, bpm:project.bpm, t:time});
-    const stepBar = stepInChord % 16;
-    const barNum = Math.floor(stepInChord/16) + 1;
+    const stepBar = stepInChord % N;
+    const barNum = Math.floor(stepInChord/N) + 1;
     const st = styles[project.style] || styles.funk;
     // La orquesta (js/orquesta.js): cada músico con su instrumento. Apagada, todo sigue como antes.
     const orq = window.Studio936Orquesta, band = !!(orq && orq.on()), total = chordDurationSteps(item), seqNow = currentSeq();
     const nextItem = seqNow[chordIdx+1] || (playAllMode ? (project.sections[arrangementParts()[songSectionIdx+1]?.section] || [])[0] : seqNow[0]);
-    const when = time + (band ? orq.step({style:project.style, bpm:project.bpm, step:stepBar, bar:barNum-1+chordIdx, section, chord:item.name, next:nextItem?.name || '', left:Math.min(total-stepInChord, 16-stepBar), since:stepBar, notes:chordPlaybackMidis(item), when:time, first:globalStep===0}) : stepOffset(stepBar,project.style));
+    const when = time + (band ? orq.step({style:project.style, bpm:project.bpm, step:stepBar, bar:barNum-1+chordIdx, section, chord:item.name, next:nextItem?.name || '', left:Math.min(total-stepInChord, N-stepBar), since:stepBar, notes:chordPlaybackMidis(item), when:time, first:globalStep===0}) : stepOffset(stepBar,project.style));
     const bass = noteToMidi(item.bass) ?? 36;
     const notes = parseNotes(item.notes);
     const chordNotes = chordPlaybackMidis(item);
@@ -1656,7 +1661,7 @@ function scheduleStep(time){
             }));
         } catch(_) {}
     });
-    if(metroEnabled && stepBar%4===0){ playMetronomeClick(stepBar===0,time); setVisual(time,()=>pulseMetro()); }
+    if(metroEnabled && Compas.clic(stepBar,M)){ playMetronomeClick(stepBar===0,time); setVisual(time,()=>pulseMetro()); }
     if(!band || !orq.silent('drums')) scheduleSongDrums(section,stepInChord,when,barNum-1+chordIdx);
 
     if(st.bass.includes(stepBar) && !channelMix.bass.mute){
@@ -1781,7 +1786,7 @@ function updateLiveUI(item,stepBar,barNum,types){
     els.sectionLabel.textContent = (playAllMode ? 'Canción completa · ' : '') + (playAllMode ? (activeSongPartLabel || sectionNames[currentSectionKey()] || currentSectionKey()) : (sectionNames[currentSectionKey()] || currentSectionKey()));
     els.chordLabel.textContent = item.name || 'Acorde';
     updatePartDisplay();
-    els.measureLabel.textContent = `Compás ${barNum}/${item.bars || 1} · Paso ${stepBar+1}/16`;
+    els.measureLabel.textContent = `Compás ${barNum}/${item.bars || 1} · Paso ${stepBar+1}/${meter().pasos}`;
     updateStepGrid(stepBar,types);
     if(project.instrument === 'drums'){
         renderMainDrumSurface(false);
@@ -1791,9 +1796,10 @@ function updateLiveUI(item,stepBar,barNum,types){
     }
 }
 function updateStepGrid(activeStep=-1,types={}){
-    const st = styles[project.style] || styles.funk;
+    const st = styles[project.style] || styles.funk, m = meter();
+    if(els.stepGrid.children.length !== m.pasos) buildStepGrid();
     [...els.stepGrid.children].forEach((el,i)=>{
-        el.className = 'step ' + (i%4===0?'beat ':'');
+        el.className = 'step ' + (i%m.pulso===0?'beat ':'');
         if(st.bass.includes(i)) el.classList.add('bass');
         if(st.chord.includes(i)) el.classList.add('chord');
         if(st.ghost.includes(i)) el.classList.add('ghost');
@@ -1943,14 +1949,22 @@ function stopPlayback(){
 }
 
 function setBPM(v){
-    project.bpm = clamp(Number(v)||95,60,160);
-    els.bpmSlider.value = project.bpm;
-    els.bpmDisplay.textContent = Math.round(project.bpm * 10) / 10;
-    document.querySelectorAll('.preset-btn').forEach(b=>b.classList.toggle('active',Number(b.textContent)===project.bpm));
+    // Se guarda en negras por minuto; en 6/8 se muestra como lo cuenta el músico, en negras con puntillo.
+    const m = meter(); project.bpm = Compas.cabe(v,m);
+    showBPM(); document.querySelectorAll('.preset-btn').forEach(b=>b.classList.toggle('active',Compas.real(Number(b.textContent),m)===project.bpm));
     saveProject(false);
     window.dispatchEvent(new CustomEvent('studio936:bpm-changed'));
 }
 window.setBPM = setBPM;
+// Los botones y la barra de tempo cuentan en pulsos.
+function setTempo(v){ setBPM(Compas.real(Number(v)||95,meter())); }
+window.setTempo = setTempo;
+function showBPM(){
+    const m = meter(); [els.bpmSlider.min, els.bpmSlider.max] = m.tope;
+    els.bpmSlider.value = Compas.vista(project.bpm,m);
+    els.bpmDisplay.textContent = Math.round(Compas.vista(project.bpm,m) * 10) / 10;
+    els.bpmDisplay.title = m.pulso === 6 ? 'Negras con puntillo por minuto' : 'Negras por minuto';
+}
 
 
 function renderArrangementBuilder(){ return Arrangement.renderArrangementBuilder(); }
@@ -1973,7 +1987,7 @@ function renderAll(){
     const initSectionKey = (els.sectionSelect.value === '__song__') ? 'intro' : els.sectionSelect.value;
     activeSongSection = initSectionKey; activeSongPartLabel = sectionNames[initSectionKey] || initSectionKey;
     lastEditorSection = initSectionKey;
-    els.bpmSlider.value = project.bpm; els.bpmDisplay.textContent = Math.round(project.bpm * 10) / 10;
+    Compas.pintar(); showBPM();
     els.grooveVol.value = project.grooveVol;
     soloEnabled = project.soloOn !== false; if(els.soloBtn){ els.soloBtn.textContent = soloEnabled ? 'Solo ON' : 'Solo OFF'; els.soloBtn.classList.toggle('active',soloEnabled); }
     loadSoloFromSelectedSection();
@@ -2287,10 +2301,10 @@ function bind(){
     if(els.soloBtn) els.soloBtn.onclick=()=>{ soloEnabled=!soloEnabled; project.soloOn=soloEnabled; els.soloBtn.textContent=soloEnabled?'Solo ON':'Solo OFF'; els.soloBtn.classList.toggle('active',soloEnabled); saveProject(false); };
     if(els.chordHoldBtn) els.chordHoldBtn.onclick=toggleChordHold;
     if(els.tableroBtn) els.tableroBtn.onclick=toggleTablero;
-    els.bpmSlider.oninput=()=>setBPM(Math.round(els.bpmSlider.value)); // a mano va de a uno; un karaoke puede traer 142.56
+    els.bpmSlider.oninput=()=>setTempo(Math.round(els.bpmSlider.value)); // a mano va de a uno; un karaoke puede traer 142.56
     els.songTitle.oninput=()=>saveProject(false);
     els.songAuthor.oninput=()=>saveProject(false);
-    els.styleSelect.onchange=()=>{ project.style=els.styleSelect.value; updateStyleHelp(); updateStepGrid(-1); updateSectionNoteMap(); updateFretboardMap(); saveProject(false); };
+    els.styleSelect.onchange=()=>{ const was=meter(), shown=Compas.vista(project.bpm,was); project.style=els.styleSelect.value; if(meter()!==was){ stopPlayback(); Compas.pintar(); setBPM(Compas.real(shown,meter())); saveProject(false); window.dispatchEvent(new CustomEvent('studio936:compas')); window.dispatchEvent(new CustomEvent('studio936:section-chords-updated',{detail:{full:true}})); flashStatus('Ahora la canción cuenta en ' + meter().id + '.'); } updateStyleHelp(); updateStepGrid(-1); updateSectionNoteMap(); updateFretboardMap(); saveProject(false); };
     els.instrumentSelect.onchange=()=>{
         try { InstrumentSurfaceManager?.endEditorSession?.({restore:false}); } catch(_) {}
         resetMainSurfaceClasses();
@@ -2616,7 +2630,7 @@ function installStudio936AppBridge(){
         return safe(() => {
             const parts = arrangementParts();
             const bpm = Number(project.bpm) || 95;
-            const secondsPerBar = 4 * (60 / bpm);
+            const secondsPerBar = Compas.segundos(bpm,meter());
             let cumulative = 0;
             for (let i = 0; i < parts.length; i++) {
                 const part = parts[i];

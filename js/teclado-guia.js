@@ -20,7 +20,7 @@
 .key.is-down{background:var(--accent,#00ffcc)!important;color:#000}`;
   let box = null, S = null, midi = null, ports = [], held = new Map(), undo = [], rec = null, ui = {};
   const P = () => root.Studio936Pentagram, TR = () => root.Studio936TrackRecorder, now = () => root.__studio936AudioCtx ? root.__studio936AudioCtx.currentTime : 0, bpm = () => Number(root.Studio936AppBridge?.getBpm?.()) || 95, part = () => S.parts.find((p) => p.key === S.key) || S.parts[0];
-  const say = (t) => { if (ui.say) ui.say.textContent = t; }, name = (m) => NAMES[m % 12] + ' ' + (Math.floor(m / 12) - 1), total = () => part().bars * 4;
+  const say = (t) => { if (ui.say) ui.say.textContent = t; }, name = (m) => NAMES[m % 12] + ' ' + (Math.floor(m / 12) - 1), N = () => root.Studio936Compas?.n?.() || 4, total = () => part().bars * N(); // N: negras por compás
   // ── La letra ──
   const L = () => root.Studio936Letra, words = () => (S.letra === false || !L() ? [] : S.syl && S.sylKey === S.key ? S.syl : (S.sylKey = S.key, S.syl = L().of(S.key)));
   const nextSyl = () => (S.pick != null ? S.pick : L().next(P().getNotes(S.key), words(), rec ? rec.start : S.at) + (rec ? rec.sung || 0 : 0));
@@ -33,15 +33,15 @@
     if (rec) return; const tools = el('div', 's936tk-tools'), add = (t, title, run) => { const b = el('button', '', t); b.type = 'button'; b.title = title; b.setAttribute('aria-label', title); b.onclick = () => { b.blur(); run(); }; tools.append(b); };
     if (syl.length && notes.some((n) => n.syllable)) {
       add('Alargar', 'La última nota sigue en la misma sílaba', () => change(L().hold, 'Esa nota alarga la sílaba anterior.', 'Primero toca dos notas: la segunda alarga la sílaba de la primera.')); add('Juntar', 'La última nota lleva también la sílaba que sigue', () => change(L().joinNext, 'Las dos sílabas quedaron en la misma nota.', 'Primero toca una nota con su sílaba.'));
-    } else if (syl.length && notes.length) add('Poner la letra a estas notas', 'Una sílaba por nota, en orden', () => change((l, y) => L().give(l, y, l.map((n) => n.bar * 4 + n.beat), 0), 'La letra quedó puesta. Si una sílaba lleva varias notas, usa Alargar.', ''));
+    } else if (syl.length && notes.length) add('Poner la letra a estas notas', 'Una sílaba por nota, en orden', () => change((l, y) => L().give(l, y, l.map((n) => n.bar * N() + n.beat), 0), 'La letra quedó puesta. Si una sílaba lleva varias notas, usa Alargar.', ''));
     if (notes.length) others().forEach((p) => { const full = P().getNotes(p.key).length; add((full ? 'Reemplazar en ' : 'Copiar a ') + p.label, 'La misma melodía y letra en ' + p.label + (full ? ', en lugar de la que tiene' : ''), () => copyTo(p)); }); if (tools.childElementCount) ui.letra.append(tools);
   }
   const changed = () => { root.dispatchEvent(new CustomEvent('studio936:guide-cursor')); };
 
   // Escribe una nota quitando lo que hubiera en su lugar; la sílaba que ya estaba ahí se queda.
   function place(list, at, dur, m) {
-    const bar = Math.floor(at / 4 + 1e-6), beat = +(at - bar * 4).toFixed(4), d = Math.min(dur, 4 - beat), over = list.filter((n) => { const s = n.bar * 4 + n.beat; return s < at + d - 1e-6 && s + n.duration > at + 1e-6; }), word = over.find((n) => Math.abs(n.bar * 4 + n.beat - at) < 1e-6);
-    const kept = list.filter((n) => !over.includes(n)).concat(over.filter((n) => n.bar * 4 + n.beat < at - 1e-6).map((n) => ({ ...n, duration: at - n.bar * 4 - n.beat })));
+    const bar = Math.floor(at / N() + 1e-6), beat = +(at - bar * N()).toFixed(4), d = Math.min(dur, N() - beat), over = list.filter((n) => { const s = n.bar * N() + n.beat; return s < at + d - 1e-6 && s + n.duration > at + 1e-6; }), word = over.find((n) => Math.abs(n.bar * N() + n.beat - at) < 1e-6);
+    const kept = list.filter((n) => !over.includes(n)).concat(over.filter((n) => n.bar * N() + n.beat < at - 1e-6).map((n) => ({ ...n, duration: at - n.bar * N() - n.beat })));
     return { list: kept.concat({ bar, beat, duration: d, midi: m, syllable: word?.syllable || '' }).sort((a, b) => a.bar - b.bar || a.beat - b.beat), dur: d };
   }
   function keep() { undo.push({ key: S.key, notes: JSON.parse(JSON.stringify(P().getNotes(S.key))), at: S.at }); if (undo.length > 60) undo.shift(); }
@@ -49,7 +49,7 @@
   function quantize(played, grid, max) {
     const q = played.map((n) => ({ at: Math.max(0, Math.round(n.at / grid) * grid), dur: n.dur, midi: n.midi })).filter((n) => n.at < max).sort((a, b) => a.at - b.at || b.midi - a.midi), out = [];
     q.forEach((n) => { if (!out.length || out[out.length - 1].at !== n.at) out.push(n); });
-    return out.map((n, i) => { const room = Math.min((out[i + 1] ? out[i + 1].at : max) - n.at, 4 - n.at % 4), near = LEN.filter((l) => l <= room + 1e-6 && l >= Math.min(grid, room)); return { ...n, dur: near.reduce((a, b) => (Math.abs(b - n.dur) < Math.abs(a - n.dur) ? b : a), near[0] || room) }; });
+    return out.map((n, i) => { const room = Math.min((out[i + 1] ? out[i + 1].at : max) - n.at, N() - n.at % N()), near = LEN.filter((l) => l <= room + 1e-6 && l >= Math.min(grid, room)); return { ...n, dur: near.reduce((a, b) => (Math.abs(b - n.dur) < Math.abs(a - n.dur) ? b : a), near[0] || room) }; });
   }
 
   // mudo: la nota llegó por sonido, así que ya se está oyendo en el teclado de verdad.
@@ -65,17 +65,17 @@
     const o = held.get(m); if (!o) return; held.delete(m); light(m, false); try { o.h && o.h.stop(now() + .02); } catch (_) {}
     if (rec && o.rec) { const spb = 60 / rec.bpm, at = (o.at - rec.t0) / spb; if (at > -.4) rec.notes.push({ at: Math.max(0, at), dur: (now() - o.at) / spb, midi: m }); }
   }
-  const where = () => (S.at >= total() ? 'el final de la parte' : 'compás ' + (Math.floor(S.at / 4) + 1) + ', tiempo ' + (Math.floor(S.at % 4) + 1) + (S.at % 1 ? ' y ' + ({ .25: '¼', .5: '½', .75: '¾' }[+(S.at % 1).toFixed(2)] || '') : ''));
+  const where = () => (S.at >= total() ? 'el final de la parte' : 'compás ' + (Math.floor(S.at / N()) + 1) + ', tiempo ' + (Math.floor(S.at % N()) + 1) + (S.at % 1 ? ' y ' + ({ .25: '¼', .5: '½', .75: '¾' }[+(S.at % 1).toFixed(2)] || '') : ''));
   const light = (m, on) => { neck?.enciende(m, on); const k = document.querySelector('#piano .key[data-midi="' + m + '"]'); if (k) k.classList.toggle('is-down', on); };
   function move(d) { S.pick = null; S.at = Math.max(0, Math.min(total(), S.at + d)); say('Sigue ' + where() + '.'); paint(); }
   function back() { const u = undo.pop(); if (!u) return; S.key = u.back || u.key; S.at = u.at; S.pick = null; P().setNotes(u.key, u.notes); say('Deshecho. Sigue ' + where() + '.'); paint(); }
 
   function record() {
     if (rec) { finish(); return; }
-    const E = root.Studio936AudioEngine, start = Math.floor(S.at / 4) * 4 >= total() ? 0 : Math.floor(S.at / 4) * 4; P().playNote(60, .05, 0, { volume: .0001 });
-    rec = { bpm: bpm(), notes: [], chunks: [], first: null, start, len: total() - start, next: -4 }; const spb = 60 / rec.bpm; rec.t0 = now() + .15 + 4 * spb; S.at = start; paint();
+    const E = root.Studio936AudioEngine, start = Math.floor(S.at / N()) * N() >= total() ? 0 : Math.floor(S.at / N()) * N(); P().playNote(60, .05, 0, { volume: .0001 });
+    rec = { bpm: bpm(), notes: [], chunks: [], first: null, start, len: total() - start, next: -N() }; const spb = 60 / rec.bpm; rec.t0 = now() + .15 + N() * spb; S.at = start; paint();
     rec.timer = setInterval(() => {
-      const beat = (now() - rec.t0) / spb; while (rec.next < rec.len && rec.next < beat + .5) { E?.playMetronomeClick?.(((rec.next % 4) + 4) % 4 === 0, Math.max(now(), rec.t0 + rec.next * spb)); rec.next++; }
+      const beat = (now() - rec.t0) / spb; while (rec.next < rec.len && rec.next < beat + .5) { if (root.Studio936Compas?.clic(rec.next * 4) ?? 1) E?.playMetronomeClick?.(rec.next % N() === 0, Math.max(now(), rec.t0 + rec.next * spb)); rec.next++; }
       if (beat < 0) say('Entra en ' + Math.ceil(-beat) + '…'); else { const at = rec.start + Math.floor(beat); if (at !== S.at && at < total()) { S.at = at; say('Grabando: ' + where() + '.'); changed(); } if (beat >= rec.len + .15) finish(); }
     }, 40);
   }
@@ -83,12 +83,12 @@
     if (!rec) return; clearInterval(rec.timer); [...held.keys()].forEach(up); const r = rec; rec = null; if (ear) r.notes.push(...listen(r)); const q = quantize(r.notes, S.grid, r.len);
     if (!q.length) { S.at = r.start; say('No tocaste ninguna nota; no cambié nada.'); paint(); return; }
     // Solo se reemplaza lo que cubre lo tocado, compás por compás.
-    keep(); const from = r.start / 4, to = Math.floor((r.start + q[q.length - 1].at) / 4), before = P().getNotes(S.key); let list = before.filter((n) => n.bar < from || n.bar > to); q.forEach((n) => { list = place(list, r.start + n.at, n.dur, n.midi).list; });
+    keep(); const from = r.start / N(), to = Math.floor((r.start + q[q.length - 1].at) / N()), before = P().getNotes(S.key); let list = before.filter((n) => n.bar < from || n.bar > to); q.forEach((n) => { list = place(list, r.start + n.at, n.dur, n.midi).list; });
     list.forEach((n) => { if (!n.syllable) { const w = before.find((b) => b.bar === n.bar && Math.abs(b.beat - n.beat) < 1e-6 && b.syllable); if (w) n.syllable = w.syllable; } });
     // La letra: si se tocó en los mismos tiempos de antes queda igual; si no, una sílaba por nota desde donde iba.
-    const syl = words(), at = q.map((n) => r.start + n.at), same = at.every((t) => before.some((b) => Math.abs(b.bar * 4 + b.beat - t) < 1e-6)) && before.some((b) => b.syllable && b.bar >= from && b.bar <= to);
+    const syl = words(), at = q.map((n) => r.start + n.at), same = at.every((t) => before.some((b) => Math.abs(b.bar * N() + b.beat - t) < 1e-6)) && before.some((b) => b.syllable && b.bar >= from && b.bar <= to);
     if (syl.length && !same) list = L().give(list, syl, at, S.pick != null ? S.pick : L().next(before, syl, r.start)); S.pick = null;
-    P().setNotes(S.key, list); S.at = Math.min(total(), (to + 1) * 4); say(q.length + (q.length === 1 ? ' nota escrita' : ' notas escritas') + '. Si no te gustó, Deshacer y otra vez.'); paint();
+    P().setNotes(S.key, list); S.at = Math.min(total(), (to + 1) * N()); say(q.length + (q.length === 1 ? ' nota escrita' : ' notas escritas') + '. Si no te gustó, Deshacer y otra vez.'); paint();
   }
 
   // ── Por sonido: Flow 8, cable o micrófono. Una nota a la vez ──
@@ -163,17 +163,17 @@
     const parts = P().parts(); if (!parts.length) { P().openBigEditor(null, 0, null); return; }
     close(); S = Object.assign({ mode: 'paso', fig: 1, grid: .5 }, S || {}, { parts, at: 0, pick: null, syl: null }); S.key = (where && where.key && parts.some((p) => p.key === where.key) && where.key) || (parts.some((p) => p.key === S.key) ? S.key : parts[0].key); undo = [];
     // Empieza donde se acaba lo que ya está escrito, para seguir y no borrar.
-    const n = P().getNotes(S.key), end = n.reduce((a, q) => Math.max(a, q.bar * 4 + q.beat + q.duration), 0); S.at = end < total() ? end : 0;
+    const n = P().getNotes(S.key), end = n.reduce((a, q) => Math.max(a, q.bar * N() + q.beat + q.duration), 0); S.at = end < total() ? end : 0;
     if (!document.getElementById('s936tk-css')) { const s = el('style'); s.id = 's936tk-css'; s.textContent = CSS; document.head.append(s); }
     box = el('section', 's936tk'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Tocar la melodía'); const btn = (t, run, l) => { const b = el('button', '', t); b.type = 'button'; if (l) { b.title = l; b.setAttribute('aria-label', l); } b.onclick = () => { run(); b.blur(); }; return b; }, group = (...k) => { const g = el('div', 's936tk-group'); g.append(...k); return g; };
     const top = el('div', 's936tk-bar'), low = el('div', 's936tk-bar'); ui = {}; ui.part = el('select'); ui.part.setAttribute('aria-label', 'Parte de la canción'); parts.forEach((p) => ui.part.append(new Option(p.label, p.key))); ui.part.onchange = () => { S.key = ui.part.value; S.at = 0; S.pick = null; ui.part.blur(); say('Sigue ' + where_() + '.'); paint(); };
     ui.inst = TR().guideSoundButton('');
-    ui.modes = [['paso', btn('Paso a paso', () => { S.mode = 'paso'; say('Elige la figura y toca: cada tecla escribe una nota.'); paint(); })], ['tiempo', btn('A tiempo', () => { S.mode = 'tiempo'; say('Pulsa Grabar, espera los cuatro golpes y toca.'); paint(); })]];
+    ui.modes = [['paso', btn('Paso a paso', () => { S.mode = 'paso'; say('Elige la figura y toca: cada tecla escribe una nota.'); paint(); })], ['tiempo', btn('A tiempo', () => { S.mode = 'tiempo'; say('Pulsa Grabar, espera el compás de conteo y toca.'); paint(); })]];
     ui.from = el('select'); ui.from.setAttribute('aria-label', 'Por dónde entra tu teclado'); ui.from.append(new Option('Entra por USB (MIDI)', 'midi')); ui.from.onchange = () => { const v = ui.from.value; ui.from.blur(); if (v === 'midi') { deaf(); status(); say('Toca en tu teclado: cada nota queda escrita.'); } else hear(v.slice(6)); };
     ui.midi = el('span', '', 'Buscando teclado…'); top.append(el('b', '', 'Tocar la melodía'), ui.from, ui.part, group(...ui.modes.map((m) => m[1])), ui.inst, ui.say = el('span', 's936tk-say'), ui.midi, btn('✕', close, 'Cerrar')); ui.say.setAttribute('role', 'status');
-    ui.figB = FIG.map(([d, t]) => [d, btn(t, () => { S.fig = d; paint(); })]); ui.figs = group(...ui.figB.map((f) => f[1])); ui.rest = btn('Silencio', () => { if (S.at < total()) move(Math.min(S.fig, 4 - S.at % 4)); }, 'Dejar un silencio y seguir'); ui.rec = btn('● Grabar', record);
+    ui.figB = FIG.map(([d, t]) => [d, btn(t, () => { S.fig = d; paint(); })]); ui.figs = group(...ui.figB.map((f) => f[1])); ui.rest = btn('Silencio', () => { if (S.at < total()) move(Math.min(S.fig, N() - S.at % N())); }, 'Dejar un silencio y seguir'); ui.rec = btn('● Grabar', record);
     ui.grid = el('select'); ui.grid.setAttribute('aria-label', 'Ajustar a'); [[.5, 'Ajustar a corcheas'], [.25, 'Ajustar a semicorcheas'], [1, 'Ajustar a negras']].forEach(([v, t]) => ui.grid.append(new Option(t, v))); ui.grid.value = S.grid; ui.grid.onchange = () => { S.grid = Number(ui.grid.value); ui.grid.blur(); };
-    ui.words = btn('Con letra', () => { S.letra = S.letra === false; S.pick = null; paint(); }, 'Que cada nota se lleve una sílaba de la letra'); ui.undo = btn('Deshacer', back); ui.eye = btn('Ocultar piano', () => { S.keys = ui.keys.style.display === 'none'; showKeys(); }); low.append(ui.figs, ui.rest, ui.rec, ui.grid, group(btn('◀', () => move(-(S.mode === 'paso' ? S.fig : 4)), 'Atrás'), btn('▶', () => move(S.mode === 'paso' ? S.fig : 4), 'Adelante')), ui.undo, ui.words, ui.eye);
+    ui.words = btn('Con letra', () => { S.letra = S.letra === false; S.pick = null; paint(); }, 'Que cada nota se lleve una sílaba de la letra'); ui.undo = btn('Deshacer', back); ui.eye = btn('Ocultar piano', () => { S.keys = ui.keys.style.display === 'none'; showKeys(); }); low.append(ui.figs, ui.rest, ui.rec, ui.grid, group(btn('◀', () => move(-(S.mode === 'paso' ? S.fig : N())), 'Atrás'), btn('▶', () => move(S.mode === 'paso' ? S.fig : N()), 'Adelante')), ui.undo, ui.words, ui.eye);
     ui.surfB = [[true, btn('En el tiple', () => { S.neck = true; S.keys = true; showKeys(); })], [false, btn('En el piano', () => { S.neck = false; S.keys = true; showKeys(); })]]; ui.surf = group(...ui.surfB.map((x) => x[1])); ui.surf.setAttribute('role', 'group'); ui.surf.setAttribute('aria-label', 'Dónde escribes las notas'); low.insertBefore(ui.surf, ui.eye);
     const keys = ui.keys = el('div', 's936tk-keys');
     const touch = new Map(), at = (e) => { const k = document.elementFromPoint(e.clientX, e.clientY)?.closest('.key'); return k && keys.contains(k) ? Number(k.dataset.midi) : null; };
@@ -183,7 +183,7 @@
     // Deslizar el dedo por las teclas solo suena de corrido al grabar a tiempo; paso a paso escribiría notas sin querer.
     keys.addEventListener('pointermove', (e) => { const old = touch.get(e.pointerId); if (old == null || S.mode === 'paso') return; const m = at(e); if (m != null && m !== old) { up(old); touch.set(e.pointerId, m); down(m); } });
     ui.letra = el('div', 's936tk-letra'); box.append(top, ui.letra, low, keys); document.body.append(box); document.addEventListener('keydown', key, true); document.addEventListener('keyup', key, true); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); document.body.classList.add('s936tk-open');
-    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera los cuatro golpes y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument()); paint(); status(); root.addEventListener('resize', showKeys); root.addEventListener('studio936:guide-changed', showKeys); document.getElementById('instrumentSelect')?.addEventListener('change', showKeys); inputs(); connect();
+    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera el compás de conteo y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument()); paint(); status(); root.addEventListener('resize', showKeys); root.addEventListener('studio936:guide-changed', showKeys); document.getElementById('instrumentSelect')?.addEventListener('change', showKeys); inputs(); connect();
   }
   const where_ = where;
   function close() {
@@ -191,5 +191,5 @@
     // Los acordes sugeridos se vuelven a mirar con la melodía nueva.
     root.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } }));
   }
-  root.Studio936Teclado = { open, close, place, quantize, cursor: (k) => (box && S.key === k ? { at: S.at, dur: S.mode === 'paso' ? Math.min(S.fig, 4 - S.at % 4) : 1 } : null), isOpen: () => !!box };
+  root.Studio936Teclado = { open, close, place, quantize, cursor: (k) => (box && S.key === k ? { at: S.at, dur: S.mode === 'paso' ? Math.min(S.fig, N() - S.at % N()) : 1 } : null), isOpen: () => !!box };
 })(window);

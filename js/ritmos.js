@@ -1,5 +1,6 @@
 // Los ritmos de batería ya hechos y su lógica, sin pantalla ni sonido (pruebas/ritmos.prueba.js). Los usa el panel de batería (js/tambores.js).
 // Un ritmo: { kit, bars (1, 2 o 4), swing, hits: { pieza: { paso: fuerza } }, fill, crash }. Dieciséis pasos por compás; fuerza de 0 a 1.
+// Los de bambuco y pasillo cuentan de a tres: traen pasos: 12. medida() pasa un ritmo al compás de la canción.
 (function (root) {
   'use strict';
   const PIECES = [['crash', 'Crash'], ['ride', 'Ride'], ['hatOpen', 'Hi-hat abierto'], ['hatClosed', 'Hi-hat'], ['tomHigh', 'Tom alto'], ['tomMid', 'Tom medio'], ['tomLow', 'Tom de piso'], ['snare', 'Redoblante'], ['aro', 'Aro'], ['kick', 'Bombo'],
@@ -26,13 +27,22 @@
         tambora: ['............x.X.', '....o.x.....x.X.', '............x.X.', '........o...x.X.'] },
       verso: { alegreQuemado: ['X...x...X...x...', 'X...x...X.......', 'X...x...X...x...', 'X...x...x..x....'], alegre: ['..oX..oX..oX..x.', '..oX..oX..xx.oX.', '..oX..oX..oX..xx', '..oX..oX.....xX.'], alegreTapado: ['.g...g...g...g..', '.g...g...g..g..g', '.g...g...g...g..', '.g...g...g..g...'], alegreBajo: ['...............o', '............x...', '................', '..........x....o'] },
       coro: { alegreQuemado: ['X...X...X...X...', 'X...x...X..X..x.', 'X...X...X...X...', 'X..X..X.x...X...'], alegre: ['..xX..xX..xX..xX', '..xX.oxX..x..x.X', '..xX..xX.oxX..xX', '.ox.ox.x..xX.oxX'], alegreTapado: ['.g...g...g...g..', '.g..g....g..g...', '.g...g...g...g..', 'g...g........g..'], alegreBajo: ['................', '............o...', '...............o', '..........x.....'], tambora: ['............x.X.', '....x.x.....x.X.', '......o.....x.X.', '....x.x...o.x.XX'] },
-      remate: { alegreQuemado: 'X..X..X..X..XX..', alegre: '.oX.oX.oX.xX..XX', alegreTapado: '', alegreBajo: '' } }
+      remate: { alegreQuemado: 'X..X..X..X..XX..', alegre: '.oX.oX.oX.xX..XX', alegreTapado: '', alegreBajo: '' } },
+    // Doce semicorcheas. Bambuco, en 6/8: el chucho marca los dos pulsos y la tambora calla el uno y entra con el bajo, en la tercera y la quinta corchea.
+    bambuco: {
+      siempre: { maracon: 'x.o.o.x.o.o.', tambora: ['....x...x...', '....x...x.o.'], tamboraPalo: 'o.....o.....' },
+      coro: { tambora: ['....X...x...', '....X...x.x.'], tamboraPalo: 'x.o...x...o.', guacharaca: 'x.....x.....', guacharacaCorta: '..o.x...o.x.' }, remate: { tambora: '....X.x.X.xx' } },
+    // Pasillo, en 3/4: la tambora cae en el uno y el resto contesta en el «y» del dos y en el tres.
+    pasillo: {
+      siempre: { maracon: 'x...o.o.x...', tambora: 'x...........', tamboraPalo: '......o.x...' },
+      coro: { tambora: ['X...........', 'X.........o.'], tamboraPalo: '....o.x.x...', guacharaca: 'x.......x...', guacharacaCorta: '..o.o.x...o.' }, remate: { tambora: 'X.....x.X.x.' } }
   };
+  const DOCE = { bambuco: 1, pasillo: 1 };
   const linea = (l, bar) => (Array.isArray(l) ? l[bar % l.length] : l), juntas = (id, big, bar) => ({ ...MANOS[id].siempre, ...(big ? MANOS[id].coro : MANOS[id].verso), ...(bar % 4 === 3 ? MANOS[id].remate : null) });
   // Lo que suena en un paso: [[pieza, fuerza]].
   const manos = (id, big, bar, s) => Object.entries(juntas(id, big, bar)).map(([lane, l]) => [lane, V[linea(l, bar)[s]]]).filter((x) => x[1]);
   // Lo mismo, escrito como ritmo listo de uno, dos o cuatro compases.
-  const listo = (id, big, bars) => { const all = Array.from({ length: bars }, (_, b) => juntas(id, big, b)), o = {}; all.forEach((x) => Object.keys(x).forEach((lane) => { o[lane] = all.map((y, b) => (linea(y[lane] || '', b) || '').padEnd(16, '.')).join(''); })); return o; };
+  const listo = (id, big, bars) => { const all = Array.from({ length: bars }, (_, b) => juntas(id, big, b)), o = {}; all.forEach((x) => Object.keys(x).forEach((lane) => { o[lane] = all.map((y, b) => (linea(y[lane] || '', b) || '').padEnd(DOCE[id] ? 12 : 16, '.')).join(''); })); return o; };
   const G = [
     ['rock', 'Rock', { kit: 'rock' }, {
       Suave: { kick: 'x.......x.x.....', aro: R24, hatClosed: H8 },
@@ -128,6 +138,15 @@
       Suave: { kick: 'x.......x.......', aro: R24, hatClosed: 'o...o...o...o...' },
       Normal: { kick: 'X.......X.......', aro: '....x.......x.o.', hatClosed: 'x.o.x.o.x.o.x.o.' },
       Fuerte: { kick: 'X.......X.....o.X.......X...o...', snare: '....X.......X.......X.......X.x.', ride: 'x.o.x.o.x.o.x.o.' } }],
+    // Bambuco y pasillo: no llevan batería, sino chucho, tambora y guacharaca, suaves.
+    ['bambuco', 'Bambuco', { kit: 'soft', pasos: 12 }, {
+      Suave: { maracon: 'x.o.o.x.o.o.', tambora: '....o...o...' },
+      Normal: listo('bambuco', false, 2),
+      Fiesta: listo('bambuco', true, 4) }],
+    ['pasillo', 'Pasillo', { kit: 'soft', pasos: 12 }, {
+      Suave: { maracon: 'x...o.o.x...', tambora: 'o.......g...' },
+      Normal: listo('pasillo', false, 1),
+      Fiestero: listo('pasillo', true, 4) }],
     ['trap', 'Trap', { kit: 'urban' }, {
       Suave: { kick: 'X.........x.....', snare: '........X.......', hatClosed: H8 },
       Normal: { kick: 'X.....x...X.....X..x......x.....', snare: '........X...............X.......', hatClosed: 'x.o.x.o.x.o.xooox.o.xoo.x.o.xoxo', clap: '........x...............x.......' } }],
@@ -227,35 +246,45 @@
   // Los estilos de la canción que no tienen uno propio usan el más parecido.
   const NEAR = { afrobeats: 'afro', worship: 'ballad', latin: 'salsa' };
   const genreFor = (style) => { const id = NEAR[style] || style; return G.some((g) => g[0] === id) ? id : 'pop'; };
+  const pasos = (p) => (p && p.pasos === 12 ? 12 : 16), doce = (n) => (n === 12 ? { pasos: 12 } : null);
   const blank = (more) => ({ kit: 'studio', bars: 1, swing: 'recto', hits: {}, fill: 0, crash: false, ...more });
 
   function preset(genre, variant) {
     const g = G.find((x) => x[0] === genre), lanes = g && g[3][variant]; if (!lanes) return null;
-    const size = Math.max(...Object.entries(lanes).map(([k, s]) => (k === '_swing' ? 16 : s.length))), out = blank({ ...g[2], bars: size / 16, name: g[1] + ' · ' + variant });
+    const size = Math.max(...Object.entries(lanes).map(([k, s]) => (k === '_swing' ? 16 : s.length))), out = blank({ ...g[2], bars: size / pasos(g[2]), name: g[1] + ' · ' + variant });
     if (lanes._swing) out.swing = lanes._swing; Object.entries(lanes).forEach(([id, s]) => { if (id === '_swing') return; for (let i = 0; i < size; i++) { const v = V[s[i % s.length]]; if (v) (out.hits[id] = out.hits[id] || {})[i] = v; } });
     return out;
   }
   // Lo tocado por una persona trae además su demora (lag, en pasos: -1 a 1) y puede traer un remate (tail): los golpes del último o de los dos últimos compases de la parte.
   const cleanHits = (l, n, ok) => { const o = {}; IDS.forEach((id) => Object.entries(l && l[id] || {}).forEach(([s, v]) => { s = Number(s); if (Number.isInteger(s) && s >= 0 && s < n && Number.isFinite(v) && ok(v)) (o[id] = o[id] || {})[s] = v; })); return o; }, isLag = (v) => v && Math.abs(v) <= 1;
-  function cleanTail(t) { if (!t || typeof t !== 'object') return null; const bars = t.bars === 2 ? 2 : 1, hits = cleanHits(t.hits, bars * 16, (v) => v > 0 && v <= 1); return Object.keys(hits).length ? { bars, from: Math.max(0, Math.min(bars * 16 - 1, Math.floor(Number(t.from) || 0))), hits, lag: cleanHits(t.lag, bars * 16, isLag), name: String(t.name || '').slice(0, 60) } : null; }
+  function cleanTail(t, N = 16) { if (!t || typeof t !== 'object') return null; const bars = t.bars === 2 ? 2 : 1, hits = cleanHits(t.hits, bars * N, (v) => v > 0 && v <= 1); return Object.keys(hits).length ? { bars, from: Math.max(0, Math.min(bars * N - 1, Math.floor(Number(t.from) || 0))), hits, lag: cleanHits(t.lag, bars * N, isLag), name: String(t.name || '').slice(0, 60) } : null; }
   // Lo que llega guardado, o de otra versión, queda dentro de sus límites.
   function clean(p) {
-    p = p && typeof p === 'object' ? p : {}; const bars = [1, 2, 4].includes(p.bars) ? p.bars : 1, out = blank({ bars, kit: KITS.some((k) => k[0] === p.kit) ? p.kit : 'studio', swing: ['swing', 'shuffle'].includes(p.swing) ? p.swing : 'recto', fill: [1, 2].includes(p.fill) ? p.fill : 0, crash: p.crash === true });
+    p = p && typeof p === 'object' ? p : {}; const bars = [1, 2, 4].includes(p.bars) ? p.bars : 1, N = pasos(p), out = blank({ bars, ...doce(N), kit: KITS.some((k) => k[0] === p.kit) ? p.kit : 'studio', swing: ['swing', 'shuffle'].includes(p.swing) ? p.swing : 'recto', fill: [1, 2].includes(p.fill) ? p.fill : 0, crash: p.crash === true });
     if (typeof p.name === 'string') out.name = p.name.slice(0, 40);
-    IDS.forEach((id) => Object.entries(p.hits && p.hits[id] || {}).forEach(([s, v]) => { s = Number(s); if (Number.isInteger(s) && s >= 0 && s < bars * 16 && Number.isFinite(v) && v > 0) (out.hits[id] = out.hits[id] || {})[s] = Math.min(1, v); }));
-    const lag = cleanHits(p.lag, bars * 16, isLag), tail = cleanTail(p.tail); if (Object.keys(lag).length) out.lag = lag; if (tail) out.tail = tail;
+    IDS.forEach((id) => Object.entries(p.hits && p.hits[id] || {}).forEach(([s, v]) => { s = Number(s); if (Number.isInteger(s) && s >= 0 && s < bars * N && Number.isFinite(v) && v > 0) (out.hits[id] = out.hits[id] || {})[s] = Math.min(1, v); }));
+    const lag = cleanHits(p.lag, bars * N, isLag), tail = cleanTail(p.tail, N); if (Object.keys(lag).length) out.lag = lag; if (tail) out.tail = tail;
     return out;
   }
   const count = (p) => Object.values(p.hits).reduce((n, l) => n + Object.keys(l).length, 0);
   // Más o menos compases: al alargar, se repite lo que había; al acortar, queda el comienzo.
   function resize(p, bars) {
-    const was = p.bars * 16, more = (all) => { const o = {}; Object.entries(all).forEach(([id, l]) => { const to = {}; for (let i = 0; i < bars * 16; i++) if (l[i % was]) to[i] = l[i % was]; if (Object.keys(to).length) o[id] = to; }); return o; }, out = { ...p, bars, hits: more(p.hits) };
+    const N = pasos(p), was = p.bars * N, more = (all) => { const o = {}; Object.entries(all).forEach(([id, l]) => { const to = {}; for (let i = 0; i < bars * N; i++) if (l[i % was]) to[i] = l[i % was]; if (Object.keys(to).length) o[id] = to; }); return o; }, out = { ...p, bars, hits: more(p.hits) };
     if (p.lag) out.lag = more(p.lag); return out;
+  }
+  // El mismo ritmo en el compás de la canción. De cuatro a tres se queda con los tres primeros tiempos de cada compás; de tres a cuatro repite el último.
+  function medida(p, n) {
+    const was = pasos(p); n = n === 12 ? 12 : 16; if (was === n) return p; const from = (s) => (s < was ? s : s - 4);
+    const turn = (all, bars) => { const o = {}; Object.entries(all || {}).forEach(([id, l]) => { const to = {}; for (let b = 0; b < bars; b++) for (let s = 0; s < n; s++) { const v = l[b * was + from(s)]; if (v) to[b * n + s] = v; } if (Object.keys(to).length) o[id] = to; }); return o; };
+    const out = { ...p, hits: turn(p.hits, p.bars) }; if (n === 12) out.pasos = 12; else delete out.pasos; if (p.lag) out.lag = turn(p.lag, p.bars);
+    if (p.tail) { const t = p.tail; out.tail = cleanTail({ ...t, from: Math.floor(t.from / was) * n + Math.min(n - 1, t.from % was), hits: turn(t.hits, t.bars), lag: turn(t.lag, t.bars) }, n); if (!out.tail) delete out.tail; }
+    return out;
   }
   // Cuánto se atrasa un paso, en pasos.
   const late = (swing, s) => (swing === 'swing' ? (s % 2 ? .28 : 0) : swing === 'shuffle' ? [0, 1 / 3, 2 / 3, 1 / 3][s % 4] : 0);
   // El redoble con que se pasa a la parte que sigue: con lo que ya suena en ese ritmo.
   function fillAt(p, s) {
+    if (pasos(p) === 12) { if (p.hits.tambora && !p.hits.kick) return s < (p.fill === 1 ? 8 : 4) ? null : s % 2 ? [] : [[s % 4 ? 'tamboraPalo' : 'tambora', .5 + .45 * s / 11]]; s += 4; } // en tres, el remate es el mismo: los últimos dos tiempos, o el último
     const up = (from) => .5 + .45 * (s - from) / (15 - from), has = (id) => !!p.hits[id];
     // Cada familia remata con lo suyo: el timbal en la salsa, el alegre en la cumbia.
     if (has('cajonGrave')) return s < 8 ? null : p.swing === 'shuffle' && s % 4 === 3 ? [] : [[s === 8 || s === 14 ? 'cajonGrave' : 'cajonAgudo', up(8)]];
@@ -268,24 +297,24 @@
   }
   // Lo que suena en un paso de una parte de `bars` compases: [{ id, vel, late }].
   function at(p, step, bars) {
-    const s = step % 16, i = step % (p.bars * 16), out = [], add = (id, vel, lag) => out.push({ id, vel, late: late(p.swing, s) + (lag || 0) }), t = p.tail, k = t ? step - (bars - t.bars) * 16 : -1;
+    const N = pasos(p), s = step % N, i = step % (p.bars * N), out = [], add = (id, vel, lag) => out.push({ id, vel, late: late(p.swing, s) + (lag || 0) }), t = p.tail, k = t ? step - (bars - t.bars) * N : -1;
     if (t && k >= t.from) { IDS.forEach((id) => { const v = t.hits[id] && t.hits[id][k]; if (v) out.push({ id, vel: v, late: t.lag[id] && t.lag[id][k] || 0 }); }); return out; }
-    if (!t && p.fill && Math.floor(step / 16) === bars - 1 && s >= (p.fill === 1 ? 12 : 8)) { const f = fillAt(p, s); if (f) { f.forEach(([id, v]) => add(id, v)); return out; } }
+    if (!t && p.fill && Math.floor(step / N) === bars - 1 && s >= N - (p.fill === 1 ? 4 : 8)) { const f = fillAt(p, s); if (f) { f.forEach(([id, v]) => add(id, v)); return out; } }
     IDS.forEach((id) => { const v = p.hits[id] && p.hits[id][i]; if (v) add(id, v, p.lag && p.lag[id] && p.lag[id][i]); });
     if (p.crash && step === 0 && !out.some((h) => h.id === 'crash')) add('crash', .88);
     return out;
   }
-  const expand = (p, bars) => { const out = []; for (let s = 0; s < bars * 16; s++) at(p, s, bars).forEach((h) => out.push({ id: h.id, vel: h.vel, at: Math.max(0, s + h.late) })); return out; };
+  const expand = (p, bars) => { const out = []; for (let s = 0; s < bars * pasos(p); s++) at(p, s, bars).forEach((h) => out.push({ id: h.id, vel: h.vel, at: Math.max(0, s + h.late) })); return out; };
   // En qué paso cae un golpe tocado a mano, contando el vaivén del ritmo.
-  function nearest(p, pos) { const n = p.bars * 16; let best = 0, d = 9; for (let s = Math.floor(pos) - 1; s <= Math.floor(pos) + 2; s++) { const k = Math.abs(((s % 16) + 16) % 16 >= 0 ? s + late(p.swing, ((s % 16) + 16) % 16) - pos : 9); if (k < d) { d = k; best = s; } } return ((best % n) + n) % n; }
+  function nearest(p, pos) { const N = pasos(p), n = p.bars * N; let best = 0, d = 9; for (let s = Math.floor(pos) - 1; s <= Math.floor(pos) + 2; s++) { const k = Math.abs(s + late(p.swing, ((s % N) + N) % N) - pos); if (k < d) { d = k; best = s; } } return ((best % n) + n) % n; }
   // Lo hecho con la boca en Cántalo (o tocado en un teclado) entra encima de lo que ya hay. notes: [{ beat, midi, vel }].
   const NOTE = { 35: 'kick', 36: 'kick', 37: 'aro', 38: 'snare', 39: 'clap', 40: 'snare', 41: 'tomLow', 42: 'hatClosed', 43: 'tomLow', 44: 'hatClosed', 45: 'tomMid', 46: 'hatOpen', 47: 'tomMid', 48: 'tomHigh', 49: 'crash', 50: 'tomHigh', 51: 'ride', 53: 'ride', 54: 'tambourine', 55: 'crash', 56: 'cowbell', 57: 'crash', 59: 'ride', 60: 'bongo', 61: 'bongo', 62: 'congaQuemado', 63: 'conga', 64: 'tumba', 70: 'shaker', 71: 'palmaSorda', 72: 'palmaSeca', 76: 'cajonAgudo', 77: 'cajonGrave', 78: 'cajonSuave', 65: 'timbal', 66: 'timbalBajo', 69: 'maracon', 73: 'guiro', 74: 'guacharaca', 75: 'claves', 82: 'shaker' };
   function pour(p, notes) {
-    const q = notes.map((n) => ({ s: Math.max(0, Math.round(n.beat * 4)), id: NOTE[Math.round(n.midi)], vel: Math.max(.2, Math.min(1, n.vel == null ? .8 : n.vel)) })).filter((n) => n.id), end = Math.max(0, ...q.map((n) => n.s)) + 1, need = end <= 16 ? 1 : end <= 32 ? 2 : 4;
+    const q = notes.map((n) => ({ s: Math.max(0, Math.round(n.beat * 4)), id: NOTE[Math.round(n.midi)], vel: Math.max(.2, Math.min(1, n.vel == null ? .8 : n.vel)) })).filter((n) => n.id), end = Math.max(0, ...q.map((n) => n.s)) + 1, N = pasos(p), need = end <= N ? 1 : end <= N * 2 ? 2 : 4;
     const out = need > p.bars ? resize(p, need) : { ...p, hits: JSON.parse(JSON.stringify(p.hits)) }; let left = 0;
     // Una idea más corta que el ritmo se repite hasta llenarlo.
-    q.forEach((n) => { if (n.s >= 64) { left++; return; } for (let k = n.s; k < out.bars * 16; k += need * 16) (out.hits[n.id] = out.hits[n.id] || {})[k] = n.vel; }); return { pattern: out, added: q.length - left, left };
+    q.forEach((n) => { if (n.s >= N * 4) { left++; return; } for (let k = n.s; k < out.bars * N; k += need * N) (out.hits[n.id] = out.hits[n.id] || {})[k] = n.vel; }); return { pattern: out, added: q.length - left, left };
   }
-  const API = { MANOS, manos, PIECES, KIT, PERC, LATIN, CAJON, KITS, MACHINE, GENRES: G.map(([id, name, , v]) => ({ id, name, variants: Object.keys(v) })), NOTE, blank, preset, clean, cleanTail, count, resize, at, expand, nearest, pour, genreFor };
+  const API = { MANOS, manos, pasos, medida, PIECES, KIT, PERC, LATIN, CAJON, KITS, MACHINE, GENRES: G.map(([id, name, kit, v]) => ({ id, name, variants: Object.keys(v), ...doce(pasos(kit)) })), NOTE, blank, preset, clean, cleanTail, count, resize, at, expand, nearest, pour, genreFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Studio936Ritmos = API;
 })(typeof window !== 'undefined' ? window : globalThis);

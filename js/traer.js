@@ -3,6 +3,7 @@
 // Todo queda como una grabación más: repartido por partes, en su compás (suite-pro-track-recorder.js).
 (function (root) {
   'use strict';
+  const N = () => root.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   // ── Lo que se puede probar sin navegador ──
   // Lee un archivo MIDI. Los tiempos quedan en negras. Devuelve { bpm, meter, tracks: [{ name, channel, program, drums, notes: [{ at, dur, midi, vel }] }] }.
   function parseMidi(data) {
@@ -189,8 +190,8 @@
   // ── Dónde cae ──
   const spb = () => T().songBar(D.key), on = (r) => r.to !== 'no';
   // Al quitar el silencio, todas las pistas se corren lo mismo: siguen cuadradas entre ellas.
-  const skip = (kind) => { if (!D.trim) return 0; const f = D.rows.filter((r) => r.kind === kind && on(r)).map((r) => r.first); return !f.length ? 0 : kind === 'midi' ? Math.floor(Math.min(...f) / 4 + 1e-6) * 4 : Math.min(...f); };
-  const barsOf = (r) => Math.max(0, r.kind === 'midi' ? (r.end - skip('midi')) / 4 : (r.end - skip('audio')) / spb());
+  const skip = (kind) => { if (!D.trim) return 0; const f = D.rows.filter((r) => r.kind === kind && on(r)).map((r) => r.first); return !f.length ? 0 : kind === 'midi' ? Math.floor(Math.min(...f) / N() + 1e-6) * N() : Math.min(...f); };
+  const barsOf = (r) => Math.max(0, r.kind === 'midi' ? (r.end - skip('midi')) / N() : (r.end - skip('audio')) / spb());
   const place = (bars) => spread(P().parts(), D.key, D.bar, bars);
   const nice = (n) => { const r = Math.max(1, Math.round(n)); return r + (r === 1 ? ' compás' : ' compases'); };
 
@@ -217,7 +218,7 @@
   }
   function select(label, options, value, fn) { const s = el('select'); s.setAttribute('aria-label', label); options.forEach(([v, t]) => s.append(new Option(t, v))); s.value = value; s.disabled = !!D.busy; s.onchange = () => { fn(s.value); hush(); draw(); D.box.querySelector('select[aria-label="' + CSS.escape(label) + '"]')?.focus(); }; return s; }
   function row(r) {
-    const box = el('div', 's936ta-row' + (on(r) ? '' : ' is-off')), name = el('div', 's936ta-name'), b = el('b', '', r.name); b.title = r.name; name.append(b, el('span', '', (r.kind === 'midi' ? 'MIDI · ' + r.m.notes.length + (r.m.notes.length === 1 ? ' nota' : ' notas') : 'Audio') + ' · ' + nice(r.kind === 'midi' ? r.end / 4 : r.end / spb())));
+    const box = el('div', 's936ta-row' + (on(r) ? '' : ' is-off')), name = el('div', 's936ta-name'), b = el('b', '', r.name); b.title = r.name; name.append(b, el('span', '', (r.kind === 'midi' ? 'MIDI · ' + r.m.notes.length + (r.m.notes.length === 1 ? ' nota' : ' notas') : 'Audio') + ' · ' + nice(r.kind === 'midi' ? r.end / N() : r.end / spb())));
     const mine = D.play && D.play.row === r, hear = button(mine ? '■' : '▶', (mine ? 'Parar ' : 'Oír ') + r.name, () => listen(r)); hear.disabled = !!D.busy || (r.kind === 'midi' && r.to === 'letra'); box.append(hear, name);
     const voices = T().lanesOfSong().filter((i) => T().laneInfo(i).voice); let n = 1; while (voices.includes(n === 1 ? 'voz' : 'voz' + n)) n++; const fresh = n === 1 ? 'voz' : 'voz' + n; if (r.to === 'voz' && !r.touched) r.to = fresh;
     const lanes = [...voices, ...(voices.includes(fresh) ? [] : [fresh]), ...T().listInstruments().map((i) => i.id).filter((i) => i !== 'voz')].map((i) => [i, T().laneInfo(i).icon + ' ' + T().laneInfo(i).label]);
@@ -228,7 +229,7 @@
   function where() {
     const w = el('div', 's936ta-where'), parts = P().parts(), part = parts.find((p) => p.key === D.key); D.bar = Math.min(D.bar, part.bars - 1);
     w.append(el('span', '', 'Empieza en'), select('Parte donde empieza', parts.map((p) => [p.key, p.label]), D.key, (v) => { D.key = v; D.bar = 0; }), select('Compás donde empieza', Array.from({ length: part.bars }, (_, i) => [String(i), 'compás ' + (i + 1)]), String(D.bar), (v) => { D.bar = Number(v); }));
-    if (D.rows.some((r) => on(r) && r.first > (r.kind === 'midi' ? 3.99 : .15))) { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = D.trim; c.disabled = !!D.busy; c.onchange = () => { D.trim = c.checked; hush(); draw(); }; l.append(c, 'Quitar el silencio del comienzo'); w.append(l); }
+    if (D.rows.some((r) => on(r) && r.first > (r.kind === 'midi' ? N() - .01 : .15))) { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = D.trim; c.disabled = !!D.busy; c.onchange = () => { D.trim = c.checked; hush(); draw(); }; l.append(c, 'Quitar el silencio del comienzo'); w.append(l); }
     return w;
   }
   // Lo que hay que saber antes de traer.
@@ -238,7 +239,7 @@
     if (longest - fits > .3) note('No cabe completo: ' + (Math.round(longest - fits) > 1 ? 'los últimos ' + nice(longest - fits) + ' quedan' : 'el último compás queda') + ' por fuera, porque la canción se acaba antes.');
     const m = rows.find((r) => r.kind === 'midi' && r.bpm && Math.abs(r.bpm - song) >= 1); if (m) note('El MIDI viene a ' + Math.round(m.bpm) + ' y tu canción va a ' + song + ': se acomoda solo a tu canción.');
     if (!D.ear && !D.hearing && rows.some((r) => r.kind === 'audio')) note('El audio conserva su velocidad. Para que caiga en los compases tiene que estar a ' + song + ', la de tu canción.');
-    const odd = rows.find((r) => r.meter && r.meter[0] / r.meter[1] !== 1); if (odd) note('El MIDI está en ' + odd.meter.join('/') + ' y tu canción en 4/4: los compases no van a coincidir.', true);
+    const odd = rows.find((r) => r.meter && r.meter[0] / r.meter[1] !== N() / 4); if (odd) note('El MIDI está en ' + odd.meter.join('/') + ' y tu canción en ' + (root.Studio936Compas?.ahora().id || '4/4') + ': los compases no van a coincidir.', true);
     const full = [...new Set(rows.map((r) => r.to))].filter((to) => pl.some((p) => (to === 'letra' ? P().getNotes(p.key).some((n) => n.bar >= p.from && n.bar < p.from + p.bars) : (T().blockParts(p.key, p.from, p.bars)[to] || []).length))).map((to) => (to === 'letra' ? 'Letra y melodía' : T().laneInfo(to).label)); if (full.length) note(full.join(' y ') + ' ya ' + (full.length > 1 ? 'tienen' : 'tiene') + ' algo en esos compases: lo que traes lo reemplaza. Se puede deshacer.', true);
     const shared = {}; rows.forEach((r) => { shared[r.to] = (shared[r.to] || 0) + 1; }); Object.entries(shared).filter(([, n]) => n > 1).forEach(([to, n]) => note((to === 'letra' ? 'Letra y melodía' : T().laneInfo(to).label) + ' recibe ' + n + ' pistas: ' + (to === 'letra' ? 'queda la nota más aguda de cada momento.' : 'quedan mezcladas en ese canal.')));
   }
@@ -260,14 +261,14 @@
     const was = D.play && D.play.row === r; hush(); if (was) { draw(); return; } const p = D.play = { row: r }, me = D, end = () => { if (D === me && me.play === p) { hush(); draw(); } }; ctx().resume(); draw();
     try {
       if (r.kind === 'audio') { const a = p.audio = new Audio(URL.createObjectURL(r.blob)); a.currentTime = Math.max(0, r.first - .2); a.onended = end; await a.play(); return; }
-      const beat = spb() / 4, from = Math.floor(r.first / 4) * 4, b = await render(r.m.notes, r.sound, from, beat, Math.min(32, r.end - from + 2) * beat); if (p.off) return;
+      const beat = spb() / N(), from = Math.floor(r.first / N()) * N(), b = await render(r.m.notes, r.sound, from, beat, Math.min(32, r.end - from + 2) * beat); if (p.off) return;
       const s = p.src = ctx().createBufferSource(); s.buffer = b; s.connect(root.__studio936MasterBus || ctx().destination); s.onended = end; s.start();
     } catch (_) { if (p.off || D !== me) return; end(); me.bad = ['No pude hacer sonar «' + r.name + '». ' + (r.kind === 'midi' ? 'Ese sonido necesita internet; prueba con otro.' : '')]; draw(); }
   }
 
   // ── Traerlo a la canción ──
   async function bring() {
-    hush(); const me = D, rows = me.rows.filter(on), bar = spb(), beat = bar / 4, sk = { midi: skip('midi'), audio: skip('audio') }, by = new Map(); rows.forEach((r) => by.set(r.to, (by.get(r.to) || []).concat(r)));
+    hush(); const me = D, rows = me.rows.filter(on), bar = spb(), beat = bar / N(), sk = { midi: skip('midi'), audio: skip('audio') }, by = new Map(); rows.forEach((r) => by.set(r.to, (by.get(r.to) || []).concat(r)));
     const step = async (t) => { me.busy = t; if (me.go) me.go.textContent = t; await wait(20); }; me.busy = 'Trayendo…'; me.bad = []; draw();
     const job = T().beginImport(), before = {}, done = []; let n = 0, fail = '';
     try {
@@ -275,10 +276,10 @@
         const label = to === 'letra' ? 'Letra y melodía' : T().laneInfo(to).label; await step('Trayendo ' + label + ' (' + ++n + ' de ' + by.size + ')…');
         const real = Math.max(...group.map((r) => barsOf(r) + (r.kind === 'midi' && to !== 'letra' ? 2 / bar : 0))), pl = place(real), bars = pl.reduce((s, p) => s + p.bars, 0);
         if (to === 'letra') {
-          const q = melody(group.flatMap((r) => r.m.notes).filter((x) => x.at >= sk.midi - 1e-6).map((x) => ({ at: x.at - sk.midi, dur: x.dur, midi: x.midi })), Math.ceil(bars) * 4, root.Studio936Teclado.quantize); let count = 0;
+          const q = melody(group.flatMap((r) => r.m.notes).filter((x) => x.at >= sk.midi - 1e-6).map((x) => ({ at: x.at - sk.midi, dur: x.dur, midi: x.midi })), Math.ceil(bars) * N(), root.Studio936Teclado.quantize); let count = 0;
           pl.forEach((p) => {
             const to2 = p.from + Math.ceil(p.bars - 1e-6), old = P().getNotes(p.key); let list = old.filter((x) => x.bar < p.from || x.bar >= to2); before[p.key] = old;
-            q.filter((x) => x.at >= p.at * 4 - 1e-6 && x.at < (p.at + to2 - p.from) * 4 - 1e-6).forEach((x) => { list = root.Studio936Teclado.place(list, p.from * 4 + x.at - p.at * 4, x.dur, x.midi).list; count++; }); P().setNotes(p.key, list);
+            q.filter((x) => x.at >= p.at * N() - 1e-6 && x.at < (p.at + to2 - p.from) * N() - 1e-6).forEach((x) => { list = root.Studio936Teclado.place(list, p.from * N() + x.at - p.at * N(), x.dur, x.midi).list; count++; }); P().setNotes(p.key, list);
           });
           done.push('Letra y melodía: ' + count + ' notas escritas. Para ponerles la letra, ábrela con el piano y usa «Poner la letra a estas notas».'); continue;
         }

@@ -63,7 +63,7 @@ const flash = (i) => { S.hot[i] = performance.now(); };
 const play1 = (i, vel, when) => hit(ctx(), boot().out, boot().live, i, S.d.pads[i], vel, when), quiet = (i) => S.d.pads[i].mute || (S.solo && i !== S.sel);
 
 // ── Tocar ── held: los dedos puestos. Con «Repetir solo», mientras el dedo siga, el golpe se repite, pegado al reloj si está sonando.
-const held = new Map(); let run = null, beat = null; const tickNow = () => (ctx().currentTime - run.t0) / run.step * C.STEP, when = (t) => run.t0 + (t / C.STEP + C.late(S.d.swing, ((t % C.TICKS) + C.TICKS) % C.TICKS)) * run.step;
+const held = new Map(); let run = null, beat = null; const tickNow = () => (ctx().currentTime - run.t0) / run.step * C.STEP, when = (t) => run.t0 + (t / C.STEP + C.late(S.d.swing, ((t % C.vuelta()) + C.vuelta()) % C.vuelta())) * run.step;
 export function press(i, vel = .85, id = 'x') {
   const c = ctx(); if (!c || S.pick) return; c.resume(); boot(); if (S.sel !== i) { S.sel = i; } const p = S.d.pads[i]; if (!p.s) { tell('Este pad está libre: grábale un sonido con el micrófono, sácalo de un MP3 o escoge uno.'); return; } if (lost(p.s)) { tell('El sonido «' + p.s.name + '» no está en este navegador. Escoge otro.', true); return; }
   if (!smp(p.s)) { warm(); bump(); return; } if (p.rep) { held.set(id, { i, vel, n: 0, t0: c.currentTime, next: run ? Math.ceil((tickNow() - 1) / p.rep) * p.rep : 0 }); repeat(); beat = beat || setInterval(repeat, 20); }
@@ -76,16 +76,17 @@ function repeat() {
     else { const s = 60 / bpm() / 4 / C.STEP; while (h.t0 + h.next * s < to) { play1(h.i, v, h.t0 + h.next * s); h.next += rep; h.n++; flash(h.i); } } });
 }
 // Escribir lo que se toca: cae en el ritmo que está sonando en ese compás, y esa vez no suena doble.
-function put(i, tick, vel) { if (tick < 0) return; if (!run.pass) { mark(); run.pass = true; } const total = part().bars * C.TICKS, at = tick % total; C.write(S.d, C.letterAt(S.d, Math.floor(at / C.TICKS)), i, at, vel); if (when(tick) > ctx().currentTime - .02 || tick >= run.i * C.STEP) run.skip.add(i + ':' + tick); keep(); bump(); }
+function put(i, tick, vel) { if (tick < 0) return; if (!run.pass) { mark(); run.pass = true; } const total = part().bars * C.vuelta(), at = tick % total; C.write(S.d, C.letterAt(S.d, Math.floor(at / C.vuelta())), i, at, vel); if (when(tick) > ctx().currentTime - .02 || tick >= run.i * C.STEP) run.skip.add(i + ':' + tick); keep(); bump(); }
 function click(t, strong) { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = strong ? 1500 : 1000; g.gain.setValueAtTime(.13, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); o.connect(g); g.connect(W.__studio936MasterBus || c.destination); o.start(t); o.stop(t + .06); }
+const Co = () => W.Studio936Compas, pulsoDe = (k) => (Co() ? Co().clic(k) : k % 4 ? 0 : k ? 1 : 2);
 function clock(t0) {
   const c = ctx(), r = run = { t0, step: 60 / bpm() / 4, i: 0, skip: new Set(), marks: [] }; boot(); S.on = true; r.timer = setInterval(go, 25); go(); requestAnimationFrame(follow); bump();
   function go() {
-    if (run !== r) return; const all = part().bars * 16;
+    if (run !== r) return; const all = part().bars * C.PASOS;
     while (r.t0 + r.i * r.step < c.currentTime + .13) {
-      if (r.end && r.i >= r.end) break; const s = r.i % all, bar = Math.floor(s / 16), k = s % 16, base = r.i * C.STEP, letter = C.letterAt(S.d, bar);
+      if (r.end && r.i >= r.end) break; const s = r.i % all, bar = Math.floor(s / C.PASOS), k = s % C.PASOS, base = r.i * C.STEP, letter = C.letterAt(S.d, bar);
       Object.entries(S.d.pats[letter]).forEach(([i, l]) => C.golpes(l, k).forEach(([t, v]) => { const abs = base + (t - k * C.STEP); if (r.skip.delete(i + ':' + abs) || quiet(+i)) return; play1(+i, v, when(abs)); r.marks.push([when(abs), +i]); }));
-      if (S.rec && !S.song && k % 4 === 0) click(r.t0 + r.i * r.step, !k); r.marks.push([r.t0 + r.i * r.step, -1, { bar, k, letter }]); r.i++;
+      const pulso = pulsoDe(k); if (S.rec && !S.song && pulso) click(r.t0 + r.i * r.step, pulso === 2); r.marks.push([r.t0 + r.i * r.step, -1, { bar, k, letter }]); r.i++;
     } r.marks.sort((a, b) => a[0] - b[0]);
   }
   function follow() { if (run !== r) return; const now = c.currentTime - (c.outputLatency || 0); let moved = false; while (r.marks.length && r.marks[0][0] <= now) { const m = r.marks.shift(); if (m[1] < 0) { S.at = m[2]; moved = true; } else flash(m[1]); } if (moved) bump(); requestAnimationFrame(follow); }
@@ -95,10 +96,10 @@ export async function play() {
   if (S.song) {
     // Con la canción: la toca el Chart sin su batería ni la que ya esté en el canal, y este reloj se pega al suyo.
     const eng = chart()?.practice, P = part(); if (eng) { S.hush = eng.quiet(); eng.quiet({ ...S.hush, bateria: true }); T().skipLane(LANE); let began = 0; const on = () => { began = c.currentTime + .03; }; addEventListener('studio936:chart-practice-start', on, { once: true }); const ok = eng.start(P.key, true); removeEventListener('studio936:chart-practice-start', on);
-      if (ok && began) { clock(began); run.end = P.bars * 16; S.loop = () => { if (!run) return; clearInterval(run.timer); clock(c.currentTime + .03); run.end = P.bars * 16; }; S.ended = () => { if (run) stop(true); }; addEventListener('studio936:chart-practice-loop', S.loop); addEventListener('studio936:chart-practice-stop', S.ended); return; } }
+      if (ok && began) { clock(began); run.end = P.bars * C.PASOS; S.loop = () => { if (!run) return; clearInterval(run.timer); clock(c.currentTime + .03); run.end = P.bars * C.PASOS; }; S.ended = () => { if (run) stop(true); }; addEventListener('studio936:chart-practice-loop', S.loop); addEventListener('studio936:chart-practice-stop', S.ended); return; } }
     stop(); tell('Abre el Chart y ponle acordes a ' + P.label + ' para oírla con la canción.', true); return;
   }
-  if (S.rec) { const b = 60 / bpm(), t0 = c.currentTime + .1; for (let i = 0; i < 4; i++) click(t0 + i * b, !i); clock(t0 + 4 * b); tell('Uno, dos, tres, cuatro… y toca. Cada golpe queda escrito, y cada vuelta puedes sumar más.'); return; } clock(c.currentTime + .06);
+  if (S.rec) { const b = 60 / bpm(), t0 = c.currentTime + .1; const van = Co() ? Co().conteo() : [0, 1, 2, 3].map((en) => ({ en, fuerte: !en })), fin = C.PASOS === 12 ? Math.ceil((van[van.length - 1].en + .1) / 3) * 3 : 4; van.forEach((x) => click(t0 + x.en * b, x.fuerte)); clock(t0 + fin * b); tell('Cuenta ' + (van.length === 4 ? 'uno, dos, tres, cuatro' : van.length === 3 ? 'uno, dos, tres' : 'los golpes') + '… y toca. Cada golpe queda escrito, y cada vuelta puedes sumar más.'); return; } clock(c.currentTime + .06);
 }
 export function stop(silent) {
   if (run) clearInterval(run.timer); run = null; letGo(); S.on = false; S.at = null; if (S.loop) { removeEventListener('studio936:chart-practice-loop', S.loop); removeEventListener('studio936:chart-practice-stop', S.ended); S.loop = S.ended = null; }
@@ -109,13 +110,13 @@ export function setPart(key) { const on = S.on; stop(); S.key = key; bump(); if 
 export function setRec() { S.rec = !S.rec; if (S.rec) { S.song = false; play(); } else { stop(); tell('Listo. Afina lo que tocaste en los pasos de abajo.'); } }
 
 export function beatOf(genre, variant) {
-  const R = W.Studio936Ritmos, g = R.GENRES.find((x) => x.id === genre), p = R.preset(genre, variant); if (!p) return; const box = C.boxFor(genre); let d = C.fromBeat(S.d, p, g.name + ' · ' + variant, box || S.d.box); if (box && box !== d.box) d = C.swapBox(d, box); if (S.rec) { S.rec = false; stop(); }
+  const R = W.Studio936Ritmos, g = R.GENRES.find((x) => x.id === genre), q = R.preset(genre, variant), p = q && (R.medida ? R.medida(q, C.PASOS) : q); if (!p) return; const box = C.boxFor(genre); let d = C.fromBeat(S.d, p, g.name + ' · ' + variant, box || S.d.box); if (box && box !== d.box) d = C.swapBox(d, box); if (S.rec) { S.rec = false; stop(); }
   set(d, g.name + ', ' + variant.toLowerCase() + ', con la caja ' + C.BOXES.find((b) => b[0] === d.box)[1] + '. Cambia la caja, los sonidos o los pasos a tu gusto.'); if (!S.on) play();
 }
 
 // ── Ponerlo en el canal ──
 export async function render(d, bars, tempo = bpm(), c = ctx()) {
-  d = C.clean(d); await Promise.all(d.pads.map((p, i) => (p.s && !p.mute && C.LETTERS.some((l) => d.pats[l][i]) ? need(p.s).catch((e) => { if (Array.isArray(p.s)) throw e; }) : null))); const step = 60 / tempo / 4, off = new OfflineAudioContext(2, Math.round(bars * 16 * step * c.sampleRate), c.sampleRate), out = off.createGain(), live = new Map(); out.gain.value = .9; out.connect(off.destination);
+  d = C.clean(d); await Promise.all(d.pads.map((p, i) => (p.s && !p.mute && C.LETTERS.some((l) => d.pats[l][i]) ? need(p.s).catch((e) => { if (Array.isArray(p.s)) throw e; }) : null))); const step = 60 / tempo / 4, off = new OfflineAudioContext(2, Math.round(bars * C.PASOS * step * c.sampleRate), c.sampleRate), out = off.createGain(), live = new Map(); out.gain.value = .9; out.connect(off.destination);
   C.expand(d, bars).forEach((h) => hit(off, out, live, h.pad, d.pads[h.pad], h.vel, h.at * step)); const b = await off.startRendering(); let top = 0; for (let k = 0; k < 2; k++) for (const v of b.getChannelData(k)) top = Math.max(top, Math.abs(v)); if (top < 1e-4) throw { says: 'Tu ritmo está vacío: pon golpes en los pasos o toca los pads.' };
   if (top > .94) for (let k = 0; k < 2; k++) { const x = b.getChannelData(k); for (let i = 0; i < x.length; i++) x[i] *= .94 / top; } return b;
 }
@@ -167,7 +168,7 @@ const hook = () => midi.inputs.forEach((x) => { x.removeEventListener('midimessa
 async function midiOn() { try { midi = midi || await navigator.requestMIDIAccess?.(); } catch (_) {} if (!midi || !S.open) return; midi.onstatechange = hook; hook(); if (midi.inputs.size) tell('Tu controlador MIDI ya toca los pads.'); }
 
 export async function open(o = {}) {
-  if (S.open) return; try { S.keys = W.Studio936Pentagram.parts(); } catch (_) { S.keys = []; } bridge().stopPlayback?.(); chart()?.stopChartRhythmConsole?.({});
+  if (S.open) return; C.compas(W.Studio936Compas?.pasos() || 16, W.Studio936Compas?.ahora().pulso); try { S.keys = W.Studio936Pentagram.parts(); } catch (_) { S.keys = []; } bridge().stopPlayback?.(); chart()?.stopChartRhythmConsole?.({});
   Object.assign(S, { open: true, sel: 0, key: S.keys.some((x) => x.key === o.key) ? o.key : S.keys[0]?.key || '', song: false, rec: false, solo: false, all: false, undo: [], bad: false, pick: null, mic: null, busy: '', say: 'Escoge un ritmo, toca los pads o arma el tuyo en los pasos de abajo.', was: document.activeElement });
   const kept = o.take?.drums?.caja; if (kept) { S.d = C.clean(kept); S.say = 'Esta es la batería que tienes puesta. Cámbiala y vuelve a ponerla.'; } else { let d = null; try { const k = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (k && k.title === title()) d = C.clean(k.d); } catch (_) {} if (d) { S.d = d; if (C.total(d)) S.say = 'Aquí está el ritmo que dejaste empezado.'; } else S.d = C.blank(); }
   bump(); getMap().then((m) => { names = m; bump(); }, () => {}); shelf(); warm(); midiOn();

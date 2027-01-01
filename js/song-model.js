@@ -332,7 +332,7 @@ function normalizeProject(p, styles={}, instruments={}){
     if(styles && Object.keys(styles).length && !styles[merged.style]) merged.style='funk';
     if(instruments && Object.keys(instruments).length && !instruments[merged.instrument]) merged.instrument='piano';
     merged.author = String(merged.author || '').trim() || 'Autor no definido';
-    merged.bpm = clamp(Number(merged.bpm)||95,60,160);
+    { const C = window.Studio936Compas; merged.bpm = C ? C.cabe(merged.bpm, C.de(merged.style)) : clamp(Number(merged.bpm)||95,60,160); } // el tope depende del compás: un pasillo llega a 220
     merged.grooveVol = clamp(Number(merged.grooveVol)||7,1,10);
     merged.viewMode = merged.viewMode === 'fretboard' ? 'fretboard' : 'piano';
     merged.routingMode = merged.routingMode === 'split' ? 'split' : 'normal';

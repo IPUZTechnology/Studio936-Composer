@@ -39,7 +39,7 @@
       const w = box.clientWidth; if (!w) return; const lit = new Set([...s.querySelectorAll('.is-on')].map((e) => e.dataset.id)), bar = w / cols, end = bar * bars; s.replaceChildren(); s.setAttribute('width', w); s.setAttribute('viewBox', '0 0 ' + w + ' ' + H);
       names.forEach((_, k) => make('path', { d: 'M0 ' + (PAD + k * GAP) + 'H' + end, class: 'is-line' })); for (let b = 0; b <= bars; b++) make('path', { d: 'M' + Math.min(end - .5, Math.max(.5, b * bar)) + ' ' + PAD + 'V' + (H - PAD), class: 'is-line' });
       names.forEach((n, k) => make('text', { x: 4, y: PAD + k * GAP - 3, class: 'is-name' }, n));
-      notes.forEach((n) => { const lead = n.bar ? 0 : 16, x = n.bar * bar + lead + n.beat * (bar - lead) / 4 + 18, y = PAD + n.k * GAP, t = String(n.f); make('rect', { x: x - 5 - t.length * 5, y: y - 8, width: 10 + t.length * 10, height: 16, rx: 5, class: 'is-back', 'data-id': n.id }); make('text', { x, y: y + 5.5, 'text-anchor': 'middle', class: 'is-note', 'data-id': n.id }, t); });
+      notes.forEach((n) => { const lead = n.bar ? 0 : 16, x = n.bar * bar + lead + n.beat * (bar - lead) / (root.Studio936Compas?.n?.() || 4) + 18, y = PAD + n.k * GAP, t = String(n.f); make('rect', { x: x - 5 - t.length * 5, y: y - 8, width: 10 + t.length * 10, height: 16, rx: 5, class: 'is-back', 'data-id': n.id }); make('text', { x, y: y + 5.5, 'text-anchor': 'middle', class: 'is-note', 'data-id': n.id }, t); });
       if (lit.size) light(lit);
     };
     const light = (ids) => s.querySelectorAll('[data-id]').forEach((e) => e.classList.toggle('is-on', ids.has(e.dataset.id)));
