@@ -29,9 +29,9 @@
   }
   function grid(g, s, X, top, bot) {
     for (let b = Math.ceil(s.from); b <= s.from + s.span; b++) {
-      const x = X(b), bar = b % 4 === 0; g.strokeStyle = bar ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.07)'; g.lineWidth = bar ? 1.4 : 1;
+      const x = X(b), bar = b % (s.bar || 4) === 0; g.strokeStyle = bar ? 'rgba(255,255,255,.28)' : 'rgba(255,255,255,.07)'; g.lineWidth = bar ? 1.4 : 1;
       if (x < s.left) continue; g.beginPath(); g.moveTo(x, top); g.lineTo(x, bot); g.stroke();
-      if (bar) { g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '13px Inter,sans-serif'; g.textAlign = 'left'; g.fillText(b / 4 + 1, x + 4, s.num || bot + 18); }
+      if (bar) { g.fillStyle = 'rgba(255,255,255,.55)'; g.font = '13px Inter,sans-serif'; g.textAlign = 'left'; g.fillText(b / (s.bar || 4) + 1, x + 4, s.num || bot + 18); }
     }
   }
   function head(g, s, X, top, bot) {

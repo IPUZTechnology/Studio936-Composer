@@ -3,6 +3,8 @@ import { acorde, altura } from './cuentas.mjs';
 import * as K from './consola.mjs';
 const W = window, $ = (s) => document.querySelector(s), B = () => W.Studio936AppBridge, G = () => W.Studio936SuiteProChart?.guide, P = () => W.Studio936Pentagram, R = () => W.Studio936TrackRecorder, STORES = ['s936_chart_beats_v1', 's936_chart_rhythm_v1', 's936_chart_voicings_v1'];
 const lista = (id) => [...($(id)?.options || [])].map((o) => [o.value, o.text]), redibuja = () => { dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } })); dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: {} })); }, medidas = new Map();
+// El tempo, como se ve en la pantalla: en 6/8 se cuenta la negra con puntillo.
+const Co = () => W.Studio936Compas, tempo = () => { const v = Number(B().getBpm()) || 95; return Co() ? Co().vista(v) : v; };
 export const grabando = () => !!R()?.isRecordingActive?.(), ingles = () => document.documentElement.lang === 'en', midis = (n) => { try { return G().midis(n) || []; } catch { return []; } };
 export const calla = () => { K.calla(); try { W.Studio936SuiteProChart?.stopChartRhythmConsole?.({}); } catch { /* no sonaba */ } try { if (B().isMainPlaying()) B().stopPlayback(); } catch { /* no sonaba */ } };
 
@@ -19,7 +21,7 @@ export function leer() {
   // La melodía guía lleva su silencio aparte (setGuide): solo se le lee y se le mueve el volumen.
   const guia = canal('guia', en ? 'Lyrics and melody' : 'Letra y melodía'); guia.mudo = !!R().guideMuted?.();
   const s = $('#styleSelect'), i = $('#instrumentSelect'), titulo = B().getTitle?.() || '';
-  return { titulo, bpm: Math.round(Number(B().getBpm()) || 95), clave: $('#s936KeySelect')?.selectedOptions[0]?.text.replace(/^.*:\s*/, '') || 'C', estilo: s?.value || '', instrumento: i?.value || '', partes, canales: [canal('chart', en ? 'Chart chords' : 'Acordes del Chart'), guia, ...id.map((k) => canal(k, R().laneInfo(k).label))], estilos: lista('#styleSelect'), instrumentos: lista('#instrumentSelect').filter((o) => o[0] !== 'drums') };
+  return { titulo, bpm: Math.round(tempo()), ...(Co()?.n() === 3 ? { compas: Co().ahora() } : {}), clave: $('#s936KeySelect')?.selectedOptions[0]?.text.replace(/^.*:\s*/, '') || 'C', estilo: s?.value || '', instrumento: i?.value || '', partes, canales: [canal('chart', en ? 'Chart chords' : 'Acordes del Chart'), guia, ...id.map((k) => canal(k, R().laneInfo(k).label))], estilos: lista('#styleSelect'), instrumentos: lista('#instrumentSelect').filter((o) => o[0] !== 'drums') };
 }
 
 /** Mide lo grabado que no se haya medido: nivel, pico, saturación y zumbido. Cede el paso entre canal y canal. */
@@ -44,7 +46,7 @@ const calla_ = (id, si) => { if (mudoDe(id) === si) return; const b = bocina(id)
 export function ya(c) {
   if (c.cab) return K.ya(c);
   if (c.accion === 'acorde') return acorde(primero(c))?.nombre === c.valor; if (c.accion === 'nota' || c.accion === 'silaba') { const n = P().getNotes(c.key).find((x) => x.bar === c.donde.bar && Math.abs(x.beat - c.donde.beat) < .01); return !!n && (c.accion === 'nota' ? n.midi === altura(c.valor) : (n.syllable || '') === c.valor); }
-  if (c.accion === 'velocidad') return Math.abs(B().getBpm() - c.valor) < .5; if (c.accion === 'clave') { const s = $('#s936KeySelect'); return s.selectedIndex === indice(c.valor); } if (c.accion === 'volumen') return volumenDe(c.parte) === c.valor; if (c.accion === 'silencio') return mudoDe(c.parte) === (c.valor === 'si'); if (c.accion === 'estilo') return $('#styleSelect').value === c.valor; return $('#instrumentSelect').value === c.valor;
+  if (c.accion === 'velocidad') return Math.abs(tempo() - c.valor) < .5; if (c.accion === 'clave') { const s = $('#s936KeySelect'); return s.selectedIndex === indice(c.valor); } if (c.accion === 'volumen') return volumenDe(c.parte) === c.valor; if (c.accion === 'silencio') return mudoDe(c.parte) === (c.valor === 'si'); if (c.accion === 'estilo') return $('#styleSelect').value === c.valor; return $('#instrumentSelect').value === c.valor;
 }
 const indice = (k) => ({ C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }[k[0]] + (k[1] === '#' ? 1 : k[1] === 'b' ? 11 : 0)) % 12;
 /** Pone dónde está cada nota: así la encuentra aunque la lista cambie de orden. */
@@ -56,7 +58,7 @@ export function hacer(c) {
   if (c.accion === 'acorde') { const antes = G().set(c.section, c.compas - 1, 0, c.valor, null), puesto = guardado(c.section); redibuja(); return () => { if (!ya(c)) return false; if (guardado(c.section) === puesto) G().restore(antes); else G().set(c.section, c.compas - 1, 0, c.antes, null); redibuja(); return true; }; }
   if (c.accion === 'nota') { const m = altura(c.valor); if (!nota(c.key, aqui, { midi: m })) throw new Error('nota'); return () => !!nota(c.key, (n) => aqui(n) && n.midi === m, { midi: c.antes }); }
   if (c.accion === 'silaba') { if (!nota(c.key, aqui, { syllable: c.valor })) throw new Error('nota'); return () => !!nota(c.key, (n) => aqui(n) && n.syllable === c.valor, { syllable: c.antes }); }
-  const de = { velocidad: () => B().getBpm(), clave: () => $('#s936KeySelect').selectedIndex, volumen: () => volumenDe(c.parte), silencio: () => mudoDe(c.parte), estilo: () => $('#styleSelect').value, instrumento: () => $('#instrumentSelect').value }[c.accion](), pon = { velocidad: (v) => B().setBPM(v), clave: (v) => { W.Studio936Tono.change(v); setTimeout(() => W.Studio936Tono.close?.()); }, volumen: (v) => volumen(c.parte, v), silencio: (v) => calla_(c.parte, v), estilo: (v) => B().setStyle(v), instrumento: (v) => B().setInstrument(v) }[c.accion];
+  const de = { velocidad: tempo, clave: () => $('#s936KeySelect').selectedIndex, volumen: () => volumenDe(c.parte), silencio: () => mudoDe(c.parte), estilo: () => $('#styleSelect').value, instrumento: () => $('#instrumentSelect').value }[c.accion](), pon = { velocidad: (v) => B().setBPM(Co() ? Co().real(v) : v), clave: (v) => { W.Studio936Tono.change(v); setTimeout(() => W.Studio936Tono.close?.()); }, volumen: (v) => volumen(c.parte, v), silencio: (v) => calla_(c.parte, v), estilo: (v) => B().setStyle(v), instrumento: (v) => B().setInstrument(v) }[c.accion];
   pon(c.accion === 'clave' ? indice(c.valor) : c.accion === 'silencio' ? c.valor === 'si' : c.valor); if (!ya(c)) throw new Error(c.accion); return () => { if (!ya(c)) return false; pon(de); return true; };
 }
 

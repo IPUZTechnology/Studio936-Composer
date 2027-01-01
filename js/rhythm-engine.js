@@ -121,5 +121,14 @@ window.Studio936Rhythms = {
     despecho:{
         label:'Despecho', swing:0, bass:[0,8], chord:[4,12], ghost:[6,14], arp:false,
         help:'Despecho: música popular colombiana. Bajo y guitarra derechos, requinto que contesta a dos voces y trompetas en el coro.'
+    },
+    // Los dos de tres tiempos: doce pasos por compás (js/compas.js).
+    bambuco:{
+        label:'Bambuco', swing:0, bass:[4,8], chord:[2,6,10], ghost:[], arp:false,
+        help:'Bambuco, en 6/8: el bajo calla el primer golpe y entra después, y los acordes contestan entre golpe y golpe. El tiple lleva el rasgueo.'
+    },
+    pasillo:{
+        label:'Pasillo', swing:0, bass:[0], chord:[6,8], ghost:[], arp:false,
+        help:'Pasillo, en 3/4: el bajo cae en el primer tiempo y los acordes contestan en la mitad del segundo y en el tercero.'
     }
 };

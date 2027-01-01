@@ -7,8 +7,8 @@ export const floorOf = (env) => { const l = Array.from(env).filter((v) => v > 1e
 // Las palabras que se cantan entre dos momentos. Una sílaba con guion se pega a la siguiente.
 export const wordsIn = (tune, a, b) => (tune || []).filter((n) => n.word && n.start >= a - .12 && n.start < b - .05).map((n) => (/-$/.test(n.word) ? n.word.slice(0, -1) : n.word + ' ')).join('').trim();
 // Las frases: donde se canta o se toca, separadas por los silencios de todas las tomas. Lo que no respira se parte cada tantos compases. Van seguidas, sin huecos: { a, b } es su casilla; { on, off }, donde suena.
-export function phrases(envs, bpm, len, tune) {
-  const bar = 240 / bpm, lows = envs.map(floorOf), n = Math.max(0, ...envs.map((e) => e.length)), raw = []; let from = -1, last = -1; for (let q = 0; q <= n; q++) { if (q < n && envs.some((e, i) => e[q] > lows[i])) { if (from < 0) from = q; last = q; } else if (from >= 0 && (q === n || q - last > 32)) { if (last - from > 6) raw.push([from * HOP, (last + 1) * HOP]); from = -1; } }
+export function phrases(envs, bpm, len, tune, n4 = 4) {
+  const bar = n4 * 60 / bpm, lows = envs.map(floorOf), n = Math.max(0, ...envs.map((e) => e.length)), raw = []; let from = -1, last = -1; for (let q = 0; q <= n; q++) { if (q < n && envs.some((e, i) => e[q] > lows[i])) { if (from < 0) from = q; last = q; } else if (from >= 0 && (q === n || q - last > 32)) { if (last - from > 6) raw.push([from * HOP, (last + 1) * HOP]); from = -1; } }
   const long = []; for (const p of raw) { const o = long[long.length - 1]; if (o && (p[1] - p[0] < .5 || o[1] - o[0] < .5 || p[1] - o[0] < 1.4) && p[0] - o[1] < .9) o[1] = p[1]; else long.push([...p]); } const out = []; for (const [on, off] of long) { if (off - on < Math.max(9, bar * 5)) { out.push({ on, off }); continue; } let a = on; for (let t = (Math.floor(on / bar + .3) + 4) * bar; t < off - bar; t += 4 * bar) { out.push({ on: a, off: t }); a = t; } out.push({ on: a, off }); }
   return out.map((p, i) => ({ ...p, a: i ? (out[i - 1].off + p.on) / 2 : 0, b: i < out.length - 1 ? (p.off + out[i + 1].on) / 2 : len, text: wordsIn(tune, p.on, p.off) || 'Frase ' + (i + 1) }));
 }

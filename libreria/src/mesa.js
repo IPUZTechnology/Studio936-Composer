@@ -245,7 +245,7 @@ export function keyOf(side) { const d = S[side]; return d.band ? (d.band.src ===
 export const follows = (side) => { const d = S[side], o = S[other(side)]; return !!d.band && d.band.src === 'song' && !!o.song && !o.band; };
 function chordsOf(x, g) {
   const born = x.kind === 'compositions' ? (x.audio?.made === x.id ? x.item : null) : window.Studio936Library.bornFrom(x.kind === 'karaokes' ? 'karaoke' : 'audio', x.id), p = born?.project, half = p && B.written(p); if (!half || !p.bpm) return null;
-  const t = born === x.item ? null : Object.values(p.canales?.takes || {}).flat().filter(Boolean).sort((a, b) => a.groupIndex - b.groupIndex)[0]; return { half, mine: true, bar: 240 / p.bpm, lead: t ? Math.max(0, t.startSec - t.clips[0].startSec) : 0 };
+  const t = born === x.item ? null : Object.values(p.canales?.takes || {}).flat().filter(Boolean).sort((a, b) => a.groupIndex - b.groupIndex)[0]; return { half, mine: true, bar: (window.Studio936Compas?.de(p.style).n || 4) * 60 / p.bpm, lead: t ? Math.max(0, t.startSec - t.clips[0].startSec) : 0 };
 }
 // Oye los acordes de la canción con el mismo oído del estudio. Una sola vez: quedan guardados.
 export async function hearChords(side) {

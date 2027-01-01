@@ -2,8 +2,14 @@
 // Un compás por acorde, separados con «|». «x2» repite el renglón. Los tempos salen de la banda de la consola (libreria/src/banda.mjs), sin pasar de 160, que es el tope del estudio.
 // En la salsa un compás del estudio son los dos de la clave: por eso va a 92 y cada acorde dura uno.
 import { bpmFor } from '../../libreria/src/banda.mjs';
-export const TOPE = [60, 160];
-export const tempoDe = (id) => Math.max(TOPE[0], Math.min(TOPE[1], bpmFor(id)));
+// El tempo va en negras por minuto. Cuánto se puede mover lo dice el compás del estilo (js/compas.js).
+const CUATRO = { id: '4/4', n: 4, pulso: 4 }, C = () => globalThis.Studio936Compas;
+export const compasDe = (id) => C()?.de(id) || CUATRO, topeDe = (id) => C()?.topes(compasDe(id)) || [60, 160];
+// Lo que se muestra: en 6/8 se cuenta la negra con puntillo, como la cuenta el músico.
+export const seVe = (id, bpm) => Math.round(bpm * 4 / compasDe(id).pulso);
+const cabe = (id, v) => { const [a, b] = topeDe(id); return Math.max(a, Math.min(b, v)); };
+export const mueve = (id, bpm, d) => cabe(id, (seVe(id, bpm) + d) * compasDe(id).pulso / 4);
+export const tempoDe = (id) => cabe(id, bpmFor(id));
 
 // Formas: [llave de la parte, nombre, compases, qué acordes lleva]. La llave dice qué tanto toca la banda: coros y solos van completos; los versos dejan sitio para cantar.
 const FORMAS = {
@@ -14,10 +20,11 @@ const FORMAS = {
   pista: [['intro', 'Entrada', 8, 'intro'], ['prechorus', 'Subida', 4, 'pre'], ['chorus', 'Golpe', 8, 'a'], ['bridge', 'Respiro', 8, 'b'], ['prechorus2', 'Subida 2', 4, 'pre'], ['chorus2', 'Golpe 2', 8, 'a'], ['outro', 'Salida', 4, 'fin']],
 };
 FORMAS.gaitas = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Gaitas', 8, 'c'] : p));
+FORMAS.andina = [['intro', 'Introducción', 4, 'intro'], ['verse', 'Primera parte', 8, 'a'], ['chorus', 'Segunda parte', 8, 'b'], ['solo', 'Interludio', 8, 'c'], ['verse2', 'Primera parte 2', 8, 'a'], ['chorus2', 'Final', 8, 'b']];
 FORMAS.norte = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Acordeón', 8, 'c'] : p));
 FORMAS.popular = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Requinto', 8, 'c'] : p));
 
-const SON = ['Verso', 'Coro'], TEMA = ['Tema A', 'Tema B'], PISTA = ['Golpe', 'Respiro'];
+const SON = ['Verso', 'Coro'], TEMA = ['Tema A', 'Tema B'], PISTA = ['Golpe', 'Respiro'], PARTES = ['Primera parte', 'Segunda parte'];
 // Cada uno: portada [escena, colores], tono [altura, 1 si es menor], para qué sirve, forma, cómo se llaman los dos renglones que se muestran, y los acordes.
 export const PLANTILLAS = {
   // ── Latinos ──
@@ -34,6 +41,9 @@ export const PLANTILLAS = {
   nortena: { arte: ['ruta', 'atardecer'], tono: [7, 0], dice: 'Acordeón, bajo sexto y contrabajo, para corridos', forma: 'norte', ver: SON, intro: 'C | G | D7 | G', a: 'G | G | G | D7 | D7 | D7 | D7 | G', b: 'C | C | G | G | D7 | D7 | G | G', c: 'G | G | D7 | D7 | D7 | D7 | G | G', fin: 'C | G | D7 | G' },
   // El verso sufre en menor; el coro pasa por el relativo mayor y vuelve a caer.
   despecho: { arte: ['guitarra', 'cereza'], tono: [9, 1], dice: 'Popular colombiana: requinto, trompetas y cuerdas', forma: 'popular', ver: SON, intro: 'Dm | Am | E7 | Am', a: 'Am | Am | Dm | Dm | E7 | E7 | Am | Am', b: 'Dm | G7 | C | F | Dm | Am | E7 | Am', c: 'Dm | Am | E7 | Am x2', fin: 'Dm | Am | E7 | Am' },
+  // Los dos andinos: la primera parte en menor y la segunda se abre al relativo mayor antes de volver.
+  bambuco: { arte: ['cordillera', 'selva'], tono: [9, 1], dice: 'En 6/8: tiple de golpe, guitarra y un bajo que entra después del primer golpe', forma: 'andina', ver: PARTES, intro: 'Dm | Am | E7 | Am', a: 'Am | Dm | E7 | Am | Dm | G7 | C | E7', b: 'C | G7 | G7 | C | Dm | Am | E7 | Am', c: 'Dm | Am | E7 | Am x2' },
+  pasillo: { arte: ['guitarra', 'oro'], tono: [4, 1], dice: 'En 3/4: tiple, guitarra y el bajo en el primer tiempo', forma: 'andina', ver: PARTES, intro: 'Am | Em | B7 | Em', a: 'Em | Em | B7 | B7 | Am | B7 | Em | Em', b: 'G | D7 | D7 | G | Am | Em | B7 | Em', c: 'Am | Em | B7 | Em x2' },
   // ── Con banda ──
   pop: { arte: ['flor', 'cereza'], tono: [0, 0], dice: 'Claro y moderno, con un coro que se pega', forma: 'cancion', ver: SON, intro: 'C | G | Am | F', a: 'C | G | Am | F x2', pre: 'Dm | F | G | G', b: 'F | G | Am | C | F | G | C | C', c: 'Am | Em | F | G' },
   rock: { arte: ['guitarra', 'fuego'], tono: [4, 1], dice: 'Guitarras al frente y coro grande', forma: 'cancion', ver: SON, intro: 'Em | G | D | C', a: 'Em | G | D | C x2', pre: 'Am | C | D | D', b: 'G | D | Em | C x2', c: 'C | D | Em | Em' },
@@ -73,8 +83,8 @@ const USUAL = ['intro', 'verse', 'verse1', 'verse2', 'verse3', 'prechorus', 'cho
 // El proyecto, como lo guarda el estudio (igual que js/karaoke-daw.js). now: { instrument, viewMode, fretMode } de quien toca. Sin id: una hoja en blanco.
 export function proyecto({ id, title, author = '', bpm, semi = 0, solo = false, partes, now = {}, tono = T() }) {
   const parts = (id ? forma(id).map(([section, label, bars, que]) => ({ section, label, bars, que })) : partes || [{ section: 'intro', label: 'Intro', bars: 4 }]), keys = [...new Set([...USUAL, ...parts.map((p) => p.section)])], line = parts.map(({ section, label, bars }) => ({ section, label, bars }));
-  const style = id || 'pop', tempo = Math.max(TOPE[0], Math.min(TOPE[1], Math.round(bpm || (id ? tempoDe(id) : 95)))), beats = {}, rhythm = {};
-  if (id && !solo) parts.forEach((p) => { const B = beats[p.section] = {}, R = rhythm[p.section] = {}; acordes(id, p.que, semi, tono).forEach((c, bar) => [0, 1, 2, 3].forEach((t) => { const k = bar + '_' + t, n = t === 0 ? c[0] : t === 2 ? c[1] : ''; if (n) B[k] = n; R[k] = n ? 'hit' : 'hold'; })); });
+  const style = id || 'pop', tempo = cabe(style, Math.round(bpm || (id ? tempoDe(id) : 95))), tiempos = [0, 1, 2, 3].slice(0, compasDe(style).n), beats = {}, rhythm = {};
+  if (id && !solo) parts.forEach((p) => { const B = beats[p.section] = {}, R = rhythm[p.section] = {}; acordes(id, p.que, semi, tono).forEach((c, bar) => tiempos.forEach((t) => { const k = bar + '_' + t, n = t === 0 ? c[0] : t === 2 ? c[1] : ''; if (n) B[k] = n; R[k] = n ? 'hit' : 'hold'; })); });
   return { isNewSong: true, title, author, bpm: tempo, style, instrument: now.instrument || 'piano', viewMode: now.viewMode || 'piano', ...(now.fretMode ? { fretMode: now.fretMode } : {}), grooveVol: 7,
     sections: Object.fromEntries(keys.map((k) => [k, []])), lyrics: Object.fromEntries(keys.map((k) => [k, ''])), sectionSolos: {}, arrangement: line.map((x) => ({ id: 'a_' + x.section, ...x })), ...(id ? { clave: clave(id, semi) } : {}),
     chart: { version: 1, beats, rhythm, voicings: {}, heard: {} }, estructura: { meta: { title, style, bpm: tempo }, parts: line, clones: {}, notes: {} }, canales: { version: 1, takes: {}, lanes: {}, mix: {} }, ...(id && solo ? { orquesta: { ritmo: true } } : {}) };

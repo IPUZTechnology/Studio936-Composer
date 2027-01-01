@@ -939,7 +939,7 @@
         karaokeBusy = { id:item.id, text:'Preparando su sonido', part:0 }; bump();
         try {
             const keys = [...new Set(takesIn(item).map(([, t]) => t.audio))], made = await window.Studio936KaraokeDaw.whole(from.id, keys, (part) => { if(karaokeBusy){ karaokeBusy.part = part; bump(); } }); if(!made) return null;
-            const id = uid('a'), first = takesIn(item)[0][1], bar = 240 / (item.project.bpm || 95), lead = first.startSec - first.clips[0].startSec, old = store.audios.find((x) => x.made === item.id); let at = -lead;
+            const id = uid('a'), first = takesIn(item)[0][1], bar = (window.Studio936Compas?.de(item.project.style).n || 4) * 60 / (item.project.bpm || 95), lead = first.startSec - first.clips[0].startSec, old = store.audios.find((x) => x.made === item.id); let at = -lead;
             const parts = (item.project.arrangement || []).map((p) => { const a = Math.max(0, at); at += p.bars * bar; return { key:p.section, label:p.label, at:a, dur:Math.max(0, Math.min(at, made.dur) - a) }; }).filter((p) => p.dur > 0);
             await keepAudio(id, made.blob); if(old){ store.audios = store.audios.filter((x) => x !== old); dropAudio(old.id); }
             store.audios.push({ id, title:item.title, author:item.author || '', fileName:item.title, genre:item.genre || '', playlists:[], addedAt:Date.now(), made:item.id, own:soundPrint(item), parts, dur:made.dur });

@@ -3,6 +3,7 @@
 // Regla de la casa: lo que la persona puso o corrigió no se toca nunca. Un acorde es «sugerido» solo mientras siga igual a como se oyó.
 (function (root) {
   'use strict';
+  const N = () => root.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   const RATE = 11025, HARMONY = /^(guitarra|piano|tecladomidi|saxo|violin|otro|ukelele|organo|sinte)/;
   // ¿Sigue siendo solo una sugerencia? h: lo que se oyó ahí. name: el acorde que hay ahora. maps: las digitaciones guardadas en ese tiempo.
   const isLoose = (h, name, maps) => !!h && !h.ok && h.n === name && !Object.values(maps || {}).some(Boolean);
@@ -12,7 +13,7 @@
     parts.forEach((p) => {
       if (seen.has(p.section)) return; seen.add(p.section); const B = { ...out.beats[p.section] }, R = { ...out.rhythm[p.section] }, H = { ...out.heard[p.section] }, V = out.voicings[p.section] || {};
       for (let b = 0; b < p.bars; b++) {
-        const k = [0, 1, 2, 3].map((t) => b + '_' + t), name = (t) => B[k[t]] || (t ? '' : now.base ? now.base(p.section, b) : '');
+        const k = Array.from({ length: N() }, (_, t) => b + '_' + t), name = (t) => B[k[t]] || (t ? '' : now.base ? now.base(p.section, b) : '');
         // Es de la persona si no viene del oído, si lo cambió o lo borró, si le hizo su digitación o su ritmo, o si ya dijo que está bien.
         const mine = k.some((q, t) => (name(t) || H[q]) && !(isLoose(H[q], name(t), V[q]) && (R[q] || 'hit') === 'hit')); if (mine) { kept++; continue; }
         const one = half[(p.from + b) * 2], two = half[(p.from + b) * 2 + 1], a = one || two; if (!a) continue; k.forEach((q) => { delete B[q]; delete R[q]; delete H[q]; });
@@ -23,7 +24,7 @@
     return { ...out, put, kept };
   }
   // Las notas, cada una en su parte. parts: [{ key, from, bars }].
-  function staff(notes, parts) { const out = {}; parts.forEach((p) => { const l = notes.filter((n) => n.bar >= p.from && n.bar < p.from + p.bars).map((n) => ({ ...n, bar: n.bar - p.from, duration: Math.min(n.duration, (p.bars - (n.bar - p.from)) * 4 - n.beat) })); if (l.length) out[p.key] = { notes: l }; }); return out; }
+  function staff(notes, parts) { const out = {}; parts.forEach((p) => { const l = notes.filter((n) => n.bar >= p.from && n.bar < p.from + p.bars).map((n) => ({ ...n, bar: n.bar - p.from, duration: Math.min(n.duration, (p.bars - (n.bar - p.from)) * N() - n.beat) })); if (l.length) out[p.key] = { notes: l }; }); return out; }
   const API = { isLoose, lay, staff }; if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // job: { parts, grid, key, voice, words, lang, waltz }
@@ -47,7 +48,7 @@
   async function listen() {
     const T = root.Studio936TrackRecorder, C = root.Studio936SuiteProChart, say = root.Studio936Tono.say; if (busy || !T || !C) return; busy = true;
     try {
-      const spans = C.getSongSectionBoundaries(), total = spans.length ? spans[spans.length - 1].endSec : 0, bpm = Number(root.Studio936AppBridge.getBpm()) || 95, bar = 240 / bpm, lanes = T.songLanes(spans.map((s) => ({ key: s.instanceKey, at: s.startSec, dur: s.endSec - s.startSec })), true).lanes, use = lanes.filter((l) => HARMONY.test(l.id) || /^(bajo|voz)/.test(l.id));
+      const spans = C.getSongSectionBoundaries(), total = spans.length ? spans[spans.length - 1].endSec : 0, bpm = Number(root.Studio936AppBridge.getBpm()) || 95, bar = N() * 60 / bpm, lanes = T.songLanes(spans.map((s) => ({ key: s.instanceKey, at: s.startSec, dur: s.endSec - s.startSec })), true).lanes, use = lanes.filter((l) => HARMONY.test(l.id) || /^(bajo|voz)/.test(l.id));
       if (!use.length) { say(['No hay nada que oír todavía', 'Graba o trae una guitarra, un piano, un bajo o una voz, y de ahí saco los acordes.']); return; }
       say(['Oyendo tus canales…', 'Puedes seguir mirando la canción mientras tanto.'], ' '); const parts = []; let voice = null, words = [], lead = null, words0 = null;
       for (const l of use) {

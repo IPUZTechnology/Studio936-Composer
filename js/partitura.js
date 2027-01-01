@@ -5,12 +5,14 @@
   const LONG = [4, 3, 2, 1.5, 1, .75, .5, .25], THREE = [[2, 4 / 3], [1, 2 / 3], [.5, 1 / 3]];
   // Del tiempo tocado al escrito. groups: [{ bar, beat, midis }] en orden; en cada compás se escoge entre semicorcheas y tresillos, lo que quede más cerca.
   // Devuelve grupos con { bar, beat, value (la figura), three, midis, ids }: dos notas en el mismo lugar se juntan, y cada una dura hasta la siguiente.
+  const tiempos = () => root.Studio936Compas?.n?.() || 4; // negras por compás
   function rhythm(groups) {
-    const out = [], bars = new Map(); groups.forEach((g, i) => { let bar = g.bar, beat = g.beat; if (beat > 3.86) { bar++; beat = 0; } if (!bars.has(bar)) bars.set(bar, []); bars.get(bar).push({ beat, midis: g.midis, ids: g.ids || [i] }); });
+    const N = tiempos();
+    const out = [], bars = new Map(); groups.forEach((g, i) => { let bar = g.bar, beat = g.beat; if (beat > N - .14) { bar++; beat = 0; } if (!bars.has(bar)) bars.set(bar, []); bars.get(bar).push({ beat, midis: g.midis, ids: g.ids || [i] }); });
     [...bars.keys()].sort((a, b) => a - b).forEach((bar) => {
       const l = bars.get(bar), off = (n) => l.reduce((s, g) => s + Math.abs(g.beat - Math.round(g.beat * n) / n), 0), three = l.length > 2 && off(3) * 1.25 + .02 < off(4), n = three ? 3 : 4, row = [];
-      l.forEach((g) => { const beat = Math.min(4 - 1 / n, Math.round(g.beat * n) / n), had = row[row.length - 1]; if (had && Math.abs(had.beat - beat) < .01) { had.ids.push(...g.ids); g.midis.forEach((m) => had.midis.includes(m) || had.midis.push(m)); } else row.push({ bar, beat, midis: g.midis.slice(), ids: g.ids.slice() }); });
-      row.forEach((g, i) => { const gap = (row[i + 1]?.beat ?? 4) - g.beat; g.three = false; if (three && Math.abs(gap - Math.round(gap)) > .1 || three && Math.abs(g.beat - Math.round(g.beat)) > .1) { const t = THREE.find(([, d]) => d <= gap + .02) || THREE[2]; g.value = t[0]; g.three = true; } else g.value = LONG.find((d) => d <= gap + .02) || .25; });
+      l.forEach((g) => { const beat = Math.min(N - 1 / n, Math.round(g.beat * n) / n), had = row[row.length - 1]; if (had && Math.abs(had.beat - beat) < .01) { had.ids.push(...g.ids); g.midis.forEach((m) => had.midis.includes(m) || had.midis.push(m)); } else row.push({ bar, beat, midis: g.midis.slice(), ids: g.ids.slice() }); });
+      row.forEach((g, i) => { const gap = (row[i + 1]?.beat ?? N) - g.beat; g.three = false; if (three && Math.abs(gap - Math.round(gap)) > .1 || three && Math.abs(g.beat - Math.round(g.beat)) > .1) { const t = THREE.find(([, d]) => d <= gap + .02) || THREE[2]; g.value = t[0]; g.three = true; } else g.value = LONG.find((d) => d <= gap + .02) || .25; });
       out.push(...row);
     });
     return out;
@@ -32,7 +34,7 @@
         else { make('path', { d: root.Studio936Pentagram.CLEF, transform: 'translate(3 ' + (f.y + 3 * GAP) + ') scale(' + GAP / 360 + ')', class: 'is-ink' }); if (up) make('text', { x: 9, y: f.y + 4 * GAP + 23, class: 'is-ocho' }, '8'); }
       });
       const last = STAFF[STAFF.length - 1]; for (let b = 0; b <= bars; b++) make('path', { d: 'M' + Math.min(end - .5, Math.max(.5, b * bar)) + ' ' + TOP + 'V' + (last.y + 4 * GAP), class: 'is-line' });
-      const xOf = (g) => { const lead = g.bar ? 0 : 16; return g.bar * bar + lead + g.beat * (bar - lead) / 4 + 18; }, marks = new Map(), beams = new Map();
+      const xOf = (g) => { const lead = g.bar ? 0 : 16; return g.bar * bar + lead + g.beat * (bar - lead) / tiempos() + 18; }, marks = new Map(), beams = new Map();
       groups.forEach((g) => STAFF.forEach((f, n) => {
         const own = g.midis.filter((m) => !two || (m >= 60) === !n); if (!own.length) return; const x = xOf(g), id = g.id, bottom = f.y + 4 * GAP, heads = own.map((m) => ({ m, st: stepOf(m + up) })).sort((a, b) => a.st - b.st).map((h) => ({ ...h, y: bottom - (h.st - f.base) * GAP / 2 })), key = n + '/' + g.bar + '/', open = g.value >= 2;
         for (let y = bottom + GAP; y <= heads[0].y + 1; y += GAP) make('path', { d: 'M' + (x - 9) + ' ' + y + 'h18', class: 'is-ledger' }); for (let y = f.y - GAP; y >= heads[heads.length - 1].y - 1; y -= GAP) make('path', { d: 'M' + (x - 9) + ' ' + y + 'h18', class: 'is-ledger' });
