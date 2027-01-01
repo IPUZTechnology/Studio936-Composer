@@ -9,7 +9,7 @@ const J=Studio936TrackRecorder.beginImport();let en=0;for(const p of Studio936Pe
 const pega=(id)=>PM('(()=>{const bajo=/bajo/.test("'+id+'"),g1=bajo?.15:.08;const t=E.track("'+id+'"),x=t.dry.getChannelData(0),sr=t.dry.sampleRate,h=Math.round(sr*(bajo?.05:.01)),on=[];let was=-9;for(let i=0;i+h<x.length;i+=h){let s=0;for(let j=i;j<i+h;j++)s+=x[j]*x[j];const e=Math.log(1e-4+Math.sqrt(s/h));if(e-was>(bajo?.35:.9)&&(!on.length||i/sr-on[on.length-1]>g1))on.push(i/sr);was=e}return on})()');
 const cerca=(l,to)=>l.length?l.filter(x=>to.some(y=>Math.abs(x-y)<.06)).length/l.length:0,listos=async()=>{await wait(150);await till('!M.inviting',60000)},entra=async()=>{await g.reload();await wait(1500);await puerta.click();await S.locator('.cb-desk').waitFor({timeout:60000});await quieto()};
 await puerta.click();await B('Pasar al Estudio').click();await B('Entrar a la cabina').click({timeout:60000});await S.locator('.cb-desk').waitFor();await quieto();
-await B('Invitar un bajo').click();await listos();await B('Invitar una batería').click();await listos();await wait(400);
+await B('Invitar músicos').click();await B('Invitar Bajo').click();await listos();await B('Invitar Batería').click();await listos();await S.locator('.cb-tag',{hasText:'Batería'}).click();await wait(400);
 const P=(n)=>S.locator('.cb-rack').getByRole('button',{name:n,exact:true}),medio=golpes.flatMap((t,i)=>[t,(t+(golpes[i+1]||t+.577))/2]);
 console.log(await PM('JSON.stringify({...E.ear(),beats:E.ear()&&E.ear().beats.length,bad:M.bad})'));
 ok('sigue la grabación',await PM('E.guests().length===2&&E.guests().every(t=>t.plays.from==="grabacion")'));
@@ -24,7 +24,7 @@ await P('Correr el uno').click();await listos();ok('el uno se corre',Math.abs((a
 await P('El Chart').click();await listos();const ch=await pega('banda:drums'),reja=Array.from({length:200},(_,i)=>i*30/94);ok('el Chart, si se quiere',cerca(ch,reja)>.93&&ch[0]<.05,[cerca(ch,reja),ch[0]]);await P('Mi grabación').click();await listos();ok('y de vuelta',cerca(await pega('banda:drums'),medio)>.88);
 // Queda guardado: al recargar suena igual. Y se puede quitar.
 const igual=JSON.stringify(await pega('banda:bajo'));await wait(4500);await entra();ok('al recargar suena igual',igual===JSON.stringify(await pega('banda:bajo'))&&await PM('E.guests().length===2&&E.guests().every(t=>t.plays.from==="grabacion")'));
-await S.locator('.cb-tag',{hasText:'Batería'}).click();await B('Quitar la batería').click();await wait(900);ok('se quita',await PM('!E.track("banda:drums")&&M.song.tracks.length===2')&&await B('Invitar una batería').isVisible());
+await S.locator('.cb-tag',{hasText:'Batería'}).click();await B('Quitar la batería').click();await wait(900);ok('se quita',await PM('!E.track("banda:drums")&&M.song.tracks.length===2')&&await B('Invitar músicos').isVisible());
 await entra();ok('sigue quitada, con su bajo',await PM('M.song.tracks.map(t=>t.id).join()')==='canal:guitarra,banda:bajo'&&igual===JSON.stringify(await pega('banda:bajo')));
 }`;
 require(D+'correr.js')(L,false);

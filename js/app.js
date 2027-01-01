@@ -862,10 +862,10 @@ function renderMainStringSurface(index=chordIdx,force=false){
     return true;
 }
 let lastMainDrumRenderKey = '';
-let practiceStyle = ''; // el estilo que se está practicando; vacío, el de la canción
+let practiceStyle = '', practiceOwn = false; // el estilo que se está practicando; vacío, el de la canción. practiceOwn: sin la batería escrita a mano
 function defaultDrumPattern(sectionKey=currentSectionKey()){
     const key = String(sectionKey || currentSectionKey() || 'intro');
-    const stored = project.drumPatterns?.[key];
+    const stored = practiceOwn ? null : project.drumPatterns?.[key];
     if(DrumPatterns?.normalize){
         return DrumPatterns.normalize(stored || {}, {
             sectionKey:key,
@@ -995,7 +995,7 @@ function playSongDrumLane(laneId,velocity,pattern,when){
 const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae','dembow','nortena','despecho'];
 function autoDrums(sectionKey,step,bar){
     const style = practiceStyle || project.style, R = window.Studio936Ritmos, orq = window.Studio936Orquesta;
-    if(Object.values(project.drumPatterns?.[sectionKey]?.lanes || {}).some(lane=>Object.keys(lane?.hits || {}).length)) return null;
+    if(!practiceOwn && Object.values(project.drumPatterns?.[sectionKey]?.lanes || {}).some(lane=>Object.keys(lane?.hits || {}).length)) return null;
     const s = ((Number(step)||0)%16+16)%16, at = Number(bar)||0, key = String(sectionKey||'').replace(/\d+$/,'');
     if(orq?.BANDS[style]?.sinKit) return orq.on() ? {kit:'studio',hits:[]} : {kit:'studio',hits:orq.percAt(style,sectionKey,at,s).map(([laneId,velocity])=>({laneId,velocity:velocity*.72}))};
     if(!R || !AUTO_DRUMS.includes(style)) return null;
@@ -3481,7 +3481,7 @@ function installStudio936AppBridge(){
         setChannelVolume,
         setChannelPan,
         playLiveNote,
-        playNoteTo, tapLive, liveOut: () => liveTap, setChartLevel, setPracticeStyle: (v) => { practiceStyle = v; },
+        playNoteTo, tapLive, liveOut: () => liveTap, setChartLevel, setPracticeStyle: (v, own) => { practiceStyle = v; practiceOwn = !!own; },
         connectOut,
         getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),

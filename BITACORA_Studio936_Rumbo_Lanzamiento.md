@@ -1640,3 +1640,27 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Sin probar:** un Windows, un iPad y un Flow 8 de verdad, un corte de luz real, la nube real de Cloudflare y un internet lento. El Looper cambiado en dos equipos a la vez guarda los dos, pero el segundo queda aparte y todavía no tiene botón para abrirlo.
 
 **Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
+
+## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
+
+**Pedido.** Que Calíope, conversando, cree instrumentos que sigan la canción. Escogió hacerlo primero con los músicos del estudio; la IA de pago queda para cuando la oiga.
+
+**Qué cambió en la cabina**
+- Un solo puesto, «Invitar músicos», en vez de bajo y batería. Con más de cuatro canales ese botón pasa a la consola, y cuando ya están todos dice «Cambiar la banda».
+- El panel trae el estilo de la banda y los músicos de ese estilo: invitar, quitar o «Invitar a todos». Funciona sin Calíope y sin su clave.
+- El estilo es uno para todos los invitados y no cambia la canción. En él no cuenta la batería escrita a mano.
+- Cada invitado tiene «Qué toca», para darle otro instrumento. Nunca llegan dos iguales ni el mismo que ya grabó la persona (`hire` y `roster` en `js/orquesta.js`).
+- El que no tiene papel en un estilo, o de a tres, descansa callado y vuelve al cambiar. De a tres tocan batería, bajo, acompañante y fondo.
+- Con coro, cada uno crece y baja con las partes. Sin coro, los adornos entran fuertes: en suave casi no tocaban.
+
+**Qué hace Calíope.** Seis acciones nuevas, siempre con permiso y con «Deshacer todo»: `estilo`, `invitar`, `despedir`, `toca` (fuerza), `instrumento` y `entra` (en qué partes suena). El estudio revisa cada una contra lo que hay de verdad (`caliope/src/cabina.mjs`). En la cabina acepta hasta ocho cambios por respuesta. Si solo hay grabaciones, ella misma ofrece invitar músicos.
+
+**Dónde.** `invite`, `crew` y `three` en `js/exportar.js`; `invite`, `setStyle`, `replay`, `dismiss` y `comeBack` en `produccion/src/motor.js`; `Crew` en `Cabina.jsx`; `hacerBanda` en `caliope/src/consola.mjs`. En la nube viajan el estilo y el instrumento de cada invitado, dentro de `plays`.
+
+**Probado.** `pruebas/pantalla/banda-completa.pantalla.js` (`ES=salsa` o `nortena`, `ANCHO` y `ALTO` para iPad y celular), con una guitarra de prueba que se acelera y se frena, y la IA respondiendo de mentira.
+
+**Sin probar:** el oído del Owner, una grabación suya, las respuestas de la IA de verdad (falta `STUDIO_ANTHROPIC_API_KEY`) y un iPad o un celular físicos.
+
+**Orden al publicar:** primero el servidor, después el estudio.
+
+**IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.

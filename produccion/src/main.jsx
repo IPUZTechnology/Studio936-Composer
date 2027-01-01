@@ -75,4 +75,4 @@ function App() {
       <div className="pd-end">{M.saved && <span className="pd-hint" role="status">Guardado: {M.saved}</span>}<Btn main n="sigue" disabled={last && (!M.out || M.making > 0 || !!M.pack)} onClick={() => { if (!last) return E.go(STEPS[i + 1][0]); const m = E.master(); E.sent(); leave(); window.Studio936Library.sendMaster(m); }}>{STEPS[i][2]}</Btn></div></div>}</div>}</div>;
 }
 let root = null, shutter = null;
-window.Studio936ProduccionApp = { open() { if (!root) { const box = document.createElement('div'); box.id = 's936Produccion'; document.body.append(box); root = createRoot(box); root.render(<App />); } else shutter?.(true); E.open(); }, motor: M, E };
+window.Studio936ProduccionApp = { open() { if (!root) { const box = document.createElement('div'); box.id = 's936Produccion'; document.body.append(box); root = createRoot(box); root.render(<App />); } else shutter?.(true); E.open(); }, motor: M, E, /* para Calíope: los invitados necesitan la canción abierta en el DAW */ async home() { let ok = false; await hide(async () => { ok = await E.goHome(); return true; }, E.atHome()); return ok; } };
