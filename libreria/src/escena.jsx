@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { diseno, portada } from './portadas.mjs';
 import { lineAt } from './letra.mjs';
+import { Letrero, Sello } from '../../identidad/src/marca.jsx';
 
 export const API = 'https://studio936-escenario-api.ripuz.workers.dev/api/escenario';
 const WHY = { sin_sesion: 'Tu sesión se cerró. Entra otra vez a tu cuenta.', titulo: 'Ponle un nombre a la canción.', permiso: 'Falta confirmar que la canción es tuya o que tienes permiso.', video: 'Ese enlace no es de un video de YouTube.', canal: 'Ese enlace no es de un canal de YouTube. Es como youtube.com/@tunombre.', nombre: 'Escribe tu nombre de artista.', no_esta: 'Esta canción ya no está en el escenario.', muy_grande: 'El audio pesa demasiado. Prueba con una canción más corta.', archivo: 'Ese archivo no es un audio.', muchas: 'Llegaste al tope de canciones en tu escenario. Quita una para subir otra.', sin_espacio: 'Tu escenario se llenó. Quita una canción para subir otra.', lleno: 'El escenario está lleno por ahora.', red: 'No pude conectarme. Revisa tu internet.' };
@@ -45,6 +46,9 @@ function light(node) {
 const P = { play: 'M8 5.500v13l11-6.500z', pausa: 'M7 5h3.500v14H7zM13.500 5H17v14h-3.500z', clap: 'M12 20.500s-7.500-4.600-7.500-10a4.200 4.200 0 0 1 7.500-2.600 4.200 4.200 0 0 1 7.500 2.600c0 5.400-7.500 10-7.500 10z', share: 'M12 15V4m0 0L8 8m4-4 4 4M5 13v6h14v-6', full: 'M4 9V4h5M20 15v5h-5M4 4l6 6m10 10-6-6', small: 'M10 4v6H4M14 20v-6h6M10 10 4 4m10 10 6 6', world: 'M12 3.500a8.500 8.500 0 1 0 0 17 8.500 8.500 0 0 0 0-17zM3.500 12h17M12 3.500c3 2.600 3 14.400 0 17-3-2.600-3-14.400 0-17z', link: 'M10 14a4 4 0 0 0 6 .4l2.500-2.500a4 4 0 0 0-5.700-5.700L11.500 7.500M14 10a4 4 0 0 0-6-.4l-2.500 2.500a4 4 0 0 0 5.700 5.700l1.300-1.300', lock: 'M6.500 11h11v8.500h-11zM8.500 11V8a3.500 3.500 0 0 1 7 0v3', words: 'M4 7h16M4 12h11M4 17h14', pic: 'M4 5h16v14H4zM4 16l5-5 4 4 2.500-2.500L20 17', flag: 'M6 21V4h11l-2.500 4L17 12H6' };
 export const Sign = ({ n }) => <svg className={'l-ico' + (n === 'play' || n === 'pausa' ? ' is-full' : '')} viewBox="0 0 24 24" aria-hidden="true"><path d={P[n]} /></svg>;
 export const Yt = () => <svg className="e-yt l-keep" viewBox="0 0 28 20" role="img" aria-label="YouTube"><rect width="28" height="20" rx="5.500" fill="#f03" /><path d="M11.500 5.800v8.400l7-4.200z" fill="#fff" /></svg>;
+/** El nombre de una persona en su página: con la identidad que escogió, o con su inicial. */
+export const Name = ({ p }) => <div className="e-id">{!p.look ? <><Face n={p.name} big /><h1>{p.name}</h1></> : p.look.form === 'sello' ? <><span className="e-seal"><Sello a={{ ...p.look, name: p.name }} /></span><h1>{p.name}</h1></> : <h1 className="e-sign" aria-label={p.name}><Letrero a={{ ...p.look, name: p.name }} al="izq" /></h1>}</div>;
+export const artOf = (p, songs) => ({ id: p.id, title: p.name, art: (p.look?.form === 'portada' && p.look.art) || songs[0]?.art });
 export const Face = ({ n = '', big }) => <span className={'e-face l-keep' + (big ? ' is-big' : '')} style={{ '--h': [...n].reduce((a, c) => a + c.charCodeAt(0) * 7, 0) % 360 }} aria-hidden="true">{(n.replace(/^(los|las|el|la|dj|the)\s+/i, '')[0] || '9').toUpperCase()}</span>;
 const urlOf = (s) => s.face || (s.cover ? API + '/' + s.id + '/portada?v=' + s.cover : s.video ? 'https://i.ytimg.com/vi/' + s.video + '/hqdefault.jpg' : ''), drawn = (s) => portada({ ...diseno(s.id, s.title, s.art), ...(s.art?.semilla ? { semilla: s.art.semilla } : {}) });
 export function Art({ s, live }) {
