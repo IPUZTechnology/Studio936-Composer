@@ -76,6 +76,8 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 
 - **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): publicado con su sí (PR 96 y PR 7 del servidor), apagado. Falta un dominio propio, la cuenta de Resend y sus claves. Sección «Confirmar el correo y recuperar la contraseña».
 
+- **Crear un instrumento** (pedido del Owner, 1 ene): propuesta y maqueta, sin construir. Espera su sí y una pasada de bajo. Sección «Crear un instrumento».
+
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
 - Su voz con micrófono, Flow 8 y audífonos: grabar, limpiar y afinar.
@@ -920,6 +922,16 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Con qué:** el mismo estudio de hoy adentro. Windows y Mac con Electron, que lleva el motor de Chrome y se comporta igual en los dos; Tauri pesa menos, pero en Mac usa el motor de Safari, sin MIDI. El sonido lo hace un módulo propio (ASIO o WASAPI en Windows, Core Audio en Mac). El iPad es otra aplicación, con Capacitor y un módulo de sonido en Swift.
 - **Cuesta:** Apple, 99 USD al año, firma Mac y iPad. Microsoft Store no cobra inscripción a personas y firma gratis los paquetes MSIX; para venderla desde la página propia, un certificado de 150 a 300 USD al año. En el iPad, lo que se venda dentro de la aplicación pasa por el cobro de Apple, y Apple rechaza las que son solo una página empacada.
 - **Cuándo:** primero publicar esto y arreglar la grabación de los canales; después Windows y Mac juntos; el iPad al final.
+
+## Crear un instrumento (1 ene 2027, propuesta sin construir)
+
+- **Pedido del Owner:** instrumentos propios, hechos con grabaciones de verdad, para poder venderlos. Hoy no tiene tiple ni percusión: tiene bajo, guitarras eléctricas, teclados, MIDI y un sonido de acordeón para comparar.
+- **Por dónde empezar: el bajo.** El nuestro (`js/guitarras/bajo-1.mp3`) tiene una sola fuerza, son solo 28 notas y va por cable al Flow 8. La guitarra eléctrica ya tiene tres fuerzas y dos tomas por nota; la suya sumaría carácter propio.
+- **Qué grabar:** por cuerda, al aire y trastes 2, 4, 6, 8, 10 y 12, 4 segundos por nota; tres fuerzas y dos tomas de cada una, en WAV de 24 bits. Primero una sola pasada de prueba.
+- **Maqueta:** `maquetas/mi-instrumento/` (`sh armar.sh <carpeta>`). Grabar guiado por el mástil, Revisar, Tocar y Guardar; y «Forma de tocar», para los MIDI. Al guardar pregunta de dónde salió el sonido: lo de un programa o una canción queda solo para esa persona.
+- **Ensayo del corte:** `node ensayo.mjs bajo` y `electrica`. Arma una grabación larga con nuestras propias notas, con ruido, chirridos, una nota equivocada y una ahogada, y la corta sola. En seis ensayos de cada uno encontró todas (28 y 42), apartó la equivocada y avisó la ahogada. La afinación se fue, como mucho, 5 centésimas en el bajo y 11 en la guitarra. **Es un ensayo con notas nuestras: falta con una grabación real.**
+- **Colecciones para lo que él no puede grabar** (leídas el 1 ene 2027): VCSL y la percusión de FreePats son dominio público. Biblocascante tiene tiple y bandola en CC BY-ND (no deja modificar): pedir permiso. Tribe Instruments (Colombia) vende caja vallenata, guacharaca, tambores y gaitas: haría falta una licencia para incluirlos. La base ACMUS de música andina es CC BY, pero no dice que traiga notas sueltas.
+- **Falta:** el sí del Owner para construir, y su primera pasada de bajo. Sus grabaciones no van a este repositorio sin preguntarle.
 
 ## Tiple: qué falta (31 dic 2026)
 
