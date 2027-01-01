@@ -88,3 +88,5 @@ export function miradas(c, t) {
   out.sonido = !g.length ? r(m.sinGrabar) : roto ? r(m.cortes(roto.nombre), true) : zum ? r(m.zumba(zum.nombre), true) : tapa ? r(m.tapa(tapa.nombre), true) : bajo ? r(m.bajito(bajo.nombre), true) : med.length ? r(m.sonido(med.length)) : r(m.sinGrabar);
   const s = segundos(c), aire = c.partes.map((p) => [p, sinAire(p, c.bpm).seg]).sort((x, y) => y[1] - x[1])[0]; out.produccion = aire && aire[1] > 8 ? r(m.aire(aire[0].nombre, Math.round(aire[1])), true) : s < 60 && hay.length ? r(m.corta(Math.round(s))) : r((g.length < 3 ? m.pocos : m.produccion)(c.bpm, reloj(s))); return out;
 }
+/** Los caminos que sirven para lo que la persona pidió, los más cercanos primero. Si no se reconoce nada, todos. */
+export const caminos = (todos, llaman, x) => { const w = String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/[^a-z0-9]+/), v = todos.map((c, i) => [c, w.filter((p) => llaman[i].some((l) => p.startsWith(l))).length]).filter((c) => c[1]).sort((a, b) => b[1] - a[1]).slice(0, 3); return v.length ? v.map((c) => c[0]) : todos; };

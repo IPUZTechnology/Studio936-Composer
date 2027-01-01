@@ -33,14 +33,14 @@
   // no quedar pegada.
   let _panelForcedSectionKey = null;
   let mediaStream = null;
-  let mediaRecorder = null;
-  let recordedChunks = [];
-  let recordStartedAt = null;
+  let tape = null;      // lo que se está grabando (js/grabar.js): { rec, lane, late, marks }
+  let opening = false;  // mientras se abre la entrada
+  let keeping = false;  // mientras se guarda la toma que acaba de parar
   // Owner: "un canal se graba donde se necesite... si pasa de sección a
   // sección debe empalmar" -- posición absoluta (en segundos de LA
   // CANCIÓN completa, no de la sección) donde arrancó ESTA grabación.
   // Se captura en startRecording() y se usa al guardar para partir el
-  // audio en pedazos exactos por sección (ver saveTake()/splitRecordingBySections()).
+  // audio en pedazos exactos por sección (ver saveTape()).
   let recordStartSongSec = 0;
 
   function getPlaybackAudioCtx() { return window.__studio936AudioCtx || null; }
@@ -673,7 +673,8 @@
       item('Borrar este pedazo', () => removeClip(s), { danger: true, keys: 'Supr' });
       sep();
 const whole = Number(s.take.durationSec) || s.clip.endSec;
-      if (s.clip.startSec > 0.02 || s.clip.endSec < whole - 0.02) item('Recuperar lo recortado', () => editTake(s.key, s.take.id, t => { t.clips = t.clips.map(c => c.id === s.clip.id ? { ...c, startSec: 0, endSec: whole, bar: Math.max(0, clipPos(t, c, i.spb, i.start) - c.startSec) / i.spb } : c); }));
+      // Lo que no cabe antes del compás 1 sigue escondido: correrlo lo dejaría a destiempo.
+      if (s.clip.startSec > 0.02 || s.clip.endSec < whole - 0.02) item('Recuperar lo recortado', () => editTake(s.key, s.take.id, t => { t.clips = t.clips.map(c => { if (c.id !== s.clip.id) return c; const pos = clipPos(t, c, i.spb, i.start), back = Math.min(pos, c.startSec); return { ...c, startSec: c.startSec - back, endSec: whole, bar: (pos - back) / i.spb }; }); }));
       if (s.take.original) { item('Oír mi original', () => playOriginal(s.take)); item('Bajar mi original', () => downloadOriginal(s.take)); }
       item('Cambiar nombre', () => { const next = window.prompt('Nombre de la toma:', s.take.label || ''); if (next && next.trim()) { updateTakeMeta(s.key, s.take.id, { label: next.trim() }); refreshTracks(); } });
     }
@@ -808,7 +809,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const spb = barSec(), level = (id) => ({ gain: everything ? 1 : computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
       lanesOfSong().forEach((id) => {
         const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
-        joinSeams(hits.map((h) => Object.assign(h, { a: h.at, z: h.at + h.dur, to: h.from + h.dur, src: audioOf(h.take) }))); if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
+        joinSeams(hits.map((h) => Object.assign(h, { a: h.at, z: h.at + h.dur, in: seamOf(h.take, h.from).from, src: seamOf(h.take, 0).src }))); if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
       });
       const beat = spb / 4, P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
       const c = chartState();
@@ -950,10 +951,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     });
   }
   async function saveLocalAudio(takeId, blob) {
-    try { await audioStore('readwrite', (s) => s.put(blob, takeId)); navigator.storage?.persist?.().catch(() => {}); return true; }
+    try {
+      // Safari en ventana privada no deja guardar archivos, pero sí sus bytes.
+      try { await audioStore('readwrite', (s) => s.put(blob, takeId)); } catch (_) { const bytes = await blob.arrayBuffer(); await audioStore('readwrite', (s) => s.put({ bytes, type: blob.type }, takeId)); }
+      navigator.storage?.persist?.().catch(() => {}); return true; }
     catch (e) { console.warn('[Pistas] no se pudo guardar el audio en el navegador', e); return false; }
   }
-  async function loadLocalAudio(takeId) { try { return (await audioStore('readonly', (s) => s.get(takeId))) || null; } catch (_) { return null; } }
+  async function loadLocalAudio(takeId) { try { const x = await audioStore('readonly', (s) => s.get(takeId)); return x && !(x instanceof Blob) ? new Blob([x.bytes], { type: x.type }) : x || null; } catch (_) { return null; } }
   async function deleteLocalAudio(takeId) { try { await audioStore('readwrite', (s) => s.delete(takeId)); } catch (_) {} }
 
   // Una toma borrada puede seguir en la versión guardada de la canción (o en una
@@ -1023,6 +1027,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (!user) return { ok: false, reason: 'no-session' };
     if (!compositionId) return { ok: false, reason: 'no-composition' };
     try {
+      if (blob.size > 24e6) blob = await window.Studio936Grabar.light(blob).catch(() => blob);
       const params = new URLSearchParams({ compositionId, section: sectionKey, instrument: kindOf(instrumentId), label: label || '', durationSec: String(durationSec || 0) });
       const resp = await fetch(S936_API_BASE + '/api/tracks?' + params.toString(), {
         method: 'POST', credentials: 'include',
@@ -1182,7 +1187,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
             // posición donde empezó esta grabación hasta el final de la
             // sección (sectionMaxWidthPx menos el offset de esta
             // entidad) -- la barra en vivo ya no se desborda; al soltar
-            // REC, el corte real por sección (splitRecordingIntoSectionTakes)
+            // REC, el corte real por sección (saveTape)
             // sí sigue grabando y empalmando bien más allá de este
             // límite visual, esto es solo la vista MIENTRAS se graba.
             const maxWidthPx = Number(track.dataset.maxWidthPx) || 0;
@@ -1217,18 +1222,36 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     mutedChannelsBeforeRec = null;
   }
 
+  // Dónde va la canción en el reloj de audio: el segundo `song` suena en el instante `ctx`. null si no está sonando nada.
+  function songClock() {
+    const ctx = getPlaybackAudioCtx(), run = playRun, mark = run && markOf(run.spans[0].key); if (!ctx) return null;
+    if (mark) { const at = Math.max(ctx.currentTime, run.t0); return { ctx: at, song: mark.at - run.spans[0].at + at - run.t0 }; }
+    const sec = _mainPlaying ? chartApi().getCurrentPendulumSongSec?.() : null; return sec >= 0 && sec != null ? { ctx: ctx.currentTime, song: sec } : null;
+  }
+  let _mainPlaying = false; window.addEventListener('studio936:main-transport-state', (e) => { _mainPlaying = !!e.detail?.active; });
+
+  // Cambió un canal. Con la canción sonando solo se redibujan los carriles, para no cortarla; lo demás se pone al día cuando pare.
+  let _owed = null;
+  function announce(detail) {
+    document.querySelectorAll('.is-recording-live').forEach(b => { if (!tape) b.remove(); });
+    if ((playRun || _mainPlaying) && document.querySelector('.s936tr-lanetrack[data-lane-key$="::' + detail.instrument + '"]')) { _owed = detail; refreshTracks(); return; }
+    try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail })); } catch (_) {}
+  }
+  window.addEventListener('studio936:chart-practice-stop', () => { if (_owed) setTimeout(() => { if (!_owed || playRun || _mainPlaying || tape) return; const d = _owed; _owed = null; announce(d); }, 0); });
+
   async function startRecording() {
-    const stream = await ensureMic();
-    if (!stream || isRecordingActiveNow()) return;
-    recordedChunks = [];
-    let mimeType = '';
-    try { if (window.MediaRecorder && MediaRecorder.isTypeSupported('audio/webm')) mimeType = 'audio/webm'; } catch (_) {}
-    try { mediaRecorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream); }
-    catch (e) { toast('⚠️ Este navegador no permite grabar con MediaRecorder.'); releaseMic(); return; }
-    mediaRecorder.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data); };
-    const ctx = getMainAudioCtx();
-    recordAnchorCtxTime = ctx ? ctx.currentTime : null;
-    recordStartedAt = Date.now();
+    if (tape || opening || keeping) return;
+    if (!getCurrentSectionKey()) { toast('⚠️ Primero agrega una parte a la canción (Verso, Coro…), para saber dónde queda lo que grabes.'); return; }
+    opening = true; const lane = currentInstrument, ctx = getMainAudioCtx(); let rec = null, stream = null;
+    // El canal tiene que estar a la vista para que la onda se vaya viendo. Se alista antes de grabar: si es nuevo, la pantalla se redibuja y la canción vuelve al comienzo del compás.
+    const here = getCurrentSectionKey(); if (!listReservedInstruments(here).includes(lane)) { reserveInstrumentLane(here, lane); announce({ sectionKey: here, instrument: lane, reserved: true }); await new Promise((ok) => setTimeout(ok, 60)); }
+    try { stream = await ensureMic(); if (stream) rec = await window.Studio936Grabar.start(ctx, stream); }
+    catch (e) { console.error('[Track Recorder] no se pudo grabar', e); toast('⚠️ No se pudo empezar a grabar. Prueba otra vez.'); releaseMic(); }
+    opening = false; if (!rec) return;
+    // marks: en qué instante estaba sonando qué segundo de la canción. Uno al comenzar, si ya venía sonando, y otro cada vez que arranca o repite (ver placeTape).
+    tape = { rec, lane, late: window.Studio936Grabar.late(ctx, stream), marks: [songClock()].filter(Boolean) };
+    const mine = tape; stream.getAudioTracks()[0]?.addEventListener('ended', () => { if (tape === mine) { toast('Se desconectó la entrada. Guardo lo que alcanzaste a grabar.'); window.Studio936RecordHub ? window.Studio936RecordHub.toggleFromButton() : stopAndSaveTake(); } });
+    recordAnchorCtxTime = ctx.currentTime;
     muteBackingChannels();
     // Owner: "si quiero grabar a continuación, posiciono el péndulo y
     // no graba a partir de ahí" -- causa real: esto SIEMPRE usaba el
@@ -1240,8 +1263,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     // "grabar a continuación" arranca de verdad donde lo dejaste. Si
     // la grabación sigue más allá del final de esa sección, esta ancla
     // es la que permite partirla en pedazos exactos por sección al
-    // guardar (ver splitRecordingIntoSectionTakes()).
-    try {
+    // guardar (ver saveTape()).
+    if (tape.marks[0]) recordStartSongSec = tape.marks[0].song; else try {
       const chart = window.Studio936SuiteProChart;
       const pendulumSec = chart?.getCurrentPendulumSongSec?.();
       if (typeof pendulumSec === 'number' && pendulumSec >= 0) {
@@ -1270,84 +1293,31 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     // ya había algo sonando, ahora sigue sonando sin interrupción; si no
     // había nada sonando, grabar simplemente no arranca nada por su
     // cuenta (el usuario controla el Play aparte).
-    // Owner: "la grabación no se ve en el canal... tiene que irse
-    // viendo ahí" -- la forma de onda en vivo se dibuja DENTRO de la
-    // fila del canal (.s936tr-lanerow), pero esa fila solo existe en
-    // el DOM si el canal ya está "reservado" (o ya tiene una toma
-    // previa) -- si es la primera vez que se graba en este canal, la
-    // fila todavía no existe y no hay dónde dibujar nada. Se reserva
-    // acá (antes de arrancar) para que la fila ya esté lista cuando
-    // arranque la forma de onda en vivo.
-    try {
-      const currentSectionForRecord = getCurrentSectionKey();
-      const alreadyReserved = listReservedInstruments(currentSectionForRecord).includes(currentInstrument);
-      if (!alreadyReserved) {
-        reserveInstrumentLane(currentSectionForRecord, currentInstrument);
-        window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey: currentSectionForRecord, instrument: currentInstrument, reserved: true } }));
-      }
-    } catch (_) {}
-    mediaRecorder.start(250);
     startRecordTimer();
     startLiveWaveform(stream);
     renderPanelBody();
   }
 
-  function stopRecording() {
-    return new Promise((resolve) => {
-      if (!mediaRecorder || mediaRecorder.state === 'inactive') { resolve(null); return; }
-      mediaRecorder.onstop = () => {
-        stopRecordTimer();
-        stopLiveWaveform();
-        releaseMic();
-        const mimeType = mediaRecorder.mimeType || 'audio/webm';
-        const blob = new Blob(recordedChunks, { type: mimeType });
-        resolve(blob);
-      };
-      mediaRecorder.stop();
-      // Owner: pareja del quite en startRecording() -- antes esto
-      // paraba la consola de práctica/reproducción CADA VEZ que se
-      // detenía una grabación, aunque hubiera sido el usuario el que la
-      // puso a sonar aparte (con Play) antes de grabar. Resultado: cada
-      // "grabo un pedazo, sigo grabando el siguiente" cortaba la
-      // canción a la fuerza, obligando a re-arrancar el Play y
-      // reposicionar el péndulo a mano entre toma y toma. Detener
-      // grabar ahora solo detiene el micrófono -- la reproducción (si
-      // había) sigue exactamente igual que si nunca se hubiera grabado.
-      restoreBackingChannels();
-    });
+  // Para y entrega la grabación completa: { t0, rate, chans, frames, dur, peak, pcm, lane, marks, late }.
+  // Solo para el micrófono: si la canción venía sonando, sigue (así se graba un pedazo tras otro).
+  async function stopRecording() {
+    const run = tape; if (!run) return null; tape = null;
+    stopRecordTimer(); stopLiveWaveform(); restoreBackingChannels();
+    try { return { ...run, ...await run.rec.end() }; } finally { releaseMic(); }
   }
 
-  let pendingBlob = null;
-  let pendingObjectUrl = null;
-
   async function stopAndSaveTake() {
-    let blob;
-    try { blob = await stopRecording(); }
-    catch (e) { console.error('[Track Recorder] stopRecording() falló', e); toast('⚠️ Error al parar la grabación: ' + (e?.message || e)); return false; }
-    if (!blob || blob.size < 100) {
-      console.warn('[Track Recorder] stopRecording() no devolvió audio válido');
-      toast('⚠️ No se capturó audio (grabación muy corta o vacía) — no se guardó nada.');
-      return false;
-    }
-    pendingBlob = blob;
-    if (pendingObjectUrl) { try { URL.revokeObjectURL(pendingObjectUrl); } catch (_) {} }
-    pendingObjectUrl = URL.createObjectURL(blob);
-    try { await saveTake(); }
-    catch (e) { console.error('[Track Recorder] saveTake() falló', e); toast('⚠️ Error al guardar la toma: ' + (e?.message || e)); return false; }
-    renderPanelBody();
-    return true;
+    if (!tape || keeping) return false; keeping = true;
+    try {
+      const got = await stopRecording(); recordSeconds = 0;
+      if (!got || got.dur < .1) { toast('⚠️ La grabación quedó muy corta: no se guardó nada.'); return false; }
+      await saveTape(got); return true;
+    } catch (e) { console.error('[Track Recorder] no se pudo guardar', e); toast('⚠️ Error al guardar la toma: ' + (e?.message || e)); return false; }
+    finally { keeping = false; renderPanelBody(); }
   }
 
   async function handleRecClick() {
-    const live = mediaRecorder && mediaRecorder.state === 'recording';
-    if (live) { await stopAndSaveTake(); } else { await startRecording(); }
-  }
-
-  function discardPending() {
-    pendingBlob = null;
-    if (pendingObjectUrl) { try { URL.revokeObjectURL(pendingObjectUrl); } catch (_) {} pendingObjectUrl = null; }
-    recordSeconds = 0;
-    renderPanelBody();
+    if (tape) { await stopAndSaveTake(); } else { await startRecording(); }
   }
 
   // Owner: "un canal se graba donde se necesite... si pasa de sección a
@@ -1382,6 +1352,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       groupIndex: groupIndex || 0,
       groupTotal: groupTotal || 1
     };
+    if (opts && opts.groupAt != null) take.groupAt = opts.groupAt; // en qué segundo de la grabación completa empieza este pedazo: al tocar se pegan sin corte
+    if (opts && opts.clips) take.clips = opts.clips;
     if (opts && opts.original) take.original = opts.original;
     if (opts && opts.drums) take.drums = opts.drums;
     if (opts && opts.tune) take.tune = opts.tune;
@@ -1392,11 +1364,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (opts && opts.onSaved) opts.onSaved(take);
     else try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument } })); } catch (_) {}
     if (opts && opts.later) return take;
-    const cloudResult = await startUpload(id, sectionKey, take.instrument, take.label, blob, durationSec);
-    if (cloudResult.ok) {
-      updateTakeMeta(sectionKey, id, { savedToCloud: true, cloudTrackId: cloudResult.cloudTrackId, cloudFileUrl: cloudResult.cloudFileUrl });
-    }
-    return take;
+    const sent = startUpload(id, sectionKey, take.instrument, take.label, blob, durationSec).then((cloudResult) => {
+      if (cloudResult.ok) updateTakeMeta(sectionKey, id, { savedToCloud: true, cloudTrackId: cloudResult.cloudTrackId, cloudFileUrl: cloudResult.cloudFileUrl });
+    });
+    if (opts && opts.calm) { take.kept = savedLocal || !!savedToDisk; return take; } // la subida sigue sola: no hay que esperarla para seguir grabando
+    await sent; return take;
   }
 
   // Cántalo entrega aquí un audio ya tocado por el instrumento. Entra por el mismo camino que una
@@ -1423,94 +1395,28 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     return { id: take.id, label: info.label, kept: !!(saved.savedLocal || saved.savedToDisk || saved.savedToCloud), original: !!saved.original };
   }
 
-  // Owner: "la grabación puede cruzar de una sección a la siguiente sin
-  // parar... debe empalmar" -- si la toma completa cruzó el límite de
-  // una o más secciones, se corta en software (sample-accurate, sin
-  // click audible) exactamente en cada límite real de sección y se
-  // guarda un pedazo por cada una -- así cada pedazo queda del tamaño
-  // real que se grabó ahí (medio compás, un compás, la sección entera,
-  // lo que sea) y, al reproducirse juntos, empalman sin hueco ni corte.
-  // Si no hay límites de canción disponibles (ej. Chart no montado) o
-  // el audio no se puede decodificar, se guarda todo como ANTES -- una
-  // sola toma bajo la sección actual, sin re-codificar.
-  async function splitRecordingIntoSectionTakes(blob) {
-    const fallbackSectionKey = getCurrentSectionKey();
-    const boundaries = window.Studio936SuiteProChart?.getSongSectionBoundaries?.() || [];
-    if (!boundaries.length) return [{ sectionKey: fallbackSectionKey, blob, startSec: recordStartSongSec, durationSec: recordSeconds }];
-
-    let decoded = null;
-    let decodeCtx = null;
-    try {
-      decodeCtx = getMainAudioCtx() || new (window.AudioContext || window.webkitAudioContext)();
-      const arrBuf = await blob.arrayBuffer();
-      decoded = await decodeCtx.decodeAudioData(arrBuf);
-    } catch (_) { decoded = null; }
-    if (!decoded) return [{ sectionKey: fallbackSectionKey, blob, startSec: recordStartSongSec, durationSec: recordSeconds }];
-
-    const recordEndSongSec = recordStartSongSec + decoded.duration;
-    const EPS = 0.05;
-    const overlapping = boundaries.filter(b => b.endSec > recordStartSongSec + EPS && b.startSec < recordEndSongSec - EPS);
-    if (!overlapping.length) return [{ sectionKey: fallbackSectionKey, blob, startSec: recordStartSongSec, durationSec: recordSeconds }];
-
-    const pieces = overlapping.map((b) => {
-      const segStartSong = Math.max(b.startSec, recordStartSongSec);
-      const segEndSong = Math.min(b.endSec, recordEndSongSec);
-      return { sectionKey: b.instanceKey || b.section, sectionLabel: b.label, startSec: segStartSong, durationSec: segEndSong - segStartSong };
-    }).filter(p => p.durationSec > EPS);
-
-    if (pieces.length <= 1) return [{ sectionKey: pieces[0]?.sectionKey || fallbackSectionKey, blob, startSec: recordStartSongSec, durationSec: recordSeconds }];
-
-    return pieces.map((p) => {
-      const offsetInBuffer = p.startSec - recordStartSongSec;
-      const sliced = sliceAudioBuffer(decodeCtx, decoded, offsetInBuffer, offsetInBuffer + p.durationSec);
-      return { sectionKey: p.sectionKey, sectionLabel: p.sectionLabel, blob: audioBufferToWavBlob(sliced), startSec: p.startSec, durationSec: p.durationSec };
-    });
-  }
-
-  async function saveTake() {
-    if (!pendingBlob) return;
-    const currentSectionKey = getCurrentSectionKey();
-    // CAMBIO 506: abortar si no hay sección real -- Owner: pero si el
-    // selector de arriba está en "Canción completa" (__song__), todavía
-    // podemos saber la sección real de verdad a partir de dónde está el
-    // péndulo (recordStartSongSec + los límites reales de la canción) --
-    // antes esto rechazaba la toma igual, aunque el péndulo SÍ estuviera
-    // sobre una sección concreta.
-    let hasRealSection = !!currentSectionKey && currentSectionKey !== '__song__';
-    if (!hasRealSection) {
-      const boundaries = window.Studio936SuiteProChart?.getSongSectionBoundaries?.() || [];
-      hasRealSection = boundaries.some(b => recordStartSongSec >= b.startSec - 0.05 && recordStartSongSec < b.endSec + 0.05);
+  // Owner: "la grabación puede cruzar de una sección a la siguiente sin parar... debe empalmar" -- se corta
+  // en la muestra exacta de cada límite y se guarda una toma por parte (groupAt dice cómo se vuelven a pegar).
+  // Lo que se oyó antes de darle ▶ no se bota: queda escondido al comienzo del primer pedazo, y se recupera estirando el borde.
+  async function saveTape(got) {
+    const G = window.Studio936Grabar, spb = barSec(), bounds = (chartApi().getSongSectionBoundaries?.() || []).map(b => ({ key: b.instanceKey || b.section, label: b.label, from: b.startSec, to: b.endSec })), saved = [];
+    for (const lap of G.laps(got, recordStartSongSec)) {
+      const pieces = G.share(bounds, lap.song, lap.skip, lap.to - lap.from), group = uid();
+      for (let i = 0; i < pieces.length; i++) {
+        const p = pieces[i], key = p.key || getCurrentSectionKey() || songMarks()[0]?.key || 'verse1', dur = p.to - p.from, mark = markOf(key), at = mark ? mark.at : 0, zero = p.song - p.skip; // zero: en qué segundo de la canción empieza el audio de este pedazo
+        // Si después se volvió a pasar por los mismos compases, suena lo último; lo de antes queda escondido, no se bota.
+        const seen = G.minus([p.song, zero + dur], lap.over), whole = !p.skip && seen.length === 1 && seen[0][0] === p.song && seen[0][1] === zero + dur, clip = (x, z, deleted) => ({ id: uid(), startSec: x - zero, endSec: z - zero, deleted, bar: Math.max(0, (x - at) / spb) });
+        saved.push(await saveOneSegmentTake(key, G.wav(got, lap.from + p.from, lap.from + p.to), p.song, dur, pieces.length > 1 ? p.label || key : '', group, i, pieces.length, {
+          instrument: got.lane, bar: mark ? Math.max(0, (p.song - at) / spb) : undefined, calm: true, groupAt: pieces.length > 1 ? p.from : undefined, onSaved() {},
+          clips: whole ? undefined : seen.length ? seen.map(([x, z]) => clip(x, z, false)) : [clip(p.song, zero + dur, true)] }));
+        if (!seen.length) saved.hidden = (saved.hidden || 0) + 1;
+      }
     }
-    if (!hasRealSection) {
-      toast('⚠️ Elegí una sección concreta (Verso, Coro, etc.) antes de grabar — no se guardó nada.');
-      if (pendingObjectUrl) { try { URL.revokeObjectURL(pendingObjectUrl); } catch (_) {} }
-      pendingBlob = null;
-      pendingObjectUrl = null;
-      recordSeconds = 0;
-      return;
-    }
-    const blobForSplit = pendingBlob;
-    if (pendingObjectUrl) { try { URL.revokeObjectURL(pendingObjectUrl); } catch (_) {} }
-    pendingObjectUrl = null;
-    pendingBlob = null;
-    const savedRecordSeconds = recordSeconds;
-    recordSeconds = 0;
-    renderPanelBody();
-
-    const pieces = await splitRecordingIntoSectionTakes(blobForSplit);
-    const groupId = uid();
-    const lastSection = pieces[pieces.length - 1].sectionKey;
-    for (let i = 0; i < pieces.length; i++) {
-      const p = pieces[i];
-      const extraLabel = pieces.length > 1 ? (p.sectionLabel || p.sectionKey) : '';
-      await saveOneSegmentTake(p.sectionKey, p.blob, p.startSec, p.durationSec || savedRecordSeconds, extraLabel, groupId, i, pieces.length);
-    }
-    if (pieces.length > 1) {
-      toast('✅ Grabación guardada en ' + pieces.length + ' pedazos (cruzó de sección) — instrumento "' + (infoOf(currentInstrument).label) + '".');
-    } else {
-      toast('✅ Toma guardada — sección "' + lastSection + '", instrumento "' + (infoOf(currentInstrument).label) + '".');
-    }
-    renderPanelBody();
+    announce({ sectionKey: saved[0].section, instrument: got.lane });
+    const name = infoOf(got.lane).label;
+    if (saved.some(t => !t.kept)) toast('⚠️ El navegador no tiene espacio: la toma de «' + name + '» suena, pero se pierde al cerrar. Bájala desde la lista de pistas.');
+    else if (got.peak < .002) toast('⚠️ No llegó sonido a «' + name + '». Revisa la entrada y el volumen del micrófono.');
+    else toast('✅ Toma guardada en «' + name + '»' + (saved.hidden ? '. Suena la última vuelta; las anteriores quedaron en la lista de pistas.' : saved.length > 1 ? ', repartida en ' + saved.length + ' partes.' : '.'));
   }
 
   async function ensureTakePlayable(take) {
@@ -1710,28 +1616,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     muteRow.appendChild(muteCheckbox);
     muteRow.appendChild(document.createTextNode(' Silenciar fondo mientras grabo'));
     body.appendChild(muteRow);
-    const live = mediaRecorder && mediaRecorder.state === 'recording';
+    const live = !!tape;
     const recRow = el('div', 's936tr-recrow');
     const recBtn = el('button', 's936tr-recbtn' + (live ? ' live' : ''), live ? '⏹ Detener' : '⏺ Grabar');
     recBtn.onclick = handleRecClick;
     const timer = el('div', 's936tr-timer', fmtTime(recordSeconds));
     recRow.append(recBtn, timer);
     body.appendChild(recRow);
-    if (pendingBlob && pendingObjectUrl) {
-      const pending = el('div', 's936tr-pending');
-      pending.appendChild(el('div', '', 'Toma lista:'));
-      const audio = document.createElement('audio');
-      audio.controls = true; audio.src = pendingObjectUrl;
-      pending.appendChild(audio);
-      const actions = el('div', 's936tr-actions');
-      const saveBtn = el('button', 's936tr-btn', '💾 Guardar pista');
-      saveBtn.onclick = saveTake;
-      const discardBtn = el('button', 's936tr-btn secondary', 'Descartar');
-      discardBtn.onclick = discardPending;
-      actions.append(saveBtn, discardBtn);
-      pending.appendChild(actions);
-      body.appendChild(pending);
-    }
     const listWrap = el('div', 's936tr-list');
     listWrap.appendChild(el('h5', '', 'Pistas guardadas de esta sección'));
     const takes = listTakesForSection(sectionKey);
@@ -1761,10 +1652,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         // nadie la llamaba.
         const takeActions = el('div', 's936tr-take-actions');
         const dlBtn = el('button', 's936tr-btn secondary small', '⬇ Descargar');
-        dlBtn.onclick = () => {
+        dlBtn.onclick = async () => {
           if (!takeUrl) return;
+          const type = (await fetch(takeUrl).then(r => r.blob()).catch(() => null))?.type || '', ext = (/wav|flac|mpeg|mp4|ogg/.exec(type) || ['webm'])[0].replace('mpeg', 'mp3').replace('mp4', 'm4a');
           const a = document.createElement('a');
-          a.href = takeUrl; a.download = 'studio936-' + take.instrument + '-' + take.id + '.webm';
+          a.href = takeUrl; a.download = 'studio936-' + take.instrument + '-' + take.id + '.' + ext;
           document.body.appendChild(a); a.click(); a.remove();
         };
         takeActions.appendChild(dlBtn);
@@ -1857,10 +1749,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   // Programa lo que falta por sonar. Se puede llamar otra vez en plena canción, después de editar.
   // Dos pedazos del mismo audio que van seguidos (cambia la sección, o se partió) se tocan pegados, sin desvanecer en la unión.
-  // hits: [{ a, z: cuándo empieza y termina, from, to: qué parte del audio, src }]
+  // hits: [{ a, z: cuándo empieza y termina, in: en qué segundo de la grabación, src: cuál grabación }]
+  const seamOf = (take, from) => ({ src: take.groupAt != null ? take.groupId : audioOf(take), from: from + (take.groupAt || 0) });
   function joinSeams(hits) {
     const by = {}; hits.forEach(h => (by[h.src] = by[h.src] || []).push(h));
-    Object.values(by).forEach(l => { l.sort((x, y) => x.a - y.a); l.forEach((h, i) => { const n = l[i + 1]; if (n && Math.abs(n.a - h.z) < 0.002 && Math.abs(n.from - h.to) < 0.002) { h.tied = true; n.held = true; } }); });
+    Object.values(by).forEach(l => { l.sort((x, y) => x.a - y.a); l.forEach((h, i) => { const n = l[i + 1]; if (n && Math.abs(n.a - h.z) < 0.002 && Math.abs(n.in - h.in - (h.z - h.a)) < 0.002) { h.tied = true; n.held = true; } }); });
     return hits;
   }
   function schedulePlayback() {
@@ -1872,7 +1765,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const moved = !!chartApi().practice?.tone?.(); // en otro tono, de lo grabado solo sirve la batería
     const hits = joinSeams(run.spans.flatMap(span => { const mark = markOf(span.key); return listTakesForSection(span.key).flatMap(take => visibleClips(take).map(clip => {
       const pos = clipPos(take, clip, spb, mark ? mark.at : span.at), dur = Math.min(clip.endSec - clip.startSec, span.dur - pos);
-      return { span, clip, a: span.at + pos, z: span.at + pos + dur, from: clip.startSec, to: clip.startSec + dur, src: takeInstrument(take) + '/' + audioOf(take) };
+      return { span, clip, a: span.at + pos, z: span.at + pos + dur, from: clip.startSec, take, in: seamOf(take, clip.startSec).from, src: takeInstrument(take) + '/' + seamOf(take, 0).src };
     })); }));
     run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
       const instrument = takeInstrument(take), mark = markOf(span.key);
@@ -1889,7 +1782,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
           if (!(dur > 0.01)) return;
           const source = ctx.createBufferSource(), edge = ctx.createGain(), f = Math.min(0.005, dur / 3);
           source.buffer = buffer; source.connect(edge); edge.connect(out);
-          const seam = hits.find(h => h.span === span && h.clip.id === clip.id && h.src === instrument + '/' + audioOf(take) && h.from === clip.startSec) || {};
+          const seam = hits.find(h => h.span === span && h.clip.id === clip.id && h.take.id === take.id && h.from === clip.startSec) || {};
           if (seam.held && late <= 0) edge.gain.setValueAtTime(1, when); else { edge.gain.setValueAtTime(0, when); edge.gain.linearRampToValueAtTime(1, when + f); }
           if (!seam.tied) { edge.gain.setValueAtTime(1, when + dur - f); edge.gain.linearRampToValueAtTime(0, when + dur); }
           source.start(when, from, dur); playingSources.push(source);
@@ -1933,9 +1826,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.addEventListener('studio936:chart-practice-start', (ev) => {
     const detail = ev?.detail || {};
     startSyncedPlayback(detail);
+    markTape();
     stopPlayhead();
   });
-  window.addEventListener('studio936:chart-practice-loop', () => { if (playRun && playRun.detail) startSyncedPlayback(playRun.detail.again || playRun.detail); });
+  window.addEventListener('studio936:chart-practice-loop', () => { if (playRun && playRun.detail) startSyncedPlayback(playRun.detail.again || playRun.detail); markTape(); });
+  // Mientras se graba, la canción arrancó (se prendió ● y después ▶) o volvió a empezar: desde aquí lo grabado va en otro lugar.
+  function markTape() { const m = tape && songClock(); if (!m) return; if (!tape.marks.length) recordStartSongSec = m.song; tape.marks.push(m); }
   window.addEventListener('studio936:chart-practice-stop', () => { stopSyncedPlayback(); stopPlayhead(); });
 
   // Cambio 514: al elegir una sección distinta arriba (sin darle Play),
@@ -1948,7 +1844,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
   });
 
-  function isRecordingActiveNow() { return !!(mediaRecorder && mediaRecorder.state === 'recording'); }
+  function isRecordingActiveNow() { return !!tape; }
 
   function showStaticPlayheadAtSection(sectionKey) {
     stopPlayhead();
@@ -2386,6 +2282,6 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     setLaneVolume, setLaneMute, setLanePan,
     startRecording, stopRecording, stopAndSaveTake, addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !!guideState().muted, setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !!getLaneState('', id).muted, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
-    isRecordingActive: () => !!(mediaRecorder && mediaRecorder.state === 'recording')
+    isRecordingActive: isRecordingActiveNow
   };
 })();
