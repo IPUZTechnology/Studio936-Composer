@@ -27,9 +27,9 @@
     nodo.port.onmessage = (e) => { Object.assign(x, e.data); if (e.data.aprende) aprende(id, e.data.aprende); }; nodo.connect(parte); nodo.port.postMessage({ puerto: true }, [await puerto]); x.fin = () => { nodo.port.postMessage({ fin: true }); nodo.disconnect(); parte.disconnect(); }; return x;
   }
   // Todo lo que se pide de un mismo aparato en un mismo reloj sale de una sola lectura: voz y guitarra quedan alineadas a la muestra.
-  const juntas = new WeakMap(); async function comparte(c, id, seguro) {
+  const juntas = new WeakMap(), vivas = new Set(); async function comparte(c, id, seguro) {
     if (!juntas.has(c)) juntas.set(c, new Map()); const m = juntas.get(c), k = id + (seguro ? '|s' : ''); if (!m.has(k)) { const v = { usos: 0, p: lectura(c, id, seguro) }; m.set(k, v); v.p.catch(() => { if (m.get(k) === v) m.delete(k); }); }
-    const v = m.get(k); v.usos++; let ya = false; const x = await v.p; return { x, suelta() { if (ya) return; ya = true; if (--v.usos) return; if (m.get(k) === v) m.delete(k); x.fin(); } };
+    const v = m.get(k); v.usos++; let ya = false; const x = await v.p; x.seguro = seguro || 0; vivas.add(x); return { x, suelta() { if (ya) return; ya = true; if (--v.usos) return; if (m.get(k) === v) m.delete(k); vivas.delete(x); x.fin(); } };
   }
   async function aparato(id) {
     if (abiertos.has(id)) return abiertos.get(id);
@@ -70,5 +70,5 @@
   media.getUserMedia = async (c) => { const k = c && c.audio && typeof c.audio === 'object' && codigo(c.audio.deviceId); if (!k) return pide(c); const s = await abre(k); if (c.video) (await pide({ video: c.video })).getTracks().forEach((t) => s.addTrack(t)); return s; };
   // Se desconectó el aparato o falló su controlador: las entradas terminan, como con cualquier micrófono, y lo grabado queda.
   E.sonido.aviso(async (m) => { if (!m.caido && !m.corte) return; for (const p of [...abiertos.values()]) { const a = await p.catch(() => null); if (!a || (m.corte && a.toma !== m.corte)) continue; for (const u of [...a.usos]) { u.t.stop(); u.t.dispatchEvent(new Event('ended')); } } sabe = null; media.dispatchEvent(new Event('devicechange')); });
-  root.Studio936Entradas = { segura, toda, cuantas, estado: async () => Promise.all([...abiertos.values()].map(async (p) => { const a = await p; return { id: a.id, canales: a.canales, tasa: a.tasa, colchon: a.colchon, retraso: a.retraso, deriva: a.deriva || 0, faltas: a.faltas, usos: a.usos.size }; })) };
+  root.Studio936Entradas = { segura, toda, cuantas, informe: () => [...vivas].map(({ seguro, canales, tasa, faltas, entraron, tarde, minimo, saltos, deriva }) => ({ seguro, canales, tasa, faltas, entraron, tarde, minimo, saltos, deriva })), estado: async () => Promise.all([...abiertos.values()].map(async (p) => { const a = await p; return { id: a.id, canales: a.canales, tasa: a.tasa, colchon: a.colchon, retraso: a.retraso, deriva: a.deriva || 0, faltas: a.faltas, usos: a.usos.size }; })) };
 })(window);
