@@ -159,7 +159,7 @@
     // Qué sube, qué baja y qué se conserva lo decide js/nube.js. Aquí se habla con la nube,
     // siempre de a una cosa a la vez (cloudQueue), y se avisa solo cuando pasa algo.
     const Nube = window.Studio936Nube, Respaldo = () => window.Studio936Respaldo; // Respaldo (js/respaldo.js): los karaokes, los audios y el Estudio
-    const SYNC_EVERY = 2 * 60 * 1000;
+    const SYNC_EVERY = 20 * 1000;
     const SAVE_CHECK = 5000;     // antes de subir un guardado se mira si otro equipo la cambió
     let cloudQueue = Promise.resolve();
     let cloudBusy = false;       // hay algo subiendo o bajando
@@ -180,15 +180,18 @@
     }
 
     // Sube una canción y anota la huella de lo que quedó arriba.
+    // cloudAt: la fecha que tenía cada canción en la nube la última vez que se miró. Se manda al guardar: si otro equipo la cambió en ese instante, el servidor no la pisa («cambio»).
+    const cloudAt = new Map(), clash = new Set();
     async function cloudPut(item, isNew){
         const sent = Nube.print(item), id = encodeURIComponent(item.id), body = JSON.stringify(item), who = currentUser && currentUser.id;
         if(!who) return false;
-        let r = isNew ? await cloudCall('/api/compositions', 'POST', body) : await cloudCall('/api/compositions/' + id, 'PUT', body);
+        let r = isNew ? await cloudCall('/api/compositions', 'POST', body) : await cloudCall('/api/compositions/' + id + (cloudAt.has(item.id) ? '?base=' + cloudAt.get(item.id) : ''), 'PUT', body);
+        if(r.status === 409 && r.data?.error === 'cambio' && !isNew){ clash.add(item.id); return false; }
         if(!isNew && r.status === 404) r = await cloudCall('/api/compositions', 'POST', body);
         // "Nueva" que en realidad ya había llegado (se cortó la respuesta la vez pasada).
         else if(isNew && !r.ok && r.status) r = await cloudCall('/api/compositions/' + id, 'PUT', body);
         if(r.status === 401 && currentUser && currentUser.id === who){ currentUser = null; bump(); }
-        if(r.ok){ const book = Nube.open(who); book.base[item.id] = sent; delete book.off[item.id]; Nube.save(book, true); }
+        if(r.ok){ clash.delete(item.id); if(r.data?.updated) cloudAt.set(item.id, r.data.updated); else cloudAt.delete(item.id); const book = Nube.open(who); book.base[item.id] = sent; delete book.off[item.id]; Nube.save(book, true); }
         return r.ok;
     }
 
@@ -203,6 +206,7 @@
             cloudFailed = true; return [];
         }
         const book = Nube.open(who), todo = Nube.plan(store.compositions, r.data.compositions, book, Nube.others(book));
+        cloudAt.clear(); r.data.compositions.forEach((c) => { if(c.updated) cloudAt.set(c.id, c.updated); });
         const push = [], got = [], doubled = [], find = (id) => store.compositions.find(x => x.id === id);
         let changed = false;
         todo.forEach((t) => {
@@ -212,8 +216,10 @@
             if(t.do === 'push') push.push([mine, !!t.isNew]);
             if(t.do === 'add'){ store.compositions.push(t.cloud); book.base[t.id] = Nube.print(t.cloud); got.push(t.cloud); changed = true; }
             if(t.do === 'take'){
+                const fresh = getCurrentOpenCompositionId() === t.id && canRefresh();
                 Object.assign(mine, t.cloud); book.base[t.id] = Nube.print(mine); got.push(mine); changed = true;
-                if(getCurrentOpenCompositionId() === t.id) s936CloudToast('"' + mine.title + '" cambió en otro equipo. Ábrela de nuevo para ver lo último.', true);
+                if(fresh && window.Studio936AppBridge.loadProject(mine.project) !== false){ setCurrentOpenCompositionId(t.id); markSaved(); settle(t.id); s936CloudToast('"' + mine.title + '" se puso al día con lo de tu otro equipo.', true); }
+                else if(getCurrentOpenCompositionId() === t.id) s936CloudToast('"' + mine.title + '" cambió en otro equipo. Ábrela de nuevo para ver lo último.', true);
             }
             if(t.do === 'both'){
                 const wasOpen = getCurrentOpenCompositionId() === t.id;
@@ -230,7 +236,7 @@
         let failed = 0; const sent = [];
         for(const [item, isNew] of push){
             if(!store.compositions.includes(item)) continue;
-            if(await cloudPut(item, isNew)) sent.push(item); else failed++;
+            if(await cloudPut(item, isNew)) sent.push(item); else if(clash.has(item.id)) setTimeout(cloudSoon, 0, 400); else failed++;
             if(!currentUser) break;
         }
         for(const t of todo.filter(x => x.do === 'delete')){
@@ -263,7 +269,23 @@
         // Las que se quedaron a medias otra vez (se cortó el internet mientras subían).
         const state = cloudStates();
         for(const item of store.compositions.slice()) if(!(sent || []).includes(item) && state(item) === 'nube' && halfUp(item)) await s936SyncTakes(item, null, true);
-        Respaldo().now();
+        await checkTakes(); Respaldo().now();
+    }
+
+    // Que una grabación diga «en la nube» no basta: una vez por sesión se confirma con el servidor. Si no está y aquí sí, sube otra vez. Si estaba en la papelera y una canción la usa, vuelve.
+    let checked = ''; const trackList = async () => { const r = await cloudCall('/api/tracks'); return r.ok && Array.isArray(r.data?.tracks) ? r.data : null; };
+    async function checkTakes(){
+        const who = currentUser?.id; if(!who || checked === who) return; const d = await trackList(); if(!d || currentUser?.id !== who) return; checked = who;
+        const there = new Map(d.tracks.map((t) => [t.id, t])), T = window.Studio936TrackRecorder, state = cloudStates(), again = [];
+        for(const item of store.compositions.slice()){
+            if(!['nube', 'aqui'].includes(state(item))) continue; let hit = false;
+            for(const a of takesIn(item).flatMap(([, t]) => [t, t.original])){
+                if(!a?.cloudTrackId || a.audio) continue; const t = there.get(a.cloudTrackId); if(t && !t.gone) continue;
+                if(t) await cloudCall('/api/tracks/' + encodeURIComponent(t.id) + '/vuelve', 'POST'); else if(await T?.localAudio?.(a.id)){ a.savedToCloud = false; a.cloudTrackId = a.cloudFileUrl = null; hit = true; }
+            }
+            if(hit){ item.updated = Date.now(); again.push(item); }
+        }
+        if(again.length){ saveStore(); for(const item of again){ if(isOpenSong(item.id)) window.Studio936TrackRecorder.unsure?.(new Set(takesIn(item).flatMap(([, t]) => [t, t.original]).filter((a) => a && !a.cloudFileUrl).map((a) => a.id))); await s936SyncTakes(item, null, true); } }
     }
 
     // Guardar: si hace rato no se mira la nube, primero se revisa que otro equipo no la haya cambiado.
@@ -277,7 +299,8 @@
             const book = Nube.open(currentUser.id);
             if(Nube.others(book).has(item.id)){ s936CloudToast('"' + item.title + '" es de otra cuenta. Duplícala para tenerla en la tuya.', false); return false; }
             if(book.base[item.id] === Nube.print(item)) return true;
-            const ok = await cloudPut(item, !book.base[item.id] && !book.off[item.id]);
+            let ok = await cloudPut(item, !book.base[item.id] && !book.off[item.id]);
+            if(!ok && clash.delete(item.id)){ await cloudRound(); ok = store.compositions.every((x) => x.project !== item.project || cloudStates()(x) === 'nube'); }
             cloudFailed = !ok;
             if(!ok) s936CloudToast('"' + item.title + '" no llegó a la nube. Quedó guardada aquí y se vuelve a intentar solo.', false);
             else if(!quiet) s936CloudToast('"' + item.title + '" quedó en la nube.', true);
@@ -332,9 +355,30 @@
         return { kind, text, state, user: currentUser, waiting: atDoor, todo: n };
     }
 
-    // ---------------------------------------------------------------
-    // Utilidades
-    // ---------------------------------------------------------------
+    // El aviso de arriba, siempre a la vista: ¿lo que hay está a salvo? guardar: la canción abierta tiene cambios; falta: se intenta solo; lejos: sin internet.
+    let openDirty = false, dirtyAt = 0;
+    function sync(){
+        const c = cloudInfo(), R = Respaldo().state, l = Object.values(R.marks), count = (...k) => l.filter((m) => k.includes(m)).length, off = navigator.onLine === false || noAnswer, left = c.todo + (currentUser ? count('aqui', 'sube', 'falla') : 0), things = (n) => n === 1 ? '1 cosa' : n + ' cosas', T = window.Studio936TrackRecorder;
+        if(T?.isRecordingActive?.()) return { kind:'graba', text:'Grabando', long:'Lo que grabas va quedando en el disco cada dos segundos.' };
+        if(Date.now() - dirtyAt > 3500 && !window.Studio936AppBridge?.isMainPlaying?.()){ dirtyAt = Date.now(); openDirty = !isSaved() && !isSample(); }
+        if(openDirty) return { kind:'guardar', text:'Sin guardar', long:'La canción abierta tiene cambios. Están en este equipo: toca aquí para guardarlos en tu Librería' + (currentUser ? ' y en la nube.' : '.') };
+        if(off) return { kind:'lejos', text:left ? left + ' por subir' : 'Sin internet', long:'Sin conexión con la nube. Todo queda guardado en este equipo y, con tu cuenta, sube solo cuando vuelva el internet.' };
+        if(!currentUser) return { kind:'cuenta', text:'Solo aquí', long:'Todo se guarda en este equipo. Entra a tu cuenta para tenerlo también en la nube.' };
+        if(R.why === 'lleno' || count('lleno')) return { kind:'mal', text:'Nube llena', long:'Lo que no cupo sigue en este equipo. Mira «Mi nube».' };
+        if(cloudBusy || R.phase === 'sube' || R.phase === 'trae') return { kind:'sube', text:left ? 'Subiendo ' + left : 'Revisando', long:'Puedes seguir trabajando. Si cierras, sigue después donde iba.' };
+        if(left || cloudFailed || takesFailed) return { kind:'falta', text:(left || 1) + ' por subir', long:things(left || 1) + ' por subir. Se intenta solo; mientras tanto está en este equipo.' };
+        if(count('elige')) return { kind:'escoge', text:'Escoge', long:things(count('elige')) + ' muy grande: escoge si se queda solo en este computador o también va a la nube.' };
+        const only = count('solo'); return { kind:'salvo', text:'Sincronizado', long:'Todo está en la nube' + (only ? ', menos ' + things(only) + ' que dejaste solo en este computador.' : '.') };
+    }
+    setInterval(() => { if(!document.hidden) bump(); }, 4000);
+
+    // La papelera de las grabaciones de los canales.
+    async function binnedTakes(){ const d = currentUser && await trackList(); return d ? d.tracks.filter((t) => t.gone).map((t) => ({ ...t, song:store.compositions.find((c) => c.id === t.song)?.title || '' })) : []; }
+    async function takeBack(t){
+        let blob; try { const r = await fetch(S936_API_BASE + '/api/tracks/' + encodeURIComponent(t.id) + '/file', { credentials:'include' }); if(!r.ok) throw 0; blob = await r.blob(); } catch(_) { throw { code:'red' }; }
+        const r = await addAudio({ title:'Recuperada · ' + (t.label || 'Grabación'), blob, dur:t.dur }); if(!r.kept) throw { code:'lugar' }; await takeErase(t.id).catch(() => {}); return r.id;
+    }
+    async function takeErase(id){ const r = await cloudCall('/api/tracks/' + encodeURIComponent(id) + '?ya=1', 'DELETE'); if(!r.ok) throw { code:r.status === 409 ? 'en_uso' : 'red' }; }
 
     // ---------------------------------------------------------------
     // Utilidades
@@ -510,6 +554,9 @@
     // grande (IndexedDB). Cuando la rápida no alcanza, la grande queda como la buena.
     const REV_KEY = 's936_library_rev';
     const QUICK_MAX = 3.5e6;
+    let bigRev = 0; // hasta dónde va la copia grande
+    // El navegador se llenó y hay que anotar una grabación: la copia rápida de la Librería deja su lugar, si la grande ya la tiene.
+    const makeRoom = () => { if(!localStorage.getItem(STORE_KEY)) return false; if(bigRev < readRev()){ keepBig(readRev(), JSON.stringify(store), true); return false; } localStorage.removeItem(STORE_KEY); return true; };
     let storeLoaded = false, storeTouched = false, bigPending = false, warnedFull = false;
     const readRev = () => Number(localStorage.getItem(REV_KEY)) || 0;
 
@@ -523,7 +570,7 @@
 
     async function keepBig(rev, text, quick){
         try {
-            await Nube.keep(rev, text);
+            await Nube.keep(rev, text); bigRev = Math.max(bigRev, rev);
             // Ya está a salvo en la grande: se libera la rápida para la canción que se está escribiendo.
             if(!quick && readRev() < rev) try { localStorage.removeItem(STORE_KEY); localStorage.setItem(REV_KEY, String(rev)); } catch(_) {}
         } catch(_) {
@@ -536,7 +583,7 @@
     // Al abrir: si la copia grande es la más nueva, esa manda, más lo que se haya guardado entre tanto.
     async function wakeStore(){
         let big = null;
-        try { big = await Nube.restore(); } catch(_) {}
+        try { big = await Nube.restore(); bigRev = big?.rev || 0; } catch(_) {}
         try {
             const quickMissing = !localStorage.getItem(STORE_KEY);
             if(big && big.text && (quickMissing || big.rev > readRev())){
@@ -987,18 +1034,30 @@
     }
     // Lo que se cambió queda guardado solo, con la puerta de vuelta: «Deshacer» deja la canción como estaba. Falso si no se pudo.
     let undone = null;
-    function keepOpen(){
+    function keepOpen(hush){
         if(isSaved()) return true;
         const item = openItem(); if(!item) return false; if(isSaved()) return true;
         const was = JSON.parse(JSON.stringify({ project:item.project, title:item.title, author:item.author, genre:item.genre })), n = store.compositions.length; undone = was.project;
         window.Studio936AppBridge?.saveLocal?.(); if(!isSaved()) return false; if(store.compositions.length !== n) return true; // quedó aparte: ya se avisó
-        const mark = item.project;
+        if(hush) return true; const mark = item.project;
         s936CloudToast('Guardé los cambios de «' + item.title + '».', true, { label:'Deshacer', run(){
             const now = store.compositions.find((c) => c.id === item.id); if(!now || now.project !== mark) return s936CloudToast('Ya no se puede: «' + item.title + '» cambió después.', false);
             Object.assign(now, was, { updated:Date.now() }); saveStore(); s936UpdateCloudComposition(now, true); if(isOpenSong(now.id)){ window.Studio936AppBridge?.loadProject?.(now.project); setCurrentOpenCompositionId(now.id); markSaved(); settle(now.id); } bump(); s936CloudToast('«' + now.title + '» quedó como estaba.', true);
         } });
         return true;
     }
+    // ¿Se puede poner al día lo que está abierto sin quitarle nada a la persona? Solo si no ha cambiado nada, no está sonando y no se está grabando.
+    const canRefresh = () => { const T = window.Studio936TrackRecorder; return isSaved() && !T?.isRecordingActive?.() && !window.Studio936AppBridge?.isMainPlaying?.(); };
+    // Lo que se graba queda en la Librería solo, sin esperar a «Guardar»: así sube a la nube, o queda listo para subir cuando vuelva el internet.
+    let calm = false, takeTimer = null; const greeted = new Set();
+    async function keepRecorded(){
+        clearTimeout(takeTimer); await storeReady; const T = window.Studio936TrackRecorder, B = window.Studio936AppBridge;
+        if(T?.isRecordingActive?.()){ takeTimer = setTimeout(keepRecorded, 3000); return; }
+        const p = B?.getProjectSnapshot?.(), all = takesIn({ project:p }).map(([, t]) => t.id), item = openItem(), had = new Set(item ? takesIn(item).map(([, t]) => t.id) : []); if(!all.some((id) => !had.has(id))) return;
+        calm = true; try { if(item) keepOpen(true); else { setCurrentOpenCompositionId(null); B.saveLocal(); } } finally { calm = false; }
+        const now = store.compositions.find((c) => c.id === getCurrentOpenCompositionId()); if(now && !greeted.has(now.id)){ greeted.add(now.id); s936CloudToast('Lo que grabas en «' + now.title + '» se va guardando solo.', true); }
+    }
+    window.addEventListener('studio936:take-saved', (e) => { if(e.detail?.removed || e.detail?.reserved) return; clearTimeout(takeTimer); takeTimer = setTimeout(keepRecorded, 1500); });
     // La canción de muestra con la que abre el estudio, sin que nadie la haya tocado: no hay nada que guardar ni que preguntar.
     function isSample(){
         try {
@@ -1036,6 +1095,7 @@
         const recorder = window.Studio936TrackRecorder;
         if(!recorder?.uploadPendingTakes || !entry.project?.canales) return;
         try {
+            await storeReady; // con la Librería a medio leer no se sabe qué grabaciones se usan
             recorder.emptyTrash([...store.compositions.map(x => x.project), undone]);   // «Deshacer» todavía puede traerlas
             await saved;
             if(!currentUser || !Object.keys(entry.project.canales.takes).length) return;
@@ -1047,14 +1107,14 @@
                     const done = new Map(Object.values(project.canales.takes).flat().map(t => [t.id, t]));
                     Object.values(entry.project.canales?.takes || {}).flat().forEach(t => {
                         const d = done.get(t.id);
-                        if(d && d.savedToCloud) Object.assign(t, { savedToCloud:true, cloudTrackId:d.cloudTrackId, cloudFileUrl:d.cloudFileUrl });
+                        if(d && d.savedToCloud) Object.assign(t, { savedToCloud:true, cloudTrackId:d.cloudTrackId, cloudFileUrl:d.cloudFileUrl, ...(d.exact ? { exact:true } : {}) });
                     });
                 }
                 entry.updated = Date.now();
                 saveStore();
                 await s936UpdateCloudComposition(entry, true);
             }
-            if(r.uploaded) s936CloudToast((r.uploaded === 1 ? 'La grabación quedó' : r.uploaded + ' grabaciones quedaron') + ' en la nube.', true);
+            if(r.uploaded && !quiet) s936CloudToast((r.uploaded === 1 ? 'La grabación quedó' : r.uploaded + ' grabaciones quedaron') + ' en la nube.', true);
             takesFailed = r.local > 0;
             if(r.local && !quiet) s936CloudToast((r.local === 1 ? 'Una grabación no subió' : r.local + ' grabaciones no subieron') + ' a la nube. Sigue guardado aquí y se vuelve a intentar solo.', false);
             if(r.lost) lostTakes.set(entry.id, r.lost);
@@ -1077,7 +1137,7 @@
             saveStore();
             tryWriteCompositionJsonToConfiguredFolder(existing);
             setCurrentOpenCompositionId(existing.id); markSaved(snapshot);
-            s936SyncTakes(existing, s936UpdateCloudComposition(existing));
+            s936SyncTakes(existing, s936UpdateCloudComposition(existing, calm), calm);
             bump();
             return existing.id;
         }
@@ -1096,7 +1156,7 @@
         store.compositions.unshift(entry);
         saveStore();
         tryWriteCompositionJsonToConfiguredFolder(entry);
-        s936SyncTakes(entry, s936UpdateCloudComposition(entry));
+        s936SyncTakes(entry, s936UpdateCloudComposition(entry, calm), calm);
         setCurrentOpenCompositionId(entry.id); markSaved(snapshot);
         if(moved) s936CloudToast('"' + existing.title + '" había cambiado en otro equipo. Guardé la tuya aparte.', true);
         bump();
@@ -1470,13 +1530,13 @@
         // La misma huella de printNow, para una canción guardada que no está abierta.
         printOf: (x) => { try { const { produccion, ...p } = window.Studio936AppBridge.fillProject(x); return Nube.printSong(music(plain(p))); } catch(_) { return ''; } },
         // Para js/respaldo.js: lo que se guarda aquí, y lo que llega de la nube.
-        respaldo: { ready: storeReady, store: () => store, save(){ saveStore(); bump(); }, gotAudio(id){ if(audioObjectURLs[id]) URL.revokeObjectURL(audioObjectURLs[id]); delete audioObjectURLs[id]; hasAudio.add(id); bump(); }, lostAudio(id){ if(audioObjectURLs[id]) URL.revokeObjectURL(audioObjectURLs[id]); delete audioObjectURLs[id]; hasAudio.delete(id); bump(); },
+        respaldo: { makeRoom, ready: storeReady, store: () => store, save(){ saveStore(); bump(); }, gotAudio(id){ if(audioObjectURLs[id]) URL.revokeObjectURL(audioObjectURLs[id]); delete audioObjectURLs[id]; hasAudio.add(id); bump(); }, lostAudio(id){ if(audioObjectURLs[id]) URL.revokeObjectURL(audioObjectURLs[id]); delete audioObjectURLs[id]; hasAudio.delete(id); bump(); },
             async putFace(id, blob){ await media('faces', 'readwrite', (s) => s.put(blob, id)); if(faces[id]) URL.revokeObjectURL(faces[id].url); faces[id] = { url: URL.createObjectURL(blob), video: /^video\//.test(blob.type) }; bump(); } },
         importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
         getCurrentOpenCompositionId, setCurrentOpenCompositionId,
         getAlbums: () => store.albums || [], getCurrentUser: () => currentUser || null, getCompositions: () => store.compositions || [],
-        openComposition, addFromFile,
+        openComposition, addFromFile, say: s936CloudToast,
         // Solo para la pantalla (libreria/).
         motor: {
             mount(f, rules){ legal = rules || null; knowLegal(); paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
@@ -1489,7 +1549,7 @@
             change, remove, duplicate: duplicateComposition, publish: publishComposition, openComposition,
             saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), makeSound, split, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
             importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
-            cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, askCode: s936AskCode, useCode: s936UseCode, askMine: s936AskMine, confirmMine: s936ConfirmMine, mailReady: s936MailReady, accept: acceptLegal, whenYes, askErase, erase: eraseAccount, syncNow: s936SyncCompositionsOnLogin,
+            cloud: cloudInfo, sync, fresh(){ dirtyAt = 0; bump(); }, binnedTakes, takeBack, takeErase, login: s936Login, register: s936Register, logout: s936Logout, askCode: s936AskCode, useCode: s936UseCode, askMine: s936AskMine, confirmMine: s936ConfirmMine, mailReady: s936MailReady, accept: acceptLegal, whenYes, askErase, erase: eraseAccount, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); }
         }
     };
