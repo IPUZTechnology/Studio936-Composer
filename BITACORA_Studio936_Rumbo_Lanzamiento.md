@@ -714,6 +714,8 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Para que siga al día:** la regla está en `CLAUDE.md`, y `pruebas/guia.prueba.mjs` falla si una aplicación nueva no tiene tema o si la guía nombra un botón que ya no existe con ese texto. No detecta un paso que cambió de orden ni una foto vieja: eso lo mira quien hace el cambio.
 - **Calíope** aprende de la guía: su cuaderno del servidor se armó otra vez. Se publica primero el estudio y después el servidor, para que no mande a un tema que todavía no existe.
 - **Al prender algo** (Calíope, correos, tiendas, separar canales), corregir su texto en la guía.
+- **Visto al tomar las fotos, sin tocar:** en Practicar, a 1366 px de ancho y con un instrumento de nombre largo («Guitarra española»), su botón tapa el nombre del artista. En la cabina, con una sola guitarra, su dibujo tapa el letrero «Invitar un bajo».
+- **Pruebas:** `guia.prueba.mjs` y `guia.pantalla.js` (los veintitrés temas y a dónde lleva cada uno; computador, iPad y celular, en Chromium). **Sin probar:** iPad y celular de verdad.
 
 ## La pantalla de acordes (31 dic 2026, publicada el 1 ene 2027)
 
