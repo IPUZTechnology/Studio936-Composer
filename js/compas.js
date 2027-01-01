@@ -9,7 +9,7 @@
     '3/4': { id: '3/4', n: 3, pasos: 12, pulso: 4, tope: [60, 220], cuenta: 'Uno, dos, tres' },
     '6/8': { id: '6/8', n: 3, pasos: 12, pulso: 6, tope: [60, 160], cuenta: 'Uno, dos, tres, cuatro, cinco, seis' }
   };
-  const ESTILO = { bambuco: '6/8', pasillo: '3/4' };
+  const ESTILO = { bambuco: '6/8', pasillo: '3/4', pasillolento: '3/4' };
   const de = (style) => TIPOS[ESTILO[style]] || TIPOS['4/4'];
   const ahora = () => { let s = ''; try { s = root.Studio936AppBridge?.getStyle?.() || ''; } catch (_) {} return de(s); };
   // El tempo se guarda en negras por minuto. En 6/8 se muestra como lo cuenta el músico: la negra con puntillo.

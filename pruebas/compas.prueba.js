@@ -1,7 +1,7 @@
 // node pruebas/compas.prueba.js — en cuánto cuenta la canción: 4/4 como siempre, 3/4 en el pasillo y 6/8 en el bambuco.
 const assert = require('assert'); global.window = global; const C = require('../js/compas.js'), R = require('../js/ritmos.js'), O = require('../js/orquesta.js'), A = require('../js/acordes-guia.js'), M = require('../js/mapas-acordes.js'); O.use(A.parse, (n, i) => M.find(n, i, A.parse));
 // Solo dos estilos cuentan de a tres; los demás, y lo que no se conozca, de a cuatro.
-assert.deepStrictEqual(Object.keys(O.BANDS).filter((s) => C.de(s).id !== '4/4').sort(), ['bambuco', 'pasillo']); assert.strictEqual(C.de('bambuco').id, '6/8'); assert.strictEqual(C.de('pasillo').id, '3/4'); assert.strictEqual(C.de('').id, '4/4'); assert.strictEqual(C.ahora().id, '4/4');
+assert.deepStrictEqual(Object.keys(O.BANDS).filter((s) => C.de(s).id !== '4/4').sort(), ['bambuco', 'pasillo', 'pasillolento']); assert.strictEqual(C.de('bambuco').id, '6/8'); assert.strictEqual(C.de('pasillo').id, '3/4'); assert.strictEqual(C.de('').id, '4/4'); assert.strictEqual(C.ahora().id, '4/4');
 Object.keys(O.BANDS).forEach((s) => assert.strictEqual(O.BANDS[s].pasos || 16, C.de(s).pasos, s)); R.GENRES.forEach((g) => g.variants.forEach((v) => assert.strictEqual(R.pasos(R.preset(g.id, v)), C.de(g.id).pasos, g.id + v)));
 // El tempo: en 6/8 se ve la negra con puntillo; en los otros dos, lo mismo que se guarda.
 const [cuatro, tres, seis] = ['pop', 'pasillo', 'bambuco'].map(C.de); assert.strictEqual(C.vista(95, cuatro), 95); assert.strictEqual(C.vista(130, tres), 130); assert.strictEqual(C.vista(150, seis), 100); assert.strictEqual(C.real(120, seis), 180);
@@ -9,7 +9,9 @@ assert.deepStrictEqual(C.topes(cuatro), [60, 160]); assert.strictEqual(C.cabe(99
 assert.strictEqual(C.segundos(120, cuatro), 2); assert.strictEqual(C.segundos(120, tres), 1.5); assert.strictEqual(C.segundos(150, seis), 1.2);
 // El metrónomo: cuatro clics, tres o dos.
 const clics = (c) => Array.from({ length: c.pasos }, (_, s) => C.clic(s, c)).join(''); assert.strictEqual(clics(cuatro), '2000100010001000'); assert.strictEqual(clics(tres), '200010001000'); assert.strictEqual(clics(seis), '200000100000'); assert.strictEqual(C.clic(-16, cuatro), 2);
-assert.deepStrictEqual([cuatro, tres, seis].map((c) => C.conteo(c).length), [4, 3, 6]); assert(C.conteo(seis).every((x) => x.en < 3)); assert(C.iguales('pop', 'salsa') && !C.iguales('pop', 'pasillo') && !C.iguales('pasillo', 'bambuco'));
+assert.deepStrictEqual([cuatro, tres, seis].map((c) => C.conteo(c).length), [4, 3, 6]); assert(C.conteo(seis).every((x) => x.en < 3)); assert(C.iguales('pop', 'salsa') && !C.iguales('pop', 'pasillo') && !C.iguales('pasillo', 'bambuco') && C.iguales('pasillo', 'pasillolento'));
+// El Chart busca el estilo en minúsculas: con una mayúscula, tocaría la banda de pop.
+Object.keys(O.BANDS).forEach((s) => assert.strictEqual(s, s.toLowerCase()));
 // Dónde cae el bajo, que es lo que separa a los dos: el del bambuco calla el primer golpe; el del pasillo cae ahí. El tiple suena en los dos.
 const run = (style, section) => { const cast = O.castFor(style, 'piano'), mem = {}, out = []; for (let bar = 0; bar < 8; bar++) for (let step = 0; step < 12; step++) O.events({ style, step, bar, section, chord: 'Am', next: 'Am', left: 12 - step, since: bar ? 12 + step : step, cast, mem }).forEach((e) => out.push({ ...e, bar, step })); return out; };
 const pasos = (l, f) => [...new Set(l.filter((e) => f(e) && e.bar).map((e) => e.step))].sort((a, b) => a - b); for (const s of ['verse', 'chorus']) { const b = run('bambuco', s), p = run('pasillo', s), bajo = (e) => e.role === 'bajo', tiple = (e) => e.inst === 'tiple';
