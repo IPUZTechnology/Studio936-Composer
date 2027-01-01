@@ -60,6 +60,6 @@
   const css = document.createElement('style'); css.textContent = '.s936ic{display:flex;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 1.500px rgba(96,216,245,.55))} .s936ic.is-big{width:210px;height:210px;filter:drop-shadow(0 0 4px rgba(96,216,245,.35))} .s936ic-card{position:fixed;z-index:100002;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 14px 14px;border-radius:26px;border:1px solid rgba(45,220,170,.7);background:#0b1013;color:#e8f4f2;font:600 14px/1.2 Inter,system-ui,sans-serif;pointer-events:none;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:s936ic .16s ease-out} @keyframes s936ic{from{opacity:0;transform:translateX(-6px)}} @media (prefers-reduced-motion:reduce){.s936ic-card{animation:none}}'; document.head.append(css);
   root.Studio936Iconos = { art, chart, kind, all: FILES.concat(Object.keys(DRAW)) };
   // Se traen con calma al abrir: así salen al instante y quedan guardados para trabajar sin internet.
-  const warm = () => FILES.forEach((f) => { new Image().src = 'img/ico/' + f + '-c.svg'; new Image().src = 'img/ico/' + f + '.svg'; });
+  const warm = () => FILES.forEach((f) => { new Image().src = HOME + 'img/ico/' + f + '-c.svg'; new Image().src = HOME + 'img/ico/' + f + '.svg'; });
   addEventListener('load', () => (root.requestIdleCallback ? requestIdleCallback(warm, { timeout: 4000 }) : setTimeout(warm, 1500)));
 })(window);

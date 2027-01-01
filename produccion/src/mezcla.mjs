@@ -68,7 +68,7 @@ export function settle(saved, list, ids = []) {
   return { v: 3, tracks, parts, fix, oks, voz, edit, ride, joins, place: PLACES.some((p) => p[0] === s.place) ? s.place : 'sala', step: STEPS.includes(s.step) ? s.step : '', who: s.who === 'pro' ? 'pro' : 'casa', open: s.open !== false, style: ['natural', 'calido', 'brillo', 'fuerza'].includes(s.style) ? s.style : 'natural', much: clamp(s.much ?? 50, 0, 100) };
 }
 // De qué depende cada visto bueno: si algo de eso cambia después, se avisa.
-const mark = (v) => { const t = JSON.stringify(v); let a = 5381; for (let i = 0; i < t.length; i++) a = (a * 33 + t.charCodeAt(i)) >>> 0; return a.toString(36) + '.' + t.length; };
+export const mark = (v) => { const t = JSON.stringify(v); let a = 5381; for (let i = 0; i < t.length; i++) a = (a * 33 + t.charCodeAt(i)) >>> 0; return a.toString(36) + '.' + t.length; };
 export function printOf(st, step) { const a = [st.fix, st.edit, st.voz, st.joins], b = [...a, st.tracks, st.parts, st.open, st.place, st.ride], c = [...b, st.style, st.much, st.who]; return mark(step === 'preparar' ? a : step === 'mezclar' ? b : c); }
 // Los canales que pasaron a ser una toma de otro ya no suenan aparte.
 export const folded = (st) => new Set(Object.values(st.joins || {}).flat());
@@ -76,3 +76,5 @@ export const folded = (st) => new Set(Object.values(st.joins || {}).flat());
 export const rideGain = (y) => (y >= 50 ? Math.pow(10, (y - 50) * .18 / 20) : Math.pow(y / 50, 2));
 export function rideAt(l, t) { if (!l?.length) return 50; if (t <= l[0][0]) return l[0][1]; for (let i = 1; i < l.length; i++) if (t <= l[i][0]) { const [a, p] = l[i - 1], [b, q] = l[i]; return p + (q - p) * (b > a ? (t - a) / (b - a) : 1); } return l[l.length - 1][1]; }
 export const leadOf = (list) => list.find((t) => family(t.sound, t.id) === 'voz') || null;
+// Lo mismo escrito siempre igual, sin importar en qué orden se tocó: para saber si algo ya está hecho.
+export const canon = (v) => JSON.stringify(v, (_, o) => (o && typeof o === 'object' && !Array.isArray(o) ? Object.fromEntries(Object.keys(o).sort().map((k) => [k, o[k]])) : o));

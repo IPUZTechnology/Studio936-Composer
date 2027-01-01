@@ -69,13 +69,12 @@
 
     // El dueño ve Cuentas y permisos. Esto solo muestra el botón: quien decide es el servidor.
     let owner = false; async function lookOwner(){ const who = currentUser?.id, s = who ? await window.Studio936IA?.state(true).catch(() => null) : null; if(currentUser?.id !== who) return; if(owner !== !!s?.owner){ owner = !owner; bump(); } }
+    let noAnswer = false;         // el servidor no contestó: se vuelve a preguntar solo
     async function s936CheckSession(){
         try {
             const resp = await fetch(S936_API_BASE + '/api/me', { credentials: 'include' });
-            currentUser = resp.ok ? (await resp.json()).user : null;
-        } catch(_) {
-            currentUser = null;
-        }
+            currentUser = resp.ok ? (await resp.json()).user : null; noAnswer = resp.status >= 500;
+        } catch(_) { noAnswer = true; }   // sin internet no se sabe: quien ya había entrado sigue adentro
         bump(); lookOwner();
         if(currentUser) s936SyncCompositionsOnLogin();
     }
@@ -133,7 +132,10 @@
     let cloudBusy = false;       // hay algo subiendo o bajando
     let cloudFailed = false;     // el último intento no pudo
     let cloudTimer = null, lastSync = 0;
-    const statePrints = new WeakMap();
+    const statePrints = new WeakMap(), lostTakes = new Map();
+    let takesFailed = false;     // alguna grabación no alcanzó a subir
+    // ¿Le faltan grabaciones por subir? Las que ya no tienen audio en este equipo no cuentan.
+    const halfUp = (x) => Nube.pending(x).length > (lostTakes.get(x.id) || 0);
     const inQueue = (fn) => { const p = cloudQueue.then(fn, fn); cloudQueue = p.catch((e) => console.warn('nube', e)); return p; };
 
     async function cloudCall(path, method, body){
@@ -225,10 +227,14 @@
         const sent = await busy(cloudRound);
         // Las grabaciones de lo que acaba de subir.
         for(const item of sent || []) await s936SyncTakes(item, null);
+        // Las que se quedaron a medias otra vez (se cortó el internet mientras subían).
+        const state = cloudStates();
+        for(const item of store.compositions.slice()) if(!(sent || []).includes(item) && state(item) === 'nube' && halfUp(item)) await s936SyncTakes(item, null, true);
     }
 
     // Guardar: si hace rato no se mira la nube, primero se revisa que otro equipo no la haya cambiado.
     async function s936UpdateCloudComposition(item, quiet){
+        if(navigator.onLine === false){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. Con tu cuenta, sube sola al volver el internet.', true); return false; }
         if(!currentUser){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. Inicia sesión para tenerla también en la nube.', false); return false; }
         return busy(async () => {
             await storeReady;
@@ -269,20 +275,21 @@
         cloudTimer = setTimeout(() => {
             if(!currentUser || navigator.onLine === false) return;
             const state = cloudStates();
-            if(cloudFailed || Nube.open(currentUser.id).gone.length || store.compositions.some(x => state(x) === 'aqui')) s936SyncCompositionsOnLogin();
+            if(cloudFailed || takesFailed || store.compositions.some(x => state(x) === 'nube' && halfUp(x)) || Nube.open(currentUser.id).gone.length || store.compositions.some(x => state(x) === 'aqui')) s936SyncCompositionsOnLogin();
         }, ms || 1500);
     }
 
     window.addEventListener('online', () => currentUser ? cloudSoon(800) : s936CheckSession());
     // Al volver a la aplicación se mira si otro equipo guardó algo.
     document.addEventListener('visibilitychange', () => { if(!document.hidden && currentUser && Date.now() - lastSync > SYNC_EVERY) s936SyncCompositionsOnLogin(); });
-    setInterval(() => { if(cloudFailed && !document.hidden) cloudSoon(1); }, 60000);
+    setInterval(() => { if(document.hidden) return; if(navigator.onLine === false) return; if(noAnswer) s936CheckSession(); else if(cloudFailed || takesFailed) cloudSoon(1); }, 60000);
 
     // Una sola línea: qué está a salvo y qué falta.
     function cloudInfo(){
-        const state = cloudStates(), n = store.compositions.filter((x) => state(x) === 'aqui').length, songs = (k) => k === 1 ? '1 canción' : k + ' canciones';
+        const state = cloudStates(), n = store.compositions.filter((x) => state(x) === 'aqui' || (currentUser && state(x) === 'nube' && halfUp(x))).length, songs = (k) => k === 1 ? '1 canción' : k + ' canciones';
         const kind = cloudBusy ? 'sube' : n ? 'aqui' : 'nube', count = store.compositions.length;
-        const text = !count ? (currentUser ? 'Tus canciones se guardan en este equipo y en la nube.' : 'Tus canciones se guardan en este equipo.')
+        const text = navigator.onLine === false ? 'Sin internet. Todo se guarda en este equipo; con tu cuenta, sube solo al volver.'
+            : !count ? (currentUser ? 'Tus canciones se guardan en este equipo y en la nube.' : 'Tus canciones se guardan en este equipo.')
             : cloudBusy ? 'Poniendo al día la nube…'
             : !currentUser ? (n ? songs(n) + ' solo en este equipo.' : 'Entra para seguir guardando en la nube.')
             : n ? songs(n) + ' sin subir. Se intenta solo.' : 'Todo está en la nube.';
@@ -917,7 +924,13 @@
     }
 
     // La huella de lo que hay en el editor, sin lo que hizo el Estudio: dice si la canción cambió desde que se pasó.
-    function printNow(){ try { const { produccion, ...p } = window.Studio936AppBridge.getProjectSnapshot(); return Nube.printSong(music(p)); } catch(_) { return ''; } }
+    // El borrador de la estructura lo crea el editor solo, con fecha y todo, al abrir el Chart. Si dice lo mismo que la canción, no es un cambio.
+    function plain({ estructura: e, ...p }){
+        if(!e || !Array.isArray(e.parts)) return p; const { createdAt, meta, parts, ...rest } = e, line = (l) => JSON.stringify((l || []).map((x) => [x.section, x.label, Number(x.bars)])), more = Object.values(rest).some((v) => v && typeof v === 'object' ? Object.keys(v).length : v);
+        return !more && line(parts) === line(p.arrangement) ? p : { ...p, estructura: { ...rest, parts } };
+    }
+    // old: la huella como se sacaba antes, para reconocer las copias que ya están guardadas.
+    function printNow(old){ try { const { produccion, ...p } = window.Studio936AppBridge.getProjectSnapshot(); return Nube.printSong(music(old ? p : plain(p))); } catch(_) { return ''; } }
 
     const isOpenSong = (id) => !!id && getCurrentOpenCompositionId() === id;
     function getCurrentOpenCompositionId(){
@@ -969,7 +982,7 @@
     // canciones cada vez que guardas la misma.
     // Después de guardar: las grabaciones de los canales suben a la nube y la canción
     // anota dónde quedaron, para poder abrirla en otro equipo.
-    async function s936SyncTakes(entry, saved){
+    async function s936SyncTakes(entry, saved, quiet){
         const recorder = window.Studio936TrackRecorder;
         if(!recorder?.uploadPendingTakes || !entry.project?.canales) return;
         try {
@@ -992,8 +1005,10 @@
                 await s936UpdateCloudComposition(entry, true);
             }
             if(r.uploaded) s936CloudToast((r.uploaded === 1 ? 'La grabación quedó' : r.uploaded + ' grabaciones quedaron') + ' en la nube.', true);
-            if(r.local) s936CloudToast(r.local + ' grabación(es) no subieron a la nube. Quedan en este navegador; vuelve a guardar para reintentar.', false);
-            if(r.lost) s936CloudToast(r.lost + ' grabación(es) antiguas ya no tienen audio y no se pudieron subir.', false);
+            takesFailed = r.local > 0;
+            if(r.local && !quiet) s936CloudToast((r.local === 1 ? 'Una grabación no subió' : r.local + ' grabaciones no subieron') + ' a la nube. Sigue guardado aquí y se vuelve a intentar solo.', false);
+            if(r.lost) lostTakes.set(entry.id, r.lost);
+            if(r.lost && !quiet) s936CloudToast(r.lost + ' grabación(es) antiguas ya no tienen audio y no se pudieron subir.', false);
         } catch(e) { console.warn('s936SyncTakes', e); }
     }
 

@@ -820,7 +820,7 @@ html, body{
     // Autor — sugiere el nombre del usuario logeado
     const user = window.Studio936Library?.getCurrentUser?.();
     modal.appendChild(label('Autor'));
-    const authorInp = field('Autor', snap?.author || user?.name || '');
+    const authorInp = field('Autor', window.Studio936Identidad?.fresh?.() || snap?.author || user?.name || '');
     modal.appendChild(authorInp);
 
     // Álbum — lista los álbumes existentes
