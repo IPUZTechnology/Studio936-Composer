@@ -86,7 +86,7 @@ const suena = () => { if (ventana && !ventana.isDestroyed() && ventana.webConten
 const avisa = (x) => { if (x.fase === 'baja' && Date.now() - ultimoAviso < 250 && x.parte < 1) return; ultimoAviso = Date.now(); if (ventana && !ventana.isDestroyed()) ventana.webContents.send('novedades', cuenta()); };
 function preparaNovedades() {
   const local = /^http:\/\/127\.0\.0\.1:\d+$/.test(process.env.STUDIO936_NOVEDADES || '') && process.env.STUDIO936_NOVEDADES; // solo para las pruebas
-  nuevo = novedades({ base: path.join(app.getPath('userData'), 'estudio'), web: WEB, casco: app.getVersion(), sistema: process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux', trae: (u, o) => net.fetch(u, { ...o, cache: 'no-store', credentials: 'omit' }), ocupado, avisa, ...(local ? { desde: { rama: local + '/rama', arbol: local + '/arbol/', archivo: local + '/archivo/', casco: local + '/casco/' } } : {}) });
+  nuevo = novedades({ base: path.join(app.getPath('userData'), 'estudio'), web: WEB, casco: app.getVersion(), sistema: process.platform === 'win32' ? 'windows' : process.platform === 'darwin' ? 'mac' : 'linux', trae: (u, o) => net.fetch(u, { ...o, cache: 'no-store', credentials: 'omit' }), ocupado, avisa, ...(local ? { desde: { rama: local + '/rama', compara: local + '/compara/', arbol: local + '/arbol/', archivo: local + '/archivo/', casco: local + '/casco/' } } : {}) });
   nuevo.elige(); try { nuevo.limpia(); } catch (e) { console.warn(e.message); } setInterval(suena, 1000); setTimeout(() => nuevo.busca(), +process.env.STUDIO936_BUSCA || 20000); setInterval(() => nuevo.busca(), 4 * 3600e3);
 }
 // Una versión recién puesta tiene un minuto para abrir bien. Si no, se vuelve a la anterior y se carga otra vez.

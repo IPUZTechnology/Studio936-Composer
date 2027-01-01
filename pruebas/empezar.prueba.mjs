@@ -2,13 +2,13 @@
 import assert from 'node:assert'; import { createRequire } from 'node:module'; import { STYLES } from '../escoger/src/catalogo.mjs';
 import { PLANTILLAS, acordes, compases, forma, nombreTono, proyecto, renglones, tempoDe } from '../empezar/src/plantillas.mjs';
 const R = createRequire(import.meta.url), A = R('../js/acordes-guia.js'), T = R('../js/tono.js'), O = R('../js/orquesta.js'), M = R('../js/mapas-acordes.js'), RIT = R('../js/ritmos.js'); O.use(A.parse, (n, i) => M.find(n, i, A.parse));
-const ids = STYLES.flatMap(([, l]) => l.map(([id]) => id)); assert.deepEqual(Object.keys(PLANTILLAS).sort(), ids.slice().sort(), 'los mismos estilos del estudio'); assert.equal(ids.length, 22);
+const ids = STYLES.flatMap(([, l]) => l.map(([id]) => id)); assert.deepEqual(Object.keys(PLANTILLAS).sort(), ids.slice().sort(), 'los mismos estilos del estudio'); assert.equal(ids.length, 24);
 assert.deepEqual(compases('Am | Dm G7 x2'), [['Am'], ['Dm', 'G7'], ['Am'], ['Dm', 'G7']]);
 const pc = (n) => A.parse(n).root, mod = (n) => ((n % 12) + 12) % 12;
 for (const id of ids) {
   const p = PLANTILLAS[id], bpm = tempoDe(id), parts = forma(id); assert.ok(bpm >= 60 && bpm <= 160, id); assert.ok(O.BANDS[id] && p.dice, id); assert.equal(new Set(parts.map((x) => x[0])).size, parts.length, id + ': cada parte con su letra aparte');
   for (const [key, name, bars, que] of parts) { const c = acordes(id, que, 0, T); assert.equal(c.length, bars, id + ' · ' + name); c.flat().forEach((n) => assert.ok(A.parse(n), id + ': no se entiende ' + n)); assert.ok(key && name); }
-  const last = acordes(id, parts.at(-1)[3], 0, T).at(-1).at(-1); if (['son', 'gaitas', 'tema', 'blues', 'pista'].includes(p.forma)) assert.equal(pc(last), p.tono[0], id + ' termina en casa');
+  const last = acordes(id, parts.at(-1)[3], 0, T).at(-1).at(-1); if (['son', 'gaitas', 'norte', 'popular', 'tema', 'blues', 'pista'].includes(p.forma)) assert.equal(pc(last), p.tono[0], id + ' termina en casa');
   // Mover el tono corre todo igual, y de vuelta queda como estaba.
   for (let semi = -5; semi <= 6; semi++) { acordes(id, 'a', semi, T).flat().forEach((n, i) => { const was = acordes(id, 'a', 0, T).flat()[i]; assert.equal(pc(n), mod(pc(was) + semi), id + semi); assert.equal(A.parse(n).kind, A.parse(was).kind); }); assert.match(nombreTono(id, semi, T), /^(Do|Re|Mi|Fa|Sol|La|Si)[♯♭]? (mayor|menor)$/); }
   assert.equal(renglones(id, 0, T).length, 2);

@@ -24,6 +24,7 @@ El mismo estudio de la página, en una ventana propia. `herramientas/armar.js` c
 - No baja ni se vuelve a abrir mientras hay una entrada abierta, se graba o suena algo.
 - Una versión recién puesta tiene que avisar que abrió (`src/pagina/carpeta.js`). Si no avisa en un minuto, o se cierra dos veces, vuelve la anterior y esa no se usa más. Lo que trajo el instalador nunca se toca.
 - `casco.json`: `version` es la última que se reparte; `minimo`, la más vieja que puede con el estudio publicado. **Si un cambio de `js/` necesita algo nuevo de `src/`, sube `minimo`**; así nadie recibe un estudio que su aplicación no entiende.
+- Una de prueba con borradores se arma con `BORRADORES=commit,commit npm run web` (el último commit, ya subido, de cada rama). No se actualiza hasta que la página publicada los tenga todos, para no ir hacia atrás. Por eso esos PR se publican con «merge», no con «squash».
 - Lo bajado vive en la carpeta de datos, `estudio/`. Pruebas: `novedades.prueba.js`, `actualiza.prueba.js` y, en Windows, `casco.prueba.js`.
 
 ## Antes de vender

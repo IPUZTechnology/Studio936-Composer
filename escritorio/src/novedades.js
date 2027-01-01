@@ -4,7 +4,7 @@
 // Lo que vino en el instalador (web/) nunca se toca: si algo de lo bajado falta o no abre, se vuelve a la versión anterior, o a esa.
 const fs = require('fs'), fsp = fs.promises, path = require('path'), { createHash } = require('crypto'), A = require('./arreglos.js');
 const DUENO = 'IPUZTechnology/Studio936-Composer', RAMA = 'refactor/js-modules';
-const DESDE = { rama: 'https://api.github.com/repos/' + DUENO + '/branches/' + encodeURIComponent(RAMA), arbol: 'https://api.github.com/repos/' + DUENO + '/git/trees/', archivo: 'https://raw.githubusercontent.com/' + DUENO + '/', casco: 'https://github.com/' + DUENO + '/releases/download/' };
+const DESDE = { rama: 'https://api.github.com/repos/' + DUENO + '/branches/' + encodeURIComponent(RAMA), compara: 'https://api.github.com/repos/' + DUENO + '/compare/', arbol: 'https://api.github.com/repos/' + DUENO + '/git/trees/', archivo: 'https://raw.githubusercontent.com/' + DUENO + '/', casco: 'https://github.com/' + DUENO + '/releases/download/' };
 const mayor = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
 const duerme = (t) => new Promise((r) => setTimeout(r, t)), LETRA = /^[0-9a-f]{10}(-\d+\.woff2|\.css)$/, SHA = /^[0-9a-f]{40}$/;
 
@@ -81,6 +81,8 @@ function novedades({ base, web, casco, sistema, trae, ocupado = () => false, avi
     try {
       await calma(); di({ fase: 'busca' }); const b = await json(desde.rama), c = { sha: b.commit.sha, fecha: new Date(b.commit.commit.committer.date).toISOString() }; if (!SHA.test(c.sha)) throw new Error('Respuesta rara');
       const ya = version(E.lista) || puesta || dentro; if (c.sha === vista || E.malas.includes(c.sha)) return di({ fase: E.lista || E.casco ? 'lista' : 'aldia' });
+      // Una de prueba trae borradores: no cambia por una página que todavía no los tiene, porque sería ir hacia atrás.
+      for (const x of dentro.espera || []) if (!['ahead', 'identical'].includes((await json(desde.compara + x + '...' + c.sha + '?per_page=1')).status)) return di({ fase: 'aldia' });
       const t = await json(desde.arbol + c.sha + '?recursive=1'), cj = t.tree.find((x) => x.path === 'escritorio/casco.json'); if (t.truncated) throw new Error('Lista incompleta'); if (!cj) return di({ fase: 'aldia' }); // lo publicado todavía no sabe de esta aplicación
       const cas = JSON.parse((await corto(desde.archivo + c.sha + '/escritorio/casco.json')).toString('utf8')); if (!/^\d+\.\d+\.\d+$/.test(cas.version) || !/^\d+\.\d+\.\d+$/.test(cas.minimo)) throw new Error('casco.json está mal'); let mal = null;
       if (!mayor(cas.minimo, casco) && c.fecha > ya.fecha && c.sha !== ya.commit) { try { await estudio(c, t.tree, cas); } catch (e) { mal = e; console.warn('[Novedades]', e.message); } }
