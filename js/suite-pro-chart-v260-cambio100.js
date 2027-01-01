@@ -13,6 +13,7 @@ window.Studio936SuiteProChart = (() => {
     { id: "piano",   label: "Piano" },
     { id: "guitar",  label: "Guitarra" },
     { id: "ukulele", label: "Ukulele" },
+    { id: "tiple",   label: "Tiple" },
     { id: "bass",    label: "Bajo" }
   ];
 
@@ -29,6 +30,7 @@ window.Studio936SuiteProChart = (() => {
     guitarsteel: "guitar",
     guitarelectric: "guitar",
     ukulele: "ukulele",
+    tiple: "tiple", tipleSolo: "tiple",
     bass: "bass", contrabajo: "bass",
     bajoSub: "bass", bajoAcido: "bass", bajoReese: "bass", bajoWobble: "bass", bajo70: "bass", bajo80: "bass"
   };
@@ -206,6 +208,9 @@ window.Studio936SuiteProChart = (() => {
     const panel = getActiveChartPanel?.(); if (panel) render({ container: panel, instrument: _chartInstrument });
   });
 
+  // Otra afinación del tiple: otros mapas.
+  window.addEventListener("s936-tiple", () => { const panel = _chartInstrument === "tiple" && getActiveChartPanel?.(); if (panel) render({ container: panel, instrument: _chartInstrument }); });
+
   window.addEventListener("studio936:chart-focus-section", (ev) => {
     const detail = ev.detail || {};
     if (detail.section) setFocusSection(detail.sections || detail.section, detail);
@@ -226,6 +231,13 @@ window.Studio936SuiteProChart = (() => {
       open: [69, 64, 60, 67],
       frets: 12,
       label: 'Ukulele'
+    },
+    // El tiple, con la afinación que esté escogida (js/tiple.js). Cada orden son tres cuerdas; la nota es la del bordón.
+    tiple: {
+      get strings() { return this.open.map((m) => midiToNote(m)); },
+      get open() { return [...window.Studio936Tiple.open()].reverse(); },
+      frets: 12,
+      label: 'Tiple'
     },
     bass: {
       strings: ['G2', 'D2', 'A1', 'E1'],
@@ -592,14 +604,14 @@ window.Studio936SuiteProChart = (() => {
       return true;
     }
 
-    const mine = _quiet.vol?.tu ?? 1;
+    const mine = _quiet.vol?.tu ?? 1, tiple = window.Studio936Tiple?.is(getMainInstrumentSelect()?.value); // el tiple no hace de bajo ni corta las notas
     for (let sub = 0; sub < 4; sub += 1) {
       const step16 = beatIndex * 4 + sub;
       const offset = sub * sixteenth;
       if (!_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset, Number(step?.bar) || 0);
       if (_chartRhythmPulse && clickAt(step16)) playEngineClick(step16 === 0, offset);
       if (_quiet.tu) continue; // sin orquesta, tu instrumento hace el bajo y los acordes
-      if (Array.isArray(rhythm.bass) && rhythm.bass.includes(step16)) {
+      if (!tiple && Array.isArray(rhythm.bass) && rhythm.bass.includes(step16)) {
         const bass = bassPatternMidi(rootBass, chordMidis, step16, styleName);
         playEngineNote(bass, 0.29, mine * (normalizedMode === "hold" ? 0.40 : 0.46), "sine", offset);
         if (step16 === 0 || styleName === "rock" || styleName === "ballad") {
@@ -610,7 +622,7 @@ window.Studio936SuiteProChart = (() => {
         const arpSteps = styleName === "ballad" ? [0,2,4,6,8,10,12,14] : [0,3,6,8,11,14];
         if (arpSteps.includes(step16)) {
           const m = chordMidis[(Math.floor(step16 / 2) + Number(step?.bar || 0)) % chordMidis.length];
-          playEngineNote(m, 0.12, mine * (normalizedMode === "hold" ? 0.46 : 0.54), "triangle", offset);
+          playEngineNote(m, tiple ? 0.6 : 0.12, mine * (normalizedMode === "hold" ? 0.46 : 0.54), "triangle", offset);
         }
       }
       if (Array.isArray(rhythm.chord) && rhythm.chord.includes(step16)) {
@@ -651,7 +663,7 @@ window.Studio936SuiteProChart = (() => {
     const got = new Set(m.map((x) => ((x % 12) + 12) % 12)), bass = window.Studio936Acordes.parse(String(name).split("/")[1] || ""), strange = [...got].some((p) => !k.tones.has(p) && !k.color.has(p) && !(bass && bass.root === p));
     return !strange || [...k.tones].every((p) => got.has(p));
   }
-  function savedMap(section, bar, beat, inst, name) { const v = getBeatVoicing(section, bar, beat, inst); return v && fits(v, name, inst) ? v : null; }
+  function savedMap(section, bar, beat, inst, name) { const v = getBeatVoicing(section, bar, beat, inst); if (v?.tuning && v.tuning !== window.Studio936Tiple?.tuning()) return null; /* hecha con la otra afinación del tiple: vuelve cuando vuelva ella */ return v && fits(v, name, inst) ? v : null; }
   let _shownLibrary = null; // la lista con la que se dibujó el Chart: Practicar y el sonido usan la misma
   function mapVoicing(section, bar, beat, inst, name) {
     const beats = getBeatsData(section);
@@ -1024,6 +1036,7 @@ window.Studio936SuiteProChart = (() => {
         return Number.isFinite(n) ? base + n : null;
       })
       .filter(m => Number.isFinite(m));
+    if (inst === "tiple") window.Studio936Tiple.keep(midis); // el tiple toca esta forma, no otra
     return midis.length ? midis : null;
   }
 
@@ -2723,6 +2736,7 @@ body.s936-chart-stage #s936-chart-view-panel .s936-ch-sec{
   background:linear-gradient(90deg,rgba(139,91,49,.4),rgba(70,45,26,.2));
 }
 .s936-ch-fs{position:absolute;left:2%;right:0;height:1px;background:rgba(200,180,140,.5)}
+.s936-ch-fs.trio{box-shadow:0 -2px rgba(200,180,140,.38),0 2px rgba(200,180,140,.38)}
 .s936-ch-headstock-zone{
   position:absolute;top:0;bottom:0;right:0;width:12%;
   background:rgba(20,20,25,.75);z-index:0;
@@ -4160,7 +4174,7 @@ body.s936-chart-stage main{
       if (!d[sectionKey]) d[sectionKey] = {};
       const key = barIndex + "_" + beatIndex;
       if (!d[sectionKey][key]) d[sectionKey][key] = {};
-      if (voicing) d[sectionKey][key][inst] = voicing;
+      if (voicing) d[sectionKey][key][inst] = inst === "tiple" ? { ...voicing, tuning: window.Studio936Tiple.tuning() } : voicing;
       else delete d[sectionKey][key][inst];
       if (Object.keys(d[sectionKey][key]).length === 0) delete d[sectionKey][key];
       if (Object.keys(d[sectionKey]).length === 0) delete d[sectionKey];
@@ -5287,6 +5301,11 @@ body.s936-chart-stage main{
       return found ? { frets: found.frets } : null;
     }
     
+    if (inst === "tiple") {
+      const c = window.Studio936Acordes?.parse(String(chordName).replace(/\s+/g, "")), shape = c && window.Studio936Tiple.shape([...c.tones].map((t) => t + (t === c.root ? 48 : 60)));
+      return shape ? { frets: [...shape].reverse() } : null;
+    }
+
     if (inst === "bass") {
       const shape = bassShape(chordName);
       return shape ? { frets: shape } : null;
@@ -5463,7 +5482,7 @@ body.s936-chart-stage main{
     const own = FRETBOARD_CONFIG[normalizeChartInstrumentId(_chartInstrument || "guitar")], stringNamesReversed = [...(own?.strings.length === strings ? own : FRETBOARD_CONFIG.guitar).strings].reverse(); // cada instrumento con sus cuerdas: el ukelele salía con las de la guitarra
     for (let s = 0; s < strings; s++) {
       const el = document.createElement("div");
-      el.className = "s936-ch-fs";
+      el.className = own?.label === "Tiple" ? "s936-ch-fs trio" : "s936-ch-fs";
       el.style.top = ((s + 0.5) / strings * 100) + "%";
       wrap.appendChild(el);
 
@@ -7934,7 +7953,7 @@ body.s936-chart-stage main{
       if (inst === "guitar") [["natural", "Natural", has(NATURAL_SHAPES[root], qualRaw)], ["completa", "Cejilla", true], ["shell", "Jazz (Mi)", has(SHELL_TEMPLATES_MI, qualRaw)], ["la", "Jazz (La)", has(LA_TEMPLATES, qualRaw)], ["re", "Jazz (Re)", has(RE_TEMPLATES, qualRaw)]].forEach(([id, label, mine]) => { const f = lowFirst(calcFretVoicingConFamilia(name, inst, id), inst); if (f) out.push({ label, frets: f, borrowed: !mine }); });
       else {
         const add = (v, label) => { const f = lowFirst(v, inst); if (f && !out.some((o) => o.frets.join() === f.join())) out.push({ label, frets: f, borrowed: false }); };
-        add(calcFretVoicing(name, inst), "Base"); if (inst === "ukulele") (window.Studio936Mapas?.find(name, inst) || []).forEach((v) => add(v, ""));
+        add(calcFretVoicing(name, inst), "Base"); if (inst === "ukulele" || inst === "tiple") (window.Studio936Mapas?.find(name, inst) || []).forEach((v) => add(v, ""));
       }
       return out;
     },

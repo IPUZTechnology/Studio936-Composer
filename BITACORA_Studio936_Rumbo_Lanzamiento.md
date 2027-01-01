@@ -764,7 +764,7 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 - **Lo de arriba se sigue.** Cambiar el instrumento, la parte o la clave se ve de una; lo pendiente cambia de tono con la clave. Grabar, Componer, Studio, Practicar, consola, piano y Librería cierran los acordes, con «Seguir con mis cambios» si había algo pendiente.
 - **Donde falta alto** se recoge lo que no sirve para hacer acordes y vuelve al cerrar: acostado (menos de 860 de alto), el título y los menús de la canción; parado y en celular quedan solo los mandos.
 - **Prueba:** `pruebas/pantalla/acordes-dentro.pantalla.js`, en seis tamaños. **Sin probar:** iPad y celular de verdad, y la aplicación de Windows instalada (se probó su tamaño de ventana).
-- **Con el tiple:** la canción suena con él y los acordes abiertos. Todavía no tiene su propio dibujo: se ve el piano, igual que en el Chart.
+- **Con el tiple:** la canción suena con él y los acordes abiertos. Ya tiene su dibujo: «El mástil del tiple».
 
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
@@ -966,7 +966,31 @@ Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para pub
 - **Cómo toca** (`js/tiple.js`): arma el acorde en sus cuatro órdenes, cerca de la cejuela y sin notas de fuera. El solista pica las tres de arriba.
 - **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
 - **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
-- **Falta:** su oído; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
+- **Falta:** su oído y un tiple grabado de verdad.
+
+## El mástil del tiple (1 ene 2027, publicado con el sí del Owner)
+Sigue del «constrúyelo, lo mejor del tiple»: que no muestre el piano.
+
+- **Dónde:** el Chart, la pantalla de acordes («Tiple», entre Ukelele y Bajo) y Practicar, también con tablatura. Sirve igual para golpe y solista.
+- **Cómo se ve:** cuatro órdenes de tres cuerdas, con el bordón al centro; el primero lleva tres iguales. La nota escrita es la del bordón.
+- **Afinación:** la escogida en `js/tiple.js`, la misma en todo el estudio. También se cambia en la pantalla de acordes, junto a las formas. Una forma guardada lleva su afinación (`tuning`): con la otra no se usa, y vuelve cuando vuelva ella. Solo cabe una por acorde: si se guarda otra, reemplaza a la anterior.
+- **Suena lo que se ve:** el Chart le avisa al tiple qué forma está dibujada (`keep`), y el tiple toca esa. El solista toca sus tres notas de arriba.
+- **Formas:** como pidió el Owner («los acordes son todos iguales a la guitarra en las 4 primeras cuerdas»), la primera forma de los mayores, menores, 7, m7 y maj7 es la figura de guitarra (`FIGURAS` en `js/tiple.js`). Por re es la misma figura y suena un tono abajo: para oír Do se pisa Re, y el Owner lo dejó así: se muestra lo que suena con la banda. Donde la guitarra deja la raíz en la quinta o la sexta cuerda va la figura móvil que sí la trae. Los demás acordes y las otras posiciones se calculan (`js/mapas-acordes.js`).
+- **Cuello:** más delgado que el de la guitarra, oscuro y con filo claro.
+- **Escribir melodía:** con un tiple escogido arriba o para la melodía, «Tocar la melodía» muestra su mástil en lugar del piano, con el nombre de cada nota; «En el tiple» y «En el piano» lo cambian. Es el mismo dibujo de la pantalla de acordes (`acordes/src/Notas.jsx`), por `Studio936PantallaAcordes.mastil(caja, …)`. Si nadie ha escogido con qué suena la melodía, la primera nota la deja en «Tiple, solista» sin prender el canal.
+- **Pruebas:** `pruebas/tiple.prueba.js` (120 acordes en cada afinación), `pruebas/pantalla/tiple-mastil.pantalla.js` y `tiple-melodia.pantalla.js`.
+- **Falta:** que un tiplista revise las digitaciones calculadas y probarlo en un iPad y un celular de verdad.
+
+## El tiple que sonaba a platos (1 ene 2027, publicado con el sí del Owner)
+El Owner lo probó publicado: en Rock a 95 le sonó «como una cantidad de platos», y el solista en Cumbia, «muy raro». También dijo: «el tiple puede tocar cualquier cosa, hasta rock».
+
+- **Causa:** el tiple acompañaba con el patrón de la guitarra. La banda cortaba cada golpe (0,25 s en Rock) y metía golpes fantasma entre medio: dieciséis ataques por compás. Con doce cuerdas solo quedaba la uña. En Cumbia el cuerpo caía 22 dB entre golpes; en Bambuco 2, que le gustó, 6 dB.
+- **Arreglo:** el tiple tiene su propia mano (`hand`, en `js/tiple.js`) para rock, estilos rectos, lentos, contratiempo (cumbia y norteña), síncopa (salsa, bossa, reguetón, funk), swing y reggae. De dos a siete golpes por compás, con acentos, y cada uno suena hasta el siguiente. Vale si lo toca la persona o la banda.
+- **El solista, cuando acompaña,** ya no rasguea: lleva el bordón y contesta con una o dos notas.
+- **Sin la orquesta** tampoco hace de bajo ni corta los acordes (`ring`).
+- Un estilo con su propio `golpe` (bambuco, pasillo) manda sobre esta mano.
+- **Límite del Owner:** no agregar más patrones de golpe; con el instrumento, cada quien los construye.
+- **Prueba:** `pruebas/tiple.prueba.js`, en todos los estilos. **Falta:** su oído, estilo por estilo.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
@@ -1715,7 +1739,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
 
-## La fila de arriba del Composer, como en Practicar (1 ene 2027, construida; falta el sí del Owner para publicar)
+## La fila de arriba del Composer, como en Practicar (1 ene 2027, publicada con el sí del Owner)
 
 **Pedido.** «Los filtros de arriba de instrumentos y de ritmos no están como en el player, están en HTML puro». Y el logo 9:36, «un poquito más pequeño y más centrado».
 

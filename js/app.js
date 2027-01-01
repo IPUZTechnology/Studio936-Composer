@@ -96,8 +96,10 @@ function playNoteAsInstrument(midi,vol,decay,type,time,instrumentId){
 }
 // El tiple arma el acorde en sus cuatro órdenes (js/tiple.js); los demás instrumentos lo tocan como viene.
 function tipleChord(id, notes){ return window.Studio936Tiple ? window.Studio936Tiple.chord(id, notes) : notes; }
+function tipleRing(id, count, dur){ return window.Studio936Tiple ? window.Studio936Tiple.ring(id, count, dur) : dur; }
 function strumChordAsInstrument(notes,dur,vol,time,instrumentId){
-    tipleChord(instrumentId, notes).forEach((m,i) => playNoteAsInstrument(m,dur,vol,'triangle',time + i*0.012,instrumentId));
+    const v = tipleChord(instrumentId, notes); dur = tipleRing(instrumentId, v.length, dur);
+    if(dur) v.forEach((m,i) => playNoteAsInstrument(m,dur,vol,'triangle',time + i*0.012,instrumentId));
 }
 function masterA(){ return clamp(Number(project.tuningHz)||440,390,470); }
 function midiFreq(m){ return masterA() * Math.pow(2,(m-69)/12); }
@@ -1528,6 +1530,7 @@ const AudioEngine = (window.Studio936AudioEngine || {}).setup({
     pulseMetro,
     getStrumDelay:()=>currentInstrument().strum || .012,
     voiceChord:(notes)=>tipleChord(activeInstrumentId(), notes),
+    chordLength:(count,dur)=>tipleRing(activeInstrumentId(), count, dur),
     playNoteImpl
 });
 
@@ -1663,8 +1666,9 @@ function scheduleStep(time){
 
     if(st.bass.includes(stepBar) && !channelMix.bass.mute){
         const bassChoice = bassPatternNote(bass,chordNotes,stepBar,project.style);
-        if(!band) playNote(bassChoice,.29,.46*channelMix.bass.vol,'sine',when);
-        if(!band) if(stepBar===0 || project.style==='rock' || project.style==='ballad') playNote(Math.max(24,bassChoice-12),.16,.62*channelMix.bass.vol,'sine',when);
+        const noBass = band || window.Studio936Tiple?.is(activeInstrumentId()); // el tiple no hace de bajo: su bordón va en el golpe
+        if(!noBass) playNote(bassChoice,.29,.46*channelMix.bass.vol,'sine',when);
+        if(!noBass) if(stepBar===0 || project.style==='rock' || project.style==='ballad') playNote(Math.max(24,bassChoice-12),.16,.62*channelMix.bass.vol,'sine',when);
         setVisual(when,()=>{
             const stringBass = mainStringVisualBassMidis(item,project.instrument);
             if(stringBass.length) flashMainStringMidis(stringBass,'s936-live-hit',210);
@@ -1675,7 +1679,7 @@ function scheduleStep(time){
         const arpSteps = project.style==='ballad' ? [0,2,4,6,8,10,12,14] : [0,3,6,8,11,14];
         if(arpSteps.includes(stepBar)){
             const m = chordNotes[(Math.floor(stepBar/2)+barNum)%chordNotes.length];
-            if(!band) playNote(m,.12,.54*channelMix.chord.vol,'triangle',when);
+            if(!band) playNote(m,window.Studio936Tiple?.is(activeInstrumentId()) ? .6 : .12,.54*channelMix.chord.vol,'triangle',when);
             setVisual(when,()=>{
                 if(!flashMainStringMidis([m],'s936-strum-hit',190)) flashKeys([m],'active-chord',190);
             });
