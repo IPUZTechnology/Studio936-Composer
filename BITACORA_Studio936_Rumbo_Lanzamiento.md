@@ -25,7 +25,7 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **Cabina:** con más de cuatro músicos los nombres se montaban, y en celular las partes salían cortadas.
 - **Prueba nueva:** `pruebas/pantalla/recorrido.pantalla.js` hace ese recorrido en los cuatro tamaños y avisa si algo se sale, se corta o se monta. Correrla antes de publicar cualquier pantalla. En Safari: `QUE=detalles node pruebas/pantalla/safari.js`.
 - **Clases de la Librería:** todas las áreas comparten una sola hoja de estilo; cada área nueva usa su propio prefijo. Negocio y Mi nube chocaron por usar los dos `n-`.
-- **`node_modules` fuera de git:** con Mi nube se subieron las carpetas de instalación de tres aplicaciones (291 archivos que la página no usa). Se sacaron, y `.gitignore` ya las deja por fuera en todas.
+- **`node_modules` fuera de git:** estaban subidas las carpetas de instalación de tres aplicaciones (291 archivos que la página no usa). Se sacaron, y `.gitignore` ya las deja por fuera en todas.
 - Sin probar: iPad y celular de verdad, y micrófono real.
 
 ## Lo que sigue (30 dic 2026)
