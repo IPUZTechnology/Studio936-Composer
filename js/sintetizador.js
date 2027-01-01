@@ -108,7 +108,7 @@
   const META = { bajo: .15, acomp: .105, adorno: .18, colchon: .11 }; // a la altura de los sonidos de siempre, medidos igual
 
   // ── La puerta de la pantalla ──
-  const V = '?v=1'; let loading = null, isOpen = false, back = null;
+  const V = '?v=2'; let loading = null, isOpen = false, back = null;
   const load = () => loading || (loading = new Promise((ok, no) => { const css = document.createElement('link'), js = document.createElement('script'); css.rel = 'stylesheet'; css.href = 'sintetizador/sintetizador.css' + V; js.src = 'sintetizador/app.js' + V; css.onload = () => document.head.append(js); js.onload = ok; css.onerror = js.onerror = () => { css.remove(); js.remove(); loading = null; no(new Error('red')); }; document.head.append(css); }));
   async function open(role) { if (isOpen) return; isOpen = true; back = document.activeElement; try { await load(); if (isOpen) root.Studio936SintetizadorApp.open(role); } catch (_) { isOpen = false; root.Studio936TrackRecorder?.say?.('No pude abrir esta parte. Revisa el internet y prueba otra vez.'); } }
   function close() { if (!isOpen) return; isOpen = false; root.Studio936SintetizadorApp?.close(); if (back?.isConnected) back.focus({ preventScroll: true }); back = null; }

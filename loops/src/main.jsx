@@ -78,4 +78,5 @@ function Sala() {
 }
 let raiz = null, caja = null;
 const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); L().close(); } };
-W.Studio936LoopsApp = { open() { caja = document.createElement('div'); caja.className = 'lp-caja'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Loops'); caja.addEventListener('keydown', tecla); document.body.append(caja); raiz = createRoot(caja); raiz.render(<Sala />); }, close() { raiz?.unmount(); caja?.remove(); raiz = caja = null; } };
+const suelta = (e) => { if (e.target === document.body) tecla(e); }; // el botón que se tocó ya no está: la tecla le llega a la página
+W.Studio936LoopsApp = { open() { caja = document.createElement('div'); caja.className = 'lp-caja'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Loops'); caja.addEventListener('keydown', tecla); document.addEventListener('keydown', suelta); document.body.append(caja); raiz = createRoot(caja); raiz.render(<Sala />); }, close() { raiz?.unmount(); caja?.remove(); document.removeEventListener('keydown', suelta); raiz = caja = null; } };

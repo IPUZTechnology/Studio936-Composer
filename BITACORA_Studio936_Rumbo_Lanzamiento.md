@@ -1916,3 +1916,25 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Nunca en blanco:** si falta una parte del programa, `index.html` muestra «El estudio no terminó de abrir» con el botón «Actualizar». Ese botón suelta solo la copia del programa (`s936-app-`) y vuelve a traerla; las canciones y las grabaciones viven en otro lado y no se tocan. Sin internet no suelta nada. Sin red y sin copia, el aviso lo da `sw.js` a los 20 segundos.
 - **Un icono ya trabado** recibe el arreglo solo: puede quedar en blanco una vez más y abre a la siguiente, sin quitar el icono.
 - **Pruebas:** `pruebas/pantalla/icono-safari.js`; con `ANTES=1` corre contra el `sw.js` anterior y queda en blanco. También `sin-internet-safari.js`. **Sin probar:** el iPad del Owner.
+
+## Segunda revisión completa (1 ene 2027, publicada con el sí del Owner)
+Todo lo que entró el 1 de enero, probado junto, con énfasis en lo que se cruza.
+
+**Corregido, de lo más grave a lo menos**
+- **La mezcla empezaba de cero.** Una canción sin guardar se pasaba al Estudio y después se grababa algo más: al grabar, ahora se guarda sola y recibe su número, y el Estudio la tomaba por otra canción. Quedaban dos copias y la nueva sin la mezcla. Ahora la canción lleva anotada cuál es su copia (`copia`, dentro de `produccion`).
+- **La última nota se cortaba.** Lo grabado después del último compás se guardaba, pero no se oía, no salía al exportar y no pasaba al Estudio. Ahora suena hasta 3 segundos más (`REST`) y, si seguía, se apaga en el último (`FADE`). Se ve en el canal y se recorta arrastrando el borde. Entre una parte y otra no había corte: los pedazos se pegan, medido.
+- **En el celular no se veían las partes** en los canales: los botones nuevos no les dejaban espacio, y en el iPad parado tapaban algunas. Ahora tienen su renglón.
+- **Practicar, con otra clave puesta:** la firma del artista caía encima de «Dejar así» en pantallas de 1701 a 2060 píxeles.
+- **El Looper en grande** seguía a la vista si se abría un bambuco o un pasillo con Practicar abierto. Cuenta de a cuatro.
+- **Esc no cerraba** el sintetizador después de escoger un sonido. Igual quedó en Loops y Energía.
+- El «+» de agregar canal medía 20 píxeles y su lista podía salir por debajo de la pantalla. En Practicar, el nombre del instrumento salía cortado en su ficha.
+
+**Lo que se cruzó y está bien.** Pasillo, bambuco y house con Energía, sintetizador, tres instrumentos en su canal, segunda voz y una voz grabada: cada canal por separado, el largo de la canción, el compás del MIDI y de la partitura del registro, guardar y volver a abrir. Los loops en tres no suenan y la pantalla lo dice. Dos canciones hechas con la versión de la noche anterior abren sin perder nada y suenan igual; los músicos varían un poco, como siempre. Silencio, solo y oír un canal: lo mismo al oír que al exportar.
+
+**Una decisión.** Si se acorta la última parte de una canción, lo que se había grabado ahí también sigue hasta 3 segundos.
+
+**Para el oído del Owner.** La batería del pasillo lento («Suave» y «Normal») sale unos 10 decibeles por debajo de la del bolero. Es lo que se aprobó; si le parece poca, se sube.
+
+**Sin probar.** Un iPad, un celular y un Flow 8 de verdad, y lo que pide claves.
+
+**Pruebas.** `final-suena.pantalla.js` y `instrumentos-solo.pantalla.js`, nuevas. Cuatro viejas se pusieron al día: `arriba`, `escoger`, `sin-internet` y `cajon`.
