@@ -39,9 +39,9 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 
 - **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
-- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
+- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
-- **«Conectar mi equipo»** (1 ene): construida con el sí del Owner, sin publicar; espera que la vea y la pruebe con su Flow 8. Sección «Conectar mi equipo».
+- **«Conectar mi equipo»** (1 ene): publicada con el sí del Owner (PR 97). Falta que la pruebe con su Flow 8. Sección «Conectar mi equipo».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -808,6 +808,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Primera prueba del Owner (31 dic, arreglo publicado el 1 de enero de 2027 con su sí):** pidió ayuda con una estrofa y contestó «Todavía no estoy encendida para tu cuenta». Ese aviso salía igual si faltaba la clave en Cloudflare (`STUDIO_ANTHROPIC_API_KEY`) o el permiso de la cuenta (`STUDIO_OWNERS`). Ahora dice cuál de las dos es, y los caminos que ofrece tienen que ver con lo pedido: para letra, poner la letra sobre las notas.
 - **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
 
+### Su voz y la cabina (1 ene 2027, publicada con el sí del Owner)
+
+- **Hablarle:** el botón del micrófono está donde va «Enviar» cuando no hay nada escrito. Ella nota cuándo la persona terminó de hablar, aunque haya ruido en el cuarto. Graba con `js/grabar.js`, el mismo de los canales; el audio se vuelve texto y no se guarda. Con ella escuchando basta decir «sí», «no», «guíame» o «deshazlo».
+- **Que conteste con voz:** si le hablan, contesta hablando; si le escriben, contesta por escrito y queda el botón «Oírla». Tres voces (Clara, Serena, Cálida) y Callada. Los acordes se dicen con su nombre: «La menor siete». Si la voz del servidor falla, usa la del equipo.
+- **En la cabina** mira lo que ya midió el Estudio y habla de limpiar, voz, mezclar y máster. Señala los controles de verdad con la luz, o los mueve despacio y sonando después del sí. «Como estaba» y «Como queda» comparan con las grabaciones de la persona. Deshace lo suyo y respeta lo que la persona movió después. Dos canales con el mismo nombre no se confunden.
+- **Dónde está:** `caliope/src/cabina.mjs` (las cuentas), `consola.mjs` (los controles), `voz.js` (oír y hablar). El servidor va en la rama `claude/caliope-voz` de `studio936-composer-api`.
+- **Cuánto cuesta:** hablar suma 1 o 2 créditos por respuesta, y oír gasta minutos de letra. No necesita otra clave: usa la IA de Cloudflare. Se prende y se apaga con Calíope en el menú de los dueños; la voz sale aparte en el gasto.
+- **Fallas encontradas y arregladas:** en Safari y en el iPad su cara no aparecía al llegar (esta ya estaba publicada). En la cabina, el nombre largo de un músico tapaba al vecino y no se dejaba arrastrar.
+- **Pruebas:** `pruebas/caliope-cabina.prueba.mjs`; `pruebas/pantalla/caliope-cabina.pantalla.js` en 1864, 1194 y 390; `QUE=caliope node pruebas/pantalla/safari.js` en WebKit.
+- **Sin probar:** cómo suenan las voces (las juzga el Owner), las respuestas de la IA real, y el micrófono en un iPad y un celular de verdad. La IA, el oído y la voz de las pruebas son de mentira.
+- **Orden al publicar:** primero el servidor, después el estudio.
+
 ## Identidad del artista (31 dic 2026, publicada con el sí del Owner)
 
 - **Pedido:** el nombre del artista se ve muy simple, y muchos ponen el de la banda, no el de una persona. El Owner vio la maqueta (`maquetas/identidad/`) y escogió: las tres formas, y cada artista escoge.
@@ -1414,7 +1426,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 
 **Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.
 
-### Conectar mi equipo — construida, sin publicar (1 ene 2027)
+### Conectar mi equipo — publicada con el sí del Owner (1 ene 2027)
 Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el equipo puesto, dice su nombre en verde.
 - **Enchufar:** reconoce la tarjeta apenas aparece. Si no la ve, lo dice; si hay varias, pregunta cuál; también sirve solo el micrófono del aparato.
 - **Probar:** una barra por entrada y qué hay en cada una (voz, guitarra, bajo…, «Estéreo: 1 y 2 juntas» o nada). Dice «Te oigo», «Esperando» o «Muy fuerte».

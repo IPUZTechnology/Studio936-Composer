@@ -9,15 +9,17 @@ const rasgueo = (t) => { if (t < RASGA[0] - .4) return -1; const u = (t - RASGA[
 let azar = 7; const R = () => { azar = (azar * 16807) % 2147483647; return azar / 2147483647; };
 // El retrato se pide desde que abre el estudio, para que la llegada no espere.
 const foto = new Image(); foto.src = RETRATO;
+// Safari la da por cargada antes de poderla dibujar: se espera a que esté lista, y si aun así sale en blanco se vuelve a intentar.
+let lista = false; const pronta = foto.decode().catch(() => {}).then(() => { lista = true; });
 
 function brillo(c, r = 16) { const e = document.createElement('canvas'); e.width = e.height = r * 2; const g = e.getContext('2d'), k = g.createRadialGradient(r, r, 0, r, r, r); k.addColorStop(0, `rgba(${c},1)`); k.addColorStop(.18, `rgba(${c},.7)`); k.addColorStop(.45, `rgba(${c},.16)`); k.addColorStop(1, `rgba(${c},0)`); g.fillStyle = k; g.fillRect(0, 0, r * 2, r * 2); return e; }
 
 // El retrato con el borde desvanecido, para que se funda con la noche. Se arma una vez.
 let suave = null;
 function retrato() {
-  if (suave || !foto.complete || !foto.naturalWidth) return suave;
-  suave = document.createElement('canvas'); suave.width = suave.height = LADO; const g = suave.getContext('2d'); g.drawImage(foto, 0, 0, LADO, LADO); g.globalCompositeOperation = 'destination-in';
-  const m = g.createRadialGradient(CENTRO[0], CENTRO[1], ARO * 1.03, CENTRO[0], CENTRO[1], ARO * 1.22); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, LADO, LADO); return suave;
+  if (suave || !lista || !foto.naturalWidth) return suave;
+  const s = document.createElement('canvas'); s.width = s.height = LADO; const g = s.getContext('2d'); g.drawImage(foto, 0, 0, LADO, LADO); if (!g.getImageData(LADO / 2, LADO / 2, 1, 1).data[3]) return null; g.globalCompositeOperation = 'destination-in';
+  const m = g.createRadialGradient(CENTRO[0], CENTRO[1], ARO * 1.03, CENTRO[0], CENTRO[1], ARO * 1.22); m.addColorStop(0, '#000'); m.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = m; g.fillRect(0, 0, LADO, LADO); return suave = s;
 }
 
 export function escena(canvas, zona, quieta) {
@@ -67,5 +69,5 @@ export function escena(canvas, zona, quieta) {
   }
   // Cada acorde suelta polvo de luz que sube desde la lira.
   function notas(t) { const u = rasgueo(t); if (u < 0) return; c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 26; i++) { const [w, v, z, q] = chispas[i], b = u - i * .025; if (b < 0) continue; const s = (9 + z * 15) * Math.max(k, .5); c.globalAlpha = cl(1 - b / 2.5) * .95; c.drawImage(i % 3 ? S.marfil : S.agua, ox + (690 + z * 130 + Math.sin(b * 2.2 + w) * 30 + b * 60 * (v - .35)) * k - s / 2, oy + (520 + q * 180 - b * (90 + v * 130)) * k - s / 2, s, s); } c.globalAlpha = 1; }
-  return { pinta(t) { const ya = performance.now(), dt = ya - antes; antes = ya; if (t > 1 && dt < 200) { lento = lento * .95 + dt * .05; if (lento > 25 && salta < 3) { if (nitido > 1.25) nitido = Math.min(nitido, devicePixelRatio || 1) > 1.5 ? 1.5 : 1.25; else salta++; lento = 0; } } mide(); if (W < 2 || H < 2) return; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H); if (quieta) { t = 5.6; tarde = 0; } ahora = t; luces(t); ella(t); aro(t - tarde); notas(t); destello(t); c.globalCompositeOperation = 'source-over'; }, pulsa(i) { golpe[i] = ahora; }, lista: foto.decode().catch(() => {}) };
+  return { pinta(t) { const ya = performance.now(), dt = ya - antes; antes = ya; if (t > 1 && dt < 200) { lento = lento * .95 + dt * .05; if (lento > 25 && salta < 3) { if (nitido > 1.25) nitido = Math.min(nitido, devicePixelRatio || 1) > 1.5 ? 1.5 : 1.25; else salta++; lento = 0; } } mide(); if (W < 2 || H < 2) return; c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.clearRect(0, 0, W, H); if (quieta) { t = 5.6; tarde = 0; } ahora = t; luces(t); ella(t); aro(t - tarde); notas(t); destello(t); c.globalCompositeOperation = 'source-over'; }, pulsa(i) { golpe[i] = ahora; }, lista: pronta };
 }
