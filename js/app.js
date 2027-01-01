@@ -94,8 +94,10 @@ function playNoteAsInstrument(midi,vol,decay,type,time,instrumentId){
     if(inst.mode === 'wind') return playWindNote(midi,vol,decay,type,time,role,inst,prof);
     return playBasicSynthNote(midi,vol,decay,type,time,role,inst,prof);
 }
+// El tiple arma el acorde en sus cuatro órdenes (js/tiple.js); los demás instrumentos lo tocan como viene.
+function tipleChord(id, notes){ return window.Studio936Tiple ? window.Studio936Tiple.chord(id, notes) : notes; }
 function strumChordAsInstrument(notes,dur,vol,time,instrumentId){
-    notes.forEach((m,i) => playNoteAsInstrument(m,dur,vol,'triangle',time + i*0.012,instrumentId));
+    tipleChord(instrumentId, notes).forEach((m,i) => playNoteAsInstrument(m,dur,vol,'triangle',time + i*0.012,instrumentId));
 }
 function masterA(){ return clamp(Number(project.tuningHz)||440,390,470); }
 function midiFreq(m){ return masterA() * Math.pow(2,(m-69)/12); }
@@ -1520,6 +1522,7 @@ const AudioEngine = (window.Studio936AudioEngine || {}).setup({
     setVisual,
     pulseMetro,
     getStrumDelay:()=>currentInstrument().strum || .012,
+    voiceChord:(notes)=>tipleChord(activeInstrumentId(), notes),
     playNoteImpl
 });
 

@@ -1,7 +1,7 @@
 // Cántalo en el Looper: de lo que se cantó a lo que toca el instrumento. Solo cuentas, sin navegador (se prueba en pruebas/canta-looper.prueba.mjs).
 export const FITS = { aire: 0, suave: .6, justo: 1 };
 // Dónde canta cómodo cada instrumento: la voz se sube o se baja por octavas completas hasta ahí.
-const HOME = { bajo: 40, guitarra: 59, rhodes: 62, piano: 62, sinte: 64, cuerdas: 65, vientos: 67, otro: 62 }, BY = { lead: 67, ukulele: 67, tres: 64, acordeon: 72, cello: 50, violin: 71, sax: 60, trumpet: 67, trombones: 55, gaita: 72, gaitaMacho: 62, millo: 76, colchon: 60, pad: 60 };
+const HOME = { bajo: 40, guitarra: 59, rhodes: 62, piano: 62, sinte: 64, cuerdas: 65, vientos: 67, otro: 62 }, BY = { lead: 67, ukulele: 67, tres: 64, tiple: 62, tipleSolo: 67, acordeon: 72, cello: 50, violin: 71, sax: 60, trumpet: 67, trombones: 55, gaita: 72, gaitaMacho: 62, millo: 76, colchon: 60, pad: 60 };
 export const CHORDS = ['guitarra', 'rhodes', 'piano', 'sinte', 'cuerdas', 'otro'];
 const mod = (n) => ((n % 12) + 12) % 12, mid = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
 export const lift = (notes, kind, inst) => (notes.length ? 12 * Math.round(((BY[inst] || HOME[kind] || 62) - mid(notes.map((n) => n.pitch))) / 12) : 0);

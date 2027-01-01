@@ -11,7 +11,8 @@
   function strumChord(notes,dur,vol,when,cls='active-chord'){
     const hh=h();
     const delay = typeof hh.getStrumDelay === 'function' ? hh.getStrumDelay() : .012;
-    (notes||[]).forEach((m,i)=>playNote(m,dur,vol,'triangle',(when ?? hh.audioCtx?.currentTime) + i*delay));
+    const sounds = typeof hh.voiceChord === 'function' ? hh.voiceChord(notes||[]) : notes||[];
+    sounds.forEach((m,i)=>playNote(m,dur,vol,'triangle',(when ?? hh.audioCtx?.currentTime) + i*delay));
     if(typeof hh.setVisual === 'function' && typeof hh.flashKeys === 'function') hh.setVisual(when ?? hh.audioCtx?.currentTime,()=>hh.flashKeys(notes,cls,230));
   }
   function playMetronomeClick(accent=false,when){

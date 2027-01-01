@@ -7,6 +7,7 @@ Todos estos instrumentos son grabaciones de dominio público (CC0 1.0). No oblig
 - `piano-*` y `bajo-1`: Meta Piano y Meta Electric Bass, de Meta Open Sound. El bajo tiene una sola fuerza.
 - `acordeon-1`: acordeón diatónico de botones Hohner, grabado por Jeff Stauffer y preparado por FreePats (https://github.com/freepats/button-accordion-HN). Dos lengüetas por nota.
 - `tres-1`: tres cubano armado con las cuerdas de `acero-3`, en órdenes dobles. No es un tres grabado.
+- `tiple-*` (golpe) y `tipleSolo-*` (solista): tiple colombiano armado con las cuerdas de `acero-*`, en órdenes de tres. No es un tiple grabado. Se rehacen con `herramientas/tiple.py`.
 - `trompeta-*`, `sordina-*` (sordina Harmon), `sordinaRecta-*`, `violin-*` (solista), `chelo-*` (sección) y `cuerdas-*`: VSCO 2 CE, de Versilian Studios (https://github.com/sgossner/VSCO-2-CE).
 - `saxo-*`: saxo tenor de VCSL, de Versilian Studios (https://github.com/sgossner/VCSL).
 - `lead-*`: las notas de `electrica-*` pasadas por un amplificador a todo volumen.
