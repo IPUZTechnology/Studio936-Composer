@@ -6,6 +6,7 @@
   // Nombre corto y qué esperar de cada entrada, según lo que dice el equipo.
   function about(label) {
     const t = String(label || '').trim(), is = (r) => r.test(t);
+    if (is(/ · Entradas? \d+( y \d+)?$/)) return { name: t.replace(/^.*flow ?8.*? · /i, 'Flow 8 · '), text: / y /.test(t) ? 'Las dos juntas, en estéreo' : 'Solo lo que está conectado ahí', order: 0 }; // la aplicación de Windows y Mac las da por separado
     if (is(/flow ?8/i)) return { name: 'Flow 8', text: 'Por USB: lo que tengas conectado a la consola, con tus pedales', order: 0 };
     if (is(/stereo mix|mezcla est|what u hear|loopback|blackhole|cable output/i)) return { name: t, text: 'Lo que suena en el computador, no tu voz', order: 4 };
     if (is(/hands-?free|manos libres|bluetooth|airpods|buds/i)) return { name: t, text: 'Bluetooth: mientras grabas, tus audífonos pueden sonar a llamada', order: 3 };
@@ -75,7 +76,7 @@
       async function draw() {
         all = await list(); const named = all.filter((d) => d.label); rows.replaceChildren(); if (named.length && !all.some((d) => d.id === now)) { const t = stream?.getAudioTracks()[0], group = t?.getSettings?.().groupId; now = (all.find((d) => d.label === t?.label.replace(/^[^-]*- /, '')) || all.find((d) => group && d.group === group) || {}).id || now; }
         named.forEach((d) => { const l = el('label'), r = el('input'), t = el('span'); r.type = 'radio'; r.name = 's936en'; r.checked = d.id === now; r.onchange = () => use(d.id); t.append(el('b', '', d.name), el('span', '', d.text)); l.append(r, t); rows.append(l); });
-        if (!named.some((d) => d.name === 'Flow 8')) rows.append(el('p', '', '¿Falta el Flow 8? Conéctalo por USB y préndelo: aparece aquí solo.'));
+        if (!named.some((d) => /^Flow 8/.test(d.name))) rows.append(el('p', '', '¿Falta el Flow 8? Conéctalo por USB y préndelo: aparece aquí solo.'));
       }
       const plugged = async () => { const had = now; await draw(); if (!all.some((d) => d.id === had) && all[0] && me.open) use(all[0].id); };
       if (what.mute) { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = what.mute.get(); c.onchange = () => what.mute.set(c.checked); l.append(c, el('span', '', 'Callar los músicos mientras grabo')); more.append(l); }

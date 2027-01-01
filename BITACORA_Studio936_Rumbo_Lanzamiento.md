@@ -1413,3 +1413,15 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Ya fallaba antes:** `grabar-voz-casos.pantalla.js`, caso «l» (1366×768): la barra de la práctica se sale 19 px. No se tocó.
 
 **Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.
+
+### La aplicación para Windows y Mac — en borrador (1 ene 2027)
+Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, en `escritorio/` (Electron). Nada está publicado ni repartido.
+- **Sin internet desde la primera vez:** trae adentro el programa, los sonidos y las letras. Solo banjo, piano eléctrico y órgano se bajan la primera vez que hay internet.
+- **Todas las entradas de la tarjeta:** salen una por una y por parejas («Flow 8 · Entrada 3», «Flow 8 · Entradas 1 y 2») en la misma pregunta de siempre, «¿Por dónde entra tu voz?». Varias a la vez llegan alineadas. Si se suelta el cable, avisa y guarda lo que alcanzó a entrar.
+- **Las canciones también en el disco:** cada vez que se guarda en la Librería queda una copia `.s936`, con sus grabaciones, en `Documentos/Studio 9-36`. La de antes pasa a «Versiones anteriores». Con doble clic se abre.
+- **La cuenta es la misma.** El servidor no cambió.
+- **Lo que todavía no gana:** oírse mientras se canta sigue saliendo por el motor de Chrome, con su mismo retraso. Entrar por ASIO suma unos 25 ms de colchón, que la grabación descuenta. No se actualiza sola.
+- **Probado** en Linux con una tarjeta simulada de 10 entradas: cada una trae solo lo suyo, la pareja queda en estéreo y el ● graba la entrada escogida; cuenta con un servidor de mentira; guardar, renombrar, doble clic y reabrir. Las mismas pruebas pasaron con el paquete de Windows por dentro. En un Windows simulado (Wine) el lector de sonido carga, pero la ventana no se dibujó y el instalador no terminó.
+- **Sin probar:** un Windows y un Mac de verdad, el Flow 8 y el oído del Owner.
+- **Antes de vender:** firma de Apple y de Windows, y el acuerdo gratuito de Steinberg por ASIO. Lista en `escritorio/LEEME.md`, créditos en `escritorio/CREDITOS.md`.
+- En el estudio solo cambió `js/entrada.js`, para decir bien el nombre de cada entrada.

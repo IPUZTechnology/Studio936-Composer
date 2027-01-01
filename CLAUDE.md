@@ -22,6 +22,7 @@ Un estudio para componer en el navegador: se canta o se toca una idea y queda en
 - `js/`: el estudio. Canales `suite-pro-track-recorder.js` (graba con `grabar.js`, sin comprimir), acordes y reproducción `suite-pro-chart-*.js`, el Estudio (sala, cabina con mesa de edición, máster y entrega) en `produccion/`, práctica `practica.js`, grabar la voz `mi-voz.js`, limpiar y afinar `afinar.js` (cuentas en `limpiar-cuentas.js` y `afinar-cuentas.js`), tambores, Librería, pedales.
 - `cantalo/`, `karaoke/`, `libreria/`, `produccion/`, `caja/`, `escoger/`, `guia/`, `acordes/`, `caliope/`, `identidad/`, `empezar/`: aplicaciones en React. En cada una: `npm install` y `npm run build`; el `app.js` compilado sí va en git.
 - `sw.js` y `herramientas/sin-internet.js`: que abra sin internet. Correr esa herramienta al agregar o cambiar archivos, sonidos o imágenes (arma `aplicacion.json` y `sonidos.json`). Con `SIN_RED=1` delante, las pruebas de pantalla corren sin internet.
+- `escritorio/`: la aplicación para Windows y Mac (Electron), con el mismo estudio por dentro. Cómo se abre, se prueba y se empaca: `escritorio/LEEME.md`. Los instaladores no van en git ni se publican sin el sí del dueño.
 - `maquetas/`: propuestas de pantalla. Los demás documentos viejos (HANDOFF, PLAN, COMMIT) son historia.
 
 ## Cómo se trabaja
