@@ -1,8 +1,8 @@
 // Calíope, la ayudante del estudio: siempre está ahí. Conversa, señala dónde tocar o hace los cambios, siempre con permiso y con vuelta atrás.
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { T } from './textos.mjs';
-import { miradas, pedido, revisar, tramo } from './cuentas.mjs';
+import { LLAMAN, T } from './textos.mjs';
+import { miradas, pedido, revisar, tramo, caminos } from './cuentas.mjs';
 import * as E from './estudio.mjs';
 import { toca } from './suena.js';
 import { Llegada, Sello } from './Llegada.jsx';
@@ -59,7 +59,7 @@ function App() {
       await E.medir().catch(() => {}); const c = E.leer(), d = await E.preguntar(pedido(c, antes, x, en)); if (quieta.current !== n) return; const hoy = E.leer(), v = revisar(d.cambios, hoy, t), plan = E.ubica(v.plan), luces = (Array.isArray(d.senala) ? d.senala : []).filter((s) => t.botones[s?.boton]).slice(0, 4), par = plan.length ? tramo(hoy, plan, E.midis) : null;
       if (t.oficios[d.oficio]) setOfi(d.oficio); const id = di({ t: String(d.texto || '').trim() || t.nadaMas, plan: plan.length ? plan : null, par, luces: !plan.length && luces.length ? luces : null, tema: d.tema || '', estado: 'propuesto', resta: v.malos ? t.descarte : '' });
       if (plan.length && modo === 'control') setRun({ tipo: 'permiso', id }); if (modo === 'guia' && (plan.length || luces.length)) guia(id, plan.length ? plan : null, luces);
-    } catch (e) { if (quieta.current !== n) return; const c = e?.code; di({ t: c === 'sin_sesion' ? t.sinSesion : c === 'apagada' || c === 'sin_clave' || c === 'sin_plan' ? t.apagada : decir(e), falla: c === 'sin_sesion' ? 'entrar' : /sin_|apagada|tope/.test(c || '') ? 'camino' : 'otra', x }); } finally { if (quieta.current === n) { quieta.current = 0; setPiensa(0); } }
+    } catch (e) { if (quieta.current !== n) return; const c = e?.code; di({ t: c === 'sin_sesion' ? t.sinSesion : c === 'sin_plan' ? t.sinPlan : c === 'sin_clave' ? (e.owner ? t.sinClaveDueno : t.sinClave) : decir(e), falla: c === 'sin_sesion' ? 'entrar' : /sin_|tope/.test(c || '') ? 'camino' : 'otra', x }); } finally { if (quieta.current === n) { quieta.current = 0; setPiensa(0); } }
   };
   const decir = (e) => { const s = e?.says; return !en && s && s !== 'red' ? s : e?.code === 'red' ? (en ? 'I could not connect. Check your internet.' : 'No pude conectarme. Revisa tu internet.') : en ? ({ sin_creditos: 'You have used this month’s AI credits.', despacio: 'Too fast for me. Wait a minute and ask again.' }[e?.code] || 'I could not answer. It cost you nothing; try again.') : 'No pude responder. No te costó créditos; prueba otra vez.'; };
   const noEspero = () => { quieta.current = 0; setPiensa(0); };
@@ -98,9 +98,9 @@ function App() {
       if (m.estado === 'hecho' || m.estado === 'medio') return U.current[m.id]?.length ? <div className="acts"><B n="vuelve" onClick={() => deshaz(m)}>{t.deshacer}</B>{m.estado === 'hecho' && m.id === msgs.at(-1)?.id && <B main onClick={() => di({ t: t.bien })}>{t.gusta}</B>}</div> : null;
       if (run?.tipo === 'permiso') return <><p className="ojo">{t.nadaMas} {[...new Set(m.plan.map((c) => t.aviso[c.accion]).filter(Boolean))].join(' ')}</p><div className="acts"><B onClick={() => setRun(null)}>{t.ahoraNo}</B><B main onClick={() => haz(m)}>{t.si}</B></div></>;
       return <div className="acts"><B n="guia" onClick={() => guia(m.id, m.plan)}>{t.guiame}</B><B main n="control" onClick={() => setRun({ tipo: 'permiso', id: m.id })}>{t.hazlo}</B></div>; }
-    return <>{m.luces && <div className="acts"><B main n="guia" onClick={() => guia(m.id, null, m.luces)}>{t.guiame}</B>{m.tema && <B onClick={() => E.abreGuia(m.tema)}>{t.verGuia}</B>}</div>}{m.q && <div className="pide">{m.q.map((x) => <button type="button" key={x} onClick={() => pregunta(x)}>{x}</button>)}</div>}{m.falla === 'entrar' && <div className="acts"><B main onClick={E.entrar}>{t.entrar}</B></div>}{m.falla === 'otra' && <div className="acts"><B n="vuelve" onClick={() => pregunta(m.x)}>{t.otraVez}</B></div>}{m.falla && m.falla !== 'otra' && <Camino />}</>;
+    return <>{m.luces && <div className="acts"><B main n="guia" onClick={() => guia(m.id, null, m.luces)}>{t.guiame}</B>{m.tema && <B onClick={() => E.abreGuia(m.tema)}>{t.verGuia}</B>}</div>}{m.q && <div className="pide">{m.q.map((x) => <button type="button" key={x} onClick={() => pregunta(x)}>{x}</button>)}</div>}{m.falla === 'entrar' && <div className="acts"><B main onClick={E.entrar}>{t.entrar}</B></div>}{m.falla === 'otra' && <div className="acts"><B n="vuelve" onClick={() => pregunta(m.x)}>{t.otraVez}</B></div>}{m.falla && m.falla !== 'otra' && <Camino x={m.x} />}</>;
   };
-  const Camino = () => <div className="pide" role="group" aria-label={t.rutas}>{t.camino.map(([n, l]) => <button type="button" key={n} onClick={() => { const luces = l.map(([boton, haz_]) => ({ boton, haz: haz_ })); E.alosCanales().then(() => guia(di({ t: n + '. ' + t.bajo }), null, luces)); }}>{n}</button>)}</div>;
+  const Camino = ({ x }) => <div className="pide" role="group" aria-label={t.rutas}>{caminos(t.camino, LLAMAN, x).map(([n, l]) => <button type="button" key={n} onClick={() => { const luces = l.map(([boton, haz_]) => ({ boton, haz: haz_ })); E.alosCanales().then(() => guia(di({ t: n + '. ' + t.bajo }), null, luces)); }}>{n}</button>)}</div>;
   const vaMsg = enCurso && msgs.find((m) => m.id === run.id);
 
   return <div className={'cal s936vi-keep' + (open ? ' abierta' : '') + (enCurso ? ' curso' : '') + (lado ? ' lado' : '')} lang={en ? 'en' : 'es'}>

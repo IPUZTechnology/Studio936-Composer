@@ -82,4 +82,4 @@ export function pasosDe(c, t) {
   if (c.accion === 'velocidad') return [{ ...lugar(c), n: g.velocidad(c)[0], d: g.velocidad(c)[1], listo: () => Math.abs(B().getBpm() - c.valor) <= 2 }]; if (c.accion === 'volumen') return [{ ...lugar(c), n: g.volumen(c)[0], d: g.volumen(c)[1], listo: () => Math.abs(volumenDe(c.parte) - c.valor) <= 3 }]; return fin(lugar(c), g[c.accion](c));
 }
 export const entrar = () => W.Studio936Library?.open?.(), abreGuia = (t) => W.Studio936Guia?.open(t);
-export async function preguntar(prompt) { const I = W.Studio936IA, s = await I.state(); if (!(s.ready && s.tasks.includes('caliope'))) throw { code: s.reason === 'red' ? 'red' : s.reason === 'sin_sesion' ? 'sin_sesion' : 'apagada', says: s.reason === 'red' ? 'red' : '' }; return I.ask('caliope', prompt); }
+export async function preguntar(prompt) { const I = W.Studio936IA, s = await I.state(); if (!(s.ready && s.tasks.includes('caliope'))) throw { code: s.reason === 'red' ? 'red' : s.reason === 'sin_sesion' || s.reason === 'sin_plan' ? s.reason : 'sin_clave', owner: !!s.owner, says: s.reason === 'red' ? 'red' : '' }; return I.ask('caliope', prompt); }
