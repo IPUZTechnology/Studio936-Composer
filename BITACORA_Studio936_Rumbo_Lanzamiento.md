@@ -1000,7 +1000,7 @@ Rafael vio las capturas y dijo que sí a publicarlo; lo ajusta cuando lo pruebe.
 - **Los pagos se hacen por fuera y se anotan aquí.** Del estudio no sale dinero, y no deja anotar más de lo que se debe.
 - Una canción que ya está en las tiendas no se puede borrar: primero se retira.
 - Archivos: `libreria/src/Tiendas.jsx`, `Ganancias.jsx`, `reporte.mjs`, `tiendas.css`; en el servidor, `src/ganancias.js` y `src/tiendas.js`. Pruebas: `pruebas/reporte.prueba.mjs` y `pruebas/pantalla/tiendas.pantalla.js`.
-- **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Falta retirar una canción de las tiendas desde aquí, y los impuestos y datos para pagarle a cada artista.
+- **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Retirar una canción: sección «Retirar una canción de las tiendas», al final. Faltan los impuestos y datos para pagarle a cada artista.
 
 ### Negocio (2027-01-01, la maqueta)
 Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
@@ -1543,3 +1543,11 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Pruebas:** `pruebas/respaldo.prueba.js`; `pruebas/pantalla/nube.pantalla.js` y `nube-estudio.pantalla.js` (dos equipos contra el código del servidor); `safari-nube.js` (WebKit guardando en disco: se borran los datos y todo vuelve).
 - **Límites:** la banda que se arma en otro equipo varía un poco, como ya varía cada vez que se arma. Una canción pasada al Estudio antes de esto, y cambiada después, hay que pasarla otra vez para seguirla en otro equipo; su mezcla no se pierde. Una ventana privada de Safari no guarda archivos: ahora la pantalla lo dice en vez de darlos por guardados.
 - **Sin probar:** la cuenta real de Cloudflare, dos aparatos de verdad, un iPad, internet lento y canciones reales del Owner. El oído es el suyo.
+
+### Retirar una canción de las tiendas — publicada con el sí del Owner (1 ene 2027)
+- **El artista**, en «Mis lanzamientos»: una canción que está en las tiendas trae «Retirarla de las tiendas». Cuenta por qué, si quiere, y ve en qué va: pedida, saliendo y fuera, con la fecha. Mientras nadie la haya pedido a la distribuidora, se puede arrepentir.
+- **Los dueños**, en «Revisión», «Por revisar»: sale «Retiros» con lo que hay que sacar y los pasos. También pueden retirar una canción ellos mismos, pero tienen que escribir el motivo, porque el artista lo lee. Las que ya salieron quedan en «Respondidas».
+- **El retiro se hace a mano en la página de Too Lost.** Su ayuda explica cómo: «Releases», el círculo con una raya y confirmar; de 2 a 7 días hábiles según la tienda, y si a las dos semanas sigue, se escribe a su soporte (help.toolost.com, «How do I takedown a release», leído el 1 ene 2027). No se encontró que se pueda pedir desde otro programa: la librería conocida solo borra borradores. Por eso el dueño lo pide allá y lo marca aquí.
+- **Lo que ya sonó se sigue pagando**, y la canción queda en el catálogo. Una vez fuera se puede borrar o enviar otra vez a revisión.
+- Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
+- **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
