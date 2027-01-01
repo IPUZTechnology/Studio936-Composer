@@ -28,6 +28,13 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **`node_modules` fuera de git:** estaban subidas las carpetas de instalación de tres aplicaciones (291 archivos que la página no usa). Se sacaron, y `.gitignore` ya las deja por fuera en todas.
 - Sin probar: iPad y celular de verdad, y micrófono real.
 
+## Tres detalles más de pantalla (1 ene 2027, en borrador)
+- **Practicar:** con un instrumento de nombre largo, como «Guitarra española», los ajustes tapaban el nombre del artista en pantallas de 1230 a 1440. Ahora la fila nunca pasa a la izquierda de su columna.
+- **Cabina:** los puestos vacíos («Invitar un bajo») quedaban debajo de un músico. Ahora cada puesto busca lugar según lo que mide la sala. Si no caben los tres, se esconde el último hasta que se mueva un músico.
+- **Librería en portátil bajito:** la barra cabe completa, con la tarjeta de la cuenta entera.
+- `recorrido.pantalla.js` ahora vigila los tres.
+- **La voz en el segundo equipo:** sale idéntica, muestra por muestra. La diferencia de 0,02 dB era de la prueba `nube-estudio`: en un equipo ocupado medía antes de que la voz terminara de limpiarse. Ahora espera más.
+
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
