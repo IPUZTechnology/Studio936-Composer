@@ -76,6 +76,7 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 
 **Antes de vender**
 - Cambiar el motor de separar canales por uno con licencia comercial.
+- Términos y privacidad: en borrador; falta el abogado, los datos de la empresa, guardar la prueba del sí y poder borrar una cuenta. Sección «Términos y privacidad».
 - Prender los correos de las cuentas (ya construidos), planes y pagos; dominio propio.
 - Karaokes, audios, álbumes y el trabajo del Estudio en la nube: publicado con su sí (1 ene 2027). Falta probarlo con sus canciones y en su iPad. Sección «Mi nube».
 
@@ -1000,7 +1001,7 @@ Rafael vio las capturas y dijo que sí a publicarlo; lo ajusta cuando lo pruebe.
 - **Los pagos se hacen por fuera y se anotan aquí.** Del estudio no sale dinero, y no deja anotar más de lo que se debe.
 - Una canción que ya está en las tiendas no se puede borrar: primero se retira.
 - Archivos: `libreria/src/Tiendas.jsx`, `Ganancias.jsx`, `reporte.mjs`, `tiendas.css`; en el servidor, `src/ganancias.js` y `src/tiendas.js`. Pruebas: `pruebas/reporte.prueba.mjs` y `pruebas/pantalla/tiendas.pantalla.js`.
-- **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Falta retirar una canción de las tiendas desde aquí, y los impuestos y datos para pagarle a cada artista.
+- **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Retirar una canción: sección «Retirar una canción de las tiendas», al final. Faltan los impuestos y datos para pagarle a cada artista.
 
 ### Negocio (2027-01-01, la maqueta)
 Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
@@ -1026,6 +1027,18 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - **La página:** React en `maquetas/venta/` (`Venta.jsx`, `venta.css`). `sh maquetas/venta/armar.sh <carpeta>` arma el .zip que se sube en Páginas Web de Autopilot › Importar páginas desde un .zip. Páginas Web quita los guiones y las etiquetas `dl`: por eso el precio del año va escrito y no con un botón.
 - **Probada** con el código real de Autopilot (importar, limpiar y publicar): no pierde nada y cabe en 1864, 1366, 834 y 390. Sin probar: subirla en la cuenta del Owner.
 - **No publicarla todavía:** «Escoger Músico» y «Escoger Pro» no cobran. Falta, en orden: activar el plan al pagar y que venza solo; verificar correos y recuperar la contraseña; dominio propio (GitHub Pages no es para vender un servicio); términos y privacidad; subir el tope de IA de todo el estudio (hoy 10 dólares al mes); una compra real de prueba.
+
+## Términos y privacidad (1 ene 2027, en borrador)
+
+- **Pedido del Owner:** dejarlos listos para vender. Salen de leer los dos repositorios, no de una plantilla. **Un abogado los tiene que revisar antes de vender.**
+- **Dónde:** `legal/` (React). Textos en `legal/src/textos.mjs`, datos de la empresa en `legal/src/datos.mjs`. Se abren encima del estudio (`js/legal.js`), sin perder lo que la persona escribe, y en su propia dirección, `legal/?ver=privacidad`, que se puede imprimir.
+- **En la cuenta:** enlaces a los dos textos, y al crearla dos casillas sin marcar: términos (con mayoría de edad) y datos. Sin las dos no se crea.
+- **Apagado:** mientras falte un dato o `revisado` no sea `true`, el estudio se ve igual que hoy y la página de afuera dice «Estamos preparando este texto». Para revisarlo: `?borrador` en la dirección del estudio. El Estatuto del Consumidor (art. 37) no deja tener espacios en blanco en un contrato así.
+- **Para prenderlo:** llenar `datos.mjs`, poner `revisado: true`, compilar `legal/` y `libreria/`, subir sus versiones, correr `sin-internet.js` y contarlo en el manual.
+- **Lo que la ley pide y el estudio todavía no hace:** guardar la prueba de quién aceptó, cuándo y qué versión (Decreto 1377 de 2013, arts. 7 y 8); pedirles el sí a las cuentas que ya existen; y borrar una cuenta completa. Hoy el borrado habría que hacerlo a mano en Cloudflare: no hay botón ni para la persona ni para los dueños. Sin esto no se debe prender.
+- **Normas leídas (1 ene 2027):** Ley 1581 de 2012, Decreto 1377 de 2013, Decreto 090 de 2018, Circulares SIC 005 de 2017 y 002 de 2024; Ley 1480 de 2011 con la Ley 2439 de 2024 y la sentencia C-192 de 2026; Ley 2489 de 2025 y Decreto 769 de 2026 (menores en internet). Hay un proyecto que cambia la Ley 1581 (282 de 2026, Cámara): mirar en qué quedó antes de publicar.
+- **Solo en español**, también con el estudio en inglés. Falta traducirlo cuando el texto sea definitivo.
+- **Pruebas:** `pruebas/legal.prueba.mjs` (también falla si el servidor le habla a una empresa que la política no nombra) y `pruebas/pantalla/legal.pantalla.js`. **Sin probar:** iPad y celular de verdad, y Safari.
 
 ## Confirmar el correo y recuperar la contraseña (1 ene 2027, publicada con el sí del Owner, apagada hasta tener la clave)
 
@@ -1559,3 +1572,11 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Pruebas:** `pruebas/respaldo.prueba.js`; `pruebas/pantalla/nube.pantalla.js` y `nube-estudio.pantalla.js` (dos equipos contra el código del servidor); `safari-nube.js` (WebKit guardando en disco: se borran los datos y todo vuelve).
 - **Límites:** la banda que se arma en otro equipo varía un poco, como ya varía cada vez que se arma. Una canción pasada al Estudio antes de esto, y cambiada después, hay que pasarla otra vez para seguirla en otro equipo; su mezcla no se pierde. Una ventana privada de Safari no guarda archivos: ahora la pantalla lo dice en vez de darlos por guardados.
 - **Sin probar:** la cuenta real de Cloudflare, dos aparatos de verdad, un iPad, internet lento y canciones reales del Owner. El oído es el suyo.
+
+### Retirar una canción de las tiendas — publicada con el sí del Owner (1 ene 2027)
+- **El artista**, en «Mis lanzamientos»: una canción que está en las tiendas trae «Retirarla de las tiendas». Cuenta por qué, si quiere, y ve en qué va: pedida, saliendo y fuera, con la fecha. Mientras nadie la haya pedido a la distribuidora, se puede arrepentir.
+- **Los dueños**, en «Revisión», «Por revisar»: sale «Retiros» con lo que hay que sacar y los pasos. También pueden retirar una canción ellos mismos, pero tienen que escribir el motivo, porque el artista lo lee. Las que ya salieron quedan en «Respondidas».
+- **El retiro se hace a mano en la página de Too Lost.** Su ayuda explica cómo: «Releases», el círculo con una raya y confirmar; de 2 a 7 días hábiles según la tienda, y si a las dos semanas sigue, se escribe a su soporte (help.toolost.com, «How do I takedown a release», leído el 1 ene 2027). No se encontró que se pueda pedir desde otro programa: la librería conocida solo borra borradores. Por eso el dueño lo pide allá y lo marca aquí.
+- **Lo que ya sonó se sigue pagando**, y la canción queda en el catálogo. Una vez fuera se puede borrar o enviar otra vez a revisión.
+- Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
+- **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
