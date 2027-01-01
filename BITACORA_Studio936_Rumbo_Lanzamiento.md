@@ -43,6 +43,8 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
 - **«Conectar mi equipo»** (1 ene): publicada con el sí del Owner (PR 97). Falta que la pruebe con su Flow 8. Sección «Conectar mi equipo».
 
+- **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): publicado con su sí (PR 96 y PR 7 del servidor), apagado. Falta un dominio propio, la cuenta de Resend y sus claves. Sección «Confirmar el correo y recuperar la contraseña».
+
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
 - Su voz con micrófono, Flow 8 y audífonos: grabar, limpiar y afinar.
@@ -53,7 +55,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 
 **Antes de vender**
 - Cambiar el motor de separar canales por uno con licencia comercial.
-- Recuperar contraseña, verificar correo, planes y pagos; dominio propio.
+- Prender los correos de las cuentas (ya construidos), planes y pagos; dominio propio.
 - Karaokes, audios y álbumes en la nube.
 
 **Más adelante**
@@ -952,7 +954,7 @@ Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero
 - Sin la clave de Music AI, los dueños y el equipo siguen separando en su equipo, solo para probar; ese interruptor también se puede apagar.
 - Cuentas muestra el plan pagado de cada persona y deja dar separar canales a un cliente cuando exista el motor con licencia.
 - Pruebas: `pruebas/pantalla/duenos.pantalla.js` y `pruebas/pantalla/safari-duenos.js` (motor de Safari).
-- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
+- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para mandar una canción a tiendas.
 - Orden al publicar: primero el servidor, después el estudio.
 
 ### Mandar a las tiendas y «Mis ganancias» (publicado el 2027-01-01)
@@ -966,12 +968,22 @@ Rafael vio las capturas y dijo que sí a publicarlo; lo ajusta cuando lo pruebe.
 - Archivos: `libreria/src/Tiendas.jsx`, `Ganancias.jsx`, `reporte.mjs`, `tiendas.css`; en el servidor, `src/ganancias.js` y `src/tiendas.js`. Pruebas: `pruebas/reporte.prueba.mjs` y `pruebas/pantalla/tiendas.pantalla.js`.
 - **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Falta retirar una canción de las tiendas desde aquí, y los impuestos y datos para pagarle a cada artista.
 
-### Negocio (2027-01-01, maqueta, sin aprobar)
+### Negocio (2027-01-01, la maqueta)
 Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
 - «Planes» pasa a ser una vista de «Negocio», junto a «Hoy» (lo que pasó) y «Simular» (se mueven cuentas gratis, Músico, Pro, créditos de regalo, uso y comisión).
 - Las cuentas están solas en `maquetas/duenos/negocio.mjs`, con su prueba `negocio.prueba.mjs`. Cada plan se mide con lo que cuesta atenderlo; los costos fijos y la cuota de la inversión se cubren una vez, entre todos. El método es el mismo de Autopilot, sin sus datos.
 - Cada número dice si es real, supuesto o de ejemplo. Faltan los impuestos y el valor verdadero de lo invertido.
 - El aviso por correo al 80 % del tope se cambia por un aviso en los nueve puntos: el servidor no manda correos.
+
+#### Negocio, construido (2027-01-01, publicado)
+- «Negocio» reemplaza a «Planes» en los nueve puntos y tiene cuatro vistas: Hoy, Simular, Planes y Pagos. Va en `libreria/src/Negocio.jsx`, con las cuentas en `negocio.mjs`.
+- **Hoy** usa lo que el servidor cuenta en el mes: cuentas de cada plan, lo que entró en dólares y la IA que gastaron los dueños. Lo demás lo ponen ellos.
+- **Simular** guarda los números que mueven. «Volver a empezar» borra los supuestos, pero no los costos ni la inversión.
+- Cada número lleva su etiqueta: Real, Supuesto, De ustedes o Por poner. Los pagos en otra moneda se avisan y no se suman.
+- **Pagos**: un pago que llegó con un correo sin cuenta sale primero, con «Asignar». También se cambia de cuenta, se cierra un plan y se vuelve a abrir. Devolver la plata se hace en Autopilot.
+- Servidor: `/api/duenos/negocio` (leer y guardar). Salió primero (PR 8) y después el estudio (PR 98), con el sí de Rafael del 2027-01-01.
+- Pruebas: `pruebas/negocio.prueba.mjs`, `duenos.pantalla.js` y `safari-duenos.js`, a 1864, 1194, 834 y 390.
+- **Sin probar:** un pago real de Autopilot, un iPad de verdad. **Falta:** cuánto han invertido; ese campo empieza en cero.
 
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
 
@@ -981,6 +993,20 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - **Probada** con el código real de Autopilot (importar, limpiar y publicar): no pierde nada y cabe en 1864, 1366, 834 y 390. Sin probar: subirla en la cuenta del Owner.
 - **No publicarla todavía:** «Escoger Músico» y «Escoger Pro» no cobran. Falta, en orden: activar el plan al pagar y que venza solo; verificar correos y recuperar la contraseña; dominio propio (GitHub Pages no es para vender un servicio); términos y privacidad; subir el tope de IA de todo el estudio (hoy 10 dólares al mes); una compra real de prueba.
 
+## Confirmar el correo y recuperar la contraseña (1 ene 2027, publicada con el sí del Owner, apagada hasta tener la clave)
+
+- **Qué pidió el Owner:** lo que falta para vender. Hoy cualquiera crea una cuenta con un correo ajeno, y quien olvida la contraseña pierde su cuenta.
+- **Cómo queda.** Al crear la cuenta llega al correo un código de 6 números; se escribe ahí mismo y la persona queda adentro. «Olvidé mi contraseña» usa el mismo paso: código y contraseña nueva. Se escogió código y no enlace para no sacar a nadie de su canción ni de la aplicación del iPad.
+- **Apagado hasta tener la clave.** Mientras tanto todo sigue como hoy, y «Olvidé mi contraseña» no se muestra.
+- **Las cuentas que ya existen no quedan por fuera,** tampoco la del Owner: entran igual, su sesión sigue abierta, y en «Mi cuenta» pueden confirmar su correo cuando quieran.
+- **Seguridad:** el código vence a los 15 minutos y aguanta tres errores; hay topes de intentos y de correos; el estudio nunca dice si un correo tiene cuenta; al cambiar la contraseña se cierran todas las sesiones y llega un aviso. El detalle está en la bitácora del servidor.
+- **De paso:** los errores de la cuenta ahora salen en español, y la contraseña se puede ver al escribirla.
+- **Servicio: Resend.** Gratis hasta 3.000 correos al mes y 100 al día; después US$20 al mes por 50.000. Es lo más barato para empezar y lo más simple de conectar.
+- **Para prenderlo (el Owner), en este orden:** 1) tener un dominio propio; 2) abrir la cuenta en resend.com y confirmar ahí el dominio; 3) crear una clave que solo pueda enviar; 4) ponerla en Cloudflare como `STUDIO_RESEND_API_KEY`, y `STUDIO_MAIL_FROM` con «Studio 9:36 <cuentas@el-dominio>», las dos como Secret; 5) crear una cuenta de prueba con otro correo. Si se pone la clave sin confirmar el dominio, las cuentas nuevas no pueden entrar; las de antes sí.
+- **En el menú de los dueños › Conexiones** sale «Correos de las cuentas»: qué falta, sus dos claves y «Probar la conexión», que no manda nada.
+- **Dónde:** `libreria/src/Cuenta.jsx`, las cuentas en `js/suite-pro-library.js`, y en el servidor `src/puerta.js` y `src/correo.js`. Prueba de pantalla: `pruebas/pantalla/cuenta.pantalla.js`, contra el servidor real con un correo de mentira.
+- **Sin probar:** un correo de verdad (si llega y si cae en no deseado), la base publicada, y que el iPad ofrezca el código solo.
+
 ## Cuentas y permisos (2026-12-30, publicada)
 
 - **Dónde:** Librería, abajo, junto a la cuenta (no en el menú de la música). Solo la ve el dueño. React en `libreria/src/Cuentas.jsx` y `cuentas.css`.
@@ -989,7 +1015,7 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - **Dueños:** secreto `STUDIO_OWNERS` en Cloudflare. Desde la pantalla nadie se nombra dueño. El correo tiene que estar registrado antes de ponerlo ahí.
 - **Las cuentas de `STUDIO_AI_ACCOUNTS`** siguen valiendo mientras no se les cambie nada en la pantalla; lo guardado en la pantalla manda.
 - **Separar canales no se le puede dar a un cliente** hasta tener un motor con licencia comercial: lo impiden la pantalla y el servidor. Hoy el navegador hace la separación, así que el permiso guarda la entrada, no el motor.
-- **Límite conocido:** el registro no verifica correos. Un permiso que espera a alguien lo toma quien se registre primero con ese correo. Verificar correos va antes de vender.
+- **Límite conocido:** el registro no verifica correos. Un permiso que espera a alguien lo toma quien se registre primero con ese correo. Se cierra al prender los correos (sección «Confirmar el correo y recuperar la contraseña»).
 - El tope de 10 dólares de IA al mes sigue siendo de todo el estudio, aunque a las cuentas se les den más créditos.
 - **Pruebas:** `pruebas/cuentas.prueba.mjs` en el servidor y `pruebas/pantalla/cuentas.pantalla.js`, contra el código real del servidor. Sin probar: la base real de Cloudflare.
 

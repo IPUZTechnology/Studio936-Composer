@@ -1,8 +1,9 @@
 // Lo que la Librería pregunta: traer música, datos, portada, audio de una canción, álbum y cuenta.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { M, see, seeAlbum, many, clock, Cover, Ico, Btn } from './piezas.jsx';
+import { M, see, seeAlbum, many, clock, Cover, Ico, Btn, Field } from './piezas.jsx';
 import { COLORES, ESCENAS } from './portadas.mjs';
 import { AddAccount } from './Cuentas.jsx';
+import { Account } from './Cuenta.jsx';
 import { Publish, Artist } from './Escenario.jsx';
 
 const AUDIO = 'audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.m4v,.aac,.flac,.ogg,.oga,.opus,.webm,.weba,.mkv,.3gp,.avi,.aif,.aiff,.caf,.amr,.wma';
@@ -12,7 +13,6 @@ function Box({ title, children, wide, busy }) {
   return <div className="l-veil" onPointerDown={(e) => { if (e.target === e.currentTarget && !busy) M.shut(); }}><section ref={ref} className={'l-box' + (busy ? ' is-busy' : '') + (wide ? ' ' + (wide === true ? 'is-wide' : wide) : '')} role="dialog" aria-modal="true" aria-label={title} tabIndex={-1} onKeyDown={(e) => { if (e.key !== 'Tab') return; const all = [...ref.current.querySelectorAll('button:not(:disabled),input:not([hidden]),select,textarea')].filter((n) => n.offsetWidth), a = all[0], z = all[all.length - 1]; if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); } else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); } }}>
     <div className="l-head"><h2>{title}</h2><button type="button" className="l-dots" aria-label="Cerrar" disabled={busy} onClick={M.shut}><Ico n="cerrar" /></button></div>{children}</section></div>;
 }
-const Field = ({ label, ...p }) => <label className="l-field"><span>{label}</span><input {...p} /></label>;
 
 function Add({ way }) {
   const [on, setOn] = useState(way || 'mp3'), [url, setUrl] = useState(''), [name, setName] = useState(''), [q, setQ] = useState(''), [hits, setHits] = useState(null), [busy, setBusy] = useState(false), [bad, setBad] = useState(''), [had, setHad] = useState([]);
@@ -58,14 +58,6 @@ function AlbumBox({ id, app }) { const a = M.getAlbum(id), [n, set] = useState(a
 function PickSongs({ id }) {
   const a = M.getAlbum(id), [q, setQ] = useState(''), all = [...M.store.compositions.map((i) => see('compositions', i)), ...M.store.audios.filter((i) => !i.made).map((i) => see('audios', i))].filter((x) => (x.title + ' ' + x.sub).toLowerCase().includes(q.toLowerCase()));
   return <Box title={'Canciones de «' + a.name + '»'} wide><label className="l-find"><Ico n="buscar" /><input value={q} placeholder="Busca una canción" aria-label="Busca una canción" onChange={(e) => setQ(e.target.value)} /></label><div className="l-hits is-tall">{all.length ? all.map((x) => { const on = x.item.albumId === id; return <button type="button" key={x.id} aria-pressed={on} className={on ? 'is-on' : ''} onClick={() => M.toAlbum(x.kind, x.id, on ? null : id)}><Cover x={x} /><span className="l-name"><strong>{x.title}</strong><span>{[x.sub, x.album && !on && 'Está en ' + x.album.name].filter(Boolean).join(' · ')}</span></span><Ico n={on ? 'listo' : 'mas'} /></button>; }) : <p className="l-none">Todavía no hay canciones para poner.</p>}</div><div className="l-end"><Btn main n="listo" onClick={M.shut}>Listo</Btn></div></Box>;
-}
-function Account({ then }) {
-  const c = M.cloud(), [mode, setMode] = useState('in'), [f, set] = useState({ name: '', email: '', pass: '' }), [bad, setBad] = useState(''), [busy, setBusy] = useState(false), ia = useRef(null), up = (k) => (e) => set({ ...f, [k]: e.target.value });
-  useLayoutEffect(() => { if (c.user && ia.current && window.Studio936IA?.accountLine) ia.current.replaceChildren(window.Studio936IA.accountLine()); }, [!!c.user]);
-  if (c.user) return <Box title="Mi cuenta"><div className="l-text"><strong>{c.user.name}</strong><span>{c.user.email}</span></div><p className="l-text"><span>{c.text}</span></p><div ref={ia} /><div className="l-end">{c.todo > 0 && <Btn n="nube" onClick={M.syncNow}>Subir ahora</Btn>}<i className="l-gap" /><Btn onClick={async () => { await M.logout(); }}>Cerrar sesión</Btn></div></Box>;
-  const go = async (e) => { e.preventDefault(); if (!f.email.trim() || !f.pass || (mode === 'new' && !f.name.trim())) return setBad(mode === 'new' ? 'Completa tu nombre, tu correo y una contraseña.' : 'Completa tu correo y tu contraseña.'); setBad(''); setBusy(true); try { mode === 'new' ? await M.register(f.name.trim(), f.email.trim(), f.pass) : await M.login(f.email.trim(), f.pass); M.ask(then || null); } catch (err) { setBad(err.message || 'Algo falló. Intenta de nuevo.'); setBusy(false); } };
-  return <Box title={mode === 'new' ? 'Crear mi cuenta' : 'Entrar a mi cuenta'}><div className="l-tabs" role="tablist"><button type="button" role="tab" aria-selected={mode === 'in'} className={mode === 'in' ? 'is-on' : ''} onClick={() => setMode('in')}>Entrar</button><button type="button" role="tab" aria-selected={mode === 'new'} className={mode === 'new' ? 'is-on' : ''} onClick={() => setMode('new')}>Crear cuenta</button></div>
-    <form onSubmit={go}>{mode === 'new' && <Field label="Tu nombre" value={f.name} autoComplete="name" onChange={up('name')} />}<Field label="Correo" type="email" autoComplete="email" value={f.email} onChange={up('email')} /><Field label="Contraseña" type="password" autoComplete={mode === 'new' ? 'new-password' : 'current-password'} value={f.pass} onChange={up('pass')} />{bad && <p className="l-bad" role="alert">{bad}</p>}<p className="l-soft">Con tu cuenta, tus composiciones quedan también en la nube. Los audios y los karaokes se quedan en este equipo, menos los que subas al Escenario.</p><div className="l-end"><Btn main type="submit" disabled={busy}>{busy ? 'Un momento…' : mode === 'new' ? 'Crear cuenta' : 'Entrar'}</Btn></div></form></Box>;
 }
 export function Dialog({ app }) {
   const d = M.dialog; if (!d) return null; const has = d.type === 'cover' && d.kind === 'album' ? M.getAlbum(d.id) : d.type === 'edit' || d.type === 'cover' ? M.find(d.kind, d.id) : d.type === 'sound' ? M.find('compositions', d.id) : d.type === 'lost' ? M.find('audios', d.id) : true; if (!has) return null;
