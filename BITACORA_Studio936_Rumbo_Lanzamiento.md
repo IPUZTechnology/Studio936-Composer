@@ -61,6 +61,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **El icono del iPad en blanco** (1 ene): arreglado y publicado con su sí. Falta que el Owner lo abra en su iPad. Sección «El icono en blanco».
 - **Registrar la canción** (pedido del Owner, 1 ene): publicada el 1 ene para Colombia. Faltan los otros países, el abogado y el oído del Owner en el MP3. Sección «Registrar la canción».
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
 - **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
@@ -1905,6 +1906,16 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **No se pide ni se guarda** la cédula ni el certificado, que puede traerla.
 - **Para un abogado:** el acuerdo entre autores, la autorización para hacer el trámite por otro, cómo declarar lo que hacen la IA y la banda automática, y si «Publicada» incluye el Escenario.
 - **Maqueta:** `maquetas/registrar/` (`sh armar.sh <carpeta>`; `#datos`, `#paquete`, `#registro`, `#listo`). Nombres, letra y melodía inventados.
+
+## El icono en blanco (1 ene 2027, publicado con el sí del Owner)
+- **Qué pasó:** al Owner, en su iPad, el icono de la pantalla de inicio le abría en blanco. En el mismo iPad, desde el enlace, el estudio abría bien.
+- **Descartado:** en el motor de Safari, pasar de lo publicado el 31 de diciembre (`f1b79a5`, `58191fe`) a lo de hoy abre sin errores, y el código no usa nada más nuevo que 2020 (menos el motor de separar canales, que no se carga al abrir).
+- **La falla encontrada:** `sw.js` no entregaba ningún archivo de internet hasta terminar de guardarlo en la copia del equipo. Si ese depósito se traba, o está lleno y sin copia, la página queda en blanco aunque haya internet. Con la red colgada tardaba 12 segundos en abrir. El icono guarda mucho más que una pestaña (unos 96 MB) y su depósito es aparte: por eso puede fallar el icono y no el enlace.
+- **Qué falta confirmar:** la falla se reprodujo trabando el depósito a propósito, no en el iPad del Owner. Calza con lo que vio, pero no se sabe qué trabó el suyo.
+- **Ahora:** lo de internet se entrega de una vez y se guarda por detrás; leer la copia tiene un límite de 2,5 segundos; un depósito dañado no impide instalar la versión nueva. Si se abre con la copia, todo sale de la copia, sin mezclar versiones ni esperar archivo por archivo (de 12 a 6 segundos).
+- **Nunca en blanco:** si falta una parte del programa, `index.html` muestra «El estudio no terminó de abrir» con el botón «Actualizar». Ese botón suelta solo la copia del programa (`s936-app-`) y vuelve a traerla; las canciones y las grabaciones viven en otro lado y no se tocan. Sin internet no suelta nada. Sin red y sin copia, el aviso lo da `sw.js` a los 20 segundos.
+- **Un icono ya trabado** recibe el arreglo solo: puede quedar en blanco una vez más y abre a la siguiente, sin quitar el icono.
+- **Pruebas:** `pruebas/pantalla/icono-safari.js`; con `ANTES=1` corre contra el `sw.js` anterior y queda en blanco. También `sin-internet-safari.js`. **Sin probar:** el iPad del Owner.
 
 ## Segunda revisión completa (1 ene 2027, en borrador)
 Todo lo que entró el 1 de enero, probado junto, con énfasis en lo que se cruza. Espera el sí del Owner para publicarse.
