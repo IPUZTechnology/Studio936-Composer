@@ -39,7 +39,10 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
 - **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
+- **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
+- **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
+- **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -755,6 +758,13 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **En iPad (31 dic, captura del Owner):** en el Estudio publicado los dibujos de los instrumentos salían corridos a la derecha. Safari acomoda mal los dibujos HTML metidos dentro de un SVG (`foreignObject`). La cabina ya no los usa. Al probarla en el motor de Safari salieron otras tres cosas, ya corregidas: los controles de volumen se veían todos a la misma altura (ahora los dibuja el estudio), las pantallitas de las máquinas salían pequeñas y en el iPad parado los botones se montaban. `pruebas/pantalla/safari.js` lo revisa todo en ese motor.
 - **Volver abre enseguida (1 ene 2027, publicada con el sí del Owner).** Pregunta del Owner: por qué al ir del DAW al Estudio «siempre vuelve a cargar todo». Se soltaba la memoria a los tres minutos y al recargar, y no quedaba guardado nada de lo ya hecho. Ahora cada canal medido y arreglado, la mezcla, el máster y la muestra profesional quedan en el equipo junto a la copia, con una huella de qué los produjo: al volver solo se rehace lo que cambió. Salir a mitad del máster ya no lo reinicia. Al pasar otra vez la canción, lo grabado que no cambió conserva su arreglo; la banda sí se vuelve a medir, porque se arma de nuevo. Medido aquí con una canción de 4:30 y diez canales, recargando en Entrega: de 51 a 5,6 segundos. Ocupa unos 185 MB más por canción así; lo guardan las cuatro últimas que se trabajaron, y si no hay espacio se rehace como antes. **Al cambiar las cuentas de limpiar, afinar, mezclar o masterizar hay que subir `HECHO` en `motor.js`**, o sonaría lo viejo.
 - **Aviso falso de «cambió en el DAW»:** el editor crea solo el borrador de la estructura, con fecha, y eso contaba como un cambio de la canción. Ya no cuenta si dice lo mismo que la canción (`plain` en `suite-pro-library.js`). Las copias ya guardadas se reconocen con la huella de antes.
+- **Dos fallas de la ventana (1 ene 2027, publicada).** Con batería y bajo invitados, «Grabar una voz» quedaba montado entre los dos: ahora un puesto vacío busca un lugar libre. El medidor de la batería se apagaba entre golpe y golpe: ahora baja despacio. Prueba: `cabina-banda`.
+- **La banda oye la grabación (1 ene 2027, construida y publicada con el sí del Owner).** Trajo un audio suyo a una canción vieja y los músicos invitados tocaron el Chart viejo, porque `invite` solo leía el Chart.
+  - **Cómo oye:** `js/pulso.js` saca la velocidad, cada tiempo (aunque la persona se acelere o se frene), dónde cae el «uno», si va de a cuatro o de a tres, y los acordes. Corre aparte, en `js/oido-trabajo.js`. Si no hay un pulso claro, o si ya se grabó con el metrónomo de la canción, la banda sigue el Chart como antes.
+  - **En la cabina:** al tocar al invitado salen «Cómo te sigue» (Mi grabación o El Chart, compás y «Correr el uno»), «Velocidad del ritmo», «Fuerza» y «Quitar». Qué siguen, la velocidad y el compás son de los dos músicos; la fuerza, de cada uno. Cambiarlo no toca la mezcla y queda guardado.
+  - **Traer archivo:** escucha el audio y cuenta a cuánto va, dónde empieza y qué toca. Si no es de la canción abierta, lo principal es «Hacer una canción nueva», con su título, velocidad y acordes. También ofrece separar la voz y los instrumentos; si en ese equipo no se puede, dice qué falta.
+  - **Límites:** el DAW cuenta a una sola velocidad: si la grabación se mueve, sus compases no caen exactos (la banda invitada sí la sigue). Un invitado que sigue la grabación calla donde ella termina. Separar usa el motor de Demucs, que es solo para investigar: hay que cambiarlo antes de vender.
+  - **Sin probar:** con grabaciones reales (las pruebas usan una guitarra de mentira), el separador de verdad en este camino, y el oído del Owner. Pruebas: `pulso`, `cabina-sigue`, `traer-escucha` y `safari.js`.
 - **Sin probar:** con voces reales y el oído del Owner, en un iPad o celular de verdad con una canción larga (memoria y espacio), y el motor profesional real.
 - **Límites:** la copia vive en ese equipo y no sube a la nube. Las tomas nuevas se graban en el DAW y llegan con la versión nueva; no se graba dentro de la cabina. En el celular los pedazos cortos no muestran las bolitas de fundido: se usan las perillas.
 
@@ -780,6 +790,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Privacidad:** a la IA le llega la canción (acordes, notas, letra, medidas), no el autor ni la cuenta.
 - **El cuaderno del estudio** se arma de la guía de usuario: `node herramientas/caliope-cuaderno.mjs` después de cambiar `guia/src/temas.mjs`.
 - **Pruebas:** `pruebas/caliope.prueba.mjs` (cuentas) y `pruebas/pantalla/caliope.pantalla.js` (llega, conversa, guía hasta aplicar tocando de verdad, hace, para y deshace, en 1864, 1366, 1194, 834 y 390, español e inglés). La IA de esa prueba es de mentira.
+- **Primera prueba del Owner (31 dic, arreglo publicado el 1 de enero de 2027 con su sí):** pidió ayuda con una estrofa y contestó «Todavía no estoy encendida para tu cuenta». Ese aviso salía igual si faltaba la clave en Cloudflare (`STUDIO_ANTHROPIC_API_KEY`) o el permiso de la cuenta (`STUDIO_OWNERS`). Ahora dice cuál de las dos es, y los caminos que ofrece tienen que ver con lo pedido: para letra, poner la letra sobre las notas.
 - **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
 
 ## Identidad del artista (31 dic 2026, publicada con el sí del Owner)
@@ -796,6 +807,23 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad; las fotos de la guía de usuario muestran el encabezado viejo.
 - **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor. En el motor de Safari, `pruebas/pantalla/identidad-safari.js` (1376, 1194, 834 y 447 px): letras, logo y foto, guardar, la ventana, el Escenario y la hoja; no salió ninguna falla que corregir.
 - **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
+
+## Trabajar sin internet (1 ene 2027, publicada con el sí del Owner)
+
+- **Qué pasaba.** La lista de lo que se guarda estaba escrita a mano en `sw.js` y se quedó vieja. Sin internet se componía, se grababa, se mezclaba y se entregaba, pero los botones de arriba y los instrumentos salían sin dibujo, y no abrían la guía, el MP3 para publicar, cantar en el Looper ni pasar audio a notas.
+- **Ahora la lista se arma sola.** `herramientas/sin-internet.js` hace `aplicacion.json` (el programa, 13 MB, se guarda siempre) y `sonidos.json` (lo pesado, 75 MB, lo guarda la aplicación instalada). Una carpeta nueva con `app.js` entra sola. `pruebas/sin-internet.prueba.js` avisa si algo que pide el código no está guardado.
+- **Siempre una misma versión.** Cada vez que la aplicación instalada abre con internet, pone al día el programa completo; antes podía mezclar partes nuevas y viejas.
+- **Las grabaciones suben aunque se corte.** Si el internet se iba después de subir la canción y antes de subir la grabación, la Librería decía «Todo está en la nube» y no volvía a intentarlo. Ya cuenta esa grabación como pendiente y la sube sola. Si el servidor no contesta al abrir, se vuelve a preguntar cada minuto.
+- **Qué necesita internet siempre:** la cuenta, la IA, separar canales (el permiso lo da el servidor), YouTube, la radio, el Escenario y enviar a revisión. La entrada en video tampoco se guarda: sin internet se salta.
+- **Si el equipo borra los datos:** las canciones y las grabaciones de los canales vuelven con la cuenta. Karaokes, audios, álbumes y el trabajo del Estudio solo viven en el equipo. La aplicación pide al equipo que no los borre, pero eso no es un respaldo.
+- **Pruebas:** `pruebas/pantalla/sin-internet.pantalla.js` (con el servidor apagado, y la vuelta de la red), `sin-internet-safari.js` (motor de Safari) y las demás con `SIN_RED=1`. **Sin probar:** un iPad, un Mac y un Windows de verdad, instalados y en modo avión.
+
+**Propuesta, sin aprobar: una aplicación de verdad**
+
+- **Qué gana:** todas las entradas de la tarjeta a la vez (el Flow 8 manda 10; el navegador suele dar 2), menos retraso, archivos en una carpeta del disco, y en Mac, MIDI y escoger la salida, que Safari no tiene.
+- **Con qué:** el mismo estudio de hoy adentro. Windows y Mac con Electron, que lleva el motor de Chrome y se comporta igual en los dos; Tauri pesa menos, pero en Mac usa el motor de Safari, sin MIDI. El sonido lo hace un módulo propio (ASIO o WASAPI en Windows, Core Audio en Mac). El iPad es otra aplicación, con Capacitor y un módulo de sonido en Swift.
+- **Cuesta:** Apple, 99 USD al año, firma Mac y iPad. Microsoft Store no cobra inscripción a personas y firma gratis los paquetes MSIX; para venderla desde la página propia, un certificado de 150 a 300 USD al año. En el iPad, lo que se venda dentro de la aplicación pasa por el cobro de Apple, y Apple rechaza las que son solo una página empacada.
+- **Cuándo:** primero publicar esto y arreglar la grabación de los canales; después Windows y Mac juntos; el iPad al final.
 
 ## Tiple: qué falta (31 dic 2026)
 
@@ -1347,3 +1375,18 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Compases para repetir:** salen al marcar una parte y se recogen al darle ▶ o al grabar. Queda el botón «Compases», que dice cuáles se repiten («Compás 2», «Compases 3 a 6») y los vuelve a abrir.
 - **Tus capas:** ya no sale al repetir. Sale al prender ● y pregunta con qué se va a tocar («Con mi teclado MIDI», «Con mi guitarra o micrófono»). Si ya hay capas en esa parte, queda a la vista para callarlas, quitarlas o pasarlas a los canales.
 - Archivos: `js/practica.js`, `js/capas.js`.
+
+### El ● de los canales — publicado con el sí del Owner (1 ene 2027)
+**Qué estaba mal.** El ● de los canales del DAW grababa comprimido (Opus, 128 kbps) y no corregía el retraso del equipo: lo grabado podía quedar tarde. Bloques, Mi voz, Looper y Consola ya lo hacían bien.
+- **Sonido completo:** WAV de 24 bits, a la velocidad del equipo, muestra por muestra (`js/grabar.js`). Un micrófono en la entrada 1 o en la 2 queda al centro; un teclado estéreo queda estéreo.
+- **A tiempo:** usa el retraso medido en la Consola con esa entrada; si no se ha medido, lo que dice el navegador más el ajuste de la persona.
+- **● antes o después de ▶:** cae en su lugar. Si se prende antes, la espera queda escondida y se puede recuperar. Si la canción vuelve a empezar mientras graba, suena lo último y lo anterior sigue en la lista de tomas.
+- **Una nota que cruza de parte** se oye sin hueco. Guardar ya no devuelve la canción que está sonando.
+- **Nada se pierde:** si se suelta el cable, se guarda lo que alcanzó a entrar. Avisa si no hay espacio o si no llegó sonido. Las tomas viejas siguen igual.
+- **Espacio:** una voz pesa unos 8,6 MB por minuto (antes, cerca de 1). Mientras graba, se suelta de la memoria cada 5 segundos. A la nube, una toma de más de 24 MB viaja en FLAC de 16 bits; la de 24 queda en el equipo.
+- **Dos fallas de WebKit encontradas al probar:** abre vacío un WAV de 24 bits con bytes impares (ahora siempre salen pares), y no abría nuestro FLAC (faltaba la velocidad en cada bloque, `js/separar-flac.js`). Si el navegador no deja guardar archivos, se guarda su contenido.
+- **Pruebas:** `pruebas/grabar.prueba.js`; `pruebas/pantalla/grabar.pantalla.js` (Chromium) y `grabar-safari.js` (WebKit en Linux): 0 ms de diferencia en cada golpe, con un micrófono simulado.
+- **Sin probar:** Flow 8 u otro aparato real, un iPad de verdad, una toma larga en vivo (los seis minutos fueron con un archivo armado) y el oído del Owner.
+- **Ya fallaba antes:** `grabar-voz-casos.pantalla.js`, caso «l» (1366×768): la barra de la práctica se sale 19 px. No se tocó.
+
+**Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.
