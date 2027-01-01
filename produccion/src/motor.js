@@ -342,7 +342,7 @@ export function setOk(step, o) { M.st = { ...M.st, oks: { ...M.st.oks, [step]: {
 export const sign = (step) => (okState(step) === 'si' ? setOk(step, { at: 0, print: '' }) : setOk(step, { at: Date.now(), print: printOf(M.st, step) }));
 function credits() {
   const o = final(), num = (x) => x.toFixed(1).replace('.', ',').replace('-', '−'); const author = M.reel.author || '';
-  const l = [M.song.title, author, '', 'Hecho en Studio 9:36', '', 'CRÉDITOS DE PRODUCCIÓN']; ROLES.forEach(([k, t]) => { const v = M.st.oks[k], s = okState(k); if (v?.who || s) l.push(t + ': ' + (v.who || 'sin nombre') + (s === 'si' ? ', aprobado el ' + new Date(v.at).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : s ? ', aprobado antes del último cambio' : ', sin visto bueno')); });
+  const l = [M.song.title, author, ...((p) => (p.length ? ['Integrantes: ' + p.map((x) => x.name + (x.plays ? ' (' + x.plays + ')' : '')).join(', ')] : []))(W.Studio936Identidad?.name?.() === author ? W.Studio936Identidad.people() : []), '', 'Hecho en Studio 9:36', '', 'CRÉDITOS DE PRODUCCIÓN']; ROLES.forEach(([k, t]) => { const v = M.st.oks[k], s = okState(k); if (v?.who || s) l.push(t + ': ' + (v.who || 'sin nombre') + (s === 'si' ? ', aprobado el ' + new Date(v.at).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : s ? ', aprobado antes del último cambio' : ', sin visto bueno')); });
   l.push('', 'EL ARCHIVO', 'WAV de 24 bits, ' + num(o.buffer.sampleRate / 1000) + ' kHz, ' + num(o.lufs) + ' LUFS, pico ' + num(o.peak) + ' dB', 'Máster: ' + (best() === 'pro' ? 'motor profesional (RoEx)' : 'Studio 9:36')); return l.join('\r\n') + '\r\n';
 }
 export async function packAll() {
