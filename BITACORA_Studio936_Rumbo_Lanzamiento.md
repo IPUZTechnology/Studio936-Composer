@@ -1917,8 +1917,8 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Un icono ya trabado** recibe el arreglo solo: puede quedar en blanco una vez más y abre a la siguiente, sin quitar el icono.
 - **Pruebas:** `pruebas/pantalla/icono-safari.js`; con `ANTES=1` corre contra el `sw.js` anterior y queda en blanco. También `sin-internet-safari.js`. **Sin probar:** el iPad del Owner.
 
-## Segunda revisión completa (1 ene 2027, en borrador)
-Todo lo que entró el 1 de enero, probado junto, con énfasis en lo que se cruza. Espera el sí del Owner para publicarse.
+## Segunda revisión completa (1 ene 2027, publicada con el sí del Owner)
+Todo lo que entró el 1 de enero, probado junto, con énfasis en lo que se cruza.
 
 **Corregido, de lo más grave a lo menos**
 - **La mezcla empezaba de cero.** Una canción sin guardar se pasaba al Estudio y después se grababa algo más: al grabar, ahora se guarda sola y recibe su número, y el Estudio la tomaba por otra canción. Quedaban dos copias y la nueva sin la mezcla. Ahora la canción lleva anotada cuál es su copia (`copia`, dentro de `produccion`).
