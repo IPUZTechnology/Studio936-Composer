@@ -1,0 +1,20 @@
+// node pruebas/energia.prueba.js — las cuentas de «Energía»: dónde cae la subida, qué se calla, cómo se mueven los filtros y la curva del bombeo.
+const E = require('../js/energia.js'); let bad = 0; const ok = (n, c, x) => { console.log((c ? 'BIEN  ' : 'FALLA ') + n + (c || x === undefined ? '' : '  ' + JSON.stringify(x))); if (!c) bad++; };
+const P = [{ key: 'intro', bars: 8 }, { key: 'verse', bars: 4 }, { key: 'chorus', bars: 8 }, { key: 'outro', bars: 2 }], m = E.clean({ golpes: { chorus: { receta: 'club', largo: 4 } } }), at = (key, x, o) => E.lugar(o?.m || m, P, { key, at: x, turn: 1, turns: 1, ...o }, o?.pasos || 16);
+ok('sin nada, no hay nada', !E.alive({}) && !E.alive(null) && !E.alive(E.clean({ lineas: { chorus: { 'todos:filtro': [] } } })) && E.alive(m));
+ok('lo roto se limpia', JSON.stringify(E.clean({ bombeo: 3, golpes: { a: null }, lineas: { chorus: { 'todos:nada': [[0, 1]], 'bajo:eco': [[2, 5], ['x', 1], [0, -1]] } } })) === '{"lineas":{"chorus":{"bajo:eco":[[0,0],[2,1]]}}}', E.clean({ lineas: { chorus: { 'bajo:eco': [[2, 5], ['x', 1], [0, -1]] } } }));
+const S = at('verse', 0).sube; ok('la subida ocupa los compases de antes del golpe', S?.L === 64 && S.from === 0 && S.end === 60 && !at('intro', 100).sube && !at('chorus', 0).sube && at('chorus', 0).cae);
+ok('más larga que la parte: se acorta', at('verse', 0, { m: E.clean({ golpes: { chorus: { receta: 'festival', largo: 16 } } }) }).sube.L === 64);
+ok('si la parte se repite, solo sube la última vuelta, y el golpe es de la primera', !at('verse', 32, { turn: 1, turns: 2 }).sube && at('verse', 32, { turn: 2, turns: 2 }).sube && !at('chorus', 0, { turn: 2, turns: 2 }).cae);
+ok('cuenta de a doce en 6/8', at('verse', 0, { pasos: 12 }).sube.L === 48);
+const call = (l, x) => E.calla(at('verse', x), l, x); ok('el bombo se va a la mitad y al final todo calla', !call('kick', 16) && call('kick', 32) && call('hatClosed', 61) && !call('hatClosed', 50) && !E.calla(at('chorus', 0), 'kick', 0));
+const est = (r, x) => E.estado(m, at('verse', x), r, x), fin = E.estado(m, at('chorus', 0), 'acomp', 0);
+ok('la banda arranca cerrada y abre', est('acomp', 0).lp < 3000 && est('acomp', 59).lp > 15000 && est('acomp', 59).hp > 250);
+ok('en el silencio no suena nadie, y quedan los ecos', est('acomp', 61).vol === 0 && est('bajo', 61).vol === 0 && est('drums', 61).vol === 0 && est('aire', 61).vol > 0);
+ok('en el golpe todo vuelve abierto', fin.lp === 20000 && fin.hp === 20 && fin.vol >= 1);
+ok('el bajo se va con el bombo', est('bajo', 10).vol > .95 && est('bajo', 50).vol < .35, est('bajo', 50));
+const g = Array.from({ length: 64 }, (_, x) => E.redoble(at('verse', x), x)), n = (a, b) => g.slice(a, b).flat().length; ok('el redoble se aprieta y para en el silencio', n(0, 16) < n(32, 48) && n(32, 48) < n(44, 60) && !n(60, 64), [n(0, 16), n(32, 48), n(44, 60)]);
+const c = E.curva({ f: .7, largo: .6 }, .48), top = c.at(-1)[1]; ok('el bombeo baja, vuelve y cabe antes del bombo que sigue', c[0][1] / top < .31 && c.every((p, i) => !i || (p[0] > c[i - 1][0] && p[1] >= c[i - 1][1])) && c.at(-1)[0] < .48, c);
+const D = E.clean({ lineas: { chorus: { 'todos:filtro': [[0, .2], [4, 1]], 'bajo:volumen': [[0, 1], [8, 0]] } } }), d = (r, x) => E.estado(D, at('chorus', x, { m: D }), r, x); ok('lo dibujado se sigue', d('tu', 0).lp < d('tu', 32).lp && d('tu', 64).lp === 20000 && Math.abs(d('bajo', 64).vol - .5) < 1e-9 && d('tu', 64).vol === 1);
+ok('cada receta nueva cabe', Object.keys(E.RECETAS).every((r) => [1, 2, 4, 8].every((b) => E.nuevo(r, b).largo <= b)));
+console.log(bad ? 'FALLAS ' + bad : 'TODO BIEN'); process.exit(bad ? 1 : 0);

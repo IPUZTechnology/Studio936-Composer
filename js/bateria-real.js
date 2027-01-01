@@ -55,8 +55,8 @@
     end.connect(g); g.connect(dest); if (o.roomOut && !MACHINE[o.kit]) { const w = ctx.createGain(); w.gain.value = file === 'rock' ? .16 : .1; g.connect(w); w.connect(room(ctx, o.roomOut)); }
     src.start(when, s.on, s.dur);
     const h = { src, stop(t) { try { g.gain.setTargetAtTime(0, t, .02); src.stop(t + .15); } catch (_) {} } };
-    // El pie cierra el platillo: un golpe cerrado calla al abierto.
-    if (lane === 'hatClosed' || lane === 'hatOpen') { const was = open.get(ctx); if (was && was.when < when) was.h.stop(when); open.set(ctx, lane === 'hatOpen' ? { h, when } : null); }
+    // El pie cierra el platillo: un golpe cerrado calla al abierto. Cada loop (aparte) tiene sus propios platillos.
+    if (lane === 'hatClosed' || lane === 'hatOpen') { const all = open.get(ctx) || open.set(ctx, {}).get(ctx), k = o.aparte || '', was = all[k]; if (was && was.when < when) was.h.stop(when); all[k] = lane === 'hatOpen' ? { h, when } : null; }
     return h;
   }
   const NOTE = { 36: 'kick', 38: 'snare', 37: 'aro', 42: 'hatClosed', 46: 'hatOpen', 45: 'tomMid', 48: 'tomHigh', 41: 'tomLow', 39: 'clap', 49: 'crash', 51: 'ride', 56: 'cowbell', 63: 'conga', 64: 'tumba', 60: 'bongo', 70: 'shaker', 73: 'guiro', 75: 'claves', 54: 'tambourine', 62: 'congaQuemado', 61: 'bongoBajo', 65: 'timbal', 66: 'timbalBajo', 74: 'guacharaca', 69: 'maracon', 71: 'palmaSorda', 72: 'palmaSeca', 76: 'cajonAgudo', 77: 'cajonGrave', 78: 'cajonSuave' };

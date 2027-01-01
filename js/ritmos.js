@@ -33,7 +33,7 @@
       siempre: { maracon: 'x.o.o.x.o.o.', tambora: ['....x...x...', '....x...x.o.'], tamboraPalo: 'o.....o.....' },
       coro: { tambora: ['....X...x...', '....X...x.x.'], tamboraPalo: 'x.o...x...o.', guacharaca: 'x.....x.....', guacharacaCorta: '..o.x...o.x.' }, remate: { tambora: '....X.x.X.xx' } },
     // Pasillo lento: apenas el chucho, con la tambora en el uno cuando llega el coro.
-    pasillolento: { siempre: { maracon: 'o...g.g.g...' }, coro: { maracon: 'x...o.g.o.g.', tambora: 'o...........' }, remate: {} },
+    pasillolento: { siempre: { maracon: 'o...g.g.g...', tambora: 'g...........' }, coro: { maracon: 'x...o.g.o.g.', tambora: 'o...........' }, remate: {} },
     // Pasillo fiestero, en 3/4: la tambora cae en el uno y el resto contesta en el «y» del dos y en el tres.
     pasillo: {
       siempre: { maracon: 'x...o.o.x...', tambora: 'x...........', tamboraPalo: '......o.x...' },
@@ -146,7 +146,7 @@
       Normal: listo('bambuco', false, 2),
       Fiesta: listo('bambuco', true, 4) }],
     ['pasillolento', 'Pasillo lento', { kit: 'soft', pasos: 12 }, {
-      Suave: { maracon: 'o...g...g...o.......g...', tambora: 'g...........g...........' },
+      Suave: { maracon: 'o...g.g.g...o...g.g.g...', tambora: 'g...........g...........' },
       Normal: listo('pasillolento', false, 2),
       Fuerte: listo('pasillolento', true, 2) }],
     ['pasillo', 'Pasillo fiestero', { kit: 'soft', pasos: 12 }, {
