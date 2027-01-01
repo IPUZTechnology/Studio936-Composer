@@ -1,6 +1,11 @@
-// node herramientas/sin-internet.js — arma sonidos.json: lo que la aplicación instalada guarda para sonar sin internet.
-// Se corre cada vez que se agrega o se cambia un sonido o una imagen; pruebas/sin-internet.prueba.js avisa si falta.
+// node herramientas/sin-internet.js — arma las dos listas de lo que se guarda para trabajar sin internet (las lee sw.js):
+//   aplicacion.json: el programa. Se guarda siempre, también en una pestaña.   sonidos.json: lo pesado (sonidos, fotos de la guía y el oído). Lo guarda la aplicación instalada.
+// Se corre cada vez que se agrega o se cambia un archivo, un sonido o una imagen; pruebas/sin-internet.prueba.js avisa si falta.
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 const list = (dir, ext) => fs.readdirSync(path.join(root, dir)).filter((f) => ext.test(f)).sort().map((f) => [dir + '/' + f, fs.statSync(path.join(root, dir, f)).size]);
-const make = () => [...['js/guitarras', 'js/baterias', 'cantalo/sonidos'].flatMap((d) => list(d, /\.mp3$/)), ...list('js/baterias', /\.json$/), ...list('cantalo', /\.png$|worklet\.js$/)];
-if (require.main === module) { const l = make(); fs.writeFileSync(path.join(root, 'sonidos.json'), JSON.stringify(l) + '\n'); console.log(l.length + ' archivos, ' + (l.reduce((a, x) => a + x[1], 0) / 1e6).toFixed(1) + ' MB'); } else module.exports = { make };
+const make = () => [...['js/guitarras', 'js/baterias', 'cantalo/sonidos'].flatMap((d) => list(d, /\.mp3$/)), ...list('js/baterias', /\.json$/), ...list('cantalo', /\.png$|worklet\.js$/), ...list('guia/fotos', /\.webp$/), ...list('vendor/ort', /\.wasm$/)];
+// Cada carpeta con app.js es una parte del estudio: una nueva entra sola. «escenario» es la página pública y no sirve sin internet.
+const parts = () => fs.readdirSync(root).filter((d) => d !== 'escenario' && fs.existsSync(path.join(root, d, 'app.js'))).sort();
+const app = () => [...['js', 'js/core', 'js/guitarras', 'js/baterias', ...parts()].flatMap((d) => list(d, /\.m?js$/)), ...['css', ...parts()].flatMap((d) => list(d, /\.(css|woff2|webp)$/)), ...list('identidad/letras', /\.woff2$/),
+  ...list('vendor/ort', /\.mjs$/), ...list('vendor/basic-pitch', /\.onnx$/), ...list('img/ico', /\.svg$/), ...list('img/entrada', /\.(png|jpg)$/), ...list('docs/icon/teclas', /\.png$/), ...list('docs/icon', /^play_piano_icon\.png$/), ...list('docs/app', /\.png$/)].map(([f]) => f);
+if (require.main === module) { const l = make(), a = app(), mb = (x) => (x.reduce((s, y) => s + y, 0) / 1e6).toFixed(1) + ' MB'; fs.writeFileSync(path.join(root, 'sonidos.json'), JSON.stringify(l) + '\n'); fs.writeFileSync(path.join(root, 'aplicacion.json'), JSON.stringify(a) + '\n'); console.log('programa: ' + a.length + ' archivos, ' + mb(a.map((f) => fs.statSync(path.join(root, f)).size)) + ' · lo pesado: ' + l.length + ' archivos, ' + mb(l.map((x) => x[1]))); } else module.exports = { make, app };

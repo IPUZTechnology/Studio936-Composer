@@ -952,12 +952,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   async function saveLocalAudio(takeId, blob) {
     try {
-      // En una ventana privada de Safari no se pueden guardar archivos, pero sí su contenido.
-      await audioStore('readwrite', (s) => s.put(blob, takeId)).catch(async () => { const data = await blob.arrayBuffer(); await audioStore('readwrite', (s) => s.put({ data, type: blob.type }, takeId)); });
-      navigator.storage?.persist?.().catch(() => {}); return true;
-    } catch (e) { console.warn('[Pistas] no se pudo guardar el audio en el navegador', e); return false; }
+      // Safari en ventana privada no deja guardar archivos, pero sí sus bytes.
+      try { await audioStore('readwrite', (s) => s.put(blob, takeId)); } catch (_) { const bytes = await blob.arrayBuffer(); await audioStore('readwrite', (s) => s.put({ bytes, type: blob.type }, takeId)); }
+      navigator.storage?.persist?.().catch(() => {}); return true; }
+    catch (e) { console.warn('[Pistas] no se pudo guardar el audio en el navegador', e); return false; }
   }
-  async function loadLocalAudio(takeId) { try { const got = await audioStore('readonly', (s) => s.get(takeId)); return got?.data ? new Blob([got.data], { type: got.type }) : got || null; } catch (_) { return null; } }
+  async function loadLocalAudio(takeId) { try { const x = await audioStore('readonly', (s) => s.get(takeId)); return x && !(x instanceof Blob) ? new Blob([x.bytes], { type: x.type }) : x || null; } catch (_) { return null; } }
   async function deleteLocalAudio(takeId) { try { await audioStore('readwrite', (s) => s.delete(takeId)); } catch (_) {} }
 
   // Una toma borrada puede seguir en la versión guardada de la canción (o en una
