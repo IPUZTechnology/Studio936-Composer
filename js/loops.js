@@ -28,6 +28,10 @@
     afro: R('Afro', 'Afrobeats, amapiano', 'urban', { shaker: '7.5.7.5.7.5.7.57', claves: '7..7..7...7.7...', conga: '......6.......67', tumba: '...6......6.....' }),
     cumbia: R('Guacharaca y llamador', 'Cumbia electrónica', 'club', { guacharaca: '8...8...8...8...', guacharacaCorta: '..65..65..65..65', llamador: '....8.......8...', alegre: '..6...76..6...7.' }),
     salsa: R('Campana y cáscara', 'Salsa, house latino', 'club', { campana: '8...6...8...6...8...6...8...6...', cascara: '5..5..5...5.5..5..5.5..5..5.5...', claves: '7.....7.....7.......7...7.......' }),
+    yembe: R('Yembé en rueda', 'Afro house, tribal', 'club', { yembeBajo: '8...6...8...6...8...6...8...6...', yembe: '..75......75......755.....757577', yembePalmada: '......76......76......76........' }),
+    dundunes: R('Los tres dundunes', 'Afro house', 'club', { dundun: '........8.7.............8.7...6.', sangban: '....8.......8.......8.......8..6', kenkeni: '..57..57..57..57..57..57..57..57', hierro: '6.5.6.5.6.5.6.5.6.5.6.5.6.5.6.5.' }),
+    campanaAfro: R('Campana y shékere', 'Afro house, house', 'club', { hierro: '8..7..86..7.8..7', shekere: '5.7.5.8.5.7.5.8.' }),
+    agogos: R('Agogó de a tres', 'Afro house, tropical', 'club', { agogo: '8.....7.....8...', agogoBajo: '...7.....7......', shekere: '5.5.5.5.5.5.5.57' }),
     flamenco: R('Cajón y palmas', 'Rumba, flamenco', 'club', { cajonGrave: '9.....8.9.....8.', cajonAgudo: '...6..4...6..7..', cajonSuave: '5.55.5.55.55.5.5', palmaSeca: '..7...7...7...77' }),
 
     contratiempo: N('bajo', 'A contratiempo', 'House, eurodance', 'bajoGordo', 1, cada([2, 6, 10, 14], (s) => [s, 'R', 1.7, .85])),
@@ -179,7 +183,7 @@
   let claveEs = null, claveAt = 0; function clave() { if (!claveEs || performance.now() - claveAt > 1500) { claveAt = performance.now(); const k = root.Studio936Tono?.now?.() || null; claveEs = k && { ...k, root: mod(k.root + (Number(root.Studio936SuiteProChart?.practice?.tone?.()) || 0)) }; } return claveEs; }
   // Deja listas todas las versiones que pide la canción. Devuelve cuántos loops no tienen su audio.
   async function lista(list, bpm, chords) {
-    let lost = 0; claveEs = null; const S = root.Studio936SampleEngine; for (const l of list) { if (!l.audio) { const p = PROPIOS[l.loop]; if (p.inst) await S?.load(ctx(), p.inst); if (p.golpes) await root.Studio936Bateria?.loadKit(ctx(), p.kit).catch(() => {}); continue; } try { for (const s of new Set(l.tono === 'acordes' && l.tipo === 'notas' ? chords.map((n) => mueve(l, clave(), O().chord(n))).filter((v) => v != null) : [mueve(l, clave(), null) ?? 0])) await haz(l, bpm, s); } catch (_) { lost++; } } return lost;
+    let lost = 0; claveEs = null; const S = root.Studio936SampleEngine; for (const l of list) { if (!l.audio) { const p = PROPIOS[l.loop]; if (p.inst) await S?.load(ctx(), p.inst); if (p.golpes) await root.Studio936Bateria?.loadKit(ctx(), p.kit).then(() => root.Studio936Bateria.trae(ctx(), Object.keys(p.golpes))).catch(() => {}); continue; } try { for (const s of new Set(l.tono === 'acordes' && l.tipo === 'notas' ? chords.map((n) => mueve(l, clave(), O().chord(n))).filter((v) => v != null) : [mueve(l, clave(), null) ?? 0])) await haz(l, bpm, s); } catch (_) { lost++; } } return lost;
   }
   // Un paso de un loop. o: { c (reloj de audio), dest, room, at, step, when, six, bpm, chord, left, since, late, groove, calla, mem (lo que recuerda entre pasos), pasos }.
   function paso(l, o) {

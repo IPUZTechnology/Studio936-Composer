@@ -50,6 +50,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
 - **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
 - **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
+- **Afro house y tambores africanos** (1 ene): construidos, sin publicar. Falta su oído y su sí. Sección «Afro house».
 - **Pasillo lento y fiestero** (1 ene): publicados con el sí del Owner. Falta su oído. Sección con ese nombre.
 - **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
@@ -1770,6 +1771,26 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Orden al publicar:** primero el servidor, después el estudio.
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
+
+## Afro house y tambores africanos (1 ene 2027, construidos, sin publicar)
+
+**Pedido.** «Me hiciste acordar de ritmos africanos de tambores, ojalá uno en electrónicos» (dictado; así se leyó).
+
+**Qué hace**
+- Estilo nuevo, **Afro house**, en «Electrónicos», a 120: también en Empezar, en la consola de DJ y en la Caja de ritmos.
+- Once sonidos de tambor: yembé (grave, abierto y palmada), dundún, sangbán, kenkení, campana de hierro, shékere, agogó alto y bajo, y tambor que habla. Los fabrica `herramientas/africa.py`, sin grabaciones de nadie, con tres fuerzas y dos tomas.
+- En la Batería, botón «Tambores africanos» y el ritmo listo «Afro house». El ritmo «Yembé», que sonaba con congas, ahora usa estos tambores.
+- Cuatro loops: Yembé en rueda, Los tres dundunes, Campana y shékere, y Agogó de a tres. Quedan 45.
+
+**De dónde sale el ritmo.** Del acompañamiento del Djolé (transcripción en bobmiller.yolasite.com): yembé «grave, tono tono, palmada palmada», kenkení a contratiempo, sangbán en el dos y el cuatro. La campana es el patrón de 16 pulsos de «Bell pattern» (Wikipedia). El bombo a cada tiempo, el shékere entre bombos y los grupos de a tres contra el cuatro, de Native Instruments y Samplesound. El dundún se movió para dejarle el uno al bombo: es una adaptación de pista, no el ritmo tradicional tal cual.
+
+**Dónde.** `MANOS.afrohouse` en `js/ritmos.js`, la banda en `js/orquesta.js`, `AFRICA` y `trae` en `js/bateria-real.js` (el archivo pesa 0,5 MB y solo se baja cuando algo lo toca).
+
+**Era un error:** el maracón salía con el cajón en la Batería, por una lista corrida en un puesto. Ya sale con los latinos.
+
+**Probado.** `pruebas/pantalla/africa.pantalla.js` (1864, 1194 y 390): en vivo, en el audio exportado, en la Batería y en los loops.
+
+**Sin probar:** el oído del Owner, y el de alguien que toque yembé; iPad y celular físicos; Safari.
 
 ## Loops que se ajustan solos (1 ene 2027, publicados con el sí del Owner)
 

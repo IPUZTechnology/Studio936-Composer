@@ -2,7 +2,7 @@
 import assert from 'node:assert'; import { createRequire } from 'node:module'; import { STYLES } from '../escoger/src/catalogo.mjs';
 import { PLANTILLAS, acordes, compases, forma, nombreTono, proyecto, renglones, mueve, seVe, tempoDe } from '../empezar/src/plantillas.mjs';
 const R = createRequire(import.meta.url), A = R('../js/acordes-guia.js'), T = R('../js/tono.js'), O = R('../js/orquesta.js'), M = R('../js/mapas-acordes.js'), RIT = R('../js/ritmos.js'), CO = R('../js/compas.js'); O.use(A.parse, (n, i) => M.find(n, i, A.parse));
-const ids = STYLES.flatMap(([, l]) => l.map(([id]) => id)); assert.deepEqual(Object.keys(PLANTILLAS).sort(), ids.slice().sort(), 'los mismos estilos del estudio'); assert.equal(ids.length, 27);
+const ids = STYLES.flatMap(([, l]) => l.map(([id]) => id)); assert.deepEqual(Object.keys(PLANTILLAS).sort(), ids.slice().sort(), 'los mismos estilos del estudio'); assert.equal(ids.length, 28);
 assert.deepEqual(compases('Am | Dm G7 x2'), [['Am'], ['Dm', 'G7'], ['Am'], ['Dm', 'G7']]);
 const pc = (n) => A.parse(n).root, mod = (n) => ((n % 12) + 12) % 12;
 for (const id of ids) {

@@ -47,6 +47,7 @@ window.Studio936DrumPatterns = (() => {
     ["dubstep","Dubstep"],
     // Cambio 471: 3 géneros nuevos más
     ["deephouse","Deep House"],
+    ["afrohouse","Afro House"],
     ["afrobeats","Afrobeats"],
     ["dembow","Reguetón"]
   ];
@@ -297,6 +298,11 @@ window.Studio936DrumPatterns = (() => {
           setHits(pattern,"hatClosed",[2,6,10,14],.4,offset);
           setHits(pattern,"hatOpen",[6,14],.3,offset);
           setHits(pattern,"percussion",[3,7,11,15],.28,offset);
+          break;
+        case "afrohouse":
+          // El bombo de la pista. Los tambores los toca la orquesta (MANOS.afrohouse, en ritmos.js).
+          setHits(pattern,"kick",[0,4,8,12],.9,offset);
+          setHits(pattern,"hatOpen",[2,6,10,14],.3,offset);
           break;
         case "afrobeats":
           // Bombo sincopado tipo "log drum" (no four-on-the-floor),
