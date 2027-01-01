@@ -40,7 +40,7 @@
   // De segundos a compases. notes en el tiempo de la canción; parts: [{ key, at, dur }]; beat: lo que dura un tiempo. { parte: [{ bar, beat, duration, midi, v }] }.
   // Lo que cae un pelo antes de una parte es de esa parte.
   function place(notes, parts, beat) {
-    const out = {}, early = beat * .14; parts.forEach((p) => { const total = p.dur / beat; out[p.key] = notes.filter((n) => n.a >= p.at - early && n.a < p.at + p.dur - early).map((n) => { const at = Math.max(0, (n.a - p.at) / beat); return { bar: Math.floor(at / 4), beat: at % 4, duration: Math.max(.2, Math.min((n.b - n.a) / beat, total - at)), midi: n.midi, v: n.v }; }); }); return out;
+    const out = {}, early = beat * .14, N = root.Studio936Compas?.n?.() || 4; parts.forEach((p) => { const total = p.dur / beat; out[p.key] = notes.filter((n) => n.a >= p.at - early && n.a < p.at + p.dur - early).map((n) => { const at = Math.max(0, (n.a - p.at) / beat); return { bar: Math.floor(at / N), beat: at % N, duration: Math.max(.2, Math.min((n.b - n.a) / beat, total - at)), midi: n.midi, v: n.v }; }); }); return out;
   }
   const API = { read, clean, place, RANGE, P, RATE, WIN, STEP, EDGE, FRAMES, KEYS }; root.Studio936OidoNotas = API;
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
@@ -60,7 +60,7 @@
   const done = new Map(), going = new Map(), tell = (id) => root.dispatchEvent(new CustomEvent('studio936:notas', { detail: { id } }));
   function song(id) {
     const C = root.Studio936SuiteProChart, T = root.Studio936TrackRecorder, parts = C.getSongSectionBoundaries().map((s) => ({ key: s.instanceKey, at: s.startSec, dur: s.endSec - s.startSec })), lane = T.songLanes(parts, true).lanes.find((l) => l.id === id); if (!lane) return null;
-    const r = (x) => Math.round(x * 100); return { parts, hits: lane.hits, beat: T.barSeconds() / 4, sign: [2, id.replace(/\d+$/, ''), ...lane.hits.map((h) => [h.take.audio || h.take.id, r(h.at), r(h.from), r(h.dur)].join())].join('|') };
+    const r = (x) => Math.round(x * 100); return { parts, hits: lane.hits, beat: T.barSeconds() / (root.Studio936Compas?.n?.() || 4), sign: [2, id.replace(/\d+$/, ''), ...lane.hits.map((h) => [h.take.audio || h.take.id, r(h.at), r(h.from), r(h.dur)].join())].join('|') };
   }
   // Las notas de un canal, si ya se oyeron: { parte: [...] }. Si no, null, y las busca; avisa con studio936:notas.
   function notes(lane) {
@@ -75,7 +75,7 @@
       if (!l) {
         const T = root.Studio936TrackRecorder, hits = []; for (const h of s.hits) { const buffer = await T.getTakeBuffer(h.take); const cut = Math.max(0, -h.at), dur = buffer ? Math.min(h.dur, buffer.duration - h.from) - cut : 0; if (dur > .05) hits.push({ ...h, buffer, at: h.at + cut, from: h.from + cut, dur }); } if (!hits.length) throw new Error('sin audio');
         const total = Math.max(...hits.map((h) => h.at + h.dur)), x = await root.Studio936Oido.flat(hits, total, RATE);
-        l = await new Promise((ok, no) => { const w = new Worker('js/oido-notas-trabajo.js?v=2b', { type: 'module' }), end = (f, v) => { w.terminate(); f(v); }; w.onerror = (e) => end(no, new Error(e.message || 'notas')); w.onmessage = ({ data: d }) => { if (d.notes) end(ok, d.notes); else if (d.error) end(no, new Error(d.error)); else { me.step = d.step; if (mine()) tell(lane.id); } }; w.postMessage({ x, kind: lane.kind }, [x.buffer]); });
+        l = await new Promise((ok, no) => { const w = new Worker('js/oido-notas-trabajo.js?v=3', { type: 'module' }), end = (f, v) => { w.terminate(); f(v); }; w.onerror = (e) => end(no, new Error(e.message || 'notas')); w.onmessage = ({ data: d }) => { if (d.notes) end(ok, d.notes); else if (d.error) end(no, new Error(d.error)); else { me.step = d.step; if (mine()) tell(lane.id); } }; w.postMessage({ x, kind: lane.kind }, [x.buffer]); });
         await store('readwrite', (o) => o.put({ id: s.sign, notes: l, used: Date.now() })).catch(() => {}); // sin espacio, se vuelve a oír la próxima vez
       }
       done.set(s.sign, l); if (mine()) going.delete(lane.id); tell(lane.id);

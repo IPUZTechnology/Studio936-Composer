@@ -2,6 +2,7 @@
 // Cuando te gustan, pasan a los canales. Vive en la entrada (js/practica.js); graba con el mismo oído de js/bloques.js y guarda con js/suite-pro-track-recorder.js.
 (function (root) {
   'use strict';
+  const N = () => root.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   const KEY = 's936_capas_v1', PREFS = 's936_capas_gusto_v1', PAD = .25; // cada capa guarda un poco de más a los lados, por si hay que correrla
 
   // ── Lo que se puede probar sin navegador ──
@@ -113,7 +114,7 @@
         for (const g of groups(go)) {
           const parts = []; for (const l of g.list) { const b = await audio(l); if (b) parts.push({ x: b.getChannelData(0), vol: l.vol, from: PAD + shift(l), rate: b.sampleRate }); } if (parts.length < g.list.length) throw new Error('sin audio');
           const rate = parts[0].rate, x = mix(parts, rate, g.list[0].sec), b = ctx.createBuffer(1, x.length, rate); b.copyToChannel(x, 0); const lane = g.lane === 'voz' ? T().nextVoice() : g.lane; let from = 0;
-          for (const s of h.spans()) { await job.add(lane, { key: s.key, from: s.from || 0, bars: s.bars }, b, from, 'Capa: ' + g.list.map((l) => l.name).join(' + '), true); from += s.bars * 240 / h.songBpm(); } done.push(...g.list);
+          for (const s of h.spans()) { await job.add(lane, { key: s.key, from: s.from || 0, bars: s.bars }, b, from, 'Capa: ' + g.list.map((l) => l.name).join(' + '), true); from += s.bars * N() * 60 / h.songBpm(); } done.push(...g.list);
         }
       } catch (e) { console.warn('[Capas]', e); fail = true; }
       job.end(); passing = false;
@@ -125,8 +126,8 @@
     // ── La barra ──
     function tell(t, isBad) { note = t; bad = !!isBad; draw(); }
     function status() {
-      const L = long(), bars = Math.round(h.beats() / 4), i = Math.max(0, last), name = h.name(); say.className = 's936cp-say'; let t = note;
-      if (state === 'graba') { say.classList.add('is-rec'); t = 'Grabando ' + run.name + ' · compás ' + (Math.floor(i / 4) + 1) + ' de ' + bars; } else if (state === 'espera') { const left = last < 0 ? 0 : Math.ceil((h.beats() - i) / 4); say.classList.add('is-rec'); t = last < 0 ? 'Prepárate: ' + run.name : 'Entras en la próxima vuelta: ' + (left === 1 ? 'falta 1 compás' : 'faltan ' + left + ' compases'); }
+      const L = long(), bars = Math.round(h.beats() / N()), i = Math.max(0, last), name = h.name(); say.className = 's936cp-say'; let t = note;
+      if (state === 'graba') { say.classList.add('is-rec'); t = 'Grabando ' + run.name + ' · compás ' + (Math.floor(i / N()) + 1) + ' de ' + bars; } else if (state === 'espera') { const left = last < 0 ? 0 : Math.ceil((h.beats() - i) / N()); say.classList.add('is-rec'); t = last < 0 ? 'Prepárate: ' + run.name : 'Entras en la próxima vuelta: ' + (left === 1 ? 'falta 1 compás' : 'faltan ' + left + ' compases'); }
       else if (note) say.classList.toggle('is-bad', bad); else if (undo) t = undo.say; else { const l = mine(), off = l.filter((x) => !ok(x)); t = choosing() ? 'Lo que toques queda sonando en lo que repites, y puedes grabar otra encima. ¿Con qué vas a tocar?' : !l.length ? 'Prende ● y toca ' + (h.inst() === 'voz' ? 'tu voz' : name) + '.' + (keys() === 'micro' ? ' Usa audífonos.' : '') : off.length ? 'En gris: se grabaron a otra velocidad o en otro tono.' : ''; }
       if (say.textContent !== t) say.textContent = t; say.hidden = !t; const n = list.querySelector('.is-new'); if (n) n.style.setProperty('--p', state === 'graba' ? Math.max(0, Math.min(1, (actx().currentTime - run.at) / L)) : 0);
     }

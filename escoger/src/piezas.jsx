@@ -1,8 +1,8 @@
 // Las piezas de las ventanas de escoger: las usan Practicar (main.jsx) y la fila de arriba del Composer (arriba.jsx).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FAMILIES, inFamily } from './catalogo.mjs';
-import { tr } from './ingles.mjs';
+import { FAMILIES, STYLES, inFamily, styleName } from './catalogo.mjs';
+import { tr, english } from './ingles.mjs';
 import { hear, hush } from './oir.js';
 
 export const DRAW = { tres: 'guitarSteel', drums: 'bateria' };
@@ -37,9 +37,13 @@ export const Items = ({ all, now, on, icons, pick, listen }) => all.map(([id, la
     <button type="button" className="es-pick" aria-pressed={mine} disabled={!!soon} onClick={() => pick(id)}>{icons && <Art id={DRAW[id] || id} />}<span className="es-txt"><strong>{tr(label)}</strong>{say && <small>{tr(say)}</small>}</span>{mine && <i className="es-ok"><Svg d="M4 12.500l5 5L20 6.500" /></i>}</button>
     {soon ? <em>Pronto</em> : <button type="button" className={'es-hear' + (plays ? ' is-' + plays : '')} aria-label={tr(plays ? 'Parar' : 'Oír') + ' ' + tr(label)} onClick={() => listen(id)}><Svg d={plays === 'suena' ? STOP : PLAY} /></button>}</div>; });
 
+// Los estilos que cuentan distinto que la canción (js/compas.js) se ven y se oyen, pero no se le pueden poner encima: se ofrece empezar una canción con ellos.
+const Co = () => window.Studio936Compas, suyo = (id) => Co()?.de(id).id;
+export const otro = (id) => !!Co() && suyo(id) !== Co().ahora().id, estilos = () => STYLES.map(([g, l]) => [g, l.map(([id, n]) => (Co()?.de(id).n === 3 ? [id, n, tr('Cuenta en') + ' ' + suyo(id)] : [id, n]))]);
+const aviso = (id) => { const n = tr(styleName(id)), a = suyo(id), b = Co().ahora().id; return english() ? `${n} counts in ${a} and this song is in ${b}. To play it, start a song with that rhythm; this one stays saved.` : `${n} cuenta en ${a} y esta canción en ${b}. Para tocarlo, empieza una canción con ese ritmo; esta queda guardada.`; };
 // La ventana sale de su botón y se acomoda a la pantalla. Con `children` lleva su propio contenido. En el teléfono ocupa todo el ancho, abajo.
-export function Window({ from, title, groups, now, icons, pick, close, halt, children, kind = '' }) {
-  const box = useRef(null), [at, setAt] = useState(null), [on, setOn] = useState([null]), [bad, setBad] = useState('');
+export function Window({ from, title, groups, now, icons, pick, close, halt, otro, children, kind = '' }) {
+  const box = useRef(null), [no, setNo] = useState(''), [at, setAt] = useState(null), [on, setOn] = useState([null]), [bad, setBad] = useState('');
   useLayoutEffect(() => {
     const place = () => { const a = from()?.getBoundingClientRect(), b = box.current; if (!a || !b) return; if (innerWidth < 760) return setAt({ phone: true }); const w = b.offsetWidth, c = a.left + a.width / 2, left = Math.max(16, Math.min(innerWidth - w - 16, c - w / 2)), top = a.bottom + 11; setAt({ left, top, maxHeight: innerHeight - top - 14, '--p': Math.max(24, Math.min(w - 24, c - left)) + 'px' }); };
     place(); const t = setTimeout(place, 560); addEventListener('resize', place); return () => { clearTimeout(t); removeEventListener('resize', place); }; // la fila de botones tarda medio segundo en abrirse
@@ -48,8 +52,9 @@ export function Window({ from, title, groups, now, icons, pick, close, halt, chi
     const key = (e) => { if (e.key !== 'Escape') return; e.stopImmediatePropagation(); from()?.focus(); close(); }, down = (e) => { if (!box.current?.contains(e.target) && !from()?.contains(e.target)) close(); };
     addEventListener('keydown', key, true); addEventListener('pointerdown', down, true); return () => { removeEventListener('keydown', key, true); removeEventListener('pointerdown', down, true); hush(); };
   }, [title]);
-  const listen = (id) => { setBad(''); if (halt() === false) return setBad(tr('Termina de grabar y después oyes los sonidos.')); hear(icons ? 'instrumento' : 'estilo', id, (...x) => setOn(x), setBad); };
+  const listen = (id) => { setBad(''); setNo(''); if (halt() === false) return setBad(tr('Termina de grabar y después oyes los sonidos.')); hear(icons ? 'instrumento' : 'estilo', id, (...x) => setOn(x), setBad); };
   return createPortal(<div className={'es-win' + (at?.phone ? ' is-phone' : '') + (icons ? '' : ' is-text') + (kind && ' ' + kind)} role="dialog" aria-label={title} ref={box} style={at && !at.phone ? at : at ? undefined : { visibility: 'hidden' }}>
-    {children || <div className="es-groups">{groups.map(([name, all]) => <section key={name}><h4>{tr(name)}</h4><div className="es-list"><Items all={all} now={now} on={on} icons={icons} pick={(id) => { pick(id); close(); }} listen={listen} /></div>{icons && <Tuning all={all} />}</section>)}</div>}
+    {children || <div className="es-groups">{groups.map(([name, all]) => <section key={name}><h4>{tr(name)}</h4><div className="es-list"><Items all={all} now={now} on={on} icons={icons} pick={(id) => { if (otro?.(id)) { setBad(''); return setNo(id); } pick(id); close(); }} listen={listen} /></div>{icons && <Tuning all={all} />}</section>)}</div>}
+    {no && <div className="es-otro" role="alert"><p>{aviso(no)}</p><button type="button" onClick={() => { if (halt() === false) return; close(); window.Studio936Empezar.open('ritmo:' + no); }}>{tr('Empezar con')} {tr(styleName(no))}</button></div>}
     {bad && <p role="alert">{tr(bad)}</p>}</div>, document.body);
 }

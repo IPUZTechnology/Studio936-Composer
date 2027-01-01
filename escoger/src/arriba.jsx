@@ -2,9 +2,9 @@
 // Las cuatro listas de index.html siguen ahí, sin verse: guardan lo escogido, y el resto del estudio las lee, las cambia y oye su «change».
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FAMILIES, STYLES, styleName } from './catalogo.mjs';
+import { FAMILIES, styleName } from './catalogo.mjs';
 import { tr, english } from './ingles.mjs';
-import { Sound, Svg, Window } from './piezas.jsx';
+import { Sound, Svg, Window, estilos, otro } from './piezas.jsx';
 
 const W = window, $ = (id) => document.getElementById(id), IDS = { estilo: 'styleSelect', instrumento: 'instrumentSelect', parte: 'sectionSelect', clave: 's936KeySelect' }, SONG = '__song__';
 const ALL = [...FAMILIES, ['drums', 'Batería', 'bateria', [['Percusión', [['drums', 'Batería', 'La del estilo de la canción']]]]]];
@@ -41,7 +41,7 @@ export function Top() {
   const now = sel.parte.value, whole = now === SONG, part = !whole && parts().find((p) => p.id === now)?.label, from = (k) => () => at.current[k];
   const show = { estilo: ['Estilo', tr(styleName(sel.estilo.value))], instrumento: ['Instrumento', english() ? tr(text(sel.instrumento)) : text(sel.instrumento)], parte: ['Parte', whole ? tr('Canción completa') : part || text(sel.parte), whole && tr('Toda')], clave: ['Clave', sel.clave.selectedOptions[0] ? key(sel.clave.selectedOptions[0]) : 'C'] };
   return <>{Object.entries(show).map(([k, [name, value, short]]) => <button type="button" key={k} ref={(n) => { at.current[k] = n; }} className={'es-sel is-' + k} data-guia={k} aria-label={tr(name) + ': ' + value} title={value} aria-haspopup="dialog" aria-expanded={open === k} onClick={() => setOpen(open === k ? '' : k)}><span><small>{tr(name)}</small><strong className={short ? 'is-largo' : ''}>{value}</strong>{short && <strong className="is-corto">{short}</strong>}</span><i aria-hidden="true">▾</i></button>)}
-    {open === 'estilo' && <Window key="estilo" from={from('estilo')} title={tr('Estilo')} groups={STYLES} now={sel.estilo.value} pick={choose('estilo')} close={close} halt={halt} />}
+    {open === 'estilo' && <Window key="estilo" from={from('estilo')} title={tr('Estilo')} groups={estilos()} otro={otro} now={sel.estilo.value} pick={choose('estilo')} close={close} halt={halt} />}
     {open === 'instrumento' && createPortal(<Sound below from={at.current.instrumento} title={tr('Instrumento')} all={ALL} now={sel.instrumento.value} style={sel.estilo.value} pick={choose('instrumento')} close={close} halt={halt} />, document.body)}
     {open === 'parte' && <Window key="parte" kind="es-angosta" from={from('parte')} title={tr('Parte')} close={close}><Parts now={now} pick={choose('parte')} /></Window>}
     {open === 'clave' && <Window key="clave" kind="es-angosta" from={from('clave')} title={tr('Clave')} close={close}><Keys sel={sel.clave} pick={choose('clave')} /></Window>}</>;

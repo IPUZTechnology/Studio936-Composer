@@ -37,6 +37,9 @@ function demo() {
   t.raw.notes.forEach((q) => { const n = Math.round(q.dur / .01), a = Math.round(q.start / .01); for (let k = 0; k < n; k++) t.raw.trace[a + k] = round(q.pitch + q.bend[Math.floor(k / n * 20)]); });
   t.raw.trace = Array.from(t.raw.trace, (v) => v || 0); return t;
 }
+// En cuánto cuenta la canción (js/compas.js): cuatro negras por compás, o tres en el bambuco y el pasillo. En 6/8 el tempo se muestra en negras con puntillo.
+const K = () => song?.compas || { id: '4/4', n: 4, pulso: 4, pasos: 16 }, hoja = () => 8 * K().n;
+export const seVe = (bpm) => Math.round(bpm * 4 / K().pulso * 10) / 10;
 function restore() {
 try { const o = JSON.parse(localStorage.getItem(STORE)); if (o && o.tracks && o.tracks.every((t) => I[t.inst])) { S = o; uid = 1 + Math.max(...o.tracks.map((t) => +t.id.slice(1))); view = o.view || view; src = o.src || src; S.tracks.forEach((t) => { t.sound = 'inst'; t.take = null; t.tone = t.tone || { brillo: 50, ataque: 20, mueve: 35 }; t.voz = t.voz || { tuned: true, robot: .3, clean: false }; }); } } catch (_) {}
 }
@@ -45,7 +48,7 @@ const T = () => S.tracks[S.cur], C = () => I[T().inst];
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify({ ...S, view, src })); } catch (_) {} };
 const say = (t) => { ui.say = t; emit(); };
 const key = () => S.key === 'auto' ? S.found : S.key === 'libre' ? null : { root: +S.key.split('.')[0], minor: S.key.endsWith('m') };
-const len = () => Math.max(4, ...S.tracks.map((t) => Math.ceil(Math.max(0, ...t.notes.map((q) => q.beat + q.dur)) / 4 - .02) * 4));
+const len = () => Math.max(K().n, ...S.tracks.map((t) => Math.ceil(Math.max(0, ...t.notes.map((q) => q.beat + q.dur)) / K().n - .02) * K().n));
 const mark = () => { undo.push(clone({ S, sel })); if (undo.length > 40) undo.shift(); };
 
 function findKey() { const all = S.tracks.flatMap((t) => t.raw && !t.raw.drums ? t.raw.notes : []); S.found = all.length >= 4 ? D.detectKey(all) : null; if (S.found) S.found = { root: S.found.root, minor: S.found.minor }; }
@@ -85,6 +88,7 @@ function schedule(t0, only, skip) {
     ns.forEach((q, i) => { const p = ns[i - 1]; M.note(bank, t.inst, ch, q, t0 + q.beat * spb, q.dur * spb, lv, !!p && q.beat - p.beat - p.dur < .06 && p.midi !== q.midi && q.beat > p.beat, tone(t)); });
   }));
 }
+const CUENTA = () => ({ '3/4': 'tres', '6/8': 'seis' })[K().id] || 'cuatro';
 async function play() {
   if (playing) { stop(); return; }
   if (rec || busy) return;
@@ -152,9 +156,9 @@ async function record() {
     else { if (!navigator.mediaDevices) throw { name: 'NotFoundError' }; r.input = await M.openInput(src === 'cable' ? dev : '', (x, end) => heard(r, x, end)); devices(); }
   } catch (e) { busy = false; say(why(e)); return; }
   await p; if (ui.phones && !(await banks())) { r.input.close(); busy = false; return; }
-  const spb = 60 / S.bpm; r.t0 = M.now() + .25 + 4 * spb; for (let i = 0; i < 4; i++) M.click(r.t0 - (4 - i) * spb, i === 0);
-  levels(); if (ui.phones) { for (let i = 0; i < REC_MAX / spb; i++) M.click(r.t0 + i * spb, i % 4 === 0); schedule(r.t0, null, t); }
-  rec = r; busy = false; sel = -1; from = 0; ui.step = 'canta'; ui.open = ''; say(src === 'boca' ? 'Escucha los cuatro golpes y cántalo.' : 'Escucha los cuatro golpes y tócalo.'); paint(); loop();
+  const spb = 60 / S.bpm; cuenta = K().pulso === 6 ? .5 : 1, golpes = K().n / cuenta; r.t0 = M.now() + .25 + K().n * spb; for (let i = 0; i < golpes; i++) M.click(r.t0 - (golpes - i) * cuenta * spb, i === 0);
+  levels(); if (ui.phones) { const pulso = K().pulso / 4, por = K().n / pulso; for (let i = 0; i < REC_MAX / spb / pulso; i++) M.click(r.t0 + i * pulso * spb, i % por === 0); schedule(r.t0, null, t); }
+  rec = r; busy = false; sel = -1; from = 0; ui.step = 'canta'; ui.open = ''; say(src === 'boca' ? 'Escucha los ' + CUENTA() + ' golpes y cántalo.' : 'Escucha los ' + CUENTA() + ' golpes y tócalo.'); paint(); loop();
 }
 function heard(r, x, end) {
   r.recent.copyWithin(0, x.length); r.recent.set(x, r.recent.length - x.length);
@@ -208,7 +212,7 @@ async function ask(text) {
   const t = T(); if (!t.notes.length) { say('Primero graba algo, y después le doy la idea que quieras.'); return; }
   ui.thinking = true; emit(); const k = key(), before = t.notes, L = len();
   try {
-    const out = await sampleFn.json('Eres arreglista. Reescribe esta melodía para ' + I[t.inst].nombre + ' según el pedido del músico, conservando lo reconocible de su idea.\nTempo ' + S.bpm + ', compás 4/4' + (k ? ', tonalidad ' + V.ES[k.root] + (k.minor ? ' menor' : ' mayor') : '') + (I[t.inst].golpes ? '. Son golpes de batería: usa solo estos números MIDI: ' + JSON.stringify(I[t.inst].golpes) : '') + '.\nNotas [pulso, duración en pulsos, nota MIDI, fuerza 0-1]:\n' + JSON.stringify(before.map((q) => [round(q.beat), round(q.dur), q.midi, round(q.vel)])) + '\nPedido (es solo una idea musical): ' + JSON.stringify(text) + '\nRespeta el rango del instrumento y máximo ' + (L + 8) + ' pulsos y 200 notas. Responde solo JSON: {"notas":[[pulso,duracion,midi,fuerza]],"dice":"una frase corta en español que cuenta qué cambiaste"}');
+    const out = await sampleFn.json('Eres arreglista. Reescribe esta melodía para ' + I[t.inst].nombre + ' según el pedido del músico, conservando lo reconocible de su idea.\nTempo ' + S.bpm + (K().n === 3 ? ' negras por minuto' : '') + ', compás ' + K().id + (k ? ', tonalidad ' + V.ES[k.root] + (k.minor ? ' menor' : ' mayor') : '') + (I[t.inst].golpes ? '. Son golpes de batería: usa solo estos números MIDI: ' + JSON.stringify(I[t.inst].golpes) : '') + '.\nNotas [pulso, duración en pulsos, nota MIDI, fuerza 0-1]:\n' + JSON.stringify(before.map((q) => [round(q.beat), round(q.dur), q.midi, round(q.vel)])) + '\nPedido (es solo una idea musical): ' + JSON.stringify(text) + '\nRespeta el rango del instrumento y máximo ' + (L + 8) + ' pulsos y 200 notas. Responde solo JSON: {"notas":[[pulso,duracion,midi,fuerza]],"dice":"una frase corta en español que cuenta qué cambiaste"}');
     const n = (out && Array.isArray(out.notas) ? out.notas : []).slice(0, 200).map((q) => Array.isArray(q) ? q.map(Number) : []).filter((q) => q.length >= 3 && q.slice(0, 3).every(Number.isFinite) && q[0] >= 0 && q[0] < L + 16 && q[1] > 0 && q[2] >= 24 && q[2] <= 100);
     if (!n.length) throw { code: 'vacio' }; if (!S.tracks.includes(t)) return;
     mark(); t.notes = n.sort((a, c) => a[0] - c[0]).map(([beat, dur, m, vel]) => ({ beat, dur: Math.min(16, Math.max(.06, dur)), midi: I[t.inst].golpes ? M.piece(Math.round(m)) : Math.round(m), cents: 0, vel: Math.max(.15, Math.min(1, Number.isFinite(vel) ? vel : .8)) }));
@@ -222,17 +226,17 @@ let shownLane = '';
 function paint() { const t = T(); later(); if (HOME && !busy && shownLane !== t.id + t.inst) { shownLane = t.id + t.inst; ui.lane = laneOf(t); } draw(); emit(); }
 let hits = [], maps = [];
 // Siempre 8 compases a la vista: en una línea si hay ancho, en dos si es una tableta y en cuatro en el celular.
-const sheet = () => { const w = canvas ? canvas.clientWidth : 1200, h = canvas ? canvas.clientHeight : 400, rows = view !== 'staff' ? 1 : w < 560 ? 4 : h > 250 ? 2 : 1; return { rows, per: 32 / rows, span: 32 }; };
+const sheet = () => { const w = canvas ? canvas.clientWidth : 1200, h = canvas ? canvas.clientHeight : 400, rows = view !== 'staff' ? 1 : w < 560 ? 4 : h > 250 ? 2 : 1; return { rows, per: hoja() / rows, span: hoja(), bar: K().n }; };
 function draw() {
   const cv = canvas, t = T(), spb = 60 / S.bpm, was = [ui.name, ui.sub, ui.tune, ui.count].join(); if (!cv) return; let pos = null; ui.count = null; ui.tune = null;
   if (playing) { pos = (M.now() - playing.t0) / spb; }
-  if (rec) { pos = (M.now() - rec.t0) / spb; if (pos < 0) { const n = Math.ceil(-pos); ui.count = n > 4 ? '' : String(5 - n); } }
+  if (rec) { pos = (M.now() - rec.t0) / spb; if (pos < 0) { const u = K().pulso === 6 ? .5 : 1, todos = K().n / u, n = Math.ceil(-pos / u); ui.count = n > todos ? '' : String(todos + 1 - n); } }
   const page = sheet(), span = page.span;
   if (pos != null && pos >= 0) from = Math.floor(pos / span) * span;
   const conv = t.raw ? t.raw.bpm / 60 * (t.raw.frameTime || .01) : 0, shown = t.idea !== 'auxiliar' && t.raw;
   if (shown && (!t._tr || t._k !== t.oct + '|' + t.raw.trace.length + '|' + t.take)) { Object.defineProperty(t, '_tr', { value: t.raw.trace.filter((_, i) => i % 2 === 0).map((v, i) => [i * 2 * conv, v ? v + t.oct : 0]), configurable: true, enumerable: false }); Object.defineProperty(t, '_k', { value: t.oct + '|' + t.raw.trace.length + '|' + t.take, configurable: true, enumerable: false }); }
   const an = M.analyser(); let wave = null; if (view === 'scene' && an) { wave = new Float32Array(an.fftSize); an.getFloatTimeDomainData(wave); if (rec && live) { const r = rec.recent; for (let i = 0; i < wave.length; i++) wave[i] = r[r.length - 1024 + i] * 2; } }
-  const o = { inst: C(), key: key(), notes: rec ? rec.hits || [] : t.notes, trace: rec ? rec.trace : shown ? t._tr : [], from, span, rows: page.rows, compact: cv.clientHeight < 300, pos: pos != null && pos >= 0 ? pos : null, rec: !!rec, sel, liveMidi: live && live.midi, level: live ? live.level : 0, wave, tracks: S.tracks.filter((k) => !rec || k !== t).map((k) => ({ id: k.id, color: I[k.inst].color, notes: k.notes })) };
+  const o = { inst: C(), key: key(), notes: rec ? rec.hits || [] : t.notes, trace: rec ? rec.trace : shown ? t._tr : [], from, span, bar: page.bar, rows: page.rows, compact: cv.clientHeight < 300, pos: pos != null && pos >= 0 ? pos : null, rec: !!rec, sel, liveMidi: live && live.midi, level: live ? live.level : 0, wave, tracks: S.tracks.filter((k) => !rec || k !== t).map((k) => ({ id: k.id, color: I[k.inst].color, notes: k.notes })) };
   if (cv.clientWidth) { V[view](cv, o); hits = o.hits; maps = o.maps || []; }
   const q = live && live.midi ? { midi: live.midi } : pos != null && !rec ? t.notes.find((k) => pos >= k.beat && pos < k.beat + k.dur) : t.notes[sel];
   if (q) { const d = q.midi - Math.round(q.midi); ui.name = C().golpes ? C().golpes[M.piece(Math.round(q.midi))] : V.name(q.midi, o.key); if (rec && live && live.midi) ui.tune = Math.round(50 + d * 90); ui.sub = rec ? (Math.abs(d) < .15 ? 'Afinado' : d > 0 ? 'Un poco alto' : 'Un poco bajo') : C().nombre; }
@@ -289,11 +293,11 @@ const byTime = (l) => l.sort((a, b) => a.bar - b.bar || a.beat - b.beat);
 // La melodía de esa parte sin lo que este canal ya había escrito ahí: con eso se actualiza y se deshace sin tocar lo demás.
 function unwritten(t, k) { const w = t.lane && t.lane.key === k && t.lane.wrote, now = HOME.voz(k); return w ? byTime(now.filter((q) => q.bar < w.a || q.bar > w.z).concat(clone(w.before))) : now; }
 function lines() {
-  const p = part(), t = T(), q4 = (v) => Math.round(v * 4) / 4, start = Math.floor(ui.at) * 4, max = p.bars * 4, seen = new Set(), out = []; let cut = 0, up = 0;
+  const p = part(), t = T(), q4 = (v) => Math.round(v * 4) / 4, N = K().n, start = Math.floor(ui.at) * N, max = p.bars * N, seen = new Set(), out = []; let cut = 0, up = 0;
   // La melodía se escribe a la altura de una voz, aunque la idea suene en un bajo.
   if (voiceOf(t) && ui.lane !== 'guia') { const m = t.notes.map((q) => q.midi).sort((a, b) => a - b)[t.notes.length >> 1]; up = 12 * Math.round((67 - m) / 12); }
-  t.notes.forEach((q) => { const at = start + q4(q.beat), midi = q.midi + up, id = at + ':' + midi; if (at >= max) { cut++; return; } if (seen.has(id)) return; seen.add(id); out.push({ bar: Math.floor(at / 4), beat: at % 4, duration: Math.min(max - at, Math.max(.25, q4(q.dur))), midi, syllable: q.syl || '' }); });
-  const now = unwritten(t, p.key), end = out.length ? Math.max(...out.map((q) => q.bar + (q.beat + q.duration > 4 ? Math.ceil((q.beat + q.duration) / 4) - 1 : 0))) : 0; return { out, cut, now, start: start / 4, end, over: now.filter((q) => q.bar * 4 >= start && q.bar <= end) };
+  t.notes.forEach((q) => { const at = start + q4(q.beat), midi = q.midi + up, id = at + ':' + midi; if (at >= max) { cut++; return; } if (seen.has(id)) return; seen.add(id); out.push({ bar: Math.floor(at / N), beat: at % N, duration: Math.min(max - at, Math.max(.25, q4(q.dur))), midi, syllable: q.syl || '' }); });
+  const now = unwritten(t, p.key), end = out.length ? Math.max(...out.map((q) => q.bar + (q.beat + q.duration > N ? Math.ceil((q.beat + q.duration) / N) - 1 : 0))) : 0; return { out, cut, now, start: start / N, end, over: now.filter((q) => q.bar * N >= start && q.bar <= end) };
 }
 function write() {
   const p = part(), { out, now, over, cut, start, end } = lines(); if (!out.length) return null; HOME.setVoz(p.key, byTime(now.filter((q) => !over.includes(q)).concat(out))); const sure = ui.sure; refresh(); ui.sure = sure; return { cut, wrote: { a: start, z: end, before: clone(over) } };
@@ -307,7 +311,7 @@ async function deliver(only) {
   if (want.letra && !ui.sure && !(t.lane && t.lane.wrote && t.lane.key === p.key) && lines().over.length) { ui.sure = true; say('En ' + p.label + ' ya hay una melodía escrita. Pulsa otra vez para cambiarla por esta, o apaga «' + letterName(t) + '».'); return; }
   busy = ui.delivering = true; emit(); const done = [];
   try {
-    const spb = 60 / S.bpm, room = Math.max(1, p.bars - ui.at) * 4 * spb, ns = t.notes.filter((q) => q.beat * spb < room - .02), end = Math.min(room, Math.max(0, ...ns.map((q) => (q.beat + q.dur) * spb)) + 1.2), lv = 1 - t.amount / 100 * .55, tk = takes.get(t.take), real = t.sound === 'real' && tk && !voiceOf(t) && t.raw.bpm === S.bpm; let r = null, kept = true, original = false;
+    const spb = 60 / S.bpm, room = Math.max(1, p.bars - ui.at) * K().n * spb, ns = t.notes.filter((q) => q.beat * spb < room - .02), end = Math.min(room, Math.max(0, ...ns.map((q) => (q.beat + q.dur) * spb)) + 1.2), lv = 1 - t.amount / 100 * .55, tk = takes.get(t.take), real = t.sound === 'real' && tk && !voiceOf(t) && t.raw.bpm === S.bpm; let r = null, kept = true, original = false;
     if (!ns.length) throw 0; const same = t.lane && t.lane.id === id && t.lane.key === p.key ? t.lane : null, place = (old) => { const moved = old && Math.abs(ui.at - (HOME.where(p.key, old) ?? ui.at)) > .01; return old && !moved ? null : ui.at; }, next = { id, key: p.key, take: same && same.take, voz: same && same.voz, wrote: same && same.wrote };
     if (want.inst) {
       const buf = await M.render(t.inst, end, (bank, bus) => { if (real) { M.take(tk.buf, bus, 0, tk.pre); return; } ns.forEach((q, i) => { const o = ns[i - 1]; M.note(bank, t.inst, bus, q, q.beat * spb, Math.min(q.dur * spb, room - q.beat * spb), lv, !!o && q.beat - o.beat - o.dur < .06 && o.midi !== q.midi && q.beat > o.beat, tone(t)); }); });
@@ -316,7 +320,7 @@ async function deliver(only) {
     if (want.voz) {
       await tuneVoice(t); const a = Math.round(tk.pre * tk.sr), n = Math.min(tk.x.length - a, Math.round(room * tk.sr)), c = M.context(), cut = (x) => { let top = 0; for (let i = a; i < a + n; i++) top = Math.max(top, Math.abs(tk.x[i])); const g = Math.max(1, Math.min(2.5, .6 / Math.max(.01, top))), b = c.createBuffer(1, n, tk.sr), d = b.getChannelData(0), f = Math.round(.02 * tk.sr); for (let i = 0; i < n; i++) d[i] = Math.max(-1, Math.min(1, x[a + i] * g * Math.min(1, (n - i) / f))); return b; };
       const k = Math.round(tk.pre * 100), size = Math.round(n / tk.sr * 100), inside = (l) => l.map(([x, y, ...q]) => [Math.max(0, x - k), Math.min(size, y - k), ...q]).filter(([x, y]) => y - x > 4), tune = tk.tune && { ...tk.tune, notes: inside(tk.tune.notes), clean: tk.tune.clean && { ...tk.tune.clean, breaths: inside(tk.tune.clean.breaths) } };
-      const v = await HOME.deliverVoice({ key: p.key, bar: ui.at, bars: n / tk.sr / spb / 4, old: next.voz, audio: cut(tk.wet || tk.x), original: { audio: tk.wet ? cut(tk.x) : tk.buf, source: 'voz', recordedAt: tk.at }, tune }); next.voz = { take: v.id, lane: v.lane }; kept = kept && v.kept; original = original || v.original; t.lane = next; done.push('tu voz en «' + v.label + '»');
+      const v = await HOME.deliverVoice({ key: p.key, bar: ui.at, bars: n / tk.sr / spb / K().n, old: next.voz, audio: cut(tk.wet || tk.x), original: { audio: tk.wet ? cut(tk.x) : tk.buf, source: 'voz', recordedAt: tk.at }, tune }); next.voz = { take: v.id, lane: v.lane }; kept = kept && v.kept; original = original || v.original; t.lane = next; done.push('tu voz en «' + v.label + '»');
     }
     let cut = t.notes.length - ns.length; if (want.letra) { const w = write(); if (w) { next.wrote = w.wrote; cut = Math.max(cut, w.cut); done.push((t.notes.some((q) => q.syl) ? 'la letra con su melodía' : 'la melodía') + ' en la partitura'); } }
     t.lane = next; ui.sure = false; save();
@@ -369,13 +373,13 @@ export const act = {
   source(v) { if (!v || rec) return; src = v; save(); paint(); say({ boca: 'Con la boca: canta «pa, para, pa» cerca del micrófono, una nota a la vez.', cable: 'Conecta la guitarra o el Flow 8, elige la entrada y toca una nota a la vez.', midi: 'Buscando el teclado MIDI…' }[v]); if (v === 'midi') midiOn(); if (v === 'cable') devices(); },
   device(id) { dev = id; emit(); },
   async file(f) { if (!f || rec) return; if (playing) stop(); say('Escuchando tu audio…'); const c = M.context(); c.resume(); try { const b = await c.decodeAudioData(await f.arrayBuffer()), n = Math.min(b.length, b.sampleRate * REC_MAX), x = new Float32Array(n); for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k); for (let i = 0; i < n; i++) x[i] += d[i] / b.numberOfChannels; } let on = 0; while (on < n && Math.abs(x[on]) < .02) on++; const st = Math.max(0, on - Math.round(b.sampleRate * .03)); listen(T(), x.slice(st), b.sampleRate, .03, 'audio'); } catch (_) { say('No pude leer ese audio. Prueba con un MP3 o un WAV.'); } },
-  tempo(v) { v = Math.round(v); if (v >= 40 && v <= 220) { S.bpm = v; save(); reload(); } else emit(); },
+  tempo(v) { v = Math.round(v); if (v >= 40 && v <= 220) { S.bpm = v * K().pulso / 4; save(); reload(); } else emit(); },
   key(k) { mark(); S.key = k; S.tracks.forEach((t) => { if (t.idea !== 'auxiliar') build(t); }); save(); reload(); },
   amount: (v) => change((t) => { t.amount = v; if (t.idea === 'auxiliar') t.idea = 'normal'; }),
   split: (v) => change((t) => { t.split = v; const tk = takes.get(t.take); if (tk) { const r = analyzeTake(t, tk); if (r.notes.length) { t.raw = { ...r, bpm: t.raw.bpm }; lyric(t); } } if (t.idea === 'auxiliar') t.idea = 'normal'; }),
   tone(k, v) { const t = T(); mark(); t.tone[k] = v; save(); if (playing) { stop(); play(); } else hear(t, t.notes[Math.max(0, sel)] || { midi: C().centro, vel: .8, dur: 1.5 }); paint(); },
   octave: (d) => change((t) => { t.oct += d; t.notes.forEach((q) => { q.midi += d; }); if (t.sound === 'real') t.sound = 'inst'; }, false),
-  sound(o) { if (o !== 'inst' && T().raw.bpm !== S.bpm) { say('Tu grabación está a ' + T().raw.bpm + ' de tempo. Vuelve a ese tempo para oírla.'); return; } change((t) => { t.sound = o; }, false); play(); },
+  sound(o) { if (o !== 'inst' && T().raw.bpm !== S.bpm) { say('Tu grabación está a ' + seVe(T().raw.bpm) + ' de tempo. Vuelve a ese tempo para oírla.'); return; } change((t) => { t.sound = o; }, false); play(); },
   idea(d) { change((t) => { t.idea = d; if (t.sound === 'real') t.sound = 'inst'; }); play(); },
   undo: () => { const u = undo.pop(); if (!u || rec) return; if (playing) stop(); S = u.S; sel = u.sel; ui.step = made() ? 'arregla' : 'canta'; save(); paint(); },
   add: () => { if (rec) return; mark(); const used = S.tracks.map((t) => t.inst); S.tracks.push(blank(Object.keys(I).find((k) => !used.includes(k)) || 'saxo')); S.cur = S.tracks.length - 1; sel = -1; from = 0; ui.step = 'canta'; save(); if (playing) stop(); paint(); say('¿Qué instrumento quieres? Elígelo abajo y luego ' + (src === 'boca' ? 'cántalo.' : 'tócalo.')); },
@@ -387,7 +391,7 @@ export const act = {
   bring() {
       if (rec) return; const p = part(), n = HOME.voz(p.key); if (!n.length) return; if (playing) stop(); mark(); const t = T().notes.length && !T().demo ? blank(T().inst) : T(); if (t !== T()) { S.tracks.push(t); S.cur = S.tracks.length - 1; }
       delete t.demo; t.take = null; t.sound = 'inst'; t.idea = 'normal'; t.amount = 100; const spb = 60 / S.bpm;
-      t.raw = { bpm: S.bpm, poly: true, trace: [], frameTime: .01, src: 'voz', notes: n.map((q) => ({ start: (q.bar * 4 + q.beat) * spb, dur: Math.max(.1, q.duration * spb * .96), pitch: q.midi, vel: .8, syllable: q.syllable || '' })).sort((a, b) => a.start - b.start) }; t.lyr = null; ui.step = 'arregla';
+      t.raw = { bpm: S.bpm, poly: true, trace: [], frameTime: .01, src: 'voz', notes: n.map((q) => ({ start: (q.bar * K().n + q.beat) * spb, dur: Math.max(.1, q.duration * spb * .96), pitch: q.midi, vel: .8, syllable: q.syllable || '' })).sort((a, b) => a.start - b.start) }; t.lyr = null; ui.step = 'arregla';
       const m = n.map((q) => q.midi).sort((a, b) => a - b)[n.length >> 1]; t.oct = 12 * Math.round((I[t.inst].centro - m) / 12); findKey(); build(t); sel = -1; save(); paint(); say('Aquí está la melodía de ' + p.label + ', tocada con ' + I[t.inst].art + '. La original sigue igual.'); play();
   },
   canvas(el) { canvas = el; if (el) paint(); },
@@ -405,7 +409,7 @@ export const act = {
     if (!drag) { if (view !== 'scene') { const h = near(x, y); canvas.style.cursor = !h ? 'default' : h[2] > 34 && x > h[0] + h[2] - 13 ? 'ew-resize' : 'grab'; } return; }
     if (!drag.m && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 6) return;
     const { q } = drag; if (!drag.m) { drag.m = true; if (q) { undo.push(clone({ S, sel })); if (undo.length > 40) undo.shift(); if (!voiceOf(T())) T().sound = 'inst'; } }
-    if (!q) { if (!playing && !rec && view !== 'scene') { from = Math.max(0, Math.min(Math.max(0, len() - 32), Math.round((drag.f - (e.clientX - drag.x) / canvas.clientWidth * 32) / 4) * 4)); draw(); } return; }
+    if (!q) { if (!playing && !rec && view !== 'scene') { from = Math.max(0, Math.min(Math.max(0, len() - hoja()), Math.round((drag.f - (e.clientX - drag.x) / canvas.clientWidth * hoja()) / K().n) * K().n)); draw(); } return; }
     const m = mapAt(y), at = Math.round((m.beat(x) - (drag.end ? 0 : drag.db)) * 4) / 4;
     if (drag.end) q.dur = Math.max(.25, at - q.beat);
     else { q.beat = Math.max(0, at); q.midi = m.midi(y - drag.dy); q.cents = 0; if (q.midi !== drag.midi) { drag.midi = q.midi; if (!playing) hear(T(), { ...q, dur: .4 }); } }

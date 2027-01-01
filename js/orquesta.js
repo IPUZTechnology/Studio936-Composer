@@ -49,7 +49,12 @@
     // Norteña: contrabajo de raíz y quinta en cada tiempo, bajo sexto en medio y el acordeón que contesta al final de cada frase.
     nortena: { nivel: { acomp: 1.7, adorno: 1.45 }, tu: [.5, 1.4], bajo: ['contrabajo', [[0, 'R', 2.6, .95], [4, '5', 2.4, .8], [8, 'R', 2.6, .9], [12, '5', 2.4, .8]], [[0, 'R', 2.6, .95], [4, '5', 2.4, .8], [8, 'R', 2.6, .9], [12, '5', 1.6, .78], [14, 'A', 1.6, .74]]], acomp: [['guitarSteel', 'guitar'], [2, 6, 10, 14], .5, 1.1], adorno: [['acordeon', 'guitar'], 'frase', 'nortena', 62], fondo: null },
     // Despecho: la guitarra lleva el compás, el requinto contesta a dos voces y en el coro le responden las trompetas.
-    despecho: { nivel: { acomp: 1.4, adorno: 1.15 }, dos: 1, coro: 'trumpet', tu: [.7, 3], bajo: ['bass', [[0, 'R', 6, .92], [8, '5', 5.4, .8]], [[0, 'R', 6, .92], [8, '5', 3.6, .8], [12, 'A', 3.4, .7]]], acomp: [['guitarSteel', 'piano'], [4, 6, 12, 14], .8, 1.8], adorno: [['guitar', 'acordeon'], 'frase', 'despecho', 62], fondo: 'cuerdas' }
+    despecho: { nivel: { acomp: 1.4, adorno: 1.15 }, dos: 1, coro: 'trumpet', tu: [.7, 3], bajo: ['bass', [[0, 'R', 6, .92], [8, '5', 5.4, .8]], [[0, 'R', 6, .92], [8, '5', 3.6, .8], [12, 'A', 3.4, .7]]], acomp: [['guitarSteel', 'piano'], [4, 6, 12, 14], .8, 1.8], adorno: [['guitar', 'acordeon'], 'frase', 'despecho', 62], fondo: 'cuerdas' },
+    // De a tres: doce semicorcheas. golpe: cómo rasguea el tiple, [paso, duración, fuerza, 1 si la mano sube, 1 si es apagado]. marca: cómo acompaña la guitarra, [paso, duración, fuerza].
+    // Bambuco, en 6/8: el bajo calla en el uno y entra en la tercera y la quinta corchea; la guitarra contesta en la segunda, la cuarta y la sexta. El tiple pega en las dos mitades, y la segunda va apagada.
+    bambuco: { pasos: 12, sinKit: 1, percVol: 1, dos: 1, nivel: { acomp: 1.5, adorno: 1.35, colchon: 1.25 }, tu: [.8, 3], bajo: ['contrabajo', [[4, 'R', 3.6, .9], [8, '5', 3.4, .82]], [[4, 'R', 3.6, .9], [8, '3', 1.8, .76], [10, 'A', 1.8, .7]]], acomp: [['tiple', 'guitarSteel'], 'golpe'], golpe: [[0, 3.8, .9], [4, 2.1, .6], [6, 2.1, .82, 0, 1], [8, 2.1, .5, 1], [10, 1.9, .6]], adorno: [['tipleSolo', 'guitar'], 'frase', 'bambuco', 62], fondo: ['guitar', 'guitarSteel'], marca: [[2, 1.6, .5], [6, 1.6, .62], [10, 1.6, .5]], perc: MANOS.bambuco },
+    // Pasillo, en 3/4: el bajo cae en el uno; la guitarra contesta en el «y» del dos y en el tres. El tiple baja y sube parejo, fuerte en el uno y en el tres.
+    pasillo: { pasos: 12, sinKit: 1, percVol: 1, dos: 1, nivel: { acomp: 1.5, adorno: 1.35, colchon: 1.25 }, tu: [.8, 3], bajo: ['contrabajo', [[0, 'R', 10.5, .95]], [[0, '5', 7.2, .88], [8, 'A', 3.4, .74]]], acomp: [['tiple', 'guitarSteel'], 'golpe'], golpe: [[0, 2.1, .95], [2, 2.1, .5, 1], [4, 2.1, .62], [6, 2.1, .5, 1], [8, 3.6, .88]], adorno: [['tipleSolo', 'guitar'], 'frase', 'pasillo', 62], fondo: ['guitar', 'guitarSteel'], marca: [[6, 1.7, .52], [8, 3.2, .66]], perc: MANOS.pasillo }
   };
   // Melodías de los vientos, cuatro compases: [paso, escalón, duración]. Los escalones suben por el acorde que suene, así siempre quedan en tono.
   const FRASES = {
@@ -62,6 +67,11 @@
       [[[0, 5, 2], [2, 5, 1], [3, 6, 1], [4, 5, 2], [6, 3, 2], [8, 5, 2], [10, 5, 1], [11, 6, 1], [12, 5, 3]], [[0, 4, 2], [2, 4, 1], [3, 5, 1], [4, 4, 2], [6, 2, 2], [8, 4, 4]], [[0, 3, 1], [1, 4, 1], [2, 5, 1], [3, 6, 1], [4, 5, 2], [6, 4, 2], [8, 3, 2], [10, 4, 2], [12, 2, 3]], [[2, 1, 1], [3, 2, 1], [4, 3, 1], [5, 4, 1], [6, 5, 2], [8, 4, 2], [10, 2, 2], [12, 3, 3]]]],
     despecho: [[[[2, 3, 2], [4, 4, 2], [6, 5, 2], [8, 6, 6]], [[0, 5, 2], [2, 4, 2], [4, 3, 2], [6, 4, 2], [8, 5, 6]], [[2, 2, 2], [4, 3, 2], [6, 4, 2], [8, 5, 4], [12, 4, 3]], [[0, 5, 2], [2, 4, 2], [4, 3, 2], [6, 2, 2], [8, 1, 2], [10, 2, 2], [12, 3, 3]]],
       [[[0, 6, 6], [6, 5, 2], [8, 4, 6]], [[2, 3, 2], [4, 4, 2], [6, 3, 2], [8, 2, 6]], [[0, 5, 4], [4, 6, 2], [6, 5, 2], [8, 4, 2], [10, 5, 2], [12, 3, 3]], [[2, 4, 2], [4, 3, 2], [6, 2, 2], [8, 3, 7]]]],
+    // Bambuco: la melodía entra después del silencio y cruza la mitad del compás. Pasillo: corre en corcheas y descansa en el tres.
+    bambuco: [[[[2, 3, 2], [4, 4, 2], [6, 5, 4], [10, 4, 2]], [[0, 3, 4], [4, 4, 2], [6, 3, 5]], [[2, 2, 2], [4, 3, 2], [6, 4, 2], [8, 5, 2], [10, 4, 2]], [[0, 3, 2], [2, 2, 2], [4, 1, 2], [6, 3, 5]]],
+      [[[2, 5, 2], [4, 6, 2], [6, 5, 2], [8, 4, 2], [10, 5, 2]], [[0, 4, 6], [6, 3, 2], [8, 4, 2], [10, 3, 2]], [[2, 4, 2], [4, 3, 2], [6, 2, 4], [10, 3, 2]], [[0, 4, 2], [2, 3, 2], [4, 2, 2], [6, 0, 5]]]],
+    pasillo: [[[[0, 5, 4], [4, 4, 2], [6, 5, 2], [8, 6, 4]], [[0, 5, 2], [2, 4, 2], [4, 3, 2], [6, 4, 2], [8, 3, 4]], [[0, 2, 2], [2, 3, 2], [4, 4, 2], [6, 5, 2], [8, 4, 4]], [[0, 3, 2], [2, 4, 2], [4, 3, 2], [6, 2, 2], [8, 3, 4]]],
+      [[[2, 3, 2], [4, 4, 2], [6, 5, 2], [8, 6, 2], [10, 5, 2]], [[0, 4, 6], [6, 5, 2], [8, 4, 4]], [[2, 6, 2], [4, 5, 2], [6, 4, 2], [8, 3, 2], [10, 4, 2]], [[0, 5, 2], [2, 3, 2], [4, 2, 2], [6, 1, 2], [8, 0, 4]]]],
     // Un escalón y medio (3.5) es la nota medio tono antes del que sigue: así se entra en el jazz.
     jazz: [[[[2, 3, 2], [4, 4, 2], [6, 4.5, 2], [8, 5, 4], [14, 4, 2]], [[0, 3, 4], [6, 2.5, 2], [8, 3, 2], [10, 4, 2], [12, 5, 3]], [[2, 6, 2], [4, 5, 2], [6, 4, 2], [8, 3, 4], [14, 3.5, 2]], [[6, 3.5, 2], [8, 4, 2], [10, 5, 2], [12, 4, 3]]],
       [[[4, 5, 2], [6, 6, 2], [8, 5, 2], [10, 4, 2], [12, 3, 4]], [[6, 3.5, 2], [8, 4, 6]], [[0, 5, 2], [2, 4, 2], [4, 3, 2], [6, 2.5, 2], [8, 3, 4]], [[6, 3, 2], [8, 2, 7]]]]
@@ -128,10 +138,10 @@
   // Qué suena en esta semicorchea. o: style, step, bar, section, chord, next, left (semicorcheas hasta el cambio), since (desde que empezó el acorde),
   // mine (instrumento elegido), notes (sus notas, con el mapa del Chart), steps y ghost (golpes del ritmo), cast (instrumento por músico), mem (memoria entre pasos).
   function events(o) {
-    const S = B[o.style] || B.pop, c = chordOf(o.chord), out = [], s = o.step;
+    const S = B[o.style] || B.pop, c = chordOf(o.chord), out = [], s = o.step, N16 = S.pasos || 16; // semicorcheas del compás
     const manos = (en) => { if (S.perc && (o.cast || {}).perc) percAt(o.style, o.section, o.bar || 0, s).forEach(([lane, v]) => out.push({ role: 'perc', lane, vel: clamp(v * (.8 + en * .2) * (S.mano ? 1 + .07 * Math.sin((o.bar || 0) * 7.3 + s * 2.1 + lane.length) : 1), .05, 1), off: S.mano ? Math.max(0, .007 + (S.mano[lane] || 0) + .004 * Math.sin((o.bar || 0) * 5.1 + s * 3.7 + lane.length)) : 0 })); };
     if (!c) { if (o.ritmo) manos(energy(o.section)); return out; } // «Solo el ritmo»: sin acorde, las manos siguen
-    const mem = o.mem || {}, next = o.next && chordOf(o.next), en = energy(o.section), cast = o.cast || {}, left = Math.max(1, o.left || 16 - s), odd = (o.bar || 0) % 2;
+    const mem = o.mem || {}, next = o.next && chordOf(o.next), en = energy(o.section), cast = o.cast || {}, left = Math.max(1, o.left || N16 - s), odd = (o.bar || 0) % 2;
     if (mem.chord !== o.chord) { mem.chord = o.chord; mem.v = mem.v || {}; mem.fresh = {}; mem.heard = [o.chord, ...(mem.heard || []).filter((n) => n !== o.chord)].slice(0, 8); }
     const rich = S.color ? colored(c, S.color, mem, next) : null;
     const voice = (role, inst, center) => { if (!mem.fresh[role]) { mem.v[role] = voiceFor(o.chord, inst, center, mem.v[role], rich); mem.fresh[role] = 1; } return mem.v[role]; };
@@ -143,13 +153,16 @@
       if (long) { put(role, 'acordeon', pair[1] + 2, .3, vel * .8); return; } if (s % 4 === 2) pair.forEach((m) => put(role, 'acordeon', m, .7, vel * .8, six)); else if (s % 8 === 4) put(role, 'acordeon', up[i + 2] || pair[1], .7, vel * .8, six);
     };
     const strum = (role, inst, v, dur, vel, up) => { if (inst === 'acordeon' && v.length > 2) return pitos(role, v, dur, vel); if (inst === 'pluck' || inst === 'stab') vel *= .72; const g = GUITARS[inst] || inst === 'ukulele' || inst === 'banjo' || TIPLE.is(inst), list = g && up ? v.slice(-4).reverse() : v; list.forEach((m, i) => put(role, inst, m, dur, vel * (g && up ? .85 : 1) * (role !== 'tu' && !g && i === list.length - 1 ? 1.1 : 1), i * (g ? .011 : .003))); };
-    const until = (steps) => { const n = steps.find((x) => x > s); return (n == null ? 16 + steps[0] : n) - s; };
+    const until = (steps) => { const n = steps.find((x) => x > s); return (n == null ? N16 + steps[0] : n) - s; };
+    // El golpe del tiple, con su mano y su apagado. Una guitarra que lo lleve hace lo mismo.
+    const golpe = (role, inst, v, k) => { const h = S.golpe.find((x) => x[0] === s); if (!h) return; const [, dur, f, up, mute] = h; strum(role, inst, v, dur, f * k, !!up); if (mute) v.forEach((m, i) => put(role, inst, m, .26, .8 * k, i * .0095)); }, rasguea = (inst) => inst === 'tiple' || !!GUITARS[inst];
 
     if (TIPLE.is(cast.tu) && o.notes) o = { ...o, notes: TIPLE.chord(cast.tu, o.notes) };
     // En la cumbia, quien toca gaita o millo no rasguea acordes: lleva la melodía (abajo, por turnos) o marca con la macho.
     const canta = S.turno && [].concat(S.adorno[0]).includes(cast.tu), marca = S.turno && cast.tu === 'gaitaMacho';
     if (cast.tu && !canta && !marca && o.notes && o.notes.length) {
-      if ((o.steps || []).includes(s)) strum('tu', cast.tu, o.notes, Math.min(until(o.steps) * S.tu[0], S.tu[1]), s % 8 === 0 ? .5 : .43, s % 4 === 2);
+      if (S.golpe && rasguea(cast.tu)) golpe('tu', cast.tu, o.notes, .54);
+      else if ((o.steps || []).includes(s)) strum('tu', cast.tu, o.notes, Math.min(until(o.steps) * S.tu[0], S.tu[1]), s % (N16 === 12 ? 6 : 8) === 0 ? .5 : .43, s % 4 === 2);
       else if ((o.ghost || []).includes(s)) strum('tu', cast.tu, o.notes.length > 2 ? [o.notes[0], o.notes[o.notes.length - 1]] : o.notes, .5, .2);
       // El acorde nuevo siempre se oye, aunque el ritmo no tenga golpe ahí.
       else if (!o.since && !(o.steps || []).some((x) => x > s && x <= s + 2)) strum('tu', cast.tu, o.notes, Math.min(3, left), .38);
@@ -166,10 +179,10 @@
           const m = beat === 0 ? R : last ? step(mem.low || R) : close(near(root + way[(beat - 1) % 3])); mem.low = m; put('bajo', cast.bajo, m, 3.8, beat % 2 ? .82 : .76);
         } else if (s === 6 && (o.bar || 0) % 8 === 5 && mem.low && o.since > 4) put('bajo', cast.bajo, mem.low, .8, .42);
       } else if (hit) {
-        const changes = left <= 16 - s, k = hit[1]; let m = k === 'A' ? (changes ? step(R) : near(root + c.fifth)) : k === 'N' ? (changes ? N : R) : k === '8' ? R + 12 : near(tone[k]); if (!o.since && k !== 'N' && s !== 14) m = R;
+        const changes = left <= N16 - s, k = hit[1]; let m = k === 'A' ? (changes ? step(R) : near(root + c.fifth)) : k === 'N' ? (changes ? N : R) : k === '8' ? R + 12 : near(tone[k]); if (!o.since && k !== 'N' && s !== 14) m = R;
         put('bajo', cast.bajo, m, k === 'N' ? Math.max(hit[2], left) : hit[2], hit[3] * .86); if (k === 'N' && changes) out[out.length - 1].dur = hit[2] + 1.2;
-      } else if (!o.since && !(S.bajo[0] === 'bass' && o.style === 'salsa') && s % 16) put('bajo', cast.bajo, R, 2, .7);
-      else if (!o.since && !o.bar && o.first) put('bajo', cast.bajo, R, 2.6, .8);
+      } else if (!o.since && !(S.bajo[0] === 'bass' && o.style === 'salsa') && s % N16) put('bajo', cast.bajo, R, 2, .7);
+      else if (!o.since && !o.bar && o.first && N16 === 16) put('bajo', cast.bajo, R, 2.6, .8);
     }
 
     const macho = (role) => { const i = [0, 3, 4, 6, 8, 11, 12, 14].indexOf(s), L = ladder(new Set([c.r, mod(c.r + c.fifth)]), odd ? 62 : 64); if (i >= 0) put(role, 'gaitaMacho', L[i % 4 === 2 ? 0 : 1], s % 4 === 3 ? .9 : 1.8, .5); };
@@ -178,6 +191,7 @@
     if (cast.acomp && S.acomp) {
       const [, steps, cut, max, alt] = S.acomp, inst = cast.acomp, v = voice('acomp', inst, 63), list = odd && alt ? alt : steps;
       if (inst === 'gaitaMacho') macho('acomp');
+      else if (steps === 'golpe') golpe('acomp', inst, v, .52);
       else if (steps === 'galope') {
         const R = 40 + mod(c.r - 4), v = [R, R + c.fifth, R + 12], ring = en >= 1 ? (odd ? [0, 6, 12] : [0]) : [0, 6, 8];
         if (!o.since || ring.includes(s)) v.forEach((m, i) => put('acomp', inst, m, en >= 1 ? 1.9 : (ring.find((x) => x > s) || 16) - s, .62, i * .004)); else if (en >= 1 && [2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15].includes(s)) [R, R + c.fifth].forEach((m) => put('acomp', inst, m, .62, s % 4 ? .34 : .44));
@@ -231,7 +245,8 @@
       if (turn && kind === 'arpegio' && steps.includes(s)) arp('adorno', inst, v, len || 1, (s % 4 ? .36 : .46) * up, GUITARS[inst] ? 0 : 0);
       else if (turn && kind !== 'arpegio') { const h = steps.find((x) => x[0] === s); if (h) strum('adorno', inst, v, h[1], kind === 'golpe' ? .5 : .36); }
     }
-    if (cast.colchon && (s === 0 || !o.since)) { const v = voice('colchon', cast.colchon, 65); v.forEach((m) => put('colchon', cast.colchon, m, left, .4)); }
+    if (cast.colchon && S.marca) { const h = S.marca.find((x) => x[0] === s); if (h) strum('colchon', cast.colchon, voice('colchon', cast.colchon, 57).slice(-4), h[1], h[2], false); }
+    else if (cast.colchon && (s === 0 || !o.since)) { const v = voice('colchon', cast.colchon, 65); v.forEach((m) => put('colchon', cast.colchon, m, left, .4)); }
     manos(en);
     return out;
   }
@@ -246,7 +261,7 @@
   // Los músicos que se pueden invitar en la cabina: los que tiene ese estilo. De a tres, solo los que saben llevar ese compás.
   // Aquí tampoco hay dos invitados con el mismo instrumento.
   const hire = (style, mine) => { const S = B[style] || B.pop, c = castFor(style, mine || '', {}); if (c.adorno && c.adorno === c.acomp) { const l = [].concat(S.adorno[0]).filter((x) => x !== c.acomp); c.adorno = l.find((x) => !same(x, mine)) || l[0] || 'violin'; } if (c.colchon && (c.colchon === c.acomp || c.colchon === c.adorno)) c.colchon = [].concat(S.fondo || [], 'cuerdas').find((x) => x !== c.acomp && x !== c.adorno); return c; };
-  const SEATS = ['drums', 'perc', 'bajo', 'acomp', 'adorno', 'colchon'], roster = (style, mine, meter = 4) => { const S = B[style] || B.pop, c = hire(style, mine); return SEATS.filter((r) => (r === 'drums' ? !S.sinKit || meter === 3 : c[r]) && (meter !== 3 || r !== 'perc' && r !== 'adorno')).map((r) => ({ role: r, inst: r === 'drums' || r === 'perc' ? '' : c[r], turno: r === 'adorno' && c.turno || '' })); };
+  const SEATS = ['drums', 'perc', 'bajo', 'acomp', 'adorno', 'colchon'], roster = (style, mine, meter = 4) => { const S = B[style] || B.pop, c = hire(style, mine); return SEATS.filter((r) => (r === 'drums' ? !S.sinKit || meter === 3 && !S.pasos : c[r]) && (meter !== 3 || S.pasos || r !== 'perc' && r !== 'adorno')).map((r) => ({ role: r, inst: r === 'drums' || r === 'perc' ? '' : c[r], turno: r === 'adorno' && c.turno || '' })); };
   // El distorsionador de las guitarras de metal: todas las cuerdas entran juntas y la caja recorta el filo.
   // force: 1 es metal; un tercio, un amplificador de rock apretado.
   function dirty(c, to, force = 1) {

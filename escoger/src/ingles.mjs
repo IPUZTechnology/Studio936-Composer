@@ -1,7 +1,7 @@
 // Las ventanas de escoger en inglés. Lo que no esté aquí sale en español (pruebas/escoger.prueba.mjs avisa si falta algo del catálogo).
 export const EN = {
   // Botones y avisos
-  Estilo: 'Style', Instrumento: 'Instrument', Parte: 'Part', Clave: 'Key', Familias: 'Families', 'Oír': 'Hear', Parar: 'Stop', 'Canción completa': 'Full song', Toda: 'All', 'compás': 'bar', compases: 'bars', veces: 'times', 'Afinación del tiple': 'Tiple tuning',
+  Estilo: 'Style', Instrumento: 'Instrument', Parte: 'Part', Clave: 'Key', Familias: 'Families', 'Oír': 'Hear', Parar: 'Stop', 'Canción completa': 'Full song', Toda: 'All', 'Cuenta en': 'Counts in', 'Empezar con': 'Start with', 'compás': 'bar', compases: 'bars', veces: 'times', 'Afinación del tiple': 'Tiple tuning',
   '▶ toca todas las partes': '▶ plays every part', 'Una sola parte: ▶ la repite': 'One part: ▶ loops it', 'Se mueve toda la canción: acordes, mapas y melodía. Se puede deshacer.': 'The whole song moves: chords, maps and melody. You can undo it.',
   'Termina de grabar y después oyes los sonidos.': 'Finish recording and then listen to the sounds.', 'Este navegador no deja sonar todavía. Toca la pantalla y prueba otra vez.': 'This browser is not letting sound play yet. Tap the screen and try again.', 'No pude traer ese sonido. Revisa el internet y prueba otra vez.': 'I could not load that sound. Check your internet and try again.',
   // Familias y grupos
@@ -20,5 +20,5 @@ export const EN = {
   'Reguetón': 'Reggaeton', 'Norteña': 'Norteño', Balada: 'Ballad'
 };
 // Lo que se dice igual en los dos idiomas.
-export const IGUAL = ['Piano', 'Rhodes', 'Banjo', 'Synthwave', 'Drum & bass', 'Dubstep', 'Salsa', 'Cumbia', 'Bolero', 'Despecho', 'Bossa nova', 'Reggae', 'Pop', 'Rock', 'Heavy metal', 'Funk', 'Blues', 'Jazz', 'House', 'Deep house', 'Techno', 'Trance', 'Eurotrance', 'Electro', 'Afrobeats'];
+export const IGUAL = ['Piano', 'Rhodes', 'Banjo', 'Synthwave', 'Drum & bass', 'Dubstep', 'Salsa', 'Cumbia', 'Bambuco', 'Pasillo', 'Bolero', 'Despecho', 'Bossa nova', 'Reggae', 'Pop', 'Rock', 'Heavy metal', 'Funk', 'Blues', 'Jazz', 'House', 'Deep house', 'Techno', 'Trance', 'Eurotrance', 'Electro', 'Afrobeats'];
 export const english = () => document.documentElement.lang === 'en', tr = (s) => (english() && EN[s]) || s;

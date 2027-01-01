@@ -3,10 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { createPortal, flushSync } from 'react-dom';
-import { FAMILIES, STYLES, familyOf, inFamily, styleName } from './catalogo.mjs';
+import { FAMILIES, familyOf, inFamily, styleName } from './catalogo.mjs';
 import { tr } from './ingles.mjs';
 import { hush } from './oir.js';
-import { Art, DRAW, Sound, Window } from './piezas.jsx';
+import { Art, DRAW, Sound, Window, estilos, otro } from './piezas.jsx';
 import { Top } from './arriba.jsx';
 
 const FACES = [['bateria', 'Batería'], ['voz', 'Voz']];
@@ -20,7 +20,7 @@ function App({ host, side, s, api }) {
     {FACES.map(([id, name]) => <button type="button" key={id} className={'s936pr-tile' + (s.now === id ? ' is-on' : '')} aria-pressed={s.now === id} onClick={() => { close(); s.face(id); }}><Art id={id} /><strong>{tr(name)}</strong></button>)}</>, host)}
     {createPortal(<button type="button" ref={chip} className="es-chip" aria-label={tr('Estilo') + ': ' + tr(styleName(s.style))} aria-haspopup="dialog" aria-expanded={open === 'estilo'} onClick={() => setOpen(open === 'estilo' ? '' : 'estilo')}><span>{tr('Estilo')}</span><strong>{tr(styleName(s.style))}</strong><i aria-hidden="true">▾</i></button>, side)}
     {show && s.open && <Window key={open} from={() => tile.current[open]} title={tr(show[1])} groups={show[3]} now={s.now} icons pick={s.pick} close={close} halt={s.halt} />}
-    {open === 'estilo' && <Window key="estilo" from={() => chip.current} title={tr('Estilo')} groups={STYLES} now={s.style} pick={s.pickStyle} close={close} halt={s.halt} />}</>;
+    {open === 'estilo' && <Window key="estilo" from={() => chip.current} title={tr('Estilo')} groups={estilos()} otro={otro} now={s.style} pick={s.pickStyle} close={close} halt={s.halt} />}</>;
 }
 // host: la fila de instrumentos. side: dónde va el botón del estilo. set({ now, style, open, pick, face, pickStyle, halt }).
 let sound = null;
