@@ -253,7 +253,7 @@
     const i = c.createGain(), hp = c.createBiquadFilter(), sh = c.createWaveShaper(), mid = c.createBiquadFilter(), cab = c.createBiquadFilter(), cab2 = c.createBiquadFilter(), o = c.createGain(), w = new Float32Array(2049); for (let k = 0; k < w.length; k++) { const x = k / 1024 - 1; w[k] = Math.tanh(x * 3.2 + .12) - Math.tanh(.12); }
     i.gain.value = 9 * force; hp.type = 'highpass'; hp.frequency.value = 95; sh.curve = w; sh.oversample = '4x'; mid.type = 'peaking'; mid.frequency.value = 850; mid.gain.value = 3; mid.Q.value = .7; cab.type = cab2.type = 'lowpass'; cab.frequency.value = 4600; cab2.frequency.value = 5400; o.gain.value = .2; [i, hp, sh, mid, cab, cab2, o, to].reduce((a, b) => (a.connect(b), b)); return i;
   }
-  const API = { pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, hire, roster, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
+  const API = { voicing: (name, inst, center, prev) => (chordOf(name) ? voiceFor(name, inst, center, prev) : []), pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, hire, roster, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ── Sonido ──

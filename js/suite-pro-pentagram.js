@@ -988,8 +988,14 @@ Return strictly valid JSON and nothing else.`;
       const source = copies.has(x.ref) && old.get(copies.get(x.ref));
       if (source && notes[source.key]) nextNotes[x.key] = JSON.parse(JSON.stringify(notes[source.key]));
     });
+    // Las notas propias de cada músico (js/papeles.js) van en la llave «parte~canal» y se mueven con su parte.
+    const R = window.Studio936Papeles, twins = after.map((x) => [copies.has(x.ref) && old.get(copies.get(x.ref))?.key, x.key]).filter((p) => p[0]);
+    (R?.lanesIn(notes) || []).forEach((lane) => {
+      const mine = {}; Object.keys(notes).forEach((k) => { const [section, l] = R.split(k); if (l === lane) { mine[section] = notes[k]; delete nextNotes[k]; } });
+      const moved = remap(mine); twins.forEach(([from, to]) => { if (mine[from]) moved[to] = JSON.parse(JSON.stringify(mine[from])); }); Object.keys(moved).forEach((k) => { nextNotes[R.keyOf(k, lane)] = moved[k]; });
+    });
     writeStore(nextNotes);
-    window.Studio936TrackRecorder?.remapSections?.(remap, shifts);
+    window.Studio936TrackRecorder?.remapSections?.(remap, shifts, twins);
     // Dónde quedó lo de cada sección quitada, para "Deshacer".
     const kept = new Set(parts), removed = new Map();
     before.forEach((x) => { if (!kept.has(x.ref)) removed.set(x.ref, { key: targets.has(x.key) ? archived(x.key) : x.key, bars: x.bars }); });

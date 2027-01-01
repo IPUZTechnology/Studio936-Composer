@@ -22,10 +22,10 @@
   const P = () => root.Studio936Pentagram, TR = () => root.Studio936TrackRecorder, now = () => root.__studio936AudioCtx ? root.__studio936AudioCtx.currentTime : 0, bpm = () => Number(root.Studio936AppBridge?.getBpm?.()) || 95, part = () => S.parts.find((p) => p.key === S.key) || S.parts[0];
   const say = (t) => { if (ui.say) ui.say.textContent = t; }, name = (m) => NAMES[m % 12] + ' ' + (Math.floor(m / 12) - 1), total = () => part().bars * 4;
   // ── La letra ──
-  const L = () => root.Studio936Letra, words = () => (S.letra === false || !L() ? [] : S.syl && S.sylKey === S.key ? S.syl : (S.sylKey = S.key, S.syl = L().of(S.key)));
+  const L = () => root.Studio936Letra, words = () => (S.letra === false || S.lane || !L() ? [] : S.syl && S.sylKey === S.key ? S.syl : (S.sylKey = S.key, S.syl = L().of(S.key)));
   const nextSyl = () => (S.pick != null ? S.pick : L().next(P().getNotes(S.key), words(), rec ? rec.start : S.at) + (rec ? rec.sung || 0 : 0));
   function change(fn, done, no) { const l = fn(P().getNotes(S.key), words(), S.at); if (!l) { say(no); return; } keep(); P().setNotes(S.key, l); S.pick = null; say(done); paint(); }
-  const others = () => { const type = S.key.replace(/__occ\d+$/, ''); return S.parts.filter((p) => p.key !== S.key && p.key.replace(/__occ\d+$/, '') === type); };
+  const others = () => { if (S.lane) return []; const type = S.key.replace(/__occ\d+$/, ''); return S.parts.filter((p) => p.key !== S.key && p.key.replace(/__occ\d+$/, '') === type); };
   function copyTo(p) { undo.push({ key: p.key, notes: JSON.parse(JSON.stringify(P().getNotes(p.key))), at: S.at, back: S.key }); P().setNotes(p.key, JSON.parse(JSON.stringify(P().getNotes(S.key).filter((n) => n.bar < p.bars)))); say('La melodía y su letra quedaron también en ' + p.label + '.'); paint(); }
   function lyric() {
     const syl = words(), notes = P().getNotes(S.key), k = syl.length ? nextSyl() : 0, line = syl.length ? syl[Math.min(k, syl.length - 1)].line : 0, last = syl.length ? syl[syl.length - 1].line : 0; ui.letra.hidden = !syl.length && !(notes.length && others().length); ui.letra.replaceChildren(); if (ui.letra.hidden) return;
@@ -55,7 +55,7 @@
   // mudo: la nota llegó por sonido, así que ya se está oyendo en el teclado de verdad.
   function down(m, vel, mudo) {
     if (!box || m < 36 || m > 96) return; if (held.has(m)) up(m);
-    const h = mudo ? null : P().playNote(m, 8, 0, { volume: .35 + (vel == null ? .7 : vel) * .5 }), o = { h, at: now() }; held.set(m, o); light(m, true);
+    const h = mudo ? null : P().playNote(m, 8, 0, { inst: TR().guideInstrument(S.key), volume: .35 + (vel == null ? .7 : vel) * .5 }), o = { h, at: now() }; held.set(m, o); light(m, true);
     if (rec) { o.rec = !mudo; if (now() > rec.t0 - .3) { rec.sung = (rec.sung || 0) + 1; lyric(); } return; }
     if (S.mode !== 'paso') { say(name(m) + '. Pulsa Grabar para que quede escrita.'); return; }
     if (S.at >= total()) { say('Esa parte ya está llena. Elige otra o vuelve atrás con ◀.'); return; }
@@ -150,20 +150,21 @@
   function paint() {
     if (!box) return; const step = S.mode === 'paso', p = part(); ui.modes.forEach(([m, b]) => { b.classList.toggle('is-on', S.mode === m); b.setAttribute('aria-pressed', String(S.mode === m)); b.disabled = !!rec; });
     ui.figs.style.display = ui.rest.style.display = step ? '' : 'none'; ui.grid.style.display = ui.rec.style.display = step ? 'none' : ''; ui.figB.forEach(([d, b]) => b.classList.toggle('is-on', d === S.fig)); ui.part.value = p.key; ui.part.disabled = !!rec; ui.undo.disabled = !undo.length || !!rec;
-    ui.rec.textContent = rec ? '■ Terminar' : '● Grabar'; ui.rec.classList.toggle('is-rec', !!rec); ui.words.classList.toggle('is-on', S.letra !== false); ui.words.setAttribute('aria-pressed', String(S.letra !== false)); ui.words.disabled = !!rec; lyric(); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); changed();
+    ui.rec.textContent = rec ? '■ Terminar' : '● Grabar'; ui.rec.classList.toggle('is-rec', !!rec); ui.words.classList.toggle('is-on', S.letra !== false); ui.words.setAttribute('aria-pressed', String(S.letra !== false)); ui.words.disabled = !!rec; ui.words.hidden = !!S.lane; lyric(); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); changed();
   }
   function open(where) {
     const parts = P().parts(); if (!parts.length) { P().openBigEditor(null, 0, null); return; }
-    close(); S = Object.assign({ mode: 'paso', fig: 1, grid: .5 }, S || {}, { parts, at: 0, pick: null, syl: null }); S.key = (where && where.key && parts.some((p) => p.key === where.key) && where.key) || (parts.some((p) => p.key === S.key) ? S.key : parts[0].key); undo = [];
+    close(); const lane = (where && where.lane) || '', R = root.Studio936Papeles; if (lane) { parts.forEach((p) => { p.key = R.keyOf(p.key, lane); }); where = { ...where, key: R.keyOf(where.key || '', lane) }; } // un músico (js/papeles.js): lo que se toca queda en sus propias notas, sin letra
+    S = Object.assign({ mode: 'paso', fig: 1, grid: .5 }, S || {}, { parts, at: 0, pick: null, syl: null, lane }); S.key = (where && where.key && parts.some((p) => p.key === where.key) && where.key) || (parts.some((p) => p.key === S.key) ? S.key : parts[0].key); undo = [];
     // Empieza donde se acaba lo que ya está escrito, para seguir y no borrar.
     const n = P().getNotes(S.key), end = n.reduce((a, q) => Math.max(a, q.bar * 4 + q.beat + q.duration), 0); S.at = end < total() ? end : 0;
     if (!document.getElementById('s936tk-css')) { const s = el('style'); s.id = 's936tk-css'; s.textContent = CSS; document.head.append(s); }
     box = el('section', 's936tk'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', 'Tocar la melodía'); const btn = (t, run, l) => { const b = el('button', '', t); b.type = 'button'; if (l) { b.title = l; b.setAttribute('aria-label', l); } b.onclick = () => { run(); b.blur(); }; return b; }, group = (...k) => { const g = el('div', 's936tk-group'); g.append(...k); return g; };
     const top = el('div', 's936tk-bar'), low = el('div', 's936tk-bar'); ui = {}; ui.part = el('select'); ui.part.setAttribute('aria-label', 'Parte de la canción'); parts.forEach((p) => ui.part.append(new Option(p.label, p.key))); ui.part.onchange = () => { S.key = ui.part.value; S.at = 0; S.pick = null; ui.part.blur(); say('Sigue ' + where_() + '.'); paint(); };
-    ui.inst = TR().guideSoundButton('');
+    ui.inst = lane ? btn('Suena con ' + TR().laneInfo(lane).label + ' ▾', () => TR().playerSound(lane, ui.inst)) : TR().guideSoundButton('');
     ui.modes = [['paso', btn('Paso a paso', () => { S.mode = 'paso'; say('Elige la figura y toca: cada tecla escribe una nota.'); paint(); })], ['tiempo', btn('A tiempo', () => { S.mode = 'tiempo'; say('Pulsa Grabar, espera los cuatro golpes y toca.'); paint(); })]];
     ui.from = el('select'); ui.from.setAttribute('aria-label', 'Por dónde entra tu teclado'); ui.from.append(new Option('Entra por USB (MIDI)', 'midi')); ui.from.onchange = () => { const v = ui.from.value; ui.from.blur(); if (v === 'midi') { deaf(); status(); say('Toca en tu teclado: cada nota queda escrita.'); } else hear(v.slice(6)); };
-    ui.midi = el('span', '', 'Buscando teclado…'); top.append(el('b', '', 'Tocar la melodía'), ui.from, ui.part, group(...ui.modes.map((m) => m[1])), ui.inst, ui.say = el('span', 's936tk-say'), ui.midi, btn('✕', close, 'Cerrar')); ui.say.setAttribute('role', 'status');
+    ui.midi = el('span', '', 'Buscando teclado…'); top.append(el('b', '', lane ? 'Las notas de ' + TR().laneInfo(lane).label : 'Tocar la melodía'), ui.from, ui.part, group(...ui.modes.map((m) => m[1])), ui.inst, ui.say = el('span', 's936tk-say'), ui.midi, btn('✕', close, 'Cerrar')); ui.say.setAttribute('role', 'status');
     ui.figB = FIG.map(([d, t]) => [d, btn(t, () => { S.fig = d; paint(); })]); ui.figs = group(...ui.figB.map((f) => f[1])); ui.rest = btn('Silencio', () => { if (S.at < total()) move(Math.min(S.fig, 4 - S.at % 4)); }, 'Dejar un silencio y seguir'); ui.rec = btn('● Grabar', record);
     ui.grid = el('select'); ui.grid.setAttribute('aria-label', 'Ajustar a'); [[.5, 'Ajustar a corcheas'], [.25, 'Ajustar a semicorcheas'], [1, 'Ajustar a negras']].forEach(([v, t]) => ui.grid.append(new Option(t, v))); ui.grid.value = S.grid; ui.grid.onchange = () => { S.grid = Number(ui.grid.value); ui.grid.blur(); };
     ui.words = btn('Con letra', () => { S.letra = S.letra === false; S.pick = null; paint(); }, 'Que cada nota se lleve una sílaba de la letra'); ui.undo = btn('Deshacer', back); ui.eye = btn('Ocultar piano', () => { S.keys = ui.keys.style.display === 'none'; showKeys(); }); low.append(ui.figs, ui.rest, ui.rec, ui.grid, group(btn('◀', () => move(-(S.mode === 'paso' ? S.fig : 4)), 'Atrás'), btn('▶', () => move(S.mode === 'paso' ? S.fig : 4), 'Adelante')), ui.undo, ui.words, ui.eye);
@@ -175,7 +176,7 @@
     // Deslizar el dedo por las teclas solo suena de corrido al grabar a tiempo; paso a paso escribiría notas sin querer.
     keys.addEventListener('pointermove', (e) => { const old = touch.get(e.pointerId); if (old == null || S.mode === 'paso') return; const m = at(e); if (m != null && m !== old) { up(old); touch.set(e.pointerId, m); down(m); } });
     ui.letra = el('div', 's936tk-letra'); box.append(top, ui.letra, low, keys); document.body.append(box); document.addEventListener('keydown', key, true); document.addEventListener('keyup', key, true); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); document.body.classList.add('s936tk-open');
-    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera los cuatro golpes y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument()); paint(); status(); root.addEventListener('resize', showKeys); inputs(); connect();
+    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera los cuatro golpes y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument(S.key)); paint(); status(); root.addEventListener('resize', showKeys); inputs(); connect();
   }
   const where_ = where;
   function close() {

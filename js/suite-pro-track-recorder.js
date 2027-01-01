@@ -178,7 +178,8 @@
 
   // Al mover, duplicar o quitar secciones: cada una se lleva sus tomas, sus
   // canales y su mezcla. shifts = segundos que se corrió el inicio de cada una.
-  function remapSections(remap, shifts) {
+  function remapSections(remap, shifts, copies) {
+    playersOf().forEach((id) => { const st = getLaneState('', id), was = st.en || {}, en = remap(was); (copies || []).forEach(([from, to]) => { if (was[from]) en[to] = JSON.parse(JSON.stringify(was[from])); }); st.en = en; }); saveMix();
     const meta = remap(readMetaStore());
     Object.keys(meta).forEach((key) => {
       if (!Array.isArray(meta[key])) return;
@@ -382,7 +383,10 @@
   // Voces: Voz, Voz 2, Voz 3… tantas como hagan falta. A cada una se le puede poner nombre («Coros»).
   // Igual cualquier instrumento: guitarra, guitarra2… (la rítmica y la solista de un karaoke, cada una en su canal).
   const isVoice = (id) => /^voz\d*$/.test(id || ''), kindOf = (id) => String(id || '').replace(/\d+$/, ''), isCopy = (id) => /\d$/.test(id || '') && INSTRUMENTS.some(i => i.id === kindOf(id));
+  // Un músico: un canal que toca el estudio, con el instrumento y el papel que se le den (js/papeles.js). Su ficha vive en la mezcla y viaja con la canción.
+  const R = () => window.Studio936Papeles, isPlayer = (id) => !!R()?.isPlayer(id), playersOf = () => Object.keys(laneMuteSolo['*'] || {}).filter((id) => isPlayer(id) && laneMuteSolo['*'][id].inst);
   const infoOf = (id) => {
+    if (isPlayer(id)) { const st = (laneMuteSolo['*'] || {})[id] || {}; return { id, label: st.name || soundName(st.inst || 'piano') }; }
     const base = INSTRUMENTS.find(i => i.id === kindOf(id)) || INSTRUMENTS[INSTRUMENTS.length - 1], name = laneMuteSolo['*'] && laneMuteSolo['*'][id] && laneMuteSolo['*'][id].name, n = isCopy(id) ? id.slice(kindOf(id).length) : '';
     return !name && !n ? base : { ...base, id, label: name || base.label + ' ' + n };
   };
@@ -435,7 +439,7 @@
   const tracksState = () => ({ takes: readMetaStore(), lanes: readReservedStore() });
   const full = (o) => Object.entries(o).filter(([, l]) => Array.isArray(l) && l.length).sort((a, b) => (a[0] < b[0] ? -1 : 1));
   const tracksPrint = (s) => JSON.stringify([full(s.takes).map(([k, l]) => [k, l.map(t => [t.id, t.instrument, t.bar, t.clips || 0])]), full(s.lanes)]);
-  function pushUndo(before) { undoStack.push({ before, after: tracksPrint(tracksState()) }); if (undoStack.length > 40) undoStack.shift(); }
+  function pushUndo(before, more) { undoStack.push({ before, more, after: tracksPrint(tracksState()) }); if (undoStack.length > 40) undoStack.shift(); }
   function undoTracks() {
     const u = undoStack.pop(), now = tracksState();
     if (!u) { toast('No hay nada que deshacer en los canales.'); return; }
@@ -444,7 +448,7 @@
     const live = new Map(Object.values(now.takes).flat().map(t => [t.id, t])), old = new Set(takeIdsIn(u.before.takes));
     Object.values(u.before.takes).flat().forEach(t => { const l = live.get(t.id); if (l && l.savedToCloud) Object.assign(t, { savedToCloud: true, cloudTrackId: l.cloudTrackId, cloudFileUrl: l.cloudFileUrl }); if (l && l.original) t.original = l.original; });
     live.forEach(t => { if (!old.has(t.id)) trashTake(t); });
-    writeMetaStore(u.before.takes); writeReservedStore(u.before.lanes);
+    writeMetaStore(u.before.takes); writeReservedStore(u.before.lanes); u.more?.();
     refreshTracks(true); toast('↶ Deshecho.');
   }
   function trashTake(take) {
@@ -567,6 +571,7 @@
   function fillTrack(track) {
     const i = trackInfo(track), takes = listTakesForSection(i.key).filter(t => takeInstrument(t) === i.instrument);
     track.querySelectorAll('.s936tr-clipbox:not(.is-recording-live)').forEach(b => b.remove());
+    if (isPlayer(i.instrument)) { drawPlayer(track, i, takes); if (i.max > 0) { track.style.setProperty('width', i.max + 'px', 'important'); track.style.flexShrink = '0'; } return; }
     const live = track.querySelector('.is-recording-live'), empty = !takes.some(t => visibleClips(t).length) && !live;
     if (empty) track.textContent = isVoice(i.instrument) ? 'Graba, o haz clic derecho para pegar' : 'Graba, cántalo o haz clic derecho para pegar';
     else if (track.classList.contains('is-empty')) track.textContent = '';
@@ -577,6 +582,35 @@
     else if (!empty) { track.style.width = right + 'px'; track.style.flexShrink = '0'; }
   }
 
+  // Lo que toca un músico en esta parte, para verlo: su papel arriba y sus notas debajo, más altas las más agudas. Un clic abre qué toca ahí.
+  function drawPlayer(track, i, takes) {
+    track.classList.add('is-player'); track.querySelector('.s936tr-player')?.remove(); const st = getLaneState('', i.instrument), { p, off } = R().at(st, i.key), box = el('button', 's936tr-player' + (p ? '' : ' is-quiet')), w = i.max || 320, n = window.Studio936Compas?.n?.() || 4, notes = p ? R().lane(st, i.instrument, i.key) : [], why = !p ? '' : notes.length ? '' : p === 'mias' ? 'sin notas todavía' : p === 'acordes' ? 'sin acordes aquí' : 'no hay melodía escrita aquí';
+    box.type = 'button'; box.setAttribute('aria-label', infoOf(i.instrument).label + ': ' + (p ? R().NAMES[p] + (why ? ', ' + why : '') : 'callado') + '. Cambiar qué toca aquí'); box.title = 'Cambiar qué toca aquí'; box.style.opacity = laneOpacity(st, i.instrument);
+    box.append(el('b', '', p ? R().NAMES[p] + (why ? ' · ' + why : '') : 'Callado')); box.onclick = (e) => { e.stopPropagation(); askRole(i.instrument, box, i.key); };
+    if (notes.length || off.length) {
+      const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1), h = 54, g = c.getContext('2d'), lo = Math.min(...notes.map(q => q.midi)) - 1, hi = Math.max(...notes.map(q => q.midi)) + 1; c.width = Math.min(16000, w * dpr); c.height = h * dpr; g.scale(c.width / w, dpr);
+      if (p) off.forEach(b => { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(b * 320, 0, 320, h); }); g.fillStyle = 'rgba(232,255,252,.95)'; notes.forEach(q => { const x = (q.bar * n + q.beat) * 320 / n, y = 22 + (1 - (q.midi - lo) / (hi - lo)) * 24; g.beginPath(); g.roundRect(x, y, Math.max(4, q.duration * 320 / n - 2), 4, 2); g.fill(); }); box.append(c);
+    }
+    track.append(box); takes.forEach(take => visibleClips(take).forEach(clip => track.append(buildClipBox(track, i, take, clip))));
+  }
+  // Las ventanas son React (escoger/src/papel.jsx).
+  const quietNow = () => (window.Studio936TrackRecorder.isRecordingActive() ? false : void (chartApi().mandos?.playing() && chartApi().mandos.stop()));
+  const partsNow = () => (window.Studio936Pentagram?.parts() || []).map(({ key, label, bars }) => ({ key, label, bars }));
+  function askRole(id, from, key) {
+    const st = () => getLaneState('', id), own = (k) => (window.Studio936Pentagram?.getNotes(R().keyOf(k, id)) || []).length;
+    window.Studio936Escoger?.role(from, { name: () => infoOf(id).label, inst: () => st().inst, parts: partsNow, focus: key, get: (k) => R().at(st(), k), own, hasTune: R().hasTune, wrote: (k) => (window.Studio936Pentagram?.getNotes(k) || []).length > 0,
+      set: (en, papel) => setPlayer(id, papel === undefined ? { en: { ...st().en, ...en } } : { papel, en }), play: (k) => window.Studio936Teclado.open({ key: k, lane: id }),
+      copy: (k, how) => { const s = R().song(), list = R().part(how, st().inst, k, id).map(({ v, off, ...q }) => ({ ...q, midi: q.midi - s.tone, syllable: '' })); window.Studio936Pentagram.setNotes(R().keyOf(k, id), list); }, tune: tuneWays() });
+  }
+  // Una canción sin melodía: las maneras de hacerla.
+  const tuneWays = () => ({ play: () => window.Studio936Teclado?.open(), sing: () => { const p = partsNow(); if (p.length) window.Studio936Cantalo?.open({ lane: 'guia', key: p[0].key }); }, write: () => window.Studio936Pentagram?.openBigEditor(null, 0, null) });
+  // El «+»: un instrumento que toca el estudio, con su papel y las partes donde entra.
+  function askPlayer(from) {
+    window.Studio936Escoger?.player(from, { parts: partsNow, hasTune: R().hasTune, tune: tuneWays(), halt: quietNow, pick: (inst, papel, keys) => {
+      const all = partsNow(), where = keys.length === all.length || !keys.length ? { papel, en: {} } : { papel: '', en: Object.fromEntries(keys.map(k => [k, { p: papel }])) }, id = addPlayer({ inst, ...where });
+      toast(infoOf(id).label + ' ya tiene su canal: ' + R().NAMES[papel].toLowerCase() + (where.papel ? ' en toda la canción.' : ' en ' + keys.map(k => all.find(p => p.key === k)?.label).join(', ') + '.')); if (papel === 'mias') window.Studio936Teclado.open({ key: keys[0] || all[0]?.key, lane: id });
+    } });
+  }
   function buildClipBox(track, i, take, clip) {
     const box = document.createElement('div'), canvas = document.createElement('canvas'), s = { key: i.key, take, clip }, dur = clip.endSec - clip.startSec;
     let pos = clipPos(take, clip, i.spb, i.start);
@@ -690,6 +724,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       if (s.take.original) { item('Oír mi original', () => playOriginal(s.take)); item('Bajar mi original', () => downloadOriginal(s.take)); }
       item('Cambiar nombre', () => { const next = window.prompt('Nombre de la toma:', s.take.label || ''); if (next && next.trim()) { updateTakeMeta(s.key, s.take.id, { label: next.trim() }); refreshTracks(); } });
     }
+    if (isPlayer(i.instrument)) { item('Qué toca y en qué partes', () => askRole(i.instrument, track.querySelector('.s936tr-player') || track, at ? i.key : undefined)); item('Tocar sus notas en mi teclado', () => { if (!R().at(state, i.key).p || R().at(state, i.key).p !== 'mias') setPlayer(i.instrument, { en: { ...state.en, [i.key]: { p: 'mias' } } }); window.Studio936Teclado.open({ key: i.key, lane: i.instrument }); }); if (!at) item('Pedales y efectos', () => window.Studio936Pedales?.open(i.instrument)); sep(); }
     if (at && panelOf(i.instrument)) item(s && s.take.drums ? 'Cambiar esta batería' : 'Hacer la batería de esta parte', () => { selectLane(i.instrument); window.Studio936Tambores.open({ key: i.key, take: s && s.take.drums ? s.take : null }); });
     else if (at && canSing(i.instrument)) item('Cántalo aquí', () => { selectLane(i.instrument); window.Studio936Cantalo.open({ lane: i.instrument, key: i.key, bar: Math.floor(at.pos / i.spb + 0.02) }); });
     if (!at) { if (!isVoice(i.instrument) || hasTakes(i.instrument, '', [])) item('Escoger por dónde entra el sonido', () => chooseInput(i.instrument)); item('Traer un archivo (audio o MIDI)', () => window.Studio936Traer?.open({ key: i.key })); item('Pegar al comienzo de la parte', () => pasteClip(to, 0), { off: !_clipClipboard }); }
@@ -698,7 +733,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (at) slide('Volumen', 0, 1, state.volume != null ? state.volume : 0.8, v => { state.volume = v; }); // en el ⋮ no: ya está a la vista en el canal
     slide('L / R', -1, 1, state.pan || 0, v => { state.pan = v; });
     sep();
-    if (isVoice(i.instrument) || isCopy(i.instrument) || state.name) item('Cambiar nombre del canal', () => { const next = window.prompt(isVoice(i.instrument) ? 'Nombre de esta voz (por ejemplo, Coros):' : 'Nombre de este canal:', infoOf(i.instrument).label); if (next == null) return; if (next.trim()) state.name = next.trim().slice(0, 24); else delete state.name; refreshTracks(true); });
+    if (isVoice(i.instrument) || isCopy(i.instrument) || isPlayer(i.instrument) || state.name) item('Cambiar nombre del canal', () => { const next = window.prompt(isVoice(i.instrument) ? 'Nombre de esta voz (por ejemplo, Coros):' : 'Nombre de este canal:', infoOf(i.instrument).label); if (next == null) return; if (next.trim()) state.name = next.trim().slice(0, 24); else delete state.name; refreshTracks(true); });
     item('Borrar todo el canal ' + infoOf(i.instrument).label, () => clearLane(i.instrument, i.max > 0 ? null : i.key), { danger: true });
     return menu._open(x, y);
   }
@@ -706,13 +741,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const before = tracksState(), store = readMetaStore(), lanes = readReservedStore(), mine = (k) => (onlyKey ? k === onlyKey : !k.includes('__quitada_'));
     Object.keys(store).filter(mine).forEach(k => { store[k] = store[k].filter(t => { if (takeInstrument(t) !== instrument) return true; trashTake(t); return false; }); });
     Object.keys(lanes).filter(mine).forEach(k => { lanes[k] = lanes[k].filter(id => id !== instrument); });
-    writeMetaStore(store); writeReservedStore(lanes); pushUndo(before); stopSyncedPlayback(); refreshTracks(true);
-    toast('Canal ' + infoOf(instrument).label + ' borrado. Ctrl Z para deshacer.');
+    const name = infoOf(instrument).label, back = isPlayer(instrument) ? dropPlayer(instrument) : null; writeMetaStore(store); writeReservedStore(lanes); pushUndo(before, back); stopSyncedPlayback(); refreshTracks(true);
+    toast('Canal ' + name + ' borrado. Ctrl Z para deshacer.');
   }
   // Mute y volumen valen para el canal en toda la canción.
   function paintLaneState(instrument) {
     const op = laneOpacity(getLaneState('', instrument), instrument);
-    document.querySelectorAll('.s936tr-lanetrack').forEach(t => { if (trackInfo(t).instrument === instrument) t.querySelectorAll('.s936tr-clipbox').forEach(b => { b.style.opacity = op; }); });
+    document.querySelectorAll('.s936tr-lanetrack').forEach(t => { if (trackInfo(t).instrument === instrument) t.querySelectorAll('.s936tr-clipbox,.s936tr-player').forEach(b => { b.style.opacity = op; }); });
     document.querySelectorAll('.s936tr-vol').forEach(n => { if (n.dataset.vol === instrument && document.activeElement !== n) { n.value = getLaneState('', instrument).volume ?? 0.8; } if (n.dataset.vol === instrument) n._fill(); });
   }
   // ── Bloques: lo que suena en unos compases de una parte (js/bloques.js) ──
@@ -825,25 +860,27 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       });
       const beat = spb / 4, P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
       const c = chartState();
-      return { lanes: out, chart: { on: chartAudible(), gain: (c.volume ?? .8) / .8, pan: Number(c.pan) || 0 }, melody: { notes: words, inst: guideState().inst || 'piano', ...level(GUIA) } };
+      return { lanes: out, players: playersOf().map((id) => { const { gain, pan } = level(id), st = getLaneState('', id); return { id, label: infoOf(id).label, inst: st.inst, gain, pan, fx: st.fx, notes: gain > 0 ? R().plain(() => playerNotes(id, spans)) : [] }; }).filter((l) => l.notes.length), chart: { on: chartAudible(), gain: (c.volume ?? .8) / .8, pan: Number(c.pan) || 0 }, melody: { notes: words, inst: guideState().inst || 'piano', ...level(GUIA) } };
     } finally { [only, practiceMix] = was; }
   }
   // Una sola canción en un solo archivo: el audio de cada toma y de su original.
   const songAudio = async (takes) => { const out = []; for (const t of Object.values(takes || {}).flat()) for (const a of [t, t.original && originalAsTake(t)]) if (a && !out.some((o) => o.id === audioOf(a))) { const url = await ensureTakePlayable(a), blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null; out.push({ id: audioOf(a), label: a.audio ? infoOf(takeInstrument(a)).label : a.label, blob }); } return out; };
   const keepAudio = async (id, blob) => !!(await loadLocalAudio(id)) || saveLocalAudio(id, blob);
 
-  const laneInfo = (id) => ({ id, label: infoOf(id).label, icon: LANE_ICONS[kindOf(id)] || LANE_ICONS.otro, color: LANE_COLORS[kindOf(id)] || LANE_COLORS.otro, voice: isVoice(id), sing: canSing(id) });
+  const laneInfo = (id) => ({ id, label: infoOf(id).label, icon: LANE_ICONS[kindOf(id)] || LANE_ICONS.otro, color: colorOf(id), voice: isVoice(id), sing: canSing(id), art: artOf(id), player: isPlayer(id) });
+  const colorOf = (id) => (isPlayer(id) ? '#26b8b0' : LANE_COLORS[kindOf(id)] || LANE_COLORS.otro), artOf = (id) => (isPlayer(id) ? (laneMuteSolo['*'] || {})[id]?.inst || 'otro' : id);
   const panelOf = (instrument) => instrument === 'bateria' && !!window.Studio936Tambores;
-  const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument) && !isCopy(instrument);
+  const canSing = (instrument) => !!window.Studio936Cantalo && !isVoice(instrument) && !isCopy(instrument) && !isPlayer(instrument);
   // Las voces primero y después los instrumentos; los repetidos, juntos y en orden.
   function sortLanes(ids) {
-    const order = INSTRUMENTS.map(i => i.id), at = (id) => (isVoice(id) ? -1 : order.indexOf(kindOf(id))) * 1000 + (Number(id.slice(kindOf(id).length)) || 1);
-    return ids.filter(id => order.includes(kindOf(id))).sort((a, b) => at(a) - at(b));
+    const order = INSTRUMENTS.map(i => i.id), at = (id) => (isVoice(id) ? -1 : isPlayer(id) ? 99 : order.indexOf(kindOf(id))) * 1000 + (Number(id.slice(kindOf(id).length)) || 1);
+    return ids.filter(id => isPlayer(id) || order.includes(kindOf(id))).sort((a, b) => at(a) - at(b));
   }
   function lanesOfSong() {
     const on = new Set();
     full(readMetaStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(t => on.add(takeInstrument(t))); });
     full(readReservedStore()).forEach(([k, l]) => { if (!k.includes('__quitada_')) l.forEach(id => on.add(id)); });
+    playersOf().forEach(id => on.add(id));
     return sortLanes([...on]);
   }
   function freeBar(key, instrument) {
@@ -1622,6 +1659,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-laneadd{display:flex;align-items:flex-start;gap:6px;width:248px;box-sizing:border-box;margin-top:2px;}
       .s936tr-laneaddbtn{width:20px;height:20px;padding:0;border-radius:50%;border:1px solid rgba(91,232,201,.35);background:rgba(91,232,201,.1);color:#5be8c9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;line-height:1;}
       .s936tr-lanepicker{display:none;flex:1;background:#0d1a1a;border:1px solid rgba(91,232,201,.3);border-radius:8px;padding:3px;gap:2px;z-index:20;flex-wrap:wrap;box-sizing:border-box;min-width:0;box-shadow:0 8px 24px rgba(0,0,0,.5);}
+      .s936tr-lanepicker .s936tr-addplayer{width:100%;height:34px;margin-bottom:3px;padding:0 8px;background:#26e8e0;color:#04211f;font:700 13px/1 Inter,system-ui,sans-serif;border-radius:7px}.s936tr-lanepicker .s936tr-addplayer:hover{background:#74f5ef}.s936tr-addlabel{display:flex;width:100%;padding:3px 4px;color:#a9bcb8;font:500 12px/1 Inter,system-ui,sans-serif}
+      .s936tr-lanetrack.is-player{background:none!important}
+      .s936tr-player{position:absolute;inset:0;display:flex;align-items:flex-start;width:100%;margin:0;padding:0;border:0;border-radius:6px;background:rgba(38,184,176,.34);box-shadow:inset 0 0 0 1px rgba(38,232,224,.5);overflow:hidden;cursor:pointer}.s936tr-player:hover{background:rgba(38,184,176,.48)}.s936tr-player:focus-visible{outline:2px solid #26e8e0;outline-offset:-2px}
+      .s936tr-player b{position:relative;z-index:1;padding:5px 9px;color:#eafffc;font:650 12px/1 Inter,system-ui,sans-serif;white-space:nowrap}.s936tr-player canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+      .s936tr-player.is-quiet{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.s936tr-player.is-quiet b{color:#8b9a97;font-weight:500}.s936tr-player.is-quiet:hover{background:rgba(255,255,255,.06)}
       .s936tr-lanepicker button{width:24px;height:24px;padding:0;border:none;background:none;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;}
     `;
     document.head.appendChild(style);
@@ -1773,7 +1815,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   let playingSources = [];
   let currentPlaybackSection = null;
 
-  function stopSources() { playingSources.splice(0).forEach(src => { try { src.stop(); } catch (_) {} }); stopGuide(); }
+  function stopSources() { playingSources.splice(0).forEach(src => { try { src.stop(); } catch (_) {} }); stopGuide(); stopPlayers(); }
   function stopSyncedPlayback() {
     const ended = playRun && playRun.onEnd;
     playRun = null; currentPlaybackSection = null; stopSources();
@@ -1806,7 +1848,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function schedulePlayback() {
     const run = playRun, ctx = getPlaybackAudioCtx(), spb = barSec();
     if (!run || !ctx) return;
-    const turn = run.turn = {}; stopSources(); startGuide(run);
+    const turn = run.turn = {}; stopSources(); startGuide(run); startPlayers(run);
     // Una grabación no se puede tocar más lenta: en práctica lenta solo suenan los músicos y la guía.
     if ((chartApi().practice?.rate() || 1) < 1) return;
     const moved = !!chartApi().practice?.tone?.(); // en otro tono, de lo grabado solo sirve la batería
@@ -1841,12 +1883,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // ▶ de un canal: suena solo él, con la misma línea y el mismo reloj del ▶ general. ■ para todo.
   let only = null; // qué canal se está oyendo solo
   const paintOnly = () => document.querySelectorAll('[data-only]').forEach(b => { const on = only === b.dataset.only; b.textContent = on ? '■' : '▶'; b.classList.toggle('is-active', on); b.classList.toggle('is-solo', on); });
-  function setOnly(id) { only = id; refreshLivePlaybackGains(''); if (playRun) startGuide(playRun); paintOnly(); }
+  function setOnly(id) { only = id; refreshLivePlaybackGains(''); if (playRun) { startGuide(playRun); startPlayers(playRun); } paintOnly(); }
   window.addEventListener('studio936:chart-practice-stop', () => { if (only) setTimeout(() => { if (only && !chartApi().mandos?.playing()) setOnly(null); }, 0); }); // al saltar de compás para y arranca: el canal sigue solo
   // Pedazos en que suena un canal, en compases de la canción.
   function laneTimes(instrument, keys) {
     const spb = barSec();
-    return instrument === GUIA ? guideNotes(keys).map(n => [n.at, Math.min(n.end, n.at + n.dur)]) : keys.flatMap(m => listTakesForSection(m.key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => { const a = m.at + clipPos(t, c, spb, m.at); return [a, a + c.endSec - c.startSec]; })));
+    return instrument === GUIA || isPlayer(instrument) ? (instrument === GUIA ? guideNotes(keys) : playerNotes(instrument, keys)).map(n => [n.at, Math.min(n.end, n.at + n.dur)]) : keys.flatMap(m => listTakesForSection(m.key).filter(t => takeInstrument(t) === instrument).flatMap(t => visibleClips(t).map(c => { const a = m.at + clipPos(t, c, spb, m.at); return [a, a + c.endSec - c.startSec]; })));
   }
   function toggleLanePreview(instrument, btn) {
     const mandos = chartApi().mandos, total = songMarks();
@@ -1971,7 +2013,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     laneMuteSolo['*'] = unsolo(JSON.parse(JSON.stringify(lanes))); window.Studio936Pedales?.changed(); if (mixReady) { refreshLivePlaybackGains(''); paintMix(); }
   }
   try { setMix(JSON.parse(localStorage.getItem('s936_lane_mix_v1') || '{}')); } catch (_) {}
+  const TU = { muted: false, solo: false, pan: 0, volume: .8 }; // tu instrumento en la práctica, cuando hace la segunda voz: no es un canal de la canción
   function getLaneState(sectionKey, instrumentId) {
+    if (instrumentId === 'tu') return TU;
     const lanes = laneMuteSolo['*'] = laneMuteSolo['*'] || {};
     if (instrumentId === GUIA && !lanes[GUIA]) return { muted: true, solo: false, pan: 0, volume: 0.8, inst: 'piano' };
     return lanes[instrumentId] || (lanes[instrumentId] = { muted: false, solo: false, pan: 0, volume: 0.8 });
@@ -2011,12 +2055,14 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function guideSoundButton(cls) { const b = el('button', cls); b.type = 'button'; const paint = () => { b.textContent = 'Suena con ' + soundName(guideState().inst || 'piano') + ' ▾'; }; b.title = 'Con esto suena la melodía. El instrumento de arriba es el de los acordes'; b.onclick = (e) => { e.stopPropagation(); pickGuideSound(b); }; const on = () => (b.isConnected ? paint() : window.removeEventListener('studio936:guide-changed', on)); window.addEventListener('studio936:guide-changed', on); paint(); return b; }
   const DRUMS_SVG = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><ellipse cx="12" cy="11" rx="8.500" ry="3.200"/><path d="M3.500 11v7c0 1.800 3.800 3.200 8.500 3.200s8.500-1.400 8.500-3.200v-7M7.500 14v6.300M16.500 14v6.300M10.500 10 4.500 2.800M13.500 10l6-7.200"/></svg>';
   const CANTALO_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><rect x="6" y="4.500" width="6.500" height="11" rx="3.250"/><path d="M3 12.500a6.250 6.250 0 0 0 12.500 0M9.250 18.750V22"/><path d="M18.500 1.500l1.100 3.100 3.100 1.100-3.100 1.100-1.100 3.100-1.100-3.100-3.100-1.100 3.100-1.100z" fill="currentColor" stroke="none"/></svg>';
-  let guideTimer = 0, guidePlaying = [], front = null; // front: en la práctica, tu instrumento toca la melodía al frente (js/practica.js)
-  function setFront(f) { const same = JSON.stringify(f && [f.id, f.inst, f.up]) === JSON.stringify(front && [front.id, front.inst, front.up]); front = f; if (f) window.Studio936AppBridge?.warmInstrument?.(f.inst); if (!same && playRun) startGuide(playRun); }
+  let guideTimer = 0, guidePlaying = [], front = null; // front: en la práctica, tu instrumento toca la melodía al frente o la segunda voz (js/practica.js)
+  function setFront(f) { const same = JSON.stringify(f && [f.id, f.inst, f.up, f.extra]) === JSON.stringify(front && [front.id, front.inst, front.up, front.extra]); front = f; if (f) window.Studio936AppBridge?.warmInstrument?.(f.inst); if (!same && playRun) { startGuide(playRun); startPlayers(playRun); } }
+  // front.extra: la melodía la sigue llevando la guía y tu instrumento va aparte, con la segunda voz.
+  const lead = () => (front && !front.extra ? front : null), frontNotes = (spans) => { const n = window.Studio936Compas?.n?.() || 4, beat = barSec() / n; return spans.flatMap(s => front.notes(s.key).map(q => ({ midi: q.midi, v: .8, at: s.at + (q.bar * n + q.beat) * beat, dur: q.duration * beat, end: s.at + s.dur })).filter(q => q.at < q.end - .01)).sort((a, b) => a.at - b.at); };
   function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
   function guideNotes(spans) {
     const beat = barSec() / 4, P = window.Studio936Pentagram, tone = chartApi().practice?.tone?.() || 0;
-    return !P ? [] : spans.flatMap(s => (front ? front.notes(s.key) || [] : P.getNotes(s.key)).map(n => ({ midi: n.midi + tone + (front?.up || 0), v: n.v, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
+    return !P ? [] : spans.flatMap(s => (lead() ? front.notes(s.key) || [] : P.getNotes(s.key)).map(n => ({ midi: n.midi + tone + (lead()?.up || 0), v: n.v, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
   }
   // Cada nota se pide al reloj de audio un poco antes: sirve cambiar de instrumento o de volumen mientras suena.
   function startGuide(run) {
@@ -2027,13 +2073,59 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       for (; i < list.length && run.t0 + list[i].at < ctx.currentTime + 0.35; i++) {
         const n = list[i]; if (!run.only && !computeRealGain('', GUIA)) continue;
         const out = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, '', GUIA).panner;
-        guidePlaying.push(B.playNoteTo(out, front?.inst || guideState().inst || 'piano', n.midi, n.dur, run.t0 + n.at, front ? .92 : 0.75)); if (guidePlaying.length > 24) guidePlaying.shift();
+        guidePlaying.push(B.playNoteTo(out, lead()?.inst || guideState().inst || 'piano', n.midi, n.dur, run.t0 + n.at, lead() ? .92 : 0.75)); if (guidePlaying.length > 24) guidePlaying.shift();
       }
       if (i >= list.length) { clearInterval(guideTimer); guideTimer = 0; }
     };
     guideTimer = setInterval(step, 90); step();
   }
-  window.addEventListener('studio936:guide-changed', () => { if (playRun) startGuide(playRun); });
+  // ── Los músicos ── Cada uno toca su papel en su propio canal. Sus notas también se piden un poco antes, para poder cambiarlos mientras suenan.
+  const players = new Map(); // canal → { timer, on: lo que está sonando }
+  // Donde la persona grabó en ese canal, se oye su grabación y el estudio calla.
+  function playerNotes(id, spans) {
+    const spb = barSec(), beat = spb / (window.Studio936Compas?.n?.() || 4), n = window.Studio936Compas?.n?.() || 4, st = getLaneState('', id), slow = !R().plainNow() && ((chartApi().practice?.rate() || 1) < 1 || !!chartApi().practice?.tone?.());
+    return spans.flatMap(s => {
+      const mine = slow || id === skipped ? [] : listTakesForSection(s.key).filter(t => takeInstrument(t) === id).flatMap(t => visibleClips(t).map(c => { const a = clipPos(t, c, spb, markOf(s.key)?.at ?? s.at); return [a, a + c.endSec - c.startSec]; }));
+      return R().lane(st, id, s.key).map(q => { const pos = (q.bar * n + q.beat) * beat; return { midi: q.midi, v: q.v, pos, at: s.at + pos + (q.off || 0), dur: q.duration * beat, end: s.at + s.dur }; }).filter(q => q.at < q.end - .01 && !mine.some(([a, b]) => q.pos >= a - .02 && q.pos < b - .02));
+    }).sort((a, b) => a.at - b.at);
+  }
+  function stopPlayers() { players.forEach(p => { clearInterval(p.timer); p.on.splice(0).forEach(h => h && h.stop()); }); players.clear(); }
+  function startPlayers(run) {
+    stopPlayers(); const ctx = getPlaybackAudioCtx(), B = window.Studio936AppBridge; if (!ctx || !B?.playNoteTo || !R()) return;
+    const list = playersOf().filter(id => !run.only || run.only === id).map(id => ({ id, inst: () => getLaneState('', id).inst, notes: playerNotes(id, run.spans), gain: id })); if (front?.extra && !run.only) list.push({ id: 'tu', inst: () => front?.inst || 'piano', notes: frontNotes(run.spans), gain: 'tu' });
+    list.forEach(({ id, inst, notes }) => {
+      if (!notes.length) return; let i = 0; while (i < notes.length && run.t0 + notes[i].at < ctx.currentTime - .04) i++; const me = { timer: 0, on: [] }; players.set(id, me); B.warmInstrument?.(inst());
+      const step = () => {
+        if (playRun !== run) { stopPlayers(); return; }
+        for (; i < notes.length && run.t0 + notes[i].at < ctx.currentTime + .35; i++) {
+          const q = notes[i]; if (!run.only && !computeRealGain('', id)) continue;
+          const bus = run.only ? (window.__studio936MasterBus || ctx.destination) : getOrCreateInstrumentNodes(ctx, '', id).panner, out = id === 'tu' ? bus : window.Studio936Pedales?.tap(ctx, id, bus, run.only ? 'solo ' : '') || bus;
+          me.on.push(B.playNoteTo(out, inst(), q.midi, q.dur, run.t0 + q.at, q.v)); if (me.on.length > 64) me.on.shift();
+        }
+        if (i >= notes.length) { clearInterval(me.timer); me.timer = 0; }
+      };
+      me.timer = setInterval(step, 90); step();
+    });
+  }
+  const saveMix = () => { try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} };
+  const nextPlayer = () => { const on = lanesOfSong(); if (!on.includes('musico')) return 'musico'; let n = 2; while (on.includes('musico' + n)) n++; return 'musico' + n; };
+  // Cambió un músico: se redibuja y, si la canción suena, sigue sin cortarse.
+  function playerChanged(all) { saveMix(); refreshTracksSoft(all); if (playRun) startPlayers(playRun); try { window.dispatchEvent(new CustomEvent('studio936:musicos')); } catch (_) {} }
+  // all: cambió cuáles canales hay. Sonando, la lista se redibuja al parar.
+  function refreshTracksSoft(all) { if (all) window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { edited: true } })); else document.querySelectorAll('.s936tr-lanetrack').forEach(t => { if (t._fill) t._fill(); }); }
+  // what: { inst, papel, en }. Devuelve su canal.
+  function addPlayer(what) {
+    const before = tracksState(), id = nextPlayer(); laneMuteSolo['*'] = laneMuteSolo['*'] || {}; laneMuteSolo['*'][id] = { muted: false, solo: false, pan: 0, volume: .8, inst: what.inst, papel: what.papel || '', en: what.en || {} };
+    window.Studio936AppBridge?.warmInstrument?.(what.inst); pushUndo(before, () => dropPlayer(id)); currentInstrument = id; playerChanged(true); return id;
+  }
+  function setPlayer(id, patch) { const st = getLaneState('', id), all = patch.inst && patch.inst !== st.inst && !st.name; Object.assign(st, patch); if (patch.inst) window.Studio936AppBridge?.warmInstrument?.(patch.inst); playerChanged(!!all); }
+  function playerNotesOwn(id) { const P = window.Studio936Pentagram, out = {}; let all = {}; try { all = JSON.parse(localStorage.getItem('s936_section_pentagram_v1') || '{}'); } catch (_) {} Object.keys(all).forEach(k => { if (R().split(k)[1] === id && all[k]?.notes?.length) out[k] = P.getNotes(k); }); return out; }
+  // Quitar un músico se lleva su ficha y sus notas. Devuelve cómo ponerlo otra vez.
+  function dropPlayer(id) {
+    const st = (laneMuteSolo['*'] || {})[id], notes = playerNotesOwn(id); if (!st) return () => {}; delete laneMuteSolo['*'][id]; Object.keys(notes).forEach(k => window.Studio936Pentagram.setNotes(k, [])); saveMix(); if (currentInstrument === id) currentInstrument = 'voz';
+    return () => { laneMuteSolo['*'][id] = st; Object.keys(notes).forEach(k => window.Studio936Pentagram.setNotes(k, notes[k])); saveMix(); };
+  }
+  window.addEventListener('studio936:guide-changed', () => { if (playRun) { startGuide(playRun); startPlayers(playRun); } if (playersOf().length) requestAnimationFrame(() => document.querySelectorAll('.s936tr-lanetrack.is-player').forEach(t => t._fill())); });
   // Los botones de la fila, iguales a los de cualquier canal. Se arman una vez y viajan con la fila.
   function buildGuideControls(actions) {
     const mk = laneBtn;
@@ -2060,6 +2152,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   // Deja escogida la entrada (Flow 8, micrófono…) sin empezar a grabar.
   const chooseInput = async (id) => { selectLane(id); const way = window.Studio936Entrada, s = await way?.ask({ title: '¿Por dónde entra el sonido?', go: 'Usar esta' }); if (!s) return; toast('Vas a grabar por: ' + way.name(s)); s.getTracks().forEach(t => t.stop()); };
+  const ROLE_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5h8M3 12h5M3 19h9"/><circle cx="14" cy="18" r="2.600"/><path d="M16.600 18V6l4.400 2.200"/></svg>';
+  const SWAP_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h13l-3.500-3.500M20 16H7l3.500 3.500"/></svg>';
   const IDEAS_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17.500c0-2.500-3-3.700-3-7.500a6 6 0 0 1 12 0c0 3.800-3 5-3 7.500zM10 21h4"/></svg>';
   const TUNE_SVG = '<svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v6a5 5 0 0 0 10 0V3M12 14v7"/><path d="M2.500 5v5M21.500 5v5" opacity=".6"/></svg>';
   const JACK_SVG = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M10 6h4v3h-4zM8.500 9h7v7.500h-7zM12 16.500V19a2.500 2.500 0 0 0 5 0"/></svg>';
@@ -2136,7 +2230,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
 
   function buildLaneRow(sectionKey, instrumentId, takes, secondsPerBar, sectionMaxWidthPx, sectionStartSec) {
     const info = infoOf(instrumentId);
-    const color = LANE_COLORS[kindOf(instrumentId)] || LANE_COLORS.otro;
+    const color = colorOf(instrumentId);
     const icon = LANE_ICONS[kindOf(instrumentId)] || LANE_ICONS.otro;
     const row = document.createElement('div');
     row.className = 's936tr-lanerow';
@@ -2153,7 +2247,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const iconSpan = document.createElement('span');
     iconSpan.className = 's936tr-laneicon';
     iconSpan.dataset.name = info.label;
-    if (window.Studio936Iconos) iconSpan.append(window.Studio936Iconos.art(instrumentId)); else iconSpan.textContent = icon;
+    if (window.Studio936Iconos) iconSpan.append(window.Studio936Iconos.art(artOf(instrumentId))); else iconSpan.textContent = icon;
     iconSpan.style.border = '1px solid ' + color + '99';
     const nameSpan = document.createElement('span');
     nameSpan.className = 's936tr-lanename';
@@ -2205,12 +2299,15 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     window.Studio936Pedales?.light(fxBtn, instrumentId);
     // La voz no se canta con otro sonido: en ese lugar va por dónde entra (Flow 8, micrófono…).
     const tunable = isVoice(instrumentId) && !!window.Studio936Afinar && hasTakes(instrumentId, '', []), jack = tunable ? laneBtn('is-afinar', 'Limpiar y afinar esta voz', () => window.Studio936Afinar.open(instrumentId)) : isVoice(instrumentId) ? laneBtn('', 'Por dónde entra tu voz: Flow 8, micrófono…', () => chooseInput(instrumentId)) : null; if (jack) jack.innerHTML = tunable ? TUNE_SVG : JACK_SVG; // con la voz ya grabada, por dónde entra queda en ⋮
+    // Un músico: con qué suena y qué toca, en los dos lugares propios del canal. Los pedales quedan en ⋮.
+    const player = isPlayer(instrumentId), soundBtn = player ? laneBtn('is-sound', 'Suena con ' + info.label + '. Cambiar de instrumento', b => window.Studio936Escoger?.sound(b, { title: 'Este canal suena con', now: getLaneState('', instrumentId).inst, pick: (id) => setPlayer(instrumentId, { inst: id }), halt: quietNow })) : null, roleBtn = player ? laneBtn('is-role', 'Qué toca ' + info.label + ' y en qué partes', b => askRole(instrumentId, b)) : null;
+    if (player) { soundBtn.innerHTML = SWAP_SVG; roleBtn.innerHTML = ROLE_SVG; }
     moreWrap.append(moreBtn);
     moreBtn.onclick = (e) => { e.stopPropagation(); const r = moreBtn.getBoundingClientRect(), was = document.querySelector('.s936tr-clipmenu'); if (was && was._from === moreBtn) { was._close(); return; } openTrackMenu(r.left, r.bottom + 4, track)._from = moreBtn; };
     const line = (...items) => { const d = document.createElement('div'); d.className = 's936tr-lane-line'; d.append(...items.filter(Boolean)); return d; };
     const col = document.createElement('div');
     col.className = 's936tr-lane-col';
-    col.append(line(nameSpan), line(muteBtn, soloBtn, singBtn, fxBtn, jack, moreWrap), volumeLine(instrumentId, info.label, color));
+    col.append(line(nameSpan), player ? line(muteBtn, soloBtn, roleBtn, soundBtn, moreWrap) : line(muteBtn, soloBtn, singBtn, fxBtn, jack, moreWrap), volumeLine(instrumentId, info.label, color));
     moreBtn.setAttribute('aria-label', moreBtn.title);
     label.append(iconSpan, col);
     row.append(label, track);
@@ -2231,6 +2328,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const picker = document.createElement('div');
     picker.className = 's936tr-lanepicker';
     picker.style.display = 'none';
+    if (R() && window.Studio936Papeles) {
+      const b = el('button', 's936tr-addplayer', 'Agregar instrumento'); b.type = 'button'; b.title = 'Tiple, acordeón, gaita, saxo… Escoges el instrumento, si hace acordes, melodía o segunda voz, y en qué partes entra'; b.onclick = (e) => { e.stopPropagation(); picker.style.display = 'none'; askPlayer(addBtn); }; picker.append(b, el('span', 's936tr-addlabel', 'O grábalo tú:'));
+    }
     LANE_INSTRUMENTS.forEach(inst => {
       const b = document.createElement('button');
       b.type = 'button';
@@ -2333,7 +2433,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
-    setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideSoundButton, guideInstrument: () => guideState().inst || 'piano',
+    setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideSoundButton, guideInstrument: (key) => { const id = key && R()?.split(key)[1]; return (id && getLaneState('', id).inst) || guideState().inst || 'piano'; }, askPlayer, askRole, addPlayer, setPlayer, tuneWays, players: () => playersOf().map((id) => ({ id, label: infoOf(id).label, inst: getLaneState('', id).inst, papel: getLaneState('', id).papel, en: getLaneState('', id).en })), playerSound: (id, from) => window.Studio936Escoger?.sound(from, { title: 'Este canal suena con', now: getLaneState('', id).inst, pick: (x) => setPlayer(id, { inst: x }), halt: quietNow }),
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
     startRecording, stopRecording, stopAndSaveTake, rescue, unsure, saveNow: () => tape?.rec.flush?.(), addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !sounds(GUIA), setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !sounds(id), bandQuiet, hearBand, freeBar, takeBar, dropTake, uploadPendingTakes, forgetCloud, emptyTrash,

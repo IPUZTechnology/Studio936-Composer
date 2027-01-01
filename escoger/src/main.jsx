@@ -4,13 +4,14 @@ import { createRoot } from 'react-dom/client';
 import { createPortal, flushSync } from 'react-dom';
 import { FAMILIES, STYLES, familyOf, inFamily, styleName } from './catalogo.mjs';
 import { hear, hush } from './oir.js';
+import { openPlayer, openRole, openTune } from './papel.jsx';
 
 const FACES = [['bateria', 'Batería'], ['voz', 'Voz']], DRAW = { tres: 'guitarSteel' };
-const Art = ({ id }) => { const r = useRef(null); useLayoutEffect(() => { r.current.replaceChildren(window.Studio936Iconos.art(id)); }, [id]); return <span className="es-art" aria-hidden="true" ref={r} />; };
+export const Art = ({ id }) => { const r = useRef(null); useLayoutEffect(() => { r.current.replaceChildren(window.Studio936Iconos.art(id)); }, [id]); return <span className="es-art" aria-hidden="true" ref={r} />; };
 const Svg = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>, PLAY = 'M8 5v14l11-7z', STOP = 'M7 7h10v10H7z';
 
 // Los tiples se afinan de dos maneras. Cambia las notas de los acordes, no la canción.
-function Tuning({ all }) {
+export function Tuning({ all }) {
   const T = window.Studio936Tiple, [now, set] = useState(T.tuning()); if (!all.some(([id]) => T.is(id))) return null;
   return <div className="es-tune" role="group" aria-label="Afinación del tiple"><span>Afinación del tiple</span><div>{Object.entries(T.TUNINGS).map(([id, t]) => <button type="button" key={id} aria-pressed={now === id} onClick={() => { T.tune(id); set(id); }}>{t.name}</button>)}</div></div>;
 }
@@ -31,7 +32,7 @@ function Sound({ from, title, now, pick, close, halt }) {
     <div className="es-fams" role="group" aria-label="Familias">{FAMILIES.map(([id, name, art]) => <button type="button" key={id} className="es-fam" aria-pressed={fam === id} onClick={() => { hush(); setFam(id); }}><Art id={art} /><span>{name}</span></button>)}</div>
     <div className="es-side" key={fam}><h3>{title}</h3>{show[3].map(([name, all]) => <section key={name}><h4>{name}</h4><div className="es-list"><Items all={all} now={now} on={on} icons pick={(id) => { pick(id); close(); }} listen={listen} /></div><Tuning all={all} /></section>)}{bad && <p role="alert">{bad}</p>}</div></div>;
 }
-const Items = ({ all, now, on, icons, pick, listen }) => all.map(([id, label, say, soon]) => {
+export const Items = ({ all, now, on, icons, pick, listen }) => all.map(([id, label, say, soon]) => {
   const mine = now === id, plays = on[0] === id && on[1]; return <div key={id} className={'es-it' + (mine ? ' is-on' : '') + (soon ? ' is-soon' : '')}>
     <button type="button" className="es-pick" aria-pressed={mine} disabled={!!soon} onClick={() => pick(id)}>{icons && <Art id={DRAW[id] || id} />}<span className="es-txt"><strong>{label}</strong>{say && <small>{say}</small>}</span>{mine && <i className="es-ok"><Svg d="M4 12.500l5 5L20 6.500" /></i>}</button>
     {soon ? <em>Pronto</em> : <button type="button" className={'es-hear' + (plays ? ' is-' + plays : '')} aria-label={(plays ? 'Parar ' : 'Oír ') + label} onClick={() => listen(id)}><Svg d={plays === 'suena' ? STOP : PLAY} /></button>}</div>; });
@@ -72,4 +73,4 @@ const shutSound = () => { if (!sound) return; const { root, from } = sound; soun
 function openSound(from, s) {
   const again = sound?.from === from; shutSound(); if (again) return; const box = document.createElement('div'), root = createRoot(box); root.box = box; document.body.append(box); sound = { root, from }; from.setAttribute('aria-haspopup', 'dialog'); from.setAttribute('aria-expanded', 'true'); root.render(<Sound from={from} {...s} close={shutSound} />);
 }
-window.Studio936Escoger = { sound: openSound, mount(host, side) { const root = createRoot(document.createElement('div')), api = {}; return { set: (s) => root.render(<App host={host} side={side} s={s} api={api} />), shut: () => api.close?.(), close() { hush(); flushSync(() => root.unmount()); } }; } };
+window.Studio936Escoger = { sound: openSound, player: openPlayer, role: openRole, tune: openTune, mount(host, side) { const root = createRoot(document.createElement('div')), api = {}; return { set: (s) => root.render(<App host={host} side={side} s={s} api={api} />), shut: () => api.close?.(), close() { hush(); flushSync(() => root.unmount()); } }; } };
