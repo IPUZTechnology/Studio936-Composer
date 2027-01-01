@@ -43,7 +43,7 @@
     const lane = mine ? mine.lane : free || empty || TR().nextVoice(), r = await deliver({ lane, key: o.key, bar: o.bar, original: o.original, audio: o.audio, name: 'Mi voz', replace: mine && mine.take, tune: o.tune }); return { ...r, lane };
   }
   // La letra automática: true, o por qué no se puede.
-  async function canHear() { const s = await window.Studio936IA.state().catch(() => null); return !s ? 'red' : (s.ready && (s.tasks || []).includes('letra')) || s.reason || 'sin_plan'; }
+  async function canHear() { const s = await window.Studio936IA.state().catch(() => null); return !s ? 'red' : (s.ready && (s.tasks || []).includes('letra')) || (s.off?.includes('letra') ? 'apagada' : s.reason || 'sin_plan'); }
   // El auxiliar pasa por la IA del estudio (js/ia.js). Solo viajan las notas y el pedido escrito.
   const ai = (prompt) => window.Studio936IA.ask('melodia', prompt);
   // where: { lane, key } cuando se entra desde un canal.
@@ -53,7 +53,7 @@
       box = document.createElement('div'); box.id = 's936Cantalo';
       box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex;border-top:1px solid #333';
       frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
-      frame.src = 'cantalo/index.html?estudio=1&v=13'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      frame.src = 'cantalo/index.html?estudio=1&v=14'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
       box.appendChild(frame); document.body.appendChild(box);
     } else { box.style.display = 'flex'; dock(abajo); tell('abrir'); }
     try { frame.focus(); } catch (_) {}

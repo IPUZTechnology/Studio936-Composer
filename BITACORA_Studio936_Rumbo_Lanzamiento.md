@@ -914,6 +914,42 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 **Sin decidir:** las sugerencias A a F (estados, revisar primero al artista, historial por versión, declaración, letras dudosas, porcentajes) y si el Escenario también pide aprobación. No se conecta ningún distribuidor ni se programa sin el sí del Owner.
 
+## Conectores para vender (2027-01-01, publicado; apagados hasta poner las claves)
+
+- **Pedido del Owner:** «vamos a tener todos los conectores listos». El código queda hecho; cuentas, contratos y claves se ponen al final. El detalle está en la bitácora del servidor, misma sección.
+- **Separar canales con licencia para vender** (Music AI, la empresa de Moises). `js/separar.js` tiene dos motores y el servidor dice cuál toca: con la clave puesta, en internet; sin ella, el de prueba en el equipo, igual que hoy.
+- **Pide permiso cada vez**, porque la canción sale del equipo y gasta una del plan: dice a dónde va, que se borra de allá y cuántas quedan este mes. Hasta 9 minutos por canción. Los canales quedan guardados en el equipo, igual que siempre.
+- **Cobros y tiendas:** solo servidor. La pantalla para mandar a las tiendas una canción aprobada y «Mis ganancias» están en borrador (PR 95).
+- **Pruebas:** `pruebas/pantalla/separar-nube.pantalla.js` (con el servidor de verdad y un Music AI de mentira; 1864 y 390) y `separar.pantalla.js`, que sigue igual. **Sin probar:** Music AI de verdad, cómo suena, una canción larga en el iPad.
+
+## El menú de los dueños (publicado el 2027-01-01)
+
+- **Pedido del Owner:** juntar en la Librería, en un submenú como el de Google, las aprobaciones y todo lo que administran los dueños. Solo lo ven ellos. Las claves se ponen al final, cuando todo esté claro.
+- **Propuesta:** un botón de nueve puntos arriba a la derecha de la Librería, con el número de lo que espera. Abre seis partes: Revisión y Cuentas (las pantallas de hoy, sin cambios; salen del menú de la izquierda), Reportes (hoy al final del Escenario), Conexiones, Gasto y Planes.
+- **Conexiones:** cada servicio con su estado, su costo y su botón de prender. De las claves solo se ve si están puestas; su valor sigue en Cloudflare. Cobros (Autopilot) y tiendas salen como «Por construir».
+- **Gasto:** el mes contra el tope, día por día, en qué y quién. El tope se cambiaría aquí; hoy son 10 dólares fijos en el código del servidor (`MONTH_CAP_MICRO`).
+- **Planes:** créditos, minutos y canciones para separar, y cuánto queda si la persona lo usa todo: Músico US$8,94 y Pro US$13,69, antes de la comisión del cobro y los impuestos. Con 10 canciones separadas al mes (Music AI, 5 canales de 4 minutos), Pro pierde US$0,31.
+- **Habría que construir en el servidor:** prender y apagar servicios, el tope, el aviso por correo, el resumen del gasto y los planes. Los reportes los ve hoy `STUDIO_STAGE_ADMINS`; pasarían a `STUDIO_OWNERS`.
+- **Maqueta:** `maquetas/duenos/`. `node maquetas/duenos/armar.js <carpeta>` usa la Librería real y le hace los cambios al armarla; `libreria/` no se toca. Cifras y personas inventadas.
+
+### Construido (2027-01-01, publicado)
+Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero el servidor (PR 4) y después el estudio (PR 89). Los conectores de venta subieron apagados, sin claves.
+- `libreria/src/Duenos.jsx`: los nueve puntos y las pantallas Reportes, Conexiones, Gasto y Planes. Revisión y Cuentas son las de antes; salieron del menú de la izquierda. Los reportes ya no salen en el Escenario a los dueños.
+- Todo lo decide el servidor (`/api/duenos`, `/api/tiendas` y `/api/cuentas` de `studio936-composer-api`). Las claves siguen en Cloudflare: la pantalla solo sabe si están puestas.
+- Apagar un servicio vale de inmediato para todos. El estudio lo dice con sus palabras («está apagado por ahora») en la letra, el Karaoke, Cántalo y separar canales.
+- Sin la clave de Music AI, los dueños y el equipo siguen separando en su equipo, solo para probar; ese interruptor también se puede apagar.
+- Cuentas muestra el plan pagado de cada persona y deja dar separar canales a un cliente cuando exista el motor con licencia.
+- Pruebas: `pruebas/pantalla/duenos.pantalla.js` y `pruebas/pantalla/safari-duenos.js` (motor de Safari).
+- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
+- Orden al publicar: primero el servidor, después el estudio.
+
+### Negocio (2027-01-01, maqueta, sin aprobar)
+Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
+- «Planes» pasa a ser una vista de «Negocio», junto a «Hoy» (lo que pasó) y «Simular» (se mueven cuentas gratis, Músico, Pro, créditos de regalo, uso y comisión).
+- Las cuentas están solas en `maquetas/duenos/negocio.mjs`, con su prueba `negocio.prueba.mjs`. Cada plan se mide con lo que cuesta atenderlo; los costos fijos y la cuota de la inversión se cubren una vez, entre todos. El método es el mismo de Autopilot, sin sus datos.
+- Cada número dice si es real, supuesto o de ejemplo. Faltan los impuestos y el valor verdadero de lo invertido.
+- El aviso por correo al 80 % del tope se cambia por un aviso en los nueve puntos: el servidor no manda correos.
+
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
 
 - **Decidido por el Owner:** se vende con Autopilot (su página, sus pagos y sus clientes). El estudio solo abre lo que el plan permite. No se hace otro sistema de ventas.
