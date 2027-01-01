@@ -50,7 +50,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
 - **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
 - **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
-- **Afro house y tambores africanos** (1 ene): construidos, sin publicar. Falta su oído y su sí. Sección «Afro house».
+- **Afro house y tambores africanos** (1 ene): publicados con su sí. Sección «Afro house».
 - **Pasillo lento y fiestero** (1 ene): publicados con el sí del Owner. Falta su oído. Sección con ese nombre.
 - **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
@@ -1772,7 +1772,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
 
-## Afro house y tambores africanos (1 ene 2027, construidos, sin publicar)
+## Afro house y tambores africanos (1 ene 2027, publicados con su sí)
 
 **Pedido.** «Me hiciste acordar de ritmos africanos de tambores, ojalá uno en electrónicos» (dictado; así se leyó).
 
