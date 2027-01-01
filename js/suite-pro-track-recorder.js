@@ -973,10 +973,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (_clipClipboard) used.add(_clipClipboard.take.id);
     projects.forEach((p) => takeIdsIn(p && p.canales && p.canales.takes).forEach((id) => used.add(id)));
     [readCapas(), ...projects.map((p) => p && p.capas)].forEach((l) => Array.isArray(l) && l.forEach((c) => used.add(c.id))); // las capas de la entrada (js/capas.js)
+    try { Object.values(JSON.parse(localStorage.getItem('s936_estudio_tomas')) || {}).flat().forEach((id) => used.add(id)); } catch (_) {} // las copias del Estudio se rehacen con ellas
     const user = getCurrentUser();
     writeTrash(readTrash().filter((t) => {
       if (used.has(t.id) || (t.cloudTrackId && !user)) return true;
-      deleteLocalAudio(t.id);
+      deleteLocalAudio(t.id); if (/^(karaoke|audio|looper)_/.test(t.id)) window.Studio936Respaldo?.gone('canal', t.id);
       if (t.cloudTrackId) fetch(S936_API_BASE + '/api/tracks/' + encodeURIComponent(t.cloudTrackId), { method: 'DELETE', credentials: 'include' }).catch(() => {});
       return false;
     }));
@@ -998,7 +999,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
     async function upload(key, take, apply, audio) {
       if (audio.savedToCloud && audio.cloudFileUrl) return;
-      if (audio.audio) { result.shared = (result.shared || 0) + 1; return; } // el canal de un karaoke se queda en este equipo
+      if (audio.audio) { result.shared = (result.shared || 0) + 1; return; } // el canal de un karaoke sube aparte, con «Mi nube» (js/respaldo.js)
       let done = _uploading[audio.id] ? await _uploading[audio.id] : null;
       if (!done || !done.ok) {
         const url = await ensureTakePlayable(audio), blob = url ? await fetch(url).then((r) => r.blob()).catch(() => null) : null;
@@ -1447,6 +1448,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const blob = await tryFetchBlobFromCloud(take);
       if (blob) { saveLocalAudio(take.id, blob); const url = URL.createObjectURL(blob); objectUrlsById[take.id] = url; return url; }
     }
+    // El canal de un karaoke o de un audio: está en «Mi nube» (js/respaldo.js).
+    if (take.audio) { const blob = await window.Studio936Respaldo?.file('canal', take.audio); if (blob) return (objectUrlsById[take.audio] = URL.createObjectURL(blob)); }
     return null;
   }
 
