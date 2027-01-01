@@ -74,6 +74,9 @@
     if (loggedIn) { all.last = book.id; delete all.users['']; }
     try { localStorage.setItem(BOOK, JSON.stringify(all)); } catch (_) {}
   }
+  // La cuenta se borró: sus canciones de este equipo quedan sin dueño, y suben otra vez con la cuenta que entre después.
+  function forget(id) { const all = books(); delete all.users[id]; if (all.last === id) delete all.last; try { localStorage.setItem(BOOK, JSON.stringify(all)); } catch (_) {} }
+  const unmark = (project) => takesOf({ project }).forEach((t) => [t, t.original].forEach((a) => { if (a && typeof a === 'object') ['savedToCloud', 'cloudTrackId', 'cloudFileUrl'].forEach((f) => delete a[f]); }));
   // Canciones que ya son de otra cuenta en este mismo navegador: no se suben a la mía.
   function others(book) {
     const out = new Set();
@@ -95,5 +98,5 @@
   // Grabaciones que todavía no están en la nube. El canal de un karaoke (audio) sube aparte, con js/respaldo.js.
   const pending = (x) => takesOf(x).flatMap((t) => [t, t.original]).filter((a) => a && !a.audio && !(a.savedToCloud && a.cloudFileUrl)).map((a) => a.id);
 
-  window.Studio936Nube = { hash, pending, print, printSong, plan, mergeTakes, open, save, others, keep, restore };
+  window.Studio936Nube = { hash, pending, print, printSong, plan, mergeTakes, open, save, forget, unmark, others, keep, restore };
 })();
