@@ -7,18 +7,17 @@
 
 Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios: `Studio936-Composer` y `studio936-composer-api`. Con leer `CLAUDE.md` y esta sección se puede arrancar.
 
-**Dónde estamos.** Lo publicado llega hasta los instrumentos de «Letra y melodía» (31 dic). La rama de trabajo es `claude/cantalo-prueba`: todo lo que está ahí y no en `refactor/js-modules` espera el sí del Owner para publicarse. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
+**Dónde estamos.** Lo publicado está en `refactor/js-modules`; cada sección dice si la suya ya salió. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
 
 **En camino, en este orden**
 1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): publicado (31 dic); falta su oído. Sección «Con qué suena la melodía».
-2. **«Empezar una canción»**: maqueta aprobada («Construir la entrada», 31 dic). Cómo se construye está en su sección.
+2. **«Empezar una canción»**: publicada (1 ene 2027, con el sí del Owner), con la guía al día. Falta su oído, sobre todo salsa, cumbia y bolero. Está en su sección.
 3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
-
-**Después:** actualizar la guía (`guia/src/temas.mjs` y sus fotos con `herramientas/guia-fotos.js`) cuando cambie cómo se empieza una canción.
 
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
 - **«Separar canales» no salía** (30 dic): era la cuenta, que no estaba en `STUDIO_AI_ACCOUNTS`; el Owner dijo que ya la puso. Falta que confirme que separó su canción.
@@ -687,7 +686,26 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Salió la ayuda vieja** (versión 25): `js/help.js`, su ventana en `index.html` y los parches en `app.js` e `i18n.js`. Sigue en el historial, en el commit `d3ab636`.
 - **Dos arreglos pequeños que aparecieron al tomar las fotos:** en la Caja de ritmos, «Repetir solo» se montaba sobre las perillas en pantallas bajas; en Cántalo, un letrero se montaba sobre su barra.
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
-- **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
+- Tema nuevo, «Empezar una canción» (31 dic), con dos fotos; van dieciocho.
+
+## La pantalla de acordes (31 dic 2026, publicada el 1 ene 2027)
+
+- **Pedido del Owner:** «¿cómo mejorarías esa pantalla de donde hacemos los acordes de guitarra, de piano o de ukelele? Tienes lo que necesitamos todo, pero podrías mejorar el diseño, que quede guau». La de hoy es `showBeatPop` en `js/suite-pro-chart-v260-cambio100.js`.
+- **Maqueta:** `maquetas/acordes/` (`armar.sh`; `#piano`, `#ukulele`, `#bass`). De la familia de la cabina: ocupa la pantalla, con el instrumento en el centro (madera, trastes de medida real, cuerdas que vibran) y nota, calidad, oír y aplicar a la derecha.
+- **Se queda todo lo de hoy:** 7 notas, 3 alteraciones, 17 calidades, las 5 formas y la Librería, poner notas a mano y que cambie el nombre, al aire y callar por cuerda, traste inicial, Acorde, Arpegio, Aplicar y Cancelar. Las cuerdas van como están (grave arriba, cejuela a la derecha). Los mapas de `datos.json` se sacaron del Chart de verdad. Sale solo el botón «Correr autotest» de la Librería, que era para nosotros.
+- **Nuevo:** cada nota lleva el color de lo que hace (raíz, tercera, quinta, séptima, color); cada forma muestra su dibujo; se pasa el dedo por la boca y rasguea; suena siempre con el instrumento que se ve (la de antes usaba el sonido escogido arriba en el estudio); arriba, los acordes de la parte, para oírla y pasar de uno a otro, y todo queda pendiente hasta «Aplicar»; inversiones y más octavas en el piano; otras alturas en el ukelele (`js/mapas-acordes.js`); y el instrumento se cambia ahí mismo.
+- **Fallas de la pantalla de antes, corregidas en la nueva:**
+  - La Librería muestra casi siempre el mismo dibujo con otro nombre: 50 filas por acorde y solo de 7 a 16 dibujos distintos en Do y Do sostenido. «Por I» y «Por III» pueden dar el mismo mapa. La maqueta los muestra una vez y lee entrada, drop y cuerdas del dibujo mismo.
+  - Una cuerda callada puede verse también «al aire», porque `Number(null)` da 0 (se ve en el bajo, Am7).
+- **Para el iPad:** el instrumento es un solo dibujo en píxeles medidos; puntos, cuerdas y zonas de toque salen de la misma cuenta. Medido en Chromium a 1864, 1194, 834 y 390: cada punto cae en su cuerda y su traste. Cada botón lleva `data-guia`, para que Calíope lo pueda señalar.
+- **Construida con el sí del Owner:** «Me gusta mucho. No se te olvide el React y el flex. Y que cuando yo cambie de un instrumento a otro no quede montada una figura sobre la otra. Eso es muy importante. Y qué bueno que tenga toda la teoría musical que yo había puesto».
+  - **Dónde:** aplicación React `acordes/`, su puerta `js/pantalla-acordes.js` y el puente `chordMaker` del Chart. Reemplaza a `showBeatPop` y a la ventana vieja de la Librería, que salieron del Chart con sus estilos (más de mil líneas). Se abre desde las dos vistas del Chart y desde «Melodía y acordes».
+  - **La figura montada:** pasaba en la maqueta. El dibujo grande y el mástil chiquito tenían la misma llave de React, y el instrumento viejo se quedaba debajo del nuevo. Ahora cada pieza lleva la suya, y lo que suena del anterior se calla. Corregido también en la maqueta.
+  - **La teoría es la del Chart:** la pantalla no tiene copia, le pregunta a él. Los 17 tipos en las 17 notas dan los mismos mapas que antes. Un nombre que no está en los botones (Cmaj9) se guarda tal cual.
+  - **Al aplicar:** cada instrumento guarda su digitación. Si cambió el acorde, se quita la del acorde anterior en los otros instrumentos. El compás siguiente conserva el suyo. Queda un aviso con «Deshacer»; al cancelar, uno con «Seguir con mis cambios».
+  - **Pruebas:** `pruebas/pantalla/acordes.pantalla.js` (1864, 1194, 834 y 390) y, en el motor de Safari, `QUE=acordes node pruebas/pantalla/safari.js`. La guía de usuario ya muestra la pantalla nueva.
+- **Unida con Calíope (1 ene 2027):** Calíope señalaba los botones del editor viejo; ahora señala los de esta pantalla por su `data-guia`, hasta «Aplicar». Su franja y su panel quedan al lado y se pueden usar con los acordes abiertos. Si ella cambia la canción, la pantalla la vuelve a leer. En pantallas angostas su botón flotante se esconde mientras tanto, para no tapar «Aplicar». El acomodo depende del espacio que queda, no del tamaño del navegador (`@container`).
+- **Sí del Owner para publicar** el 1 de enero de 2027. **Sin probar:** iPad y celular de verdad, y su oído. En el celular acostado hay que bajar para ver todo el mástil.
 
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
@@ -697,21 +715,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Prueba:** `pruebas/pantalla/suena.pantalla.js`. **Falta:** el oído del Owner.
 - **Idea, sin aprobar:** la misma ventana para el instrumento y el estilo de arriba, y para el «+» de agregar canal, que todavía son listas del navegador o dibujitos pequeños.
 
-## Empezar una canción (31 dic 2026, maqueta aprobada, en construcción)
+## Empezar una canción (1 ene 2027, publicada)
 
-- `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?»: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se puede apagar. En Librería → Composiciones, el botón principal pasa a «Empezar una canción» y abre lo mismo.
-- **Con un ritmo:** los 22 estilos que ya toca el estudio, para oírlos antes; cada uno con su forma, sus acordes, su tono y su tempo. Se trae todo o solo el ritmo. **Cantando** abre Cántalo; **En blanco**, el estudio vacío.
-- La canción nueva entra a Composiciones desde el comienzo, y la que estaba abierta se guarda primero.
-- Las formas, los acordes y los tempos de la maqueta son de muestra: se afinan al construir.
-- **Plan de construcción:**
-  - Aplicación React `empezar/` con su puerta `js/empezar.js` (como `guia/` y `js/guia.js`). Después del video, una vez por pestaña (`s936_entro` en sessionStorage, `js/bienvenida.js`); mientras corre el video se baja, para que no se vea el estudio en medio.
-  - La canción se arma como en `js/karaoke-daw.js` (`project` con `arrangement`, `estructura`, `chart.beats` y `clave`) y entra con `Studio936Library.beforeNewSong`, `addFromFile` y `openComposition(id, true)`: así nace en Composiciones y no se recarga la página.
-  - Tempos: los de `libreria/src/banda.mjs` (la salsa va a 92 porque un compás del estudio son los dos de la clave). El estudio no deja pasar de 160.
-  - «Solo el ritmo»: hoy la banda se calla si no hay acorde (`events` en `js/orquesta.js` y `scheduleChartPracticeGroove` en el Chart). Hay que dejar sonar la batería y la percusión.
-  - Para oír un estilo, `escoger/src/oir.js`, con los acordes de la plantilla.
-  - Cuidado: `openItem` (`js/suite-pro-library.js`) reconoce la canción abierta por su nombre. Si se le cambia el nombre a una nueva sin grabaciones, no la reconoce y podría duplicarla: guardar en el proyecto el número de su canción.
-  - A quien entra por primera vez no se le pregunta si guarda la canción de muestra.
-  - Reemplaza a `openNewSongModal` de `js/suite-pro-compose-v66-cambio50.js`.
+- Maqueta aprobada: `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?», una vez por pestaña: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se apaga con «Preguntarme cada vez que entro». En Librería → Composiciones, el botón principal es «Empezar una canción» y abre lo mismo; también el de «Nueva canción» de Componer (salió `openNewSongModal`).
+- **Con un ritmo:** los 22 estilos, para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
+- **Formas, acordes y tonos:** `empezar/src/plantillas.mjs`, estilo por estilo. Salsa en La menor con montuno; cumbia en Re menor con gaitas, de tónica y dominante; bolero en Do mayor con el cuarto grado menor en el coro. Los tempos salen de `libreria/src/banda.mjs`; el estudio no pasa de 160, así que el drum and bass llega hasta ahí. **Los juzga el Owner con su oído.**
+- **Nace en Composiciones:** `js/empezar.js` guarda primero la abierta, sin preguntar (`beforeNewSong(nombre, true)`; solo pregunta si no se pudo guardar), agrega la nueva y la abre. La canción de muestra sin tocar no se guarda ni cuenta como «Sigue donde ibas» (`isSample`).
+- **Cambiar el nombre no la duplica:** el proyecto lleva el número de su canción (`cancionId`) y `openItem` la reconoce por él. Una copia hecha con «Duplicar» recibe el suyo.
+- **«Solo el ritmo»:** la marca `ritmo` viaja con la canción (`js/orquesta.js`). Donde no hay acorde suenan la batería y la percusión; al poner un acorde entra la banda. También sale al exportar. Las canciones de antes sin acordes siguen en silencio.
+- **El autor** de una canción nueva es el nombre de la identidad del artista (`identidad/`) y, si no hay, el de la cuenta. Nunca un nombre fijo.
+- **Por dentro:** React en `empezar/`, puerta en `js/empezar.js`; se baja mientras corre el video.
+- **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular), y `empezar-safari.js` en el motor de Safari.
+- **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
 
 ## Estudio final (31 dic 2026, publicado)
 

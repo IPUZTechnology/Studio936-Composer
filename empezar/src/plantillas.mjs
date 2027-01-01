@@ -1,0 +1,75 @@
+// Con qué arranca cada estilo: su forma, sus acordes, su tono y su tempo. Aquí no hay pantalla ni sonido: se prueba en pruebas/empezar.prueba.mjs.
+// Un compás por acorde, separados con «|». «x2» repite el renglón. Los tempos salen de la banda de la consola (libreria/src/banda.mjs), sin pasar de 160, que es el tope del estudio.
+// En la salsa un compás del estudio son los dos de la clave: por eso va a 92 y cada acorde dura uno.
+import { bpmFor } from '../../libreria/src/banda.mjs';
+export const TOPE = [60, 160];
+export const tempoDe = (id) => Math.max(TOPE[0], Math.min(TOPE[1], bpmFor(id)));
+
+// Formas: [llave de la parte, nombre, compases, qué acordes lleva]. La llave dice qué tanto toca la banda: coros y solos van completos; los versos dejan sitio para cantar.
+const FORMAS = {
+  cancion: [['intro', 'Intro', 4, 'intro'], ['verse', 'Verso', 8, 'a'], ['prechorus', 'Pre-coro', 4, 'pre'], ['chorus', 'Coro', 8, 'b'], ['verse2', 'Verso 2', 8, 'a'], ['chorus2', 'Coro 2', 8, 'b'], ['bridge', 'Puente', 4, 'c'], ['chorus3', 'Coro final', 8, 'b']],
+  son: [['intro', 'Intro', 4, 'intro'], ['verse', 'Verso', 8, 'a'], ['chorus', 'Coro', 8, 'b'], ['verse2', 'Verso 2', 8, 'a'], ['solo', 'Montuno', 8, 'c'], ['chorus2', 'Coro final', 8, 'b'], ['outro', 'Cierre', 4, 'fin']],
+  tema: [['intro', 'Intro', 4, 'intro'], ['verse', 'Tema A', 8, 'a'], ['verse2', 'Tema A2', 8, 'a'], ['bridge', 'Tema B', 8, 'b'], ['solo', 'Solo', 8, 'a'], ['verse3', 'Tema final', 8, 'fin']],
+  blues: [['intro', 'Intro', 4, 'intro'], ['verse', 'Vuelta 1', 12, 'a'], ['verse2', 'Vuelta 2', 12, 'a'], ['solo', 'Solo', 12, 'a'], ['verse3', 'Vuelta final', 12, 'fin']],
+  pista: [['intro', 'Entrada', 8, 'intro'], ['prechorus', 'Subida', 4, 'pre'], ['chorus', 'Golpe', 8, 'a'], ['bridge', 'Respiro', 8, 'b'], ['prechorus2', 'Subida 2', 4, 'pre'], ['chorus2', 'Golpe 2', 8, 'a'], ['outro', 'Salida', 4, 'fin']],
+};
+FORMAS.gaitas = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Gaitas', 8, 'c'] : p));
+
+const SON = ['Verso', 'Coro'], TEMA = ['Tema A', 'Tema B'], PISTA = ['Golpe', 'Respiro'];
+// Cada uno: portada [escena, colores], tono [altura, 1 si es menor], para qué sirve, forma, cómo se llaman los dos renglones que se muestran, y los acordes.
+export const PLANTILLAS = {
+  // ── Latinos ──
+  // Verso que baja por quintas hasta el mi séptima, coro andaluz y montuno de tres acordes.
+  salsa: { arte: ['lluvia', 'fuego'], tono: [9, 1], dice: 'Piano en tumbao, metales y coro que responde', forma: 'son', ver: SON, intro: 'Am | Dm | E7 | Am', a: 'Am | Dm | G7 | C | F | Bm7b5 | E7 | E7', b: 'Am | G | F | E7 x2', c: 'Am | Dm | E7 | Am x2', fin: 'Am | Dm | E7 | Am' },
+  // Tónica y dominante, como se toca con gaitas; el coro sube al cuarto grado.
+  cumbia: { arte: ['rio', 'menta'], tono: [2, 1], dice: 'Tambores, gaita y acordeón', forma: 'gaitas', ver: SON, intro: 'Dm | Dm | A7 | Dm', a: 'Dm | A7 | A7 | Dm x2', b: 'Gm | Dm | A7 | Dm x2', c: 'Dm | Dm | A7 | A7 | A7 | A7 | Dm | Dm', fin: 'Gm | Dm | A7 | Dm' },
+  // El tema B abre en el cuarto grado y pasa a menor (fa, fa menor), que es el suspiro del bolero.
+  bolero: { arte: ['mar', 'oceano'], tono: [0, 0], dice: 'Lento, con guitarra, cuerdas y trompeta con sordina', forma: 'tema', ver: TEMA, intro: 'Cmaj7 | Am7 | Dm7 | G7', a: 'Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 | G7', b: 'Fmaj7 | Fm6 | Em7 | A7 | Dm7 | Fm6 | C | G7', fin: 'Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 G7 | C6' },
+  bossa: { arte: ['cordillera', 'atardecer'], tono: [5, 0], dice: 'Guitarra suave y acordes de jazz', forma: 'tema', ver: TEMA, intro: 'Gm7 | C7 | Fmaj7 | D7', a: 'Fmaj7 | D7 | Gm7 | C7 | Am7 | D7 | Gm7 | C7', b: 'Bbmaj7 | Bbm6 | Am7 | D7 | Gm7 | Bbm6 | Fmaj7 | C7', fin: 'Fmaj7 | D7 | Gm7 | C7 | Am7 | D7 | Gm7 C7 | Fmaj7' },
+  reggae: { arte: ['sol', 'selva'], tono: [7, 0], dice: 'Bajo grande y guitarra a contratiempo', forma: 'cancion', ver: SON, intro: 'G | C | G | D', a: 'G | C | G | D x2', pre: 'Am | C | D | D', b: 'Em | C | G | D x2', c: 'Am | Bm | C | D' },
+  dembow: { arte: ['ciudad', 'neon'], tono: [9, 1], dice: 'Ritmo de reguetón, para rapear o cantar', forma: 'cancion', ver: SON, intro: 'Am | F | C | G', a: 'Am | F | C | G x2', pre: 'Dm | Dm | Em | Em', b: 'F | G | Em | Am x2', c: 'Dm | Am | F | E7' },
+  // ── Con banda ──
+  pop: { arte: ['flor', 'cereza'], tono: [0, 0], dice: 'Claro y moderno, con un coro que se pega', forma: 'cancion', ver: SON, intro: 'C | G | Am | F', a: 'C | G | Am | F x2', pre: 'Dm | F | G | G', b: 'F | G | Am | C | F | G | C | C', c: 'Am | Em | F | G' },
+  rock: { arte: ['guitarra', 'fuego'], tono: [4, 1], dice: 'Guitarras al frente y coro grande', forma: 'cancion', ver: SON, intro: 'Em | G | D | C', a: 'Em | G | D | C x2', pre: 'Am | C | D | D', b: 'G | D | Em | C x2', c: 'C | D | Em | Em' },
+  // El puente apoya en el fa: ese medio tono es el color oscuro del metal.
+  metal: { arte: ['cordillera', 'noche'], tono: [4, 1], dice: 'Doble bombo y guitarra pesada', forma: 'cancion', ver: SON, intro: 'Em | Em | C | D', a: 'Em | Em | C | D x2', pre: 'C | C | D | B7', b: 'Em | C | G | D x2', c: 'Em | F | Em | F' },
+  funk: { arte: ['bateria', 'oro'], tono: [9, 1], dice: 'Bajo que camina y guitarra cortada', forma: 'tema', ver: TEMA, intro: 'Am7 | D9 | Am7 | D9', a: 'Am7 | D9 x4', b: 'Fmaj7 | G | Am7 | Am7 | Fmaj7 | G | E7 | E7', fin: 'Am7 | D9 | Am7 | D9 | Am7 | D9 | Am7 | Am7' },
+  ballad: { arte: ['piano', 'uva'], tono: [7, 0], dice: 'Piano y voz que crecen de a poco', forma: 'cancion', ver: SON, intro: 'G | D | Em | C', a: 'G | Bm7 | Em7 | C | G | D | C | D', pre: 'Am7 | C | D | D', b: 'C | D | Bm7 | Em7 | C | D | G | G', c: 'Em7 | Bm7 | C | D' },
+  // Los doce compases de siempre, con el cuarto grado temprano. El final se queda en casa.
+  blues: { arte: ['ruta', 'cafe'], tono: [9, 0], dice: 'Doce compases, para hablar y tocar', forma: 'blues', ver: ['Vuelta', 'Final'], intro: 'E7 | D7 | A7 | E7', a: 'A7 | D7 | A7 | A7 | D7 | D7 | A7 | A7 | E7 | D7 | A7 | E7', fin: 'A7 | D7 | A7 | A7 | D7 | D7 | A7 | A7 | E7 | D7 | A7 | A7' },
+  jazz: { arte: ['cello', 'cafe'], tono: [10, 0], dice: 'Contrabajo, escobillas y piano', forma: 'tema', ver: TEMA, intro: 'Dm7 | G7 | Cm7 | F7', a: 'Cm7 | F7 | Bbmaj7 | G7 | Cm7 | F7 | Bbmaj7 | Bbmaj7', b: 'D7 | D7 | G7 | G7 | C7 | C7 | F7 | F7', fin: 'Cm7 | F7 | Bbmaj7 | G7 | Cm7 | F7 | Bbmaj7 | Bbmaj7' },
+  // ── Electrónicos ── La subida se queda colgada del acorde que pide volver; la salida termina en casa.
+  house: { arte: ['lluvia', 'neon'], tono: [9, 1], dice: 'Bombo a cada tiempo y piano de club', forma: 'pista', ver: PISTA, intro: 'Am | F | C | G x2', pre: 'F | F | G | G', a: 'Am | F | C | G x2', b: 'Am | Em | F | G x2', fin: 'Am | F | G | Am' },
+  deephouse: { arte: ['mar', 'noche'], tono: [2, 1], dice: 'Cálido, con acordes largos', forma: 'pista', ver: PISTA, intro: 'Dm9 | Am9 | Bbmaj7 | Am9 x2', pre: 'Gm9 | Gm9 | Am7 | Am7', a: 'Dm9 | Am9 | Bbmaj7 | Am9 x2', b: 'Dm9 | Gm9 | Bbmaj7 | C x2', fin: 'Dm9 | Am9 | Bbmaj7 | Dm9' },
+  techno: { arte: ['planeta', 'noche'], tono: [9, 1], dice: 'Oscuro, repetido, para la pista', forma: 'pista', ver: PISTA, intro: 'Am x8', pre: 'F | F | G | G', a: 'Am | Am | Am | G x2', b: 'Am | F | Am | G x2', fin: 'Am x4' },
+  trance: { arte: ['aurora', 'hielo'], tono: [9, 1], dice: 'Notas con eco y subida larga', forma: 'pista', ver: PISTA, intro: 'Am | F | C | G x2', pre: 'F | F | G | G', a: 'Am | F | C | G x2', b: 'F | G | Am | Em x2', fin: 'Am | F | G | Am' },
+  eurotrance: { arte: ['planeta', 'uva'], tono: [5, 1], dice: 'Melodía grande y bajo que rebota', forma: 'pista', ver: PISTA, intro: 'Fm | Db | Ab | Eb x2', pre: 'Db | Db | Eb | Eb', a: 'Fm | Db | Ab | Eb x2', b: 'Db | Eb | Fm | Fm x2', fin: 'Fm | Db | Eb | Fm' },
+  electro: { arte: ['ciudad', 'oceano'], tono: [4, 1], dice: 'Sintes rotos y golpe seco', forma: 'pista', ver: PISTA, intro: 'Em | Em | C | D x2', pre: 'C | C | D | D', a: 'Em | C | G | D x2', b: 'Em | Em | C | D x2', fin: 'Em | C | D | Em' },
+  dnb: { arte: ['olas', 'menta'], tono: [4, 1], dice: 'Batería rápida y bajo profundo', forma: 'pista', ver: PISTA, intro: 'Em | G | C | D x2', pre: 'Am | Am | B7 | B7', a: 'Em | C | Am | B7 x2', b: 'Em | G | C | D x2', fin: 'Em | C | B7 | Em' },
+  dubstep: { arte: ['olas', 'neon'], tono: [5, 1], dice: 'Medio tiempo y bajo que ondula', forma: 'pista', ver: PISTA, intro: 'Fm | Fm | Db | C x2', pre: 'Db | Db | C7 | C7', a: 'Fm | Db | Eb | Fm x2', b: 'Fm | Fm | Db | C x2', fin: 'Fm | Db | Eb | Fm' },
+  afrobeats: { arte: ['sol', 'fuego'], tono: [2, 1], dice: 'Percusión suelta, para bailar suave', forma: 'cancion', ver: SON, intro: 'Dm | Bb | F | C', a: 'Dm | Bb | F | C x2', pre: 'Gm | Gm | Am | Am', b: 'Bb | C | Dm | F x2', c: 'Gm | Bb | C | C' },
+};
+
+// «Am | Dm G7 x2» → [['Am'], ['Dm', 'G7'], ['Am'], ['Dm', 'G7']]
+export const compases = (t) => { const [, line, n] = t.match(/^(.*?)(?: x(\d+))?$/), one = line.split('|').map((b) => b.trim().split(/\s+/)); return Array.from({ length: Number(n) || 1 }, () => one).flat(); };
+const T = () => globalThis.Studio936Tono, mod = (n) => ((n % 12) + 12) % 12;
+const clave = (id, semi) => { const [root, minor] = PLANTILLAS[id].tono; return { root: mod(root + semi), minor: !!minor }; };
+const ES = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
+export const nombreTono = (id, semi, tono = T()) => { const k = clave(id, semi), n = tono.keyName(k).replace(/m$/, ''); return ES[n[0]] + (n[1] === '#' ? '♯' : n[1] === 'b' ? '♭' : '') + (k.minor ? ' menor' : ' mayor'); };
+export const bonito = (n) => n.replace(/^([A-G])b/, '$1♭').replace(/^([A-G])#/, '$1♯').replace('m7b5', 'm7♭5');
+// Los acordes de un renglón en el tono escogido. Sin moverlo quedan escritos como aquí.
+export const acordes = (id, que, semi = 0, tono = T()) => { const flat = semi ? tono.flats(clave(id, semi)) : false; return compases(PLANTILLAS[id][que]).map((b) => b.map((n) => (semi ? tono.shiftName(n, semi, flat) : n))); };
+export const forma = (id) => FORMAS[PLANTILLAS[id].forma];
+// Los dos renglones que se muestran, sin repetir la vuelta: [[nombre, 'Am · Dm · E7 · Am'], …]
+export const renglones = (id, semi, tono) => ['a', PLANTILLAS[id].b ? 'b' : 'fin'].map((q, i) => { const t = PLANTILLAS[id][q].replace(/ x\d+$/, ''), n = compases(t).length; return [PLANTILLAS[id].ver[i], acordes(id, q, semi, tono).slice(0, n).map((b) => b.map(bonito).join(' '))]; });
+
+const USUAL = ['intro', 'verse', 'verse1', 'verse2', 'verse3', 'prechorus', 'chorus', 'interlude', 'solo', 'bridge', 'outro'];
+// El proyecto, como lo guarda el estudio (igual que js/karaoke-daw.js). now: { instrument, viewMode, fretMode } de quien toca. Sin id: una hoja en blanco.
+export function proyecto({ id, title, author = '', bpm, semi = 0, solo = false, partes, now = {}, tono = T() }) {
+  const parts = (id ? forma(id).map(([section, label, bars, que]) => ({ section, label, bars, que })) : partes || [{ section: 'intro', label: 'Intro', bars: 4 }]), keys = [...new Set([...USUAL, ...parts.map((p) => p.section)])], line = parts.map(({ section, label, bars }) => ({ section, label, bars }));
+  const style = id || 'pop', tempo = Math.max(TOPE[0], Math.min(TOPE[1], Math.round(bpm || (id ? tempoDe(id) : 95)))), beats = {}, rhythm = {};
+  if (id && !solo) parts.forEach((p) => { const B = beats[p.section] = {}, R = rhythm[p.section] = {}; acordes(id, p.que, semi, tono).forEach((c, bar) => [0, 1, 2, 3].forEach((t) => { const k = bar + '_' + t, n = t === 0 ? c[0] : t === 2 ? c[1] : ''; if (n) B[k] = n; R[k] = n ? 'hit' : 'hold'; })); });
+  return { isNewSong: true, title, author, bpm: tempo, style, instrument: now.instrument || 'piano', viewMode: now.viewMode || 'piano', ...(now.fretMode ? { fretMode: now.fretMode } : {}), grooveVol: 7,
+    sections: Object.fromEntries(keys.map((k) => [k, []])), lyrics: Object.fromEntries(keys.map((k) => [k, ''])), sectionSolos: {}, arrangement: line.map((x) => ({ id: 'a_' + x.section, ...x })), ...(id ? { clave: clave(id, semi) } : {}),
+    chart: { version: 1, beats, rhythm, voicings: {}, heard: {} }, estructura: { meta: { title, style, bpm: tempo }, parts: line, clones: {}, notes: {} }, canales: { version: 1, takes: {}, lanes: {}, mix: {} }, ...(id && solo ? { orquesta: { ritmo: true } } : {}) };
+}

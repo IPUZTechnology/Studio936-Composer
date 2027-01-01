@@ -1,4 +1,4 @@
-// node pruebas/pantalla/safari.js — el Estudio en WebKit, el motor de Safari y del iPad: dibujos en su sitio, arrastrar, sonar y todas las pantallas. W=1194 H=834 para otra pantalla.
+// node pruebas/pantalla/safari.js — el Estudio en WebKit, el motor de Safari y del iPad: dibujos en su sitio, arrastrar, sonar y todas las pantallas. W=1194 H=834 para otra pantalla. QUE=acordes: la pantalla de acordes.
 // Necesita: apt-get install webkit2gtk-driver xvfb. No es un iPad: el dedo y la memoria se prueban en uno de verdad.
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(__dirname,'../..'),out=path.join(__dirname,'fotos'),W=+(process.env.W||1376),H=+(process.env.H||1032);
@@ -17,6 +17,7 @@ let bad=0;const ok=(t,v,x)=>{console.log(v===true?'BIEN ':'FALLA',t,x===undefine
 console.log(await js(`const c=(l)=>l.map(([name,bars])=>({name,bars}));Studio936AppBridge.loadProject({title:'Luna de enero',author:'Lucía Mar',bpm:95,sections:{verse1:c([['Am7',1],['D7',1],['Gmaj7',2]]),chorus:c([['Dm9',1],['G13',1],['Cmaj9',2]])},arrangement:[['verse1','Verso 1',4],['chorus','Coro',4]].map(([section,label,bars])=>({section,label,bars}))});await new Promise(r=>setTimeout(r,800));
 const x=window.__studio936AudioCtx,r=x.sampleRate,n=r*9,mk=(off)=>{const b=x.createBuffer(1,n,r),d=b.getChannelData(0);let ph=0;for(let i=0;i<n;i++){const t=i/r,k=Math.floor(t),u=t-k,on=u>.1&&u<.85&&k%4!==3,m=[60,64,67,65][k%4]+(k%3===0?off:0);ph+=440*Math.pow(2,(m-69)/12)/r;let v=0;for(let h=1;h<10;h++)v+=Math.sin(6.2832*ph*h)/(h*h);d[i]=(on?v*.2:0)+(Math.random()-.5)*.006}return b};for(const o of [.45,0])await Studio936TrackRecorder.addRenderedTake('verse1','voz',mk(o),0,'Prueba',null,0);Studio936Practica.close&&Studio936Practica.close();return x.state+' '+r`));
 await js(`window.S=(s)=>new Promise(r=>setTimeout(r,s));window.hay=async(f,t=60000)=>{const a=Date.now();while(!f()){if(Date.now()-a>t)throw new Error('no llegó '+f);await S(150)}};window.errs=[];addEventListener('error',e=>errs.push(e.message));addEventListener('unhandledrejection',e=>errs.push(''+e.reason))`);
+if(process.env.QUE==='acordes')await require('./acordes-safari.js')({js,cmd,id,click,ok,foto,size,wait});else{
 const q=(s)=>`document.querySelector('${s}')`;
 await click('#studioToggleBtn');console.log(await js(`await hay(()=>${q('.cb-send')});await S(400);return 1`));await foto('sf1-pasar');
 // Sin la batería del Chart: así queda su puesto vacío para invitar una.
@@ -37,6 +38,6 @@ await js(`Studio936ProduccionApp.E.go('mezclar');await S(400)`);console.log(awai
 const inv=await js(`const M=Studio936ProduccionApp.motor,E=Studio936ProduccionApp.E;if(!E.track('banda:drums')){await E.invite('drums');await S(300)}const t=E.track('banda:drums');if(!t)throw new Error(M.bad);await E.replay('banda:drums',{force:'fuerte'});await S(300);return [t.plays,M.bad,E.ear()&&E.ear().bpm,t.dry.duration]`);ok('la batería invitada toca',Array.isArray(inv)&&inv[0].force==='fuerte'&&!inv[1],inv);await foto('sf10-invitada');
 const tr=await js(`document.querySelectorAll('dialog[open]').forEach(d=>d.close());Studio936Traer.open({});await S(300);const c=__studio936AudioCtx,r=c.sampleRate,b=c.createBuffer(1,r*20,r),d=b.getChannelData(0);for(let k=0;1+k*.5<19;k++)for(const m of [[57,60,64],[53,57,60]][Math.floor(k/4)%2].concat(k%4?[]:[[45,41][Math.floor(k/4)%2]])){const f=440*2**((m-69)/12),a=Math.round((1+k*.5)*r);for(let i=0;i<r*.45;i++)d[a+i]+=.12*Math.exp(-i/r*5)*Math.sin(6.2832*f*i/r)*Math.min(1,i/90)}const D=document.querySelector('.s936ta'),f=new File([Studio936TrackRecorder.wav(b)],'Mi idea.wav',{type:'audio/wav'}),e=new Event('drop',{bubbles:true});Object.defineProperty(e,'dataTransfer',{value:{files:[f]}});D.dispatchEvent(e);await hay(()=>/Lo escuché/.test(D.innerText),40000);return D.innerText.match(/Lo escuché[^\\n]*/)[0]`);ok('al traer un audio, lo escucha',/va a 120/.test(tr),tr);await foto('sf11-traer');
 const E1=await js('return errs');ok('sin errores',!E1.length,E1);
-
+}
 console.log(bad?'FALLAS '+bad:'TODO BIEN');process.exitCode=bad?1:0;}catch(e){console.log('FALLA',e.message);process.exitCode=1}
 if(id)await cmd('DELETE',id).catch(()=>{});w.kill();x.kill();srv.close();process.exit()});
