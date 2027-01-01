@@ -47,7 +47,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Reguetón, norteña y despecho** (1 ene): construidos, en borrador. Faltan su oído y su sí para publicar. Sección «Reguetón, norteña y despecho».
+- **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
@@ -775,7 +775,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular), y `empezar-safari.js` en el motor de Safari.
 - **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
 
-## Reguetón, norteña y despecho (1 ene 2027, en borrador)
+## Reguetón, norteña y despecho (1 ene 2027, publicada con el sí del Owner)
 
 - **Pedido del Owner:** sumar lo que más se vende: reguetón, norteña mexicana y despecho colombiano. Ahora son 24 estilos. Salen en «Empezar una canción», en Estilo, en la banda de la consola, en el panel de batería, en el Looper y en la Caja.
 - **El reguetón ya estaba, escondido:** se llamaba «Dembow». Ahora dice «Reguetón» en todas partes (por dentro sigue siendo `dembow`, para no dañar canciones guardadas). Además, la canción tocaba una batería vieja, distinta de la que se oía al escogerlo: bombo en tres golpes y caja en dos. Ya suena igual en los dos lados, con la batería Urbana. **Cambia también en las canciones de dembow ya guardadas**, menos donde la persona escribió su propia batería.
