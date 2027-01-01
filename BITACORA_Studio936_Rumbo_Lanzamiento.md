@@ -688,6 +688,25 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
 - Tema nuevo, «Empezar una canción» (31 dic), con dos fotos; van dieciocho.
 
+## La pantalla de acordes (31 dic 2026, publicada el 1 ene 2027)
+
+- **Pedido del Owner:** «¿cómo mejorarías esa pantalla de donde hacemos los acordes de guitarra, de piano o de ukelele? Tienes lo que necesitamos todo, pero podrías mejorar el diseño, que quede guau». La de hoy es `showBeatPop` en `js/suite-pro-chart-v260-cambio100.js`.
+- **Maqueta:** `maquetas/acordes/` (`armar.sh`; `#piano`, `#ukulele`, `#bass`). De la familia de la cabina: ocupa la pantalla, con el instrumento en el centro (madera, trastes de medida real, cuerdas que vibran) y nota, calidad, oír y aplicar a la derecha.
+- **Se queda todo lo de hoy:** 7 notas, 3 alteraciones, 17 calidades, las 5 formas y la Librería, poner notas a mano y que cambie el nombre, al aire y callar por cuerda, traste inicial, Acorde, Arpegio, Aplicar y Cancelar. Las cuerdas van como están (grave arriba, cejuela a la derecha). Los mapas de `datos.json` se sacaron del Chart de verdad. Sale solo el botón «Correr autotest» de la Librería, que era para nosotros.
+- **Nuevo:** cada nota lleva el color de lo que hace (raíz, tercera, quinta, séptima, color); cada forma muestra su dibujo; se pasa el dedo por la boca y rasguea; suena siempre con el instrumento que se ve (la de antes usaba el sonido escogido arriba en el estudio); arriba, los acordes de la parte, para oírla y pasar de uno a otro, y todo queda pendiente hasta «Aplicar»; inversiones y más octavas en el piano; otras alturas en el ukelele (`js/mapas-acordes.js`); y el instrumento se cambia ahí mismo.
+- **Fallas de la pantalla de antes, corregidas en la nueva:**
+  - La Librería muestra casi siempre el mismo dibujo con otro nombre: 50 filas por acorde y solo de 7 a 16 dibujos distintos en Do y Do sostenido. «Por I» y «Por III» pueden dar el mismo mapa. La maqueta los muestra una vez y lee entrada, drop y cuerdas del dibujo mismo.
+  - Una cuerda callada puede verse también «al aire», porque `Number(null)` da 0 (se ve en el bajo, Am7).
+- **Para el iPad:** el instrumento es un solo dibujo en píxeles medidos; puntos, cuerdas y zonas de toque salen de la misma cuenta. Medido en Chromium a 1864, 1194, 834 y 390: cada punto cae en su cuerda y su traste. Cada botón lleva `data-guia`, para que Calíope lo pueda señalar.
+- **Construida con el sí del Owner:** «Me gusta mucho. No se te olvide el React y el flex. Y que cuando yo cambie de un instrumento a otro no quede montada una figura sobre la otra. Eso es muy importante. Y qué bueno que tenga toda la teoría musical que yo había puesto».
+  - **Dónde:** aplicación React `acordes/`, su puerta `js/pantalla-acordes.js` y el puente `chordMaker` del Chart. Reemplaza a `showBeatPop` y a la ventana vieja de la Librería, que salieron del Chart con sus estilos (más de mil líneas). Se abre desde las dos vistas del Chart y desde «Melodía y acordes».
+  - **La figura montada:** pasaba en la maqueta. El dibujo grande y el mástil chiquito tenían la misma llave de React, y el instrumento viejo se quedaba debajo del nuevo. Ahora cada pieza lleva la suya, y lo que suena del anterior se calla. Corregido también en la maqueta.
+  - **La teoría es la del Chart:** la pantalla no tiene copia, le pregunta a él. Los 17 tipos en las 17 notas dan los mismos mapas que antes. Un nombre que no está en los botones (Cmaj9) se guarda tal cual.
+  - **Al aplicar:** cada instrumento guarda su digitación. Si cambió el acorde, se quita la del acorde anterior en los otros instrumentos. El compás siguiente conserva el suyo. Queda un aviso con «Deshacer»; al cancelar, uno con «Seguir con mis cambios».
+  - **Pruebas:** `pruebas/pantalla/acordes.pantalla.js` (1864, 1194, 834 y 390) y, en el motor de Safari, `QUE=acordes node pruebas/pantalla/safari.js`. La guía de usuario ya muestra la pantalla nueva.
+- **Unida con Calíope (1 ene 2027):** Calíope señalaba los botones del editor viejo; ahora señala los de esta pantalla por su `data-guia`, hasta «Aplicar». Su franja y su panel quedan al lado y se pueden usar con los acordes abiertos. Si ella cambia la canción, la pantalla la vuelve a leer. En pantallas angostas su botón flotante se esconde mientras tanto, para no tapar «Aplicar». El acomodo depende del espacio que queda, no del tamaño del navegador (`@container`).
+- **Sí del Owner para publicar** el 1 de enero de 2027. **Sin probar:** iPad y celular de verdad, y su oído. En el celular acostado hay que bajar para ver todo el mástil.
+
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
 - El canal «Letra y melodía» tenía su propia lista, corta, con «Acordeón» repetido y sin la gaita macho. Ahora usa la misma de la práctica (`escoger/src/catalogo.mjs`): un instrumento nuevo aparece en los dos lados.
