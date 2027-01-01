@@ -44,7 +44,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - `recorrido.pantalla.js` ahora vigila los tres.
 - **La voz en el segundo equipo:** sale idéntica, muestra por muestra. La diferencia de 0,02 dB era de la prueba `nube-estudio`: en un equipo ocupado medía antes de que la voz terminara de limpiarse. Ahora espera más.
 
-## Un instrumento en su propio canal, con su papel (1 ene 2027, en borrador)
+## Un instrumento en su propio canal, con su papel (1 ene 2027, publicado con el sí de Rafael)
 Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un instrumento no se entendía si era el que acompaña, la voz principal o la segunda. Lo quiere para componer: poner un solo donde la canción lo pida.
 - **Por qué se perdía:** el «+» solo ofrecía canales para grabar. Nada que tocara el estudio, y sin tiple.
 - **En los canales:** «+», «Agregar instrumento». Se escoge cualquiera del estudio, qué va a tocar y dónde entra. Cada parte puede tener otro papel o quedar callada, y se apagan compases sueltos. Tiene volumen, silencio, solo, pedales y deshacer, como los demás.
