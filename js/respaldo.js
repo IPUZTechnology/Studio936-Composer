@@ -149,7 +149,7 @@
       const one = (id, x, t) => {
         const n = key(kind, id), rec = book.get(n) || null; seen.add(t ? t.id : rec?.cid || id); if (!x && K.bare && rec?.rev && !gone.has(n)) x = { id, title: '', doc: {}, soft: {}, files: [] }; // su ficha es solo el archivo: que no esté aquí no es que falte
         if (x && others.has(n) && !book.has(n)) { marks[n] = 'otra'; return; }
-        const what = decide({ mine: x && { changed: changed(x, rec) }, rec, cloud: t, marked: gone.has(n) }), j = { kind, K, id, n, x, rec, t, what }; if (K.heavy || kind === 'estudio') if (kind !== 'canal' && (x || what === 'trae')) items[n] = { kind, id, title: x?.title || t?.title || '', size: (t && !t.gone && t.size) || 0 }; if (x) marks[n] = what === 'fuera' ? 'fuera' : what === 'igual' ? 'nube' : 'aqui';
+        const what = decide({ mine: x && { changed: changed(x, rec) }, rec, cloud: t, marked: gone.has(n) }), j = { kind, K, id, n, x, rec, t, what }; if (K.heavy || kind === 'estudio') if (kind !== 'canal' && (x || what === 'trae')) items[n] = { kind, id, title: x?.title || t?.title || '', size: (t && !t.gone && t.size) || 0 }; if (x) marks[n] = what === 'fuera' ? 'fuera' : what === 'igual' ? safe(K, rec) : 'aqui';
         if (what === 'sube') push.push(j); else if (what === 'trae' || what === 'junta') pull.push(j); else if (what === 'borra') erase.push(j); else if (what === 'olvida') erase.push(j);
         else if (what === 'fuera' && rec && !rec.off) rec.off = true; if (x && rec) weigh(j, rec, far);
       };
@@ -171,7 +171,7 @@
     const total = push.reduce((s, j) => s + j.size, 0) || 1; let sent = 0, left = push.length, bad = ''; S.left = left; S.leftSize = total;
     for (const j of push) {
       if (j.size > HEAVY && byData() && !setting.data && !pushNow) { bad = bad || 'datos'; continue; } marks[j.n] = 'sube'; tell({ phase: 'sube', what: nameOf(j.kind, j.id, j.x.title), part: sent / total, marks: { ...marks }, left, leftSize: total - sent }, true);
-      try { const rec = await send(j, save, (n) => tell({ part: Math.min(1, (sent + n) / total), leftSize: Math.max(0, total - sent - n) })); marks[j.n] = 'nube'; if (items[j.n]) items[j.n] = { ...items[j.n], title: j.x.title, size: Object.values(rec.files).reduce((s, f) => s + f.size, 0) }; else if (j.K.heavy && j.kind !== 'canal') items[j.n] = { kind: j.kind, id: j.id, title: j.x.title, size: j.size }; weigh(j, rec, far); left--; }
+      try { const rec = await send(j, save, (n) => tell({ part: Math.min(1, (sent + n) / total), leftSize: Math.max(0, total - sent - n) })); marks[j.n] = safe(j.K, rec); if (items[j.n]) items[j.n] = { ...items[j.n], title: j.x.title, size: Object.values(rec.files).reduce((s, f) => s + f.size, 0) }; else if (j.K.heavy && j.kind !== 'canal') items[j.n] = { kind: j.kind, id: j.id, title: j.x.title, size: j.size }; weigh(j, rec, far); left--; }
       catch (e) { if (e?.code === 'cambio') { again = true; marks[j.n] = 'aqui'; } else if (e?.code === 'sin_espacio' || e?.code === 'lleno') { marks[j.n] = 'lleno'; bad = 'lleno'; if (e.space) S.space = e.space; } else if (e?.code && !['muy_grande', 'pedido', 'faltan', 'huella'].includes(e.code)) throw e; else { console.warn('[Mi nube] subir', j.n, e); marks[j.n] = 'falla'; bad = bad || 'interno'; } }
       sent += j.size;
     }
@@ -180,6 +180,8 @@
   // Cuánto pesa lo que está en la nube y no aquí.
   function weigh(j, rec, far) { if (!j.K.heavy) return; const have = new Set(j.x.files.map((f) => f.n)), n = Object.entries(rec.files || {}).filter(([k]) => !have.has(k)).reduce((s, [, f]) => s + f.size, 0); if (n) far[j.n] = n; else delete far[j.n]; }
   const nameOf = (kind, id, title) => title || (kind === 'portada' ? 'Portadas' : kind === 'canal' ? 'Canales de tus canciones' : '');
+  // Un audio que no tiene archivo ni aquí ni en la nube no está a salvo: se dice. Pasa en una ventana privada de Safari, que no guarda archivos.
+  const safe = (K, rec) => (K.heavy && !Object.keys(rec?.files || {}).length ? 'vacio' : 'nube');
   const filesOf = (t, old, x) => Object.fromEntries(t.files.map((f) => { const here = x?.files.find((y) => y.n === f.n), was = old?.files?.[f.n]; return [f.n, { size: f.size, type: f.type, parts: f.parts, ...(here && was && was.stamp === here.stamp && same(was.parts, f.parts) ? { stamp: here.stamp } : {}) }]; }));
 
   // Lo que llegó de la nube queda en este equipo. Si aquí también había cambios, se juntan.
