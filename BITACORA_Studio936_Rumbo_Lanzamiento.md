@@ -39,6 +39,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
 - **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
+- **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 
 **Lo prueba el Owner**
@@ -803,6 +804,23 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad; las fotos de la guía de usuario muestran el encabezado viejo.
 - **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor. En el motor de Safari, `pruebas/pantalla/identidad-safari.js` (1376, 1194, 834 y 447 px): letras, logo y foto, guardar, la ventana, el Escenario y la hoja; no salió ninguna falla que corregir.
 - **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
+
+## Trabajar sin internet (1 ene 2027, publicada con el sí del Owner)
+
+- **Qué pasaba.** La lista de lo que se guarda estaba escrita a mano en `sw.js` y se quedó vieja. Sin internet se componía, se grababa, se mezclaba y se entregaba, pero los botones de arriba y los instrumentos salían sin dibujo, y no abrían la guía, el MP3 para publicar, cantar en el Looper ni pasar audio a notas.
+- **Ahora la lista se arma sola.** `herramientas/sin-internet.js` hace `aplicacion.json` (el programa, 13 MB, se guarda siempre) y `sonidos.json` (lo pesado, 75 MB, lo guarda la aplicación instalada). Una carpeta nueva con `app.js` entra sola. `pruebas/sin-internet.prueba.js` avisa si algo que pide el código no está guardado.
+- **Siempre una misma versión.** Cada vez que la aplicación instalada abre con internet, pone al día el programa completo; antes podía mezclar partes nuevas y viejas.
+- **Las grabaciones suben aunque se corte.** Si el internet se iba después de subir la canción y antes de subir la grabación, la Librería decía «Todo está en la nube» y no volvía a intentarlo. Ya cuenta esa grabación como pendiente y la sube sola. Si el servidor no contesta al abrir, se vuelve a preguntar cada minuto.
+- **Qué necesita internet siempre:** la cuenta, la IA, separar canales (el permiso lo da el servidor), YouTube, la radio, el Escenario y enviar a revisión. La entrada en video tampoco se guarda: sin internet se salta.
+- **Si el equipo borra los datos:** las canciones y las grabaciones de los canales vuelven con la cuenta. Karaokes, audios, álbumes y el trabajo del Estudio solo viven en el equipo. La aplicación pide al equipo que no los borre, pero eso no es un respaldo.
+- **Pruebas:** `pruebas/pantalla/sin-internet.pantalla.js` (con el servidor apagado, y la vuelta de la red), `sin-internet-safari.js` (motor de Safari) y las demás con `SIN_RED=1`. **Sin probar:** un iPad, un Mac y un Windows de verdad, instalados y en modo avión.
+
+**Propuesta, sin aprobar: una aplicación de verdad**
+
+- **Qué gana:** todas las entradas de la tarjeta a la vez (el Flow 8 manda 10; el navegador suele dar 2), menos retraso, archivos en una carpeta del disco, y en Mac, MIDI y escoger la salida, que Safari no tiene.
+- **Con qué:** el mismo estudio de hoy adentro. Windows y Mac con Electron, que lleva el motor de Chrome y se comporta igual en los dos; Tauri pesa menos, pero en Mac usa el motor de Safari, sin MIDI. El sonido lo hace un módulo propio (ASIO o WASAPI en Windows, Core Audio en Mac). El iPad es otra aplicación, con Capacitor y un módulo de sonido en Swift.
+- **Cuesta:** Apple, 99 USD al año, firma Mac y iPad. Microsoft Store no cobra inscripción a personas y firma gratis los paquetes MSIX; para venderla desde la página propia, un certificado de 150 a 300 USD al año. En el iPad, lo que se venda dentro de la aplicación pasa por el cobro de Apple, y Apple rechaza las que son solo una página empacada.
+- **Cuándo:** primero publicar esto y arreglar la grabación de los canales; después Windows y Mac juntos; el iPad al final.
 
 ## Tiple: qué falta (31 dic 2026)
 

@@ -11,14 +11,15 @@
   }
   navigator.serviceWorker.addEventListener('message', (e) => {
     const d = e.data || {}; if (d.s936 !== 'guardado') return;
-    if (d.total) { tell('Guardando los sonidos para usarla sin internet: ' + Math.round(d.hechos / d.total * 100) + ' %', true); return; }
-    if (d.listo && (d.nuevos || !get().lista)) { set({ lista: true }); if (box) box._no = false; tell('Lista para usar sin internet.' + (get().cuenta ? '' : ' Para ver aquí tus canciones, entra a tu cuenta en Librería.')); set({ cuenta: true }); }
-    else if (d.malos) tell('Faltaron ' + d.malos + ' sonidos por guardar. Lo intento otra vez la próxima vez que la abras con internet.');
+    if (d.total) { tell('Guardando el estudio para usarlo sin internet: ' + Math.round(d.hechos / d.total * 100) + ' %', true); return; }
+    if (d.listo && (d.nuevos || !get().lista)) { set({ lista: true }); if (box) box._no = false; tell('Listo para usar sin internet.' + (get().cuenta ? '' : ' Para ver aquí tus canciones, entra a tu cuenta en Librería.')); set({ cuenta: true }); }
+    else if (d.malos) tell('Faltaron ' + d.malos + ' archivos por guardar para usarlo sin internet. Lo intento otra vez la próxima vez que lo abras con internet.');
   });
   addEventListener('load', async () => {
-    try { await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready; if (!app) return;
-      // Que el equipo no borre lo guardado cuando le falte espacio.
-      try { await navigator.storage.persist(); } catch (_) {}
+    try { await navigator.serviceWorker.register('sw.js'); const r = await navigator.serviceWorker.ready;
+      // Que el equipo no borre las canciones cuando le falte espacio. En Firefox sale una pregunta: ahí solo se pide en la aplicación instalada.
+      if (app || !/Firefox/.test(navigator.userAgent)) try { await navigator.storage.persist(); } catch (_) {}
+      if (!app) return;
       setTimeout(() => { if (navigator.onLine) r.active.postMessage({ s936: 'guardar', extra: window.Studio936SampleEngine?.remoteFiles?.() || [] }); }, 4000);
     } catch (e) { console.warn('[App] no se pudo preparar para usarla sin internet', e); }
   });
