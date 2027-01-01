@@ -10,6 +10,7 @@ import { infoOf, tags } from '../../karaoke/src/archivos.mjs';
 import { reproductor } from './canales.js';
 import { Console, deskKey, deskUp, busy, free, bring } from './Consola.jsx';
 import { Looper, loopKey } from './Looper.jsx';
+import { APLICACION, Novedad } from './Novedades.jsx';
 
 function App() {
   useMotor(); const [big, setBig] = useState(false), [albumId, album] = useState(null), [menu, setMenu] = useState(null), [over, setOver] = useState(false), [desk, setDesk] = useState(false), [loop, setLoop] = useState(null), shown = M.isOpen && !M.mini, isBig = big && !!M.now;
@@ -30,3 +31,4 @@ function App() {
 }
 window.Studio936LibreriaApp = { diseno, portada, tags, infoOf };
 M.setStems(reproductor()); M.mount((n) => createRoot(n).render(<App />));
+if (APLICACION) { const n = document.createElement('div'); n.id = 's936Novedad'; document.body.append(n); createRoot(n).render(<Novedad />); }

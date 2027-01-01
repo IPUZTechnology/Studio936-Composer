@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
-      - run: node pruebas/piezas.prueba.js && node pruebas/huecos.prueba.js && npm run web
+      - run: node pruebas/piezas.prueba.js && node pruebas/huecos.prueba.js && node pruebas/novedades.prueba.js && npm run web
       - name: Sonido simulado (Windows)
         if: runner.os == 'Windows'
         uses: LABSN/sound-ci-helpers@v1
@@ -55,6 +55,12 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then clang -O2 pruebas/oido.c -framework CoreAudio -framework CoreFoundation -o "$RUNNER_TEMP/oido" && export OIDO="$RUNNER_TEMP/oido"; fi
           node pruebas/instalada.prueba.js 2>&1 | tee fotos/registro.txt; exit ${PIPESTATUS[0]}
         env: { FOTOS: fotos }
+      - name: Actualizarse sola
+        run: node pruebas/actualiza.prueba.js 2>&1 | tee fotos/actualiza.txt; exit ${PIPESTATUS[0]}
+        env: { FOTOS: fotos }
+      - name: Poner un instalador nuevo al salir (Windows)
+        if: runner.os == 'Windows'
+        run: VERSION=9.9.9 node herramientas/empacar.js win && node pruebas/casco.prueba.js 2>&1 | tee fotos/casco.txt; exit ${PIPESTATUS[0]}
       - if: always()
         uses: actions/upload-artifact@v4
         with: { name: 'fotos-${{ runner.os }}', path: 'escritorio/fotos', retention-days: 7 }

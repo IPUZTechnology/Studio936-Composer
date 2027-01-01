@@ -16,13 +16,21 @@ El mismo estudio de la página, en una ventana propia. `herramientas/armar.js` c
 - `src/pagina/entradas.js`: las da como si fueran micrófonos («FLOW 8 · Entrada 3»), así que el resto del estudio no cambia. `reloj-worklet.js`: empareja el reloj de la tarjeta con el de los parlantes.
 - `src/pagina/carpeta.js` y `src/carpeta-disco.js`: una copia `.s936` de cada canción en `Documentos/Studio 9-36`.
 
+## Cómo se actualiza sola (`src/novedades.js`)
+- **El estudio** (todo lo de la página): mira la rama publicada, baja solo los archivos que cambiaron, comprueba la huella de cada uno y los usa la próxima vez que se abre. Nadie tiene que subir nada ni empacar. Sirve sin firma, en Windows y Mac.
+- **El casco** (esta carpeta): cambia pocas veces. En Windows baja el instalador y lo pone al salir; en Mac solo avisa, porque sin firma de Apple no se deja.
+- No baja ni se vuelve a abrir mientras hay una entrada abierta, se graba o suena algo.
+- Una versión recién puesta tiene que avisar que abrió (`src/pagina/carpeta.js`). Si no avisa en un minuto, o se cierra dos veces, vuelve la anterior y esa no se usa más. Lo que trajo el instalador nunca se toca.
+- `casco.json`: `version` es la última que se reparte; `minimo`, la más vieja que puede con el estudio publicado. **Si un cambio de `js/` necesita algo nuevo de `src/`, sube `minimo`**; así nadie recibe un estudio que su aplicación no entiende.
+- Lo bajado vive en la carpeta de datos, `estudio/`. Pruebas: `novedades.prueba.js`, `actualiza.prueba.js` y, en Windows, `casco.prueba.js`.
+
 ## Antes de vender
 - Firma: cuenta de Apple (Mac), y firma propia o tienda de Microsoft (Windows). Sin ella sale un aviso al instalar.
 - ASIO: el lector lo trae; para venderlo hay que firmar el acuerdo gratuito de Steinberg.
-- Actualizaciones: todavía no se actualiza sola. Cada versión se instala encima y conserva las canciones.
+- Actualizaciones: con firma, el Mac también podría poner solo el instalador nuevo. Si el repositorio pasa a privado o cambia de dueño, hay que cambiar antes de dónde baja (`DESDE` en `src/novedades.js`) y repartir esa versión.
 
 ## Repartirla (solo con el sí del dueño)
 La gente la baja en Librería, «Para tu computador» (`libreria/src/Bajar.jsx`; versión y enlaces en `libreria/src/instaladores.mjs`). Orden, para que el botón nunca lleve a un archivo que no está:
-1. Empacar con lo último publicado. Si cambia la versión, subirla en `package.json` y en `instaladores.mjs` a la vez (`pruebas/bajar.prueba.mjs` lo exige).
+1. Empacar con lo último publicado, el de Windows con `REPARTIR=1`: anota su huella en `casco.json`, y las aplicaciones instaladas solo aceptan ese archivo. No volver a empacarlo después. Si cambia la versión, subirla en `package.json` y en `instaladores.mjs` a la vez (`pruebas/bajar.prueba.mjs` lo exige).
 2. En GitHub, Releases, «Draft a new release», con la marca `escritorio-v<versión>`: arrastrar los tres archivos de `salida/` sin cambiarles el nombre, y publicar.
 3. Abrir los tres enlaces. Solo entonces, publicar el estudio.

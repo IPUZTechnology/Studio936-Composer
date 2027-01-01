@@ -1585,3 +1585,14 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Lo que ya sonó se sigue pagando**, y la canción queda en el catálogo. Una vez fuera se puede borrar o enviar otra vez a revisión.
 - Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
 - **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
+
+### La aplicación de computador se actualiza sola — en borrador (1 ene 2027)
+Pedido del Owner: «si yo actualizo la aplicación Windows instalada mientras tenga internet, debería decir algo, actualizarse en background».
+- **El estudio se actualiza solo en Windows y Mac, sin firma.** Cuando se publica algo en la página, la aplicación baja por debajo solo lo que cambió, lo comprueba y lo usa la próxima vez que se abre. Avisa abajo a la derecha: «Lo nuevo ya está aquí», con «Entendido» y «Abrir de nuevo».
+- **El programa por dentro** (ventana y lectura de la tarjeta) cambia pocas veces. En Windows se baja y se pone al salir. En Mac, sin firma de Apple, avisa y se instala a mano. Para eso, los instaladores tienen que estar en Releases.
+- **Nunca a mitad de una toma:** si hay una entrada abierta, se graba o suena algo, ni baja, ni avisa, ni se deja reabrir.
+- **Siempre abre:** si la descarga se corta, sigue desde donde iba; si un archivo llega dañado, no entra; si lo nuevo no abre, vuelve solo lo anterior.
+- En la Librería de la aplicación, «Esta aplicación»: qué versión hay y «Buscar novedades».
+- Por qué así: se compara con la rama publicada y no con una lista aparte, para no agregar un paso a cada publicación. Solo funciona si lo publicado trae `escritorio/casco.json`, o sea, desde que se publique el PR 99. La versión 0.1.0 no sabe actualizarse: hay que instalar la 0.2.0 encima una vez.
+- **Archivos:** `escritorio/src/novedades.js`, `arreglos.js`; `libreria/src/Novedades.jsx`, `novedades.css`. Cómo está hecho: `escritorio/LEEME.md`.
+- **Sin probar:** una actualización desde el GitHub de verdad (hasta que se publique) y el Windows del Owner. Algunos Windows 11 bloquean programas sin firma, y ahí el instalador nuevo tampoco entraría: seguiría el que tiene.
