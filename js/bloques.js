@@ -175,7 +175,7 @@
       const ok = chart().practice.start(o.key, false, { from: o.from, bars: o.bars }); root.removeEventListener('studio936:chart-practice-start', began);
       if (!ok || !run.at) run.at = ctx.currentTime + .03;
       // Lo que se oye sale un poco tarde, y uno toca con lo que oye: se corre lo mismo para que caiga en su tiempo.
-      run.late = Math.min(.25, (ctx.outputLatency || ctx.baseLatency || 0) + (Number(run.stream.getAudioTracks()[0]?.getSettings?.().latency) || 0)); run.state = 'graba';
+      run.late = root.Studio936Grabar.late(ctx, run.stream); run.state = 'graba';
       run.meter = setInterval(() => { const t = ctx.currentTime - run.at; say('Grabando: compás ' + Math.min(o.bars, Math.floor(Math.max(0, t) / beat / 4) + 1) + ' de ' + o.bars); if (run.live) run.live.style.width = Math.min(1, Math.max(0, t) / run.seconds) * o.bars / o.cols * 100 + '%'; if (t >= run.seconds + run.late + .06) finish(); }, 60);
     }, (COUNT * beat + .1 - .03) * 1000));
   }

@@ -79,7 +79,7 @@
       try { me.off = await root.Studio936Bloques.listen(ctx, src, (c) => me.chunks.push(c)); } catch (e) { console.warn('[Mi voz]', e); state = ''; return tell('No se pudo empezar a grabar. Prueba otra vez.', true); }
       if (gone || state !== 'abre') { me.off(); return; } if (take) { prev = take; take = null; }
       // Uno canta con lo que oye, y lo que se oye sale un poco tarde: se corre lo mismo para que caiga en su tiempo.
-      me.late = Math.min(.25, (ctx.outputLatency || ctx.baseLatency || 0) + (Number(stream.getAudioTracks()[0]?.getSettings?.().latency) || 0));
+      me.late = root.Studio936Grabar.base(ctx, stream);
       run = me; trail = []; votes = new Map(); heard = performance.now(); state = 'cuenta'; h.changed(); draw(); if (!h.start()) cancel();
     }
     function cancel() { clearTimeout(timer); run?.off?.(); run = null; if (prev && !take) { take = prev; prev = null; } state = ''; h.changed(); draw(); }

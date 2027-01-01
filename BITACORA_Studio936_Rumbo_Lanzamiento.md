@@ -41,9 +41,9 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
-- **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
+- **«Conectar mi equipo»** (1 ene): publicada con el sí del Owner (PR 97). Falta que la pruebe con su Flow 8. Sección «Conectar mi equipo».
 
-- **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): construido, sin publicar. Falta su sí, un dominio propio y la cuenta de Resend. Sección «Confirmar el correo y recuperar la contraseña».
+- **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): publicado con su sí (PR 96 y PR 7 del servidor), apagado. Falta un dominio propio, la cuenta de Resend y sus claves. Sección «Confirmar el correo y recuperar la contraseña».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -933,7 +933,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Pedido del Owner:** «vamos a tener todos los conectores listos». El código queda hecho; cuentas, contratos y claves se ponen al final. El detalle está en la bitácora del servidor, misma sección.
 - **Separar canales con licencia para vender** (Music AI, la empresa de Moises). `js/separar.js` tiene dos motores y el servidor dice cuál toca: con la clave puesta, en internet; sin ella, el de prueba en el equipo, igual que hoy.
 - **Pide permiso cada vez**, porque la canción sale del equipo y gasta una del plan: dice a dónde va, que se borra de allá y cuántas quedan este mes. Hasta 9 minutos por canción. Los canales quedan guardados en el equipo, igual que siempre.
-- **Cobros y tiendas:** solo servidor. La pantalla para mandar a las tiendas una canción aprobada y «Mis ganancias» están en borrador (PR 95).
+- **Cobros y tiendas:** solo servidor. La pantalla para mandar a las tiendas una canción aprobada y «Mis ganancias» tienen su propia sección.
 - **Pruebas:** `pruebas/pantalla/separar-nube.pantalla.js` (con el servidor de verdad y un Music AI de mentira; 1864 y 390) y `separar.pantalla.js`, que sigue igual. **Sin probar:** Music AI de verdad, cómo suena, una canción larga en el iPad.
 
 ## El menú de los dueños (publicado el 2027-01-01)
@@ -954,15 +954,36 @@ Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero
 - Sin la clave de Music AI, los dueños y el equipo siguen separando en su equipo, solo para probar; ese interruptor también se puede apagar.
 - Cuentas muestra el plan pagado de cada persona y deja dar separar canales a un cliente cuando exista el motor con licencia.
 - Pruebas: `pruebas/pantalla/duenos.pantalla.js` y `pruebas/pantalla/safari-duenos.js` (motor de Safari).
-- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
+- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para mandar una canción a tiendas.
 - Orden al publicar: primero el servidor, después el estudio.
 
-### Negocio (2027-01-01, maqueta, sin aprobar)
+### Mandar a las tiendas y «Mis ganancias» (publicado el 2027-01-01)
+Rafael vio las capturas y dijo que sí a publicarlo; lo ajusta cuando lo pruebe.
+- **El camino:** el equipo aprueba en Revisión; el artista ve el reparto en «Mis lanzamientos» y lo acepta; el dueño manda la canción desde Revisión, en «Respondidas», con fecha, género, idioma y su confirmación. La barra del artista llega hasta «En tiendas», con los códigos UPC e ISRC.
+- **El porcentaje del estudio no está decidido.** Se pone en los nueve puntos, «Ganancias». Mientras esté vacío, el artista ve lo mismo de hoy y nada sale de verdad. Lo que un artista ya aceptó no cambia si después se mueve la comisión.
+- **«Mis ganancias»** (dentro de «Mis lanzamientos»): por cobrar, ganado y pagado; por canción y por tienda, cuánto pagó, la parte del estudio y lo suyo; por mes; y los pagos recibidos.
+- **«Ganancias»** (dueños): se carga el CSV de la distribuidora. Como no se conoce el formato de Too Lost, la pantalla propone las columnas y el dueño las confirma, compara la suma y solo entonces guarda. Un mes escrito de forma dudosa (05/12/2026) no se adivina. El mismo archivo no entra dos veces y un reporte se puede deshacer si no se ha pagado ya.
+- **Los pagos se hacen por fuera y se anotan aquí.** Del estudio no sale dinero, y no deja anotar más de lo que se debe.
+- Una canción que ya está en las tiendas no se puede borrar: primero se retira.
+- Archivos: `libreria/src/Tiendas.jsx`, `Ganancias.jsx`, `reporte.mjs`, `tiendas.css`; en el servidor, `src/ganancias.js` y `src/tiendas.js`. Pruebas: `pruebas/reporte.prueba.mjs` y `pruebas/pantalla/tiendas.pantalla.js`.
+- **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Falta retirar una canción de las tiendas desde aquí, y los impuestos y datos para pagarle a cada artista.
+
+### Negocio (2027-01-01, la maqueta)
 Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
 - «Planes» pasa a ser una vista de «Negocio», junto a «Hoy» (lo que pasó) y «Simular» (se mueven cuentas gratis, Músico, Pro, créditos de regalo, uso y comisión).
 - Las cuentas están solas en `maquetas/duenos/negocio.mjs`, con su prueba `negocio.prueba.mjs`. Cada plan se mide con lo que cuesta atenderlo; los costos fijos y la cuota de la inversión se cubren una vez, entre todos. El método es el mismo de Autopilot, sin sus datos.
 - Cada número dice si es real, supuesto o de ejemplo. Faltan los impuestos y el valor verdadero de lo invertido.
 - El aviso por correo al 80 % del tope se cambia por un aviso en los nueve puntos: el servidor no manda correos.
+
+#### Negocio, construido (2027-01-01, publicado)
+- «Negocio» reemplaza a «Planes» en los nueve puntos y tiene cuatro vistas: Hoy, Simular, Planes y Pagos. Va en `libreria/src/Negocio.jsx`, con las cuentas en `negocio.mjs`.
+- **Hoy** usa lo que el servidor cuenta en el mes: cuentas de cada plan, lo que entró en dólares y la IA que gastaron los dueños. Lo demás lo ponen ellos.
+- **Simular** guarda los números que mueven. «Volver a empezar» borra los supuestos, pero no los costos ni la inversión.
+- Cada número lleva su etiqueta: Real, Supuesto, De ustedes o Por poner. Los pagos en otra moneda se avisan y no se suman.
+- **Pagos**: un pago que llegó con un correo sin cuenta sale primero, con «Asignar». También se cambia de cuenta, se cierra un plan y se vuelve a abrir. Devolver la plata se hace en Autopilot.
+- Servidor: `/api/duenos/negocio` (leer y guardar). Salió primero (PR 8) y después el estudio (PR 98), con el sí de Rafael del 2027-01-01.
+- Pruebas: `pruebas/negocio.prueba.mjs`, `duenos.pantalla.js` y `safari-duenos.js`, a 1864, 1194, 834 y 390.
+- **Sin probar:** un pago real de Autopilot, un iPad de verdad. **Falta:** cuánto han invertido; ese campo empieza en cero.
 
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
 
@@ -972,7 +993,7 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - **Probada** con el código real de Autopilot (importar, limpiar y publicar): no pierde nada y cabe en 1864, 1366, 834 y 390. Sin probar: subirla en la cuenta del Owner.
 - **No publicarla todavía:** «Escoger Músico» y «Escoger Pro» no cobran. Falta, en orden: activar el plan al pagar y que venza solo; verificar correos y recuperar la contraseña; dominio propio (GitHub Pages no es para vender un servicio); términos y privacidad; subir el tope de IA de todo el estudio (hoy 10 dólares al mes); una compra real de prueba.
 
-## Confirmar el correo y recuperar la contraseña (1 ene 2027, sin publicar)
+## Confirmar el correo y recuperar la contraseña (1 ene 2027, publicada con el sí del Owner, apagada hasta tener la clave)
 
 - **Qué pidió el Owner:** lo que falta para vender. Hoy cualquiera crea una cuenta con un correo ajeno, y quien olvida la contraseña pierde su cuenta.
 - **Cómo queda.** Al crear la cuenta llega al correo un código de 6 números; se escribe ahí mismo y la persona queda adentro. «Olvidé mi contraseña» usa el mismo paso: código y contraseña nueva. Se escogió código y no enlace para no sacar a nadie de su canción ni de la aplicación del iPad.
@@ -1441,3 +1462,17 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Ya fallaba antes:** `grabar-voz-casos.pantalla.js`, caso «l» (1366×768): la barra de la práctica se sale 19 px. No se tocó.
 
 **Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.
+
+### Conectar mi equipo — publicada con el sí del Owner (1 ene 2027)
+Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el equipo puesto, dice su nombre en verde.
+- **Enchufar:** reconoce la tarjeta apenas aparece. Si no la ve, lo dice; si hay varias, pregunta cuál; también sirve solo el micrófono del aparato.
+- **Probar:** una barra por entrada y qué hay en cada una (voz, guitarra, bajo…, «Estéreo: 1 y 2 juntas» o nada). Dice «Te oigo», «Esperando» o «Muy fuerte».
+- **Medir:** ocho golpes cortos que vuelven por el micrófono. Es la cuenta de la Consola y se guarda en el mismo sitio. Si no los oye, explica qué hacer. Se puede dejar para después.
+- **Listo:** el equipo y la medida sirven en los canales, los bloques, Mi voz, Tus capas, el Looper, la Consola y Cántalo. Lo que la persona ajuste a mano después de medir se suma.
+- **Voz y guitarra a la vez:** un solo ● graba dos canales, cada uno con su entrada y a tiempo. La pantalla dice «Voz y Guitarra» y se ven crecer las dos ondas. Con otro canal escogido graba como siempre. Si a una entrada no le llega sonido, no crea una toma vacía y lo dice.
+- **Se suelta el cable:** avisa y guarda lo que alcanzó a entrar; al volver sigue con las mismas entradas y la misma medida.
+- **Teclado y pedal MIDI:** dice si el teclado entra (muestra la nota) y aprende el pedal pisándolo una vez; después graba y para en el DAW. Con otra ventana encima, el pedal no toca el ●. Safari no recibe MIDI y la pantalla lo dice.
+- **Aplicación de computador:** si las entradas vienen sueltas (`s936:`), usa la pareja 1 y 2.
+- **Archivos:** `conectar/` (React), `js/entrada.js`, `js/grabar.js`, `js/suite-pro-track-recorder.js`, `cantalo/motor.js`, `libreria/src/looper.js`. **Pruebas:** `pruebas/conectar.prueba.mjs`; `pruebas/pantalla/conectar.pantalla.js`, `conectar-medidas.pantalla.js` y `conectar-safari.js`, con un Flow 8 de mentira.
+- **Por mejorar:** al dar ▶, cada parte del estudio lee el reloj por su cuenta. Con el computador muy cargado, una prueba salió una vez 8,7 ms corrida (`grabar.pantalla.js`, ● y después ▶); sola da 0 ms. Se arregla mandando el mismo instante a todos en `chart-practice-start`.
+- **Sin probar:** ningún aparato real: que el Flow 8 entregue voz y guitarra separadas en las entradas 1 y 2, la medida con audífonos de verdad, un teclado, un pedal y un iPad.
