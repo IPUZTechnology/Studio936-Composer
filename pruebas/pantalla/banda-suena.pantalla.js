@@ -1,0 +1,27 @@
+// La banda se oye después de empezar con un ritmo y cantar encima: silencio y solo dicen la verdad, mandan siempre, y el solo no se queda guardado.
+require('./correr.js')(`const wait=(t)=>g.waitForTimeout(t),EM=g.locator('.em'),foto=(n)=>g.screenshot({path:O+'banda-'+n+'.png',animations:'disabled'});
+await g.setViewportSize({width:1864,height:984});await g.goto(U);await g.evaluate(()=>localStorage.clear());await g.reload();await wait(1200);
+await g.evaluate(()=>Studio936Empezar.open('ritmo'));await EM.getByRole('button',{name:/^Rock/}).click();await EM.getByLabel('Nombre').fill('Rock de prueba');await EM.getByRole('button',{name:'Empezar la canción'}).click();await EM.waitFor({state:'detached'});await wait(1000);
+await g.evaluate(()=>{const c=__studio936AudioCtx;window.an=c.createAnalyser();an.fftSize=8192;__studio936MasterBus.connect(an);window.nn=0;const w=Studio936SampleEngine.playSampledNote;Studio936SampleEngine.playSampledNote=function(){nn++;return w.apply(this,arguments)}});
+// notas: las que toca la banda. voz: cuánto hay del tono de la voz de prueba (3000 Hz), que la banda no toca.
+const mide=()=>g.evaluate(async()=>{const c=Studio936SuiteProChart.mandos;c.stop();c.play(0);await new Promise(r=>setTimeout(r,400));nn=0;let voz=0;const d=new Float32Array(8192),R=an.context.sampleRate;for(let i=0;i<10;i++){await new Promise(r=>setTimeout(r,100));an.getFloatTimeDomainData(d);let a=0,b=0;d.forEach((v,k)=>{a+=v*Math.cos(k*3000*2*Math.PI/R);b+=v*Math.sin(k*3000*2*Math.PI/R)});voz=Math.max(voz,Math.hypot(a,b)/4096)}const notas=nn;c.stop();return{notas,voz:+voz.toFixed(3)}});
+const r=await g.evaluate(async()=>{const c=__studio936AudioCtx,b=c.createBuffer(1,c.sampleRate*8,c.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=.3*Math.sin(i*3000*2*Math.PI/c.sampleRate);return(await Studio936Cantalo.deliverVoice({key:Studio936Cantalo.song().sections[0].key,bar:0,bars:4,audio:b,original:null})).lane});await wait(800);
+const V=(m,id)=>g.locator('[data-mix='+m+'][data-lane='+(id||r)+']:visible').first(),hay=(m)=>m.voz>.05,banda=(m)=>m.notas>8;
+let m=await mide();ok('la banda y la voz se oyen juntas',hay(m)&&banda(m),m);
+await V('mute').click();m=await mide();ok('silenciar la voz deja la banda',!hay(m)&&banda(m),m);await V('mute').click();m=await mide();ok('y vuelve',hay(m)&&banda(m),m);
+await V('solo').click();m=await mide();ok('solo la voz',hay(m)&&!m.notas,m);ok('el Chart se ve callado, y por qué',await V('mute','chart').innerText()==='🔇'&&/Voz está en solo/.test(await V('mute','chart').getAttribute('title')),await V('mute','chart').getAttribute('title'));await foto('solo');
+await g.evaluate(()=>Studio936Orquesta.open());await wait(300);const Q=g.locator('.s936oq');ok('la Orquesta dice por qué no suena',/Voz.*está en solo/.test(await Q.locator('.s936oq-why').innerText()));await foto('aviso');
+await Q.getByRole('button',{name:'Oír la banda'}).click();m=await mide();ok('un toque y vuelve la banda',banda(m)&&hay(m)&&!await Q.locator('.s936oq-why').count(),m);await foto('orquesta');
+const caja=await Q.boundingBox();ok('la Orquesta ya no tapa toda la derecha',caja.height<600&&caja.y>300,caja);ok('sin barra de correr por dentro',await Q.locator('.s936oq-list').evaluate(n=>n.scrollHeight<=n.clientHeight));
+await Q.getByRole('button',{name:'Apagar Bajo'}).click();ok('apagar un músico',await g.evaluate(()=>!Studio936Orquesta.heard('bajo')&&Studio936Orquesta.heard('acomp')));await Q.getByRole('button',{name:'Activar Bajo'}).click();
+await V('mute','chart').click();ok('con el Chart en silencio también lo dice',/Chart está en silencio/.test(await Q.locator('.s936oq-why').innerText()));m=await mide();ok('silenciar el Chart deja la voz',!m.notas&&hay(m),m);await V('mute','chart').click();
+for(const [w,h] of [[1194,834],[390,844]]){await g.setViewportSize({width:w,height:h});await wait(400);const b=await Q.boundingBox();ok(w+' cabe',b.x>=0&&b.y>=0&&b.x+b.width<=w&&b.y+b.height<=h&&await Q.evaluate(n=>n.scrollWidth<=n.clientWidth),b);await foto(w+'')}
+await g.setViewportSize({width:1864,height:984});await wait(300);await Q.getByRole('button',{name:'Cerrar'}).click();
+// Lo que fallaba: silenciar un canal que estaba en solo no hacía nada.
+await V('solo').click();await V('mute').click();m=await mide();ok('silenciar la voz que estaba en solo la calla y vuelve la banda',!hay(m)&&banda(m),m);await V('solo').click();m=await mide();ok('el solo la hace sonar aunque estuviera callada',hay(m)&&!m.notas,m);await V('mute','chart').click();m=await mide();ok('tocar el silencio de la banda callada la devuelve',banda(m),m);
+// Y el solo no viaja con la canción.
+await V('solo').click();ok('no se guarda',await g.evaluate(()=>!JSON.stringify(Studio936TrackRecorder.getMix()).includes('"solo":true')));
+await g.evaluate(()=>{const m=Studio936TrackRecorder.getMix();Object.values(m['*']).forEach(s=>s.solo=true);Studio936TrackRecorder.setMix(m)});ok('una canción guardada con solo abre con todo sonando',await V('mute','chart').innerText()==='🔊'&&!/is-active/.test(await V('solo').getAttribute('class')));
+// La mezcla cambia por debajo (abrir otra versión) y los botones siguen mandando.
+await g.evaluate((id)=>{const m=Studio936TrackRecorder.getMix();m['*'][id].muted=true;Studio936TrackRecorder.setMix(m)},r);ok('el botón se pone al día',await V('mute').innerText()==='🔇');await V('mute').click();m=await mide();ok('y sigue mandando',hay(m)&&banda(m),m);
+`,false)
