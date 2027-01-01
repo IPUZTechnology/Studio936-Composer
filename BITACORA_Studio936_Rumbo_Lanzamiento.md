@@ -47,7 +47,6 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Calíope arma la banda** (1 ene 2027): construida con su sí; falta el de publicar y su oído. Sección «Calíope arma la banda con los músicos del estudio».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
@@ -1642,7 +1641,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
 
-## Calíope arma la banda con los músicos del estudio (1 ene 2027, construida; espera el sí del Owner para publicar)
+## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
 
 **Pedido.** Que Calíope, conversando, cree instrumentos que sigan la canción. Escogió hacerlo primero con los músicos del estudio; la IA de pago queda para cuando la oiga.
 
