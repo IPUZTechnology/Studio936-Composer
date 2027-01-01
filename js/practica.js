@@ -62,10 +62,12 @@
   // «Intro instrumental sobre…», «Repetir dos veces»: son notas para el músico, no letra. Ahí mandan los acordes.
   const sungText = (section) => { const t = songText(section); return /\binstrumental\b|^final \/ outro/i.test(t) ? '' : t; };
   // En qué tono se está practicando, por su nombre: el de la canción más lo que se haya subido o bajado.
-  const KEYS = [['C', 'Do'], ['C#', 'Do sostenido'], ['D', 'Re'], ['D#', 'Re sostenido'], ['E', 'Mi'], ['F', 'Fa'], ['F#', 'Fa sostenido'], ['G', 'Sol'], ['G#', 'Sol sostenido'], ['A', 'La'], ['A#', 'La sostenido'], ['B', 'Si']];
+  const NOTES = { C: 'Do', D: 'Re', E: 'Mi', F: 'Fa', G: 'Sol', A: 'La', B: 'Si' };
   function keyName(tone) {
-    const at = KEYS.findIndex((k) => k[0] === document.getElementById('s936KeySelect')?.value), move = (tone > 0 ? '+' : '−') + Math.abs(tone); if (at < 0) return el('span', 's936pr-tono', !tone ? 'Tono original' : 'Tono ' + move);
-    const k = KEYS[(at + tone + 12) % 12], s = el('span', 's936pr-tono'); s.append(el('b', '', k[0]), el('small', '', !tone ? 'original' : move)); s.title = 'Estás en ' + k[1] + (tone ? '. La canción es en ' + KEYS[at][1] + '.' : ', el tono de la canción.'); return s;
+    const sel = document.getElementById('s936KeySelect'), at = sel ? sel.selectedIndex : -1, move = (tone > 0 ? '+' : '−') + Math.abs(tone); if (at < 0) return el('span', 's936pr-tono', !tone ? 'Tono original' : 'Tono ' + move);
+    // Se llama igual que en la «Clave» del Composer: con su «m» si es menor y con su bemol (js/tono.js).
+    const named = (i) => sel.options[i].textContent.replace(/^.*:\s*/, '').trim(), long = (n) => NOTES[n[0]] + (n[1] === '#' ? ' sostenido' : n[1] === 'b' ? ' bemol' : '') + (/m$/.test(n) ? ' menor' : ''), k = named((at + tone + 12) % 12), s = el('span', 's936pr-tono');
+    s.append(el('b', '', k), el('small', '', !tone ? 'original' : move)); s.title = 'Estás en ' + long(k) + (tone ? '. La canción es en ' + long(named(at)) + '.' : ', el tono de la canción.'); return s;
   }
   const parts = () => { try { return root.Studio936Pentagram.parts(); } catch (_) { return []; } }, bounds = () => chart().getSongSectionBoundaries();
   const face = () => prefs.face || ($('instrumentSelect')?.value === 'drums' ? 'bateria' : ''), map = () => sees('completo') && face() !== 'voz';
@@ -395,7 +397,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
   function controls() {
     if (!ui) return; const tone = engine().tone(), name = (t) => el('span', 'is-name', t), box = (...n) => { const d = el('div'); d.append(...n); return d; };
     const shift = (d) => { if (Math.abs(tone + d) <= 6) again(() => engine().tone(tone + d)); };
-    const key = box(name('Clave'), button('−', 'Bajar medio tono', () => shift(-1), ''), keyName(tone), button('+', 'Subir medio tono', () => shift(1), '')); if (tone) { key.append(button('Original', 'Volver al tono de la canción', () => again(() => engine().tone(0)), 'is-keep'), button('Dejar así', 'Cambiar la canción a este tono', () => { const k = $('s936KeySelect'), i = KEYS.findIndex((x) => x[0] === k.value); again(() => { engine().tone(0); k.value = KEYS[(i + tone + 12) % 12][0]; k.dispatchEvent(new Event('change', { bubbles: true })); }); }, 'is-keep')); }
+    const key = box(name('Clave'), button('−', 'Bajar medio tono', () => shift(-1), ''), keyName(tone), button('+', 'Subir medio tono', () => shift(1), '')); if (tone) { key.append(button('Original', 'Volver al tono de la canción', () => again(() => engine().tone(0)), 'is-keep'), button('Dejar así', 'Cambiar la canción a este tono', () => { const k = $('s936KeySelect'), to = (k.selectedIndex + tone + 12) % 12; again(() => { engine().tone(0); k.selectedIndex = to; k.dispatchEvent(new Event('change', { bubbles: true })); }); }, 'is-keep')); }
     const held = document.activeElement === ui.pill; ui.cfg.replaceChildren(ui.pill, papel(), ui.styleBox, key); if (held) ui.pill.focus({ preventScroll: true }); tempo(); tiles(); bar();
     windows();
     const chips = root.Studio936Secciones.choose(parts(), '', choose); chips.querySelectorAll('.s936sc-chip').forEach((c) => { const on = zone.includes(c.dataset.key); c.classList.toggle('is-zone', on); c.classList.toggle('is-off', !!zone.length && !on); const b = c.firstElementChild; b.setAttribute('aria-pressed', String(on)); b.title = (on ? 'Quitar de lo que se repite' : 'Repetir ' + b.getAttribute('aria-label')); }); const whole = chips.querySelector('.s936sc-all'), total = parts().reduce((n, p) => n + (p.bars || 0), 0); if (whole) { whole.setAttribute('aria-pressed', String(!zone.length)); if (total) whole.append(el('small', '', total + ' compases')); } capas.draw(); voz?.draw(); bars(); where.last = ''; const was = ui.rail.scrollLeft; ui.whole.replaceChildren(...(whole ? [whole] : [])); ui.rail.replaceChildren(chips); ui.rail.scrollLeft = was; ui.rail.look(); where(song.steps[at >= 0 ? at : still]);

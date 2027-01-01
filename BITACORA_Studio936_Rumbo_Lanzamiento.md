@@ -1714,3 +1714,23 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Orden al publicar:** primero el servidor, después el estudio.
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
+
+## La fila de arriba del Composer, como en Practicar (1 ene 2027, construida; falta el sí del Owner para publicar)
+
+**Pedido.** «Los filtros de arriba de instrumentos y de ritmos no están como en el player, están en HTML puro». Y el logo 9:36, «un poquito más pequeño y más centrado».
+
+**Qué cambió**
+- Estilo, Instrumento, Parte y Clave son cuatro botones iguales, con las ventanas de Practicar (`escoger/`). Estilo e Instrumento se oyen con ▶ antes de escogerlos; también la batería, con el estilo de la canción. Si la canción está sonando se para, y grabando no se deja.
+- **Parte** muestra solo las partes de esta canción, con su nombre, su color, sus compases y cuántas veces sale. La lista vieja traía doce fijas («Verso 4», «Puente») aunque la canción no las tuviera. No repite los botones de colores de abajo: esos escogen qué se ve, y al tocar suena una vez; «Parte» deja una sola repitiéndose.
+- **Clave** son las doce, en mayor o menor según la canción, con el mismo «Deshacer» de siempre.
+- En el celular caben los cuatro en una fila, sin correrla.
+- Las ventanas se leen en inglés (`escoger/src/ingles.mjs`). Un estilo o instrumento nuevo lleva ahí su traducción: la prueba avisa.
+- **Era un error:** Practicar decía «F original» en una canción en Fm, y «A#» donde el Composer dice «Bb». Ahora los dos leen el nombre del mismo sitio.
+- En pantallas medianas, al cambiar el tono en Practicar, el nombre del artista quedaba encima de «Dejar así» y no se podía tocar. Ahora se esconde mientras salen esos dos botones.
+- **Logo:** mide 222 de ancho en un monitor de 1920 (antes 256) y 128 en el iPad acostado (antes 150), centrado entre el borde y los mandos. Igual en Composer y Practicar. En iPad parado y celular sigue como estaba.
+
+**Dónde.** `escoger/src/arriba.jsx` (la fila), `escoger/src/piezas.jsx` (las ventanas, antes en `main.jsx`). Las cuatro listas de `index.html` siguen ahí, sin verse: guardan lo escogido y el resto del estudio las usa igual. Si `escoger/app.js` no carga, se ven ellas. El logo, en `identidad/src/encabezado.css`. Calíope señala los botones nuevos.
+
+**Probado.** `pruebas/pantalla/arriba.pantalla.js` en cinco tamaños (`VP=ancho,alto` corre uno).
+
+**Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), la orquesta, traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
