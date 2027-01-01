@@ -1,6 +1,8 @@
 // Cada vez que una canción se guarda en la Librería, queda también en el disco como proyecto «.s936», con sus grabaciones. Y se abre con doble clic.
 (function (root) {
   'use strict';
+  // La aplicación espera este aviso para dar por buena una versión recién puesta. Si falta una pieza, no se da, y vuelve la anterior.
+  addEventListener('load', () => setTimeout(() => { if (['Studio936AppBridge', 'Studio936Library', 'Studio936TrackRecorder', 'Studio936Exportar', 'Studio936LibreriaApp'].every((k) => root[k])) root.Studio936Escritorio?.novedades.abrio(); }, 1200));
   const E = root.Studio936Escritorio, L = root.Studio936Library, X = root.Studio936Exportar; if (!E || !L || !X) return;
   let espera = 0, yendo = Promise.resolve(), ultimo = {}; const di = (t) => root.Studio936TrackRecorder?.say?.(t);
   async function copia() {

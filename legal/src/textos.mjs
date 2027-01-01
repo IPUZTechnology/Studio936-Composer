@@ -100,7 +100,7 @@ export const PRIVACIDAD = { id: 'privacidad', n: 'Política de privacidad', d: '
   { id: 'quienes', n: 'Con quién trabajamos', c: 'Empresas que nos ayudan a prestar el servicio. Cada una recibe solo lo suyo.', p: [
     { t: [['Empresa', 'Qué hace y qué recibe'],
       ['Cloudflare (Estados Unidos)', 'Guarda las cuentas, la música y los archivos. Pasa la voz a texto y le da voz a Calíope'],
-      ['GitHub (Estados Unidos)', 'Entrega la página y algunos sonidos. Ve tu dirección de internet, como cualquier página que abres'],
+      ['GitHub (Estados Unidos)', 'Entrega la página, algunos sonidos y lo nuevo de la aplicación de computador. Ve tu dirección de internet, como cualquier página que abres'],
       ['Anthropic (Estados Unidos)', 'Piensa las respuestas de Calíope y crea melodías y ritmos. Recibe el pedido y lo borra, por regla general, en 30 días'],
       ['OpenAI (Estados Unidos)', 'Respaldo para melodías y ritmos. Recibe el pedido y lo puede conservar hasta 30 días para prevenir abusos'],
       ['Music AI, de Moises (Estados Unidos)', 'Separa canales. Recibe el audio sin tu nombre'],

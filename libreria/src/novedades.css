@@ -1,0 +1,11 @@
+/* La aplicación se actualiza sola: su página en la Librería y el aviso. Todo con flexbox. */
+#s936LibraryPanel{
+  & .nv-va{display:flex;height:8px;border-radius:9px;background:rgba(255,255,255,.12);overflow:hidden}& .nv-va b{border-radius:9px;background:var(--luz);transition:width .3s}
+  & .bj-pasos article>.l-ico{width:30px;height:30px;color:var(--luz)}
+}
+#s936Novedad{
+  & .nv-aviso{position:fixed;right:22px;bottom:22px;z-index:2147482000;display:flex;align-items:flex-start;gap:16px;box-sizing:border-box;width:min(480px,calc(100vw - 44px));padding:20px;border-radius:22px;font-family:inherit;color:#fff;background:#10191e;box-shadow:0 24px 70px rgba(0,0,0,.6),inset 0 0 0 1px rgba(63,233,226,.35)}
+  & .nv-aviso>img{flex:none;width:52px;height:52px;border-radius:13px}& .nv-aviso>div{display:flex;flex-direction:column;flex:1;min-width:0;gap:6px}& strong{font-size:18px;font-weight:800}& p{margin:0;font-size:14.500px;line-height:1.4;color:#c4d3d6}
+  & .nv-que{display:flex;gap:10px;margin-top:10px}& .l-btn{display:flex;align-items:center;justify-content:center;flex:1 1 0;gap:8px;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:13px;font-family:inherit;font-size:14.500px;font-weight:700;line-height:1.1;color:#fff;background:rgba(255,255,255,.1);text-decoration:none;cursor:pointer}& .l-btn.is-main{color:#03292b;background:#3fe9e2}& .l-btn:disabled{opacity:.55;cursor:default}
+  & .l-ico{flex:none;width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+}
