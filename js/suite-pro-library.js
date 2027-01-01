@@ -682,7 +682,7 @@
         catch(_) { s936CloudToast('No hay espacio en este equipo para guardar ese audio. Suena ahora, pero al cerrar se pierde.', false); return false; }
     }
     // La dirección para tocarlo: la de ahora, la guardada en el equipo o la de la carpeta que eligió la persona.
-    // Las sesiones largas de la aplicación viven en el disco de la persona y se leen de ahí (escritorio/src/pagina/disco.js).
+    // Las sesiones largas de la aplicación viven en el disco de la persona y se leen de ahí, por Studio936Disco.
     const Disco = () => window.Studio936Disco, inDisk = (id) => Disco() && store.audios.find((x) => x.id === id)?.disk;
     async function audioUrl(id){
         const d = inDisk(id); if(d && await Disco().esta(d.id).catch(() => false)) return Disco().url(d.id);
