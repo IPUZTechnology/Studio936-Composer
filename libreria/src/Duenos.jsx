@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { M, Ico, Btn, many } from './piezas.jsx';
 import { Negocio } from './Negocio.jsx';
 import { waiting, countReview } from './Revision.jsx';
+import { Earn } from './Ganancias.jsx';
 import { Stage, Hear, Art, show, call as stage, says as stageSays } from './escena.jsx';
 
 export const ROOT = 'https://studio936-escenario-api.ripuz.workers.dev/api', API = ROOT + '/duenos', RED = 'No pude conectarme. Revisa tu internet y prueba otra vez.';
@@ -15,8 +16,8 @@ const O = { sum: null, n: 0 }; // lo que espera: { waiting, reports, pays, missi
 export const lookOwners = async () => { countReview(); try { O.sum = await call('GET'); } catch (_) { O.sum = null; } M.bump(); };
 export const sum = (x) => { if (O.sum) Object.assign(O.sum, x); M.bump(); };
 const usd = (micro) => { const v = Math.round(micro / 1e4) / 100; return (v < 0 ? '−' : '') + 'US$' + Math.abs(v).toFixed(2).replace('.', ','); }, round = (micro) => usd(micro).replace(',00', '');
-export const OWN = ['review', 'accounts', 'reports', 'links', 'spend', 'biz'], FIND = ['review', 'accounts'];
-const P = { nueve: 'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01', reports: 'M6 21V4h11l-2 4 2 4H6', links: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4', spend: 'M4 20V11M10 20V4M16 20v-6M21 20H3', plans: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', biz: 'M3 17l6-6 4 4 8-9M15 6h6v6', estrella: 'M12 3c.800 5 3.200 7.400 8 8-4.800.800-7.200 3.200-8 8-.800-4.800-3.200-7.200-8-8 4.800-.600 7.200-3 8-8zM19 17v4M17 19h4' };
+export const OWN = ['review', 'accounts', 'reports', 'links', 'spend', 'biz', 'earnings'], FIND = ['review', 'accounts'];
+const P = { nueve: 'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01', reports: 'M6 21V4h11l-2 4 2 4H6', links: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4', spend: 'M4 20V11M10 20V4M16 20v-6M21 20H3', plans: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', biz: 'M3 17l6-6 4 4 8-9M15 6h6v6', earnings: 'M12 3v18M16.500 8c-.700-1.500-2.300-2.200-4.500-2.200-2.600 0-4.500 1.100-4.500 3.100 0 4.300 9.200 1.900 9.200 6.300 0 2-1.900 3.100-4.700 3.100-2.500 0-4.200-.900-4.900-2.600', estrella: 'M12 3c.800 5 3.200 7.400 8 8-4.800.800-7.200 3.200-8 8-.800-4.800-3.200-7.200-8-8 4.800-.600 7.200-3 8-8zM19 17v4M17 19h4' };
 const Sym = ({ n }) => (P[n] ? <svg className="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[n]} /></svg> : <Ico n={n} />);
 const hot = (s) => !!s && s.spent >= s.cap * .8;
 
@@ -24,7 +25,7 @@ const hot = (s) => !!s && s.spent >= s.cap * .8;
 export function Nine({ go }) {
   const [open, setOpen] = useState(false), box = useRef(null), s = O.sum, w = waiting(), r = s?.reports || 0, pays = s?.pays || 0, due = w + r + pays + (hot(s) ? 1 : 0);
   useEffect(() => { if (!open) return; lookOwners(); const out = (e) => { if (!box.current?.contains(e.target)) setOpen(false); }, esc = (e) => { if (e.key !== 'Escape') return; e.stopPropagation(); setOpen(false); box.current?.querySelector('.d-dots').focus(); }; document.addEventListener('pointerdown', out); window.addEventListener('keydown', esc, true); return () => { document.removeEventListener('pointerdown', out); window.removeEventListener('keydown', esc, true); }; }, [open]);
-  const all = [['review', 'Revisión', 'listo', w ? many(w, 'canción espera', 'canciones esperan') : 'Al día', w], ['accounts', 'Cuentas', 'escudo', 'Permisos y límites'], ['reports', 'Reportes', 'reports', !s ? 'Del Escenario' : r ? many(r, 'canción señalada', 'canciones señaladas') : 'Al día', r], ['links', 'Conexiones', 'links', !s ? 'Servicios de afuera' : s.missing ? many(s.missing, 'clave por poner', 'claves por poner') : 'Todas listas'], ['spend', 'Gasto', 'spend', !s ? 'Este mes' : s.spent >= s.cap ? 'Llegó al tope' : usd(s.spent) + ' de ' + round(s.cap), hot(s) ? '!' : 0], ['biz', 'Negocio', 'biz', pays ? many(pays, 'pago sin cuenta', 'pagos sin cuenta') : 'Equilibrio y planes', pays]];
+  const all = [['review', 'Revisión', 'listo', w ? many(w, 'canción espera', 'canciones esperan') : 'Al día', w], ['accounts', 'Cuentas', 'escudo', 'Permisos y límites'], ['reports', 'Reportes', 'reports', !s ? 'Del Escenario' : r ? many(r, 'canción señalada', 'canciones señaladas') : 'Al día', r], ['links', 'Conexiones', 'links', !s ? 'Servicios de afuera' : s.missing ? many(s.missing, 'clave por poner', 'claves por poner') : 'Todas listas'], ['spend', 'Gasto', 'spend', !s ? 'Este mes' : s.spent >= s.cap ? 'Llegó al tope' : usd(s.spent) + ' de ' + round(s.cap), hot(s) ? '!' : 0], ['biz', 'Negocio', 'biz', pays ? many(pays, 'pago sin cuenta', 'pagos sin cuenta') : 'Equilibrio y planes', pays], ['earnings', 'Ganancias', 'earnings', 'Reparto a los artistas']];
   return <div className="d-nine" ref={box}><button type="button" className={'d-dots' + (open ? ' is-on' : '')} aria-label={'Dueños' + (due ? ', ' + due + ' por atender' : '')} data-tip={open ? undefined : 'Dueños'} aria-expanded={open} onClick={() => setOpen(!open)}><Sym n="nueve" />{due > 0 && <b>{due}</b>}</button>
     {open && <nav className="d-menu" aria-label="Dueños"><div className="d-hd"><strong>Dueños</strong><small>Solo lo ven ustedes</small></div><div>{all.map(([k, t, i, d, n]) => <button type="button" key={k} aria-label={t + ': ' + d} aria-current={M.tab === k ? 'page' : undefined} className={M.tab === k ? 'is-on' : ''} onClick={() => { setOpen(false); O.n++; go(k); }}><i><Sym n={i} />{!!n && <b>{n}</b>}</i><strong>{t}</strong><small>{d}</small></button>)}</div></nav>}</div>;
 }
@@ -51,7 +52,7 @@ function Reports() {
 // ── Conexiones ── El estado y las claves los dice el servidor; aquí van los textos.
 const TAG = { lista: 'Lista', falta: 'Falta la clave', prueba: 'Solo pruebas', obra: 'Por construir' };
 const TEXT = {
-  caliope: { t: 'Calíope', by: 'Anthropic', i: 'estrella', cost: 'Cerca de US$0,02 por respuesta', say: 'Conversa, aconseja y propone cambios en la canción. Si se apaga, sigue señalando dónde está cada cosa.' },
+  caliope: { t: 'Calíope', by: 'Anthropic; la voz, Cloudflare', i: 'estrella', cost: 'Cerca de US$0,02 por respuesta; con voz, 1 o 2 centavos más', say: 'Conversa, aconseja y propone cambios en la canción. Si se apaga, sigue señalando dónde está cada cosa.' },
   melodias: { t: 'Melodías y baterías', by: 'Anthropic, con OpenAI de respaldo', i: 'comp', cost: 'Según lo que se pida', say: 'Hace una melodía o un ritmo a partir de lo que la persona escribe. Funciona con una sola clave; la otra entra si la primera falla.' },
   letra: { t: 'Letra automática', by: 'Cloudflare', i: 'kara', cost: 'Cerca de US$0,03 por hora de audio', say: 'Oye la voz y escribe la letra. Va incluida en el servidor: no pide clave.' },
   master: { t: 'Máster profesional', by: 'RoEx', i: 'audio', cost: 'Cerca de US$2,20 por canción', say: 'Masteriza en internet. Si falta o se apaga, el Estudio usa su propio máster.', falta: ['Abrir la cuenta en RoEx y ponerle saldo', 'Guardar su clave en Cloudflare'] },
@@ -87,7 +88,7 @@ function Links() {
 }
 
 // ── Gasto ── Los días y el mes van en hora UTC, igual que el tope en el servidor.
-const WHAT = { caliope: ['Calíope', 'respuesta', 'respuestas'], melodia: ['Melodías', 'pedido', 'pedidos'], bateria: ['Baterías', 'pedido', 'pedidos'], letra: ['Letra automática', 'minuto', 'minutos'], separar: ['Separar canales', 'minuto', 'minutos'] }, GROUP = { dueno: 'Dueño', equipo: 'Equipo', cliente: 'Cliente', '': 'Cuenta borrada' };
+const WHAT = { caliope: ['Calíope', 'respuesta', 'respuestas'], voz: ['La voz de Calíope', 'respuesta', 'respuestas'], melodia: ['Melodías', 'pedido', 'pedidos'], bateria: ['Baterías', 'pedido', 'pedidos'], letra: ['Letra automática', 'minuto', 'minutos'], separar: ['Separar canales', 'minuto', 'minutos'] }, GROUP = { dueno: 'Dueño', equipo: 'Equipo', cliente: 'Cliente', '': 'Cuenta borrada' };
 const Bars = ({ t, list }) => <section className="d-card"><h3>{t}</h3>{list.length ? list.map(([n, v, d], k) => <div className="d-bar" key={k}><span><strong>{n}</strong><small>{d}</small></span><i><u style={{ width: v / (list[0][1] || 1) * 100 + '%' }} /></i><b>{usd(v)}</b></div>) : <p className="d-p">Nada todavía este mes.</p>}</section>;
 function Spend() {
   const [d, setD, bad, load, setBad] = useOwn('/gasto'), [day, setDay] = useState(null), timer = useRef(0), turn = useRef(0); useEffect(() => () => clearTimeout(timer.current), []); if (!d) return <Wait t="Gasto" bad={bad} again={load} />;
@@ -116,4 +117,4 @@ export function Plans({ seg }) {
         <footer className={left < 0 ? 'is-bad' : ''}><div className="d-split" aria-hidden="true"><i style={{ width: Math.min(100, cost / p.price * 100) + '%' }} /></div><p><span>Les cuesta hasta</span><b>{pay(cost)}</b></p><p className="is-left"><span>{left < 0 ? 'Pierden' : 'Les quedan'}</span><b>{pay(Math.abs(left))}</b></p><small>{cents(year - cost) < 0 ? 'Pagando el año pierden ' + pay(cost - year) : 'Pagando el año, les quedan ' + pay(year - cost)}</small></footer></> : <ul className="d-free">{['Componer, grabar y mezclar', 'Looper, consola y karaoke', 'Escenario y Librería'].map((t) => <li key={t}><Ico n="listo" />{t}</li>)}</ul>}</article>; })}</div>
     <p className="l-soft d-foot">Falta restar la comisión del cobro y los impuestos. Los planes empiezan a valer cuando se conecten los cobros.</p></>;
 }
-export const Owners = ({ tab }) => <div className="d-page" key={O.n}>{{ reports: <Reports />, links: <Links />, spend: <Spend />, biz: <Negocio /> }[tab]}</div>;
+export const Owners = ({ tab }) => <div className="d-page" key={O.n}>{{ reports: <Reports />, links: <Links />, spend: <Spend />, biz: <Negocio />, earnings: <Earn /> }[tab]}</div>;

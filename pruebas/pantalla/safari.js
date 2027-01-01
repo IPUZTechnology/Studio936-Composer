@@ -1,4 +1,4 @@
-// node pruebas/pantalla/safari.js — el Estudio en WebKit, el motor de Safari y del iPad: dibujos en su sitio, arrastrar, sonar y todas las pantallas. W=1194 H=834 para otra pantalla. QUE=acordes: la pantalla de acordes.
+// node pruebas/pantalla/safari.js — el Estudio en WebKit, el motor de Safari y del iPad: dibujos en su sitio, arrastrar, sonar y todas las pantallas. W=1194 H=834 para otra pantalla. QUE=acordes: la pantalla de acordes. QUE=caliope: Calíope.
 // Necesita: apt-get install webkit2gtk-driver xvfb. No es un iPad: el dedo y la memoria se prueban en uno de verdad.
 const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require('child_process');
 const root=path.join(__dirname,'../..'),out=path.join(__dirname,'fotos'),W=+(process.env.W||1376),H=+(process.env.H||1032);
@@ -17,7 +17,7 @@ let bad=0;const ok=(t,v,x)=>{console.log(v===true?'BIEN ':'FALLA',t,x===undefine
 console.log(await js(`const c=(l)=>l.map(([name,bars])=>({name,bars}));Studio936AppBridge.loadProject({title:'Luna de enero',author:'Lucía Mar',bpm:95,sections:{verse1:c([['Am7',1],['D7',1],['Gmaj7',2]]),chorus:c([['Dm9',1],['G13',1],['Cmaj9',2]])},arrangement:[['verse1','Verso 1',4],['chorus','Coro',4]].map(([section,label,bars])=>({section,label,bars}))});await new Promise(r=>setTimeout(r,800));
 const x=window.__studio936AudioCtx,r=x.sampleRate,n=r*9,mk=(off)=>{const b=x.createBuffer(1,n,r),d=b.getChannelData(0);let ph=0;for(let i=0;i<n;i++){const t=i/r,k=Math.floor(t),u=t-k,on=u>.1&&u<.85&&k%4!==3,m=[60,64,67,65][k%4]+(k%3===0?off:0);ph+=440*Math.pow(2,(m-69)/12)/r;let v=0;for(let h=1;h<10;h++)v+=Math.sin(6.2832*ph*h)/(h*h);d[i]=(on?v*.2:0)+(Math.random()-.5)*.006}return b};for(const o of [.45,0])await Studio936TrackRecorder.addRenderedTake('verse1','voz',mk(o),0,'Prueba',null,0);Studio936Practica.close&&Studio936Practica.close();return x.state+' '+r`));
 await js(`window.S=(s)=>new Promise(r=>setTimeout(r,s));window.hay=async(f,t=60000)=>{const a=Date.now();while(!f()){if(Date.now()-a>t)throw new Error('no llegó '+f);await S(150)}};window.errs=[];addEventListener('error',e=>errs.push(e.message));addEventListener('unhandledrejection',e=>errs.push(''+e.reason))`);
-if(process.env.QUE==='acordes')await require('./acordes-safari.js')({js,cmd,id,click,ok,foto,size,wait});else{
+if(process.env.QUE==='caliope')await require('./caliope-safari.js')({js,ok,foto,click,wait});else if(process.env.QUE==='acordes')await require('./acordes-safari.js')({js,cmd,id,click,ok,foto,size,wait});else{
 const q=(s)=>`document.querySelector('${s}')`;
 await click('#studioToggleBtn');console.log(await js(`await hay(()=>${q('.cb-send')});await S(400);return 1`));await foto('sf1-pasar');
 // Sin la batería del Chart: así queda su puesto vacío para invitar una.
