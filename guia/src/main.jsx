@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { GRUPOS, TEMAS, DUDAS } from './temas.mjs';
 import MARCAS from './marcas.json';
-const V = '?v=23', foto = (n) => 'guia/fotos/' + n + '.webp' + V;
+const V = '?v=24', foto = (n) => 'guia/fotos/' + n + '.webp' + V;
 const D = { x: 'M6 6l12 12M18 6L6 18', lupa: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', flecha: 'M5 12h14M13 6l6 6-6 6', abajo: 'M6 9l6 6 6-6', casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', temas: 'M4 7h16M4 12h16M4 17h10', empieza: 'M5 12h14M13 6l6 6-6 6', crea: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', toca: 'M7 4l13 8-13 8z', termina: 'M12 3v12M7 8l5-5 5 5M4 15v5h16v-5', conecta: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3' };
 const Ico = ({ n }) => <svg className="g-ico" viewBox="0 0 24 24" aria-hidden="true"><path d={D[n]} /></svg>;
 const T = {
@@ -17,7 +17,7 @@ const W = window, clave = () => W.Studio936Pentagram?.parts?.()[0]?.key;
 const IR = {
   canales: () => W.Studio936Practica?.close(), practica: () => W.Studio936Practica?.open(), producir: () => W.Studio936Produccion?.open(),
   voz: async () => { const P = W.Studio936Practica; if (!P) return; P.open(); const see = (s) => [...document.querySelectorAll(s)]; for (let i = 0; i < 20 && !see('.s936pr-pill').length; i++) await new Promise((r) => setTimeout(r, 100)); const pill = see('.s936pr-pill')[0]; if (pill?.getAttribute('aria-expanded') !== 'true') pill?.click(); see('.s936pr-tile').find((b) => /voz|voice/i.test(b.textContent))?.click(); if (pill?.getAttribute('aria-expanded') === 'true') pill.click(); },
-  artista: () => W.Studio936Identidad?.open(), caliope: () => W.Studio936Caliope?.open(), equipo: () => W.Studio936Conectar?.open(),
+  artista: () => W.Studio936Identidad?.open(), registrar: () => W.Studio936Registrar?.open(), caliope: () => W.Studio936Caliope?.open(), equipo: () => W.Studio936Conectar?.open(),
   empezar: () => W.Studio936Empezar?.open(),
   bateria: () => W.Studio936Tambores?.open({ key: clave(), stay: true }), caja: () => W.Studio936Caja?.open({ key: clave() }), energia: () => W.Studio936Energia?.open(), sintetizador: () => W.Studio936Sintetizador?.open(), loops: () => W.Studio936Loops?.open(), cantalo: () => W.Studio936Cantalo?.open({ lane: 'saxo', key: clave() }),
   looper: () => W.Studio936Library?.open({ looper: {} }), consola: () => W.Studio936Library?.open({ desk: true }),

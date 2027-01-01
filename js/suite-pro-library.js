@@ -1206,7 +1206,7 @@
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
         const copy = JSON.parse(JSON.stringify(item));
-        copy.id = uid('c'); if(copy.project) copy.project.cancionId = copy.id;
+        copy.id = uid('c'); if(copy.project) copy.project.cancionId = copy.id; if(copy.project?.registro){ copy.project.registro.numero = ''; copy.project.registro.fecha = ''; }
         copy.title = item.title + ' copia';
         copy.updated = Date.now();
         store.compositions.unshift(copy);

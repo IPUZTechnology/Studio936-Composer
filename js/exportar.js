@@ -260,6 +260,7 @@
     ['canales', 'Cada canal por separado', 'Un WAV por músico y por grabación, para mezclar en otro programa.', svg('<path d="M4 8h24M4 16h24M4 24h24"/><rect x="8" y="5" width="7" height="6" rx="2" fill="currentColor"/><rect x="18" y="13" width="7" height="6" rx="2" fill="currentColor"/><rect x="11" y="21" width="7" height="6" rx="2" fill="currentColor"/>')],
     ['midi', 'El MIDI', 'Las notas de todos los músicos, la melodía con su letra y las partes.', svg('<rect x="4" y="7" width="24" height="18" rx="3"/><path d="M10 7v11M16 7v11M22 7v11M10 18v7M16 18v7M22 18v7"/><path d="M8.500 8h3v9h-3zM14.500 8h3v9h-3zM20.500 8h3v9h-3z" fill="currentColor"/>')],
     ['hoja', 'La hoja para imprimir', 'La letra con sus acordes, o la partitura de la melodía. En papel o PDF.', svg('<path d="M8 4h12l5 5v19H8zM20 4v5h5M12 15h9M12 19h9M12 23h5"/>')],
+    ['registrar', 'Registrar la canción', 'La partitura, la letra y la grabación, listas para el registro de autor en Colombia.', svg('<path d="M7 4h11l5 5v6M18 4v5h5M7 4v20h8M11 13h7M11 17h4"/><circle cx="21" cy="20" r="4"/><path d="M19 23.500V28l2-1.200 2 1.200v-4.500"/>')],
     ['proyecto', 'El proyecto en un archivo', 'Todo adentro, con tus grabaciones. Se vuelve a abrir en Studio 936.', svg('<path d="M4 10l12-6 12 6v12l-12 6-12-6zM4 10l12 6 12-6M16 16v12"/>')]
   ];
   let D = null; // { box, busy, at, what, job, done, bad, url }
@@ -326,7 +327,7 @@
       } else end.append(button('Cerrar', close, 'pri')); inn.append(end);
     } else {
       head.append(el('p', '', (bridge()?.getTitle?.() || 'Tu canción') + ' · suena igual que en tu mezcla; lo que tengas apagado no sale.')); if (D.bad) note([D.bad], true);
-      const list = el('div', 's936ex-list'); KINDS.forEach(([k, t, d, icon]) => { const b = button('', () => { if (k !== 'hoja') return make(k); D.box.close(); setTimeout(() => root.Studio936Hoja?.open(), 0); }); b.innerHTML = icon; const w = el('span'); w.append(el('b', '', t), el('span', '', d)); b.append(w); list.append(b); }); inn.append(list);
+      const list = el('div', 's936ex-list'); KINDS.forEach(([k, t, d, icon]) => { const b = button('', () => { const to = { hoja: 'Studio936Hoja', registrar: 'Studio936Registrar' }[k]; if (!to) return make(k); D.box.close(); setTimeout(() => root[to]?.open(), 0); }); b.innerHTML = icon; const w = el('span'); w.append(el('b', '', t), el('span', '', d)); b.append(w); list.append(b); }); inn.append(list);
       end.append(button('Abrir un proyecto', () => { D.box.close(); setTimeout(openFile, 0); }, 'is-left')); inn.append(end);
     }
     if (!D.busy) { const x = button('✕', close); x.setAttribute('aria-label', 'Cerrar'); top.append(x); } D.box.replaceChildren(inn);
