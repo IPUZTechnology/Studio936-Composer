@@ -51,7 +51,9 @@ jobs:
           open "$A"; sleep 20; screencapture -x fotos/0-escritorio.png || true; pgrep -f "Studio 9-36.app/Contents/MacOS" > /dev/null && echo "::notice::BIEN abre con doble clic" || echo "::error::FALLA no abrió"
           pkill -f "Studio 9-36.app/Contents/MacOS" || true; sleep 2; echo "APP=$A/Contents/MacOS/Studio 9-36" >> "$GITHUB_ENV"
       - name: Usarla y grabar
-        run: node pruebas/instalada.prueba.js 2>&1 | tee fotos/registro.txt; exit ${PIPESTATUS[0]}
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then clang -O2 pruebas/oido.c -framework CoreAudio -framework CoreFoundation -o "$RUNNER_TEMP/oido" && export OIDO="$RUNNER_TEMP/oido"; fi
+          node pruebas/instalada.prueba.js 2>&1 | tee fotos/registro.txt; exit ${PIPESTATUS[0]}
         env: { FOTOS: fotos }
       - if: always()
         uses: actions/upload-artifact@v4
