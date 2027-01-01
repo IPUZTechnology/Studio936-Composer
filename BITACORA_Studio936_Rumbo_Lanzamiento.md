@@ -28,6 +28,13 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **`node_modules` fuera de git:** estaban subidas las carpetas de instalación de tres aplicaciones (291 archivos que la página no usa). Se sacaron, y `.gitignore` ya las deja por fuera en todas.
 - Sin probar: iPad y celular de verdad, y micrófono real.
 
+## Tres detalles más de pantalla (1 ene 2027, en borrador)
+- **Practicar:** con un instrumento de nombre largo, como «Guitarra española», los ajustes tapaban el nombre del artista en pantallas de 1230 a 1440. Ahora la fila nunca pasa a la izquierda de su columna.
+- **Cabina:** los puestos vacíos («Invitar un bajo») quedaban debajo de un músico. Ahora cada puesto busca lugar según lo que mide la sala. Si no caben los tres, se esconde el último hasta que se mueva un músico.
+- **Librería en portátil bajito:** la barra cabe completa, con la tarjeta de la cuenta entera.
+- `recorrido.pantalla.js` ahora vigila los tres.
+- **La voz en el segundo equipo:** sale idéntica, muestra por muestra. La diferencia de 0,02 dB era de la prueba `nube-estudio`: en un equipo ocupado medía antes de que la voz terminara de limpiarse. Ahora espera más.
+
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
@@ -704,7 +711,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
 - Tema nuevo, «Empezar una canción» (31 dic), con dos fotos; van dieciocho.
 
-### El manual al día (1 ene 2027, sin publicar: espera el sí del Owner)
+### El manual al día (1 ene 2027, publicado con el sí del Owner)
 
 - **Pedido del Owner:** «Importante que el manual se vaya actualizando, ¿no?». El manual es esta guía.
 - **Cinco temas nuevos**, van veintitrés: «Tu nombre de artista», «Calíope, tu ayudante», «Una banda que te sigue», «Mi nube» y «Conectar mi equipo». Tres respuestas rápidas nuevas: cambio de computador, contraseña olvidada y grabación atrasada.
@@ -714,7 +721,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Para que siga al día:** la regla está en `CLAUDE.md`, y `pruebas/guia.prueba.mjs` falla si una aplicación nueva no tiene tema o si la guía nombra un botón que ya no existe con ese texto. No detecta un paso que cambió de orden ni una foto vieja: eso lo mira quien hace el cambio.
 - **Calíope** aprende de la guía: su cuaderno del servidor se armó otra vez. Se publica primero el estudio y después el servidor, para que no mande a un tema que todavía no existe.
 - **Al prender algo** (Calíope, correos, tiendas, separar canales), corregir su texto en la guía.
-- **Visto al tomar las fotos, sin tocar:** en Practicar, a 1366 px de ancho y con un instrumento de nombre largo («Guitarra española»), su botón tapa el nombre del artista. En la cabina, con una sola guitarra, su dibujo tapa el letrero «Invitar un bajo».
+- **Visto al tomar las fotos, y corregido en el PR 104:** en Practicar, a 1366 px de ancho y con un instrumento de nombre largo («Guitarra española»), su botón tapa el nombre del artista. En la cabina, con una sola guitarra, su dibujo tapa el letrero «Invitar un bajo».
 - **Pruebas:** `guia.prueba.mjs` y `guia.pantalla.js` (los veintitrés temas y a dónde lleva cada uno; computador, iPad y celular, en Chromium). **Sin probar:** iPad y celular de verdad.
 
 ## La pantalla de acordes (31 dic 2026, publicada el 1 ene 2027)
