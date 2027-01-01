@@ -793,8 +793,8 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Al público no le llegan** el logo, la foto ni los integrantes: nadie los ha revisado. Para mostrarlos hay que pasarlos por la revisión.
 - **Ya no sale «Rafael Ipuz»** a quien llega nuevo: la canción de muestra nace sin autor y el encabezado invita a poner el nombre.
 - **Para publicar:** primero el servidor, después el estudio. Si el estudio sale antes, la identidad queda en el equipo y sube sola cuando el servidor la reciba.
-- **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad y en Safari; las fotos de la guía de usuario muestran el encabezado viejo.
-- **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor.
+- **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad; las fotos de la guía de usuario muestran el encabezado viejo.
+- **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor. En el motor de Safari, `pruebas/pantalla/identidad-safari.js` (1376, 1194, 834 y 447 px): letras, logo y foto, guardar, la ventana, el Escenario y la hoja; no salió ninguna falla que corregir.
 - **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
 
 ## Tiple: qué falta (31 dic 2026)
