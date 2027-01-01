@@ -11,6 +11,7 @@ import { reproductor } from './canales.js';
 import { Console, deskKey, deskUp, busy, free, bring } from './Consola.jsx';
 import { Looper, loopKey } from './Looper.jsx';
 import { APLICACION, Novedad } from './Novedades.jsx';
+import { Sync } from './Sincronia.jsx';
 import { seVe, VERSION } from '../../legal/src/datos.mjs';
 import { constancia } from '../../legal/src/constancia.mjs';
 
@@ -34,3 +35,4 @@ function App() {
 window.Studio936LibreriaApp = { diseno, portada, tags, infoOf };
 M.setStems(reproductor()); M.mount((n) => createRoot(n).render(<App />), seVe() ? { versions: VERSION, proof: constancia } : null);
 if (APLICACION) { const n = document.createElement('div'); n.id = 's936Novedad'; document.body.append(n); createRoot(n).render(<Novedad />); }
+const spot = document.createElement('div'); spot.hidden = true; document.body.append(spot); createRoot(spot).render(<Sync />);

@@ -16,11 +16,13 @@ export const pad = (k, v) => { const d = copy(S.d); d.pads[S.sel][k] = v; set(d,
 let db = null; const base = () => db || (db = new Promise((ok, no) => { const r = indexedDB.open('s936_caja', 1); r.onupgradeneeded = () => ['sonidos', 'cajas'].forEach((n) => r.result.createObjectStore(n, { keyPath: 'id' })); r.onsuccess = () => ok(r.result); r.onerror = () => { db = null; no(r.error); }; }));
 const store = async (n, how, fn) => { const b = await base(); return new Promise((ok, no) => { const t = b.transaction(n, how), q = fn(t.objectStore(n)); t.oncomplete = () => ok(q.result); t.onerror = t.onabort = () => no(t.error); }); };
 async function shelf() { try { S.mine = (await store('cajas', 'readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at); S.sounds = (await store('sonidos', 'readonly', (s) => s.getAll())).sort((a, b) => b.at - a.at).map((x) => ({ id: x.id, name: x.name })); } catch (_) {} bump(); }
+// Lo que llega de otro equipo (js/respaldo.js).
+W.Studio936CajaPropia = () => { Object.keys(own).forEach((k) => own[k].lost && delete own[k]); shelf().then(() => warm()); };
 export async function saveBox(name) {
   name = name.trim().slice(0, 24); if (!name) return; const was = S.mine.find((x) => x.name.toLowerCase() === name.toLowerCase()), o = { id: was ? was.id : uid(), name, at: Date.now(), box: S.d.box, pads: copy(S.d.pads) };
-  try { await store('cajas', 'readwrite', (s) => s.put(o)); await shelf(); tell('Guardé tu caja «' + name + '», con sus sonidos y sus perillas. Queda en este navegador.'); } catch (_) { tell('No pude guardarla: el navegador no tiene espacio.', true); }
+  try { await store('cajas', 'readwrite', (s) => s.put(o)); await shelf(); tell('Guardé tu caja «' + name + '», con sus sonidos y sus perillas.'); W.Studio936Respaldo?.soon(); } catch (_) { tell('No pude guardarla: el navegador no tiene espacio.', true); }
 }
-export async function dropBox(o) { await store('cajas', 'readwrite', (s) => s.delete(o.id)).catch(() => {}); await shelf(); tell('Quité la caja «' + o.name + '». Tus sonidos siguen guardados.'); }
+export async function dropBox(o) { await store('cajas', 'readwrite', (s) => s.delete(o.id)).catch(() => {}); W.Studio936Respaldo?.gone('caja', o.id); await shelf(); tell('Quité la caja «' + o.name + '». Tus sonidos siguen guardados.'); }
 export function useBox(o) { const d = copy(S.d); d.box = o.box; d.pads = C.clean({ box: o.box, pads: o.pads }).pads; set(d, 'Tu caja «' + o.name + '», con el mismo ritmo.'); }
 export const setBox = (id) => set(C.swapBox(S.d, id), 'Caja ' + C.BOXES.find((b) => b[0] === id)[1] + ', con el mismo ritmo y tus perillas.');
 
@@ -35,7 +37,7 @@ function file(box) {
   }).catch((e) => { delete files[box]; throw e; }));
 }
 function ownSound(id) {
-  return own[id] || (own[id] = store('sonidos', 'readonly', (s) => s.get(id)).then((r) => { if (!r) throw new Error('no está'); const b = ctx().createBuffer(1, r.x.length, r.rate); b.copyToChannel(r.x, 0); let top = 0; for (const v of r.x) top = Math.max(top, Math.abs(v)); return (own[id].ok = { buf: b, on: 0, dur: b.duration, gain: top > 0 ? .7 / top : 1, name: r.name }); }).catch((e) => { own[id].lost = true; throw e; }));
+  return own[id] || (own[id] = store('sonidos', 'readonly', (s) => s.get(id)).then((r) => { if (!r?.x?.length) throw new Error('no está'); const b = ctx().createBuffer(1, r.x.length, r.rate); b.copyToChannel(r.x, 0); let top = 0; for (const v of r.x) top = Math.max(top, Math.abs(v)); return (own[id].ok = { buf: b, on: 0, dur: b.duration, gain: top > 0 ? .7 / top : 1, name: r.name }); }).catch((e) => { own[id].lost = true; throw e; }));
 }
 const smp = (s) => (!s ? null : Array.isArray(s) ? files[s[0]]?.ok?.[s[1]] || null : own[s.own]?.ok || null), need = (s) => (Array.isArray(s) ? file(s[0]) : ownSound(s.own));
 export const nameOf = (s, i) => (!s ? 'Tu sonido' : Array.isArray(s) ? names[s[0]]?.[s[1]]?.[0] || 'Pad ' + (i + 1) : s.name), lost = (s) => !!(s && s.own && own[s.own]?.lost), sound = (i = S.sel) => smp(S.d.pads[i].s);
@@ -128,11 +130,11 @@ export async function toLane(list) {
 // ── Tus sonidos ──
 const mono = (b) => { const o = new Float32Array(b.length); for (let k = 0; k < b.numberOfChannels; k++) { const x = b.getChannelData(k); for (let i = 0; i < o.length; i++) o[i] += x[i] / b.numberOfChannels; } return o; };
 async function addSound(x, rate, name) {
-  const id = uid(); await store('sonidos', 'readwrite', (s) => s.put({ id, name, rate, x, at: Date.now() })); await ownSound(id); S.sounds.unshift({ id, name }); useSound({ own: id, name }, 'Quedó en el pad ' + (S.sel + 1) + '. Recórtalo con las líneas blancas o cámbiale el tono con las perillas.');
+  const id = uid(); await store('sonidos', 'readwrite', (s) => s.put({ id, name, rate, x, at: Date.now() })); W.Studio936Respaldo?.soon(); await ownSound(id); S.sounds.unshift({ id, name }); useSound({ own: id, name }, 'Quedó en el pad ' + (S.sel + 1) + '. Recórtalo con las líneas blancas o cámbiale el tono con las perillas.');
 }
 export function useSound(s, words) { const d = copy(S.d), p = d.pads[S.sel]; p.s = s; p.in = 0; p.out = 1; set(d, words || 'Ahora el pad ' + (S.sel + 1) + ' suena así.'); need(s).then(() => { if (S.open && !S.on) { play1(S.sel, .85, ctx().currentTime); flash(S.sel); } bump(); }).catch(() => {}); }
 export async function preview(s) { ctx().resume(); try { await need(s); hit(ctx(), boot().out, boot().live, S.sel, { ...C.newPad('urbana', S.sel), s }, .85, ctx().currentTime); } catch (_) { tell('Ese sonido no cargó.', true); } }
-export async function forget(id) { await store('sonidos', 'readwrite', (s) => s.delete(id)).catch(() => {}); S.sounds = S.sounds.filter((x) => x.id !== id); delete own[id]; const d = copy(S.d); let used = false; d.pads.forEach((p) => { if (p.s?.own === id) { p.s = null; used = true; } }); if (used) { S.d = d; keep(); } tell('Borré ese sonido.'); }
+export async function forget(id) { await store('sonidos', 'readwrite', (s) => s.delete(id)).catch(() => {}); W.Studio936Respaldo?.gone('sonido', id); S.sounds = S.sounds.filter((x) => x.id !== id); delete own[id]; const d = copy(S.d); let used = false; d.pads.forEach((p) => { if (p.s?.own === id) { p.s = null; used = true; } }); if (used) { S.d = d; keep(); } tell('Borré ese sonido.'); }
 export async function micOn() {
   if (S.mic) return micOff(); if (T()?.isRecordingActive?.()) return tell('Hay otra grabación andando. Termínala primero.', true); stop(); const me = S.mic = { wait: true }; bump(); let stream = null;
   try { stream = await (W.Studio936Entrada ? W.Studio936Entrada.open({ title: '¿Por dónde entra tu sonido?', go: '● Grabar' }) : navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } })); } catch (_) { if (S.mic === me) { S.mic = null; tell('No pude abrir el micrófono. Revisa el permiso del navegador.', true); } return; }

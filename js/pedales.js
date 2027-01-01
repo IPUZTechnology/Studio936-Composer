@@ -125,7 +125,7 @@
   const T = () => root.Studio936TrackRecorder, bpmNow = () => 240 / T().barSeconds();
   // Los sonidos que cada quien arma y guarda, en este equipo.
   const MINE = 's936_pedales_mios_v1', mine = (board) => { try { const l = JSON.parse(localStorage.getItem(MINE) || '{}')[board]; return Array.isArray(l) ? l.filter((m) => m && typeof m.name === 'string').slice(0, 24) : []; } catch (_) { return []; } };
-  const keep = (board, list) => { try { localStorage.setItem(MINE, JSON.stringify({ ...JSON.parse(localStorage.getItem(MINE) || '{}'), [board]: list })); return true; } catch (_) { return false; } };
+  const keep = (board, list) => { try { localStorage.setItem(MINE, JSON.stringify({ ...JSON.parse(localStorage.getItem(MINE) || '{}'), [board]: list })); root.Studio936Respaldo?.soon(); return true; } catch (_) { return false; } };
   const racks = new Map(); let dry = ''; // canal que se está oyendo sin pedales, solo mientras la pedalera está abierta
   const fxOf = (id) => T().laneFx(id), apply = (r) => r.rack.set(fxOf(r.id), bpmNow(), dry === r.id);
   // Por dónde debe entrar el sonido de un canal para llegar a dest con sus pedales.
@@ -196,8 +196,8 @@
     const hush = (on) => { dry = on ? id : ''; raw.setAttribute('aria-pressed', String(on)); refresh(id); }; raw.setAttribute('aria-pressed', 'false'); raw.onclick = () => hush(dry !== id); bye.onclick = close;
     // Guardar lo que está puesto con un nombre propio; borrar, solo los propios.
     const store = el('button', '', 'Guardar el mío'), drop = el('button', '', 'Borrar este');
-    store.onclick = () => { const said = prompt('Nombre de tu sonido (por ejemplo, Funk mío):', ''), name = (said || '').trim().slice(0, 24); if (!name) return; if (B.presets[name]) { alert('«' + name + '» ya es uno de los sonidos listos. Ponle otro nombre.'); return; } fx.preset = name; keep(board, [...mine(board).filter((m) => m.name !== name), { name, pedals: JSON.parse(JSON.stringify(fx.pedals)) }]); save(); choices(); set.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
-    drop.onclick = () => { if (!confirm('¿Borrar «' + fx.preset + '» de tus sonidos? El canal sigue sonando igual.')) return; keep(board, mine(board).filter((m) => m.name !== fx.preset)); fx.preset = ''; save(); choices(); };
+    store.onclick = () => { const said = prompt('Nombre de tu sonido (por ejemplo, Funk mío):', ''), name = (said || '').trim().slice(0, 24); if (!name) return; if (B.presets[name]) { alert('«' + name + '» ya es uno de los sonidos listos. Ponle otro nombre.'); return; } fx.preset = name; const old = mine(board).find((m) => m.name === name); keep(board, [...mine(board).filter((m) => m.name !== name), { ...(old?.id ? { id: old.id } : {}), name, pedals: JSON.parse(JSON.stringify(fx.pedals)) }]); save(); choices(); set.querySelector('[aria-checked=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); };
+    drop.onclick = () => { if (!confirm('¿Borrar «' + fx.preset + '» de tus sonidos? El canal sigue sonando igual.')) return; const out = mine(board).find((m) => m.name === fx.preset), N = root.Studio936Nube; if (out && N) root.Studio936Respaldo?.gone('pedal', out.id || board + '.' + N.hash(out.name)); keep(board, mine(board).filter((m) => m.name !== fx.preset)); fx.preset = ''; save(); choices(); };
     act.append(play, raw, store, drop, bye); head.append(title, set, act);
     const table = el('div', 's936pd-board'), jack = (t) => { const j = el('div', 's936pd-jack'); j.append(el('i'), t); return j; }, cable = () => { const c = el('div', 's936pd-cable'); c.innerHTML = CABLE; return c; };
     function fill() {
