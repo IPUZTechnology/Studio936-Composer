@@ -116,8 +116,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
 .s936en-cfg>.is-style{padding:0}.s936en-cfg .is-style .es-chip{width:auto;height:38px;border-radius:12px;font:600 14px/1 Inter,system-ui,sans-serif}
 .s936en-cfg div button{width:34px;height:34px;border:0;border-radius:9px;background:none;color:#fff;font-size:18px;font-weight:700}.s936en-cfg div button.is-keep{width:auto;padding:0 10px;font-size:13px;color:#ffc857}.s936en-cfg div button:hover{background:rgba(255,255,255,.1)}
 .s936en-cfg>button[aria-expanded=true]{background:#0d4a48;box-shadow:inset 0 0 0 1.500px #26e8e0}
-@media (min-width:1100px){.s936en-cfg.s936en-cfg{flex-wrap:nowrap;width:max-content;align-self:center;position:relative;left:50%;transform:translateX(-50%)}}
-@media (min-width:1100px) and (max-width:1230px){.s936en-cfg.s936en-cfg{align-self:flex-start;left:0;transform:none}}
+@media (min-width:1100px){.s936en-cfg.s936en-cfg{flex-wrap:nowrap;width:max-content;align-self:flex-start;margin-inline:auto}}
 @media (min-width:1100px) and (max-width:1330px){.s936en-cfg.s936en-cfg{gap:5px}.s936en-cfg span.is-name{display:none}.s936en-cfg>*{padding:0 7px}.s936en-cfg .s936pr-papel button{padding:0 8px}.s936en-cfg .is-style .es-chip{min-width:0}.s936en-cfg .es-chip span{display:none}}
 .s936en-cfg .s936pr-papel{padding:0 3px;gap:2px}.s936en-cfg .s936pr-papel button{width:auto;height:32px;padding:0 12px;border-radius:9px;font:700 13.5px/1 Inter,system-ui,sans-serif;color:#b9cecb;white-space:nowrap}.s936en-cfg .s936pr-papel button[aria-pressed=true]{background:#0d4a48;color:#fff;box-shadow:inset 0 0 0 1.500px #26e8e0}.s936en-cfg .s936pr-papel button:disabled{opacity:.45;cursor:default}
 .s936pr-tono{display:flex;align-items:baseline;justify-content:center;gap:5px;min-width:84px;white-space:nowrap;font-weight:700}.s936pr-tono b{font-size:19px;color:#26e8e0}.s936pr-tono small{font-size:12px;color:#9fb5b1}
