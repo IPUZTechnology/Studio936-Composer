@@ -531,6 +531,17 @@ window.Studio936SuiteProChart = (() => {
     // bpm: el de ese tiempo, cuando la banda sigue a una grabación que se mueve.
     beat: (steps, i, at, bpm) => songAside(() => { _chartRhythmSteps = steps; _exportAt = at; scheduleChartPracticeGroove(steps[i], steps[i].rhythm, { bpm: bpm || getSongBpm(), style: getCurrentChartStyle() }); })
   };
+  // «Solo el ritmo» (empezar/): la canción nació sin acordes y la batería y la percusión suenan igual. Un silencio puesto sobre un acorde sigue siendo silencio.
+  function scheduleBareRhythm(step, bridgeState) {
+    const orq = window.Studio936Orquesta; if (!orq?.ritmo?.() || !hasMainAudioEngine()) return false;
+    const bpm = Number(bridgeState?.bpm || getCurrentChartBpm()) || 95, style = String(bridgeState?.style || getCurrentChartStyle() || "pop").toLowerCase(), beat = Math.max(0, Math.min(3, Number(step?.beat) || 0)), bar = Number(step?.bar) || 0;
+    for (let sub = 0; sub < 4; sub += 1) {
+      const step16 = beat * 4 + sub, offset = sub * 15 / bpm, late = orq.on() ? orq.step({ style, bpm, step: step16, bar, section: step?.section, chord: "", next: "", left: 16 - step16, since: step16, notes: [], when: mainEngineWhen(offset), ritmo: true }) : 0;
+      if (!(orq.on() && orq.silent("drums")) && !_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset + late, bar);
+      if (_chartRhythmPulse && sub === 0) playEngineClick(beat === 0, offset);
+    }
+    return true;
+  }
   function scheduleChartPracticeGroove(step, mode, bridgeState) {
     // Cambio 412: si el canal Chart está muteado (o hay Solo activo en
     // Lyric, silenciando a todos los demás), no se programa ningún
@@ -539,6 +550,7 @@ window.Studio936SuiteProChart = (() => {
     // andando igual con o sin sonido real.
     if (!isChartChannelAudible()) return true;
     const normalizedMode = normalizeRhythmMode(mode || step?.rhythm || "hit");
+    if (!step?.chord && scheduleBareRhythm(step, bridgeState)) return true;
     if (normalizedMode === "rest") {
       if (_chartRhythmPulse) playEngineClick(Number(step?.beat || 0) === 0, 0);
       return true;
@@ -1335,7 +1347,7 @@ window.Studio936SuiteProChart = (() => {
       publishChartHarmonyStep(step, mode);
       emitChartPracticeStep(step, mode);
 
-      if (mode === "hit" || mode === "repeat" || mode === "hold" || mode === "rest") {
+      if (mode === "hit" || mode === "repeat" || mode === "hold" || mode === "rest" || !step.chord) {
         scheduleChartPracticeGroove(step, mode, bridgeState);
       }
 

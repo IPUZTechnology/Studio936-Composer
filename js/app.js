@@ -3442,6 +3442,9 @@ function installStudio936AppBridge(){
         // que ya existen y ya están probados.
         getProjectSnapshot: () => { try { return window.Studio936SongVoz.attach(JSON.parse(getProjectJson())); } catch(_) { return null; } },
         // Una canción guardada, completada igual que cuando se abre. No abre nada.
+        // El número de su canción en la Librería viaja con ella: así se reconoce aunque le cambien el nombre.
+        getSongId: () => project.cancionId || null,
+        setSongId: (id) => { if((project.cancionId || null) === (id || null)) return; if(id) project.cancionId = id; else delete project.cancionId; saveProject(false); },
         fillProject: (p) => modelNormalizeProject(JSON.parse(JSON.stringify(p || {})), styles, instruments),
         loadProject: (projectObj) => {
             try {
