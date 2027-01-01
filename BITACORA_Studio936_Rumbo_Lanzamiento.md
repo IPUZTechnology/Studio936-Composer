@@ -12,7 +12,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 **En camino, en este orden**
 1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): publicado (31 dic); falta su oído. Sección «Con qué suena la melodía».
 2. **«Empezar una canción»**: publicada (1 ene 2027, con el sí del Owner), con la guía al día. Falta su oído, sobre todo salsa, cumbia y bolero. Está en su sección.
-3. **Tiple**: construido con cuerdas de acero nuestras (golpe y solista), espera el sí de publicar. Sección «El tiple, en el estudio». Falta uno grabado de verdad: «Tiple: qué falta».
+3. **Tiple**: construido con cuerdas de acero nuestras (golpe y solista), publicado el 1 ene 2027. Sección «El tiple, en el estudio». Falta uno grabado de verdad: «Tiple: qué falta».
 
 ## Todo el estudio, probado junto (1 ene 2027)
 Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un cliente nuevo, sin cuenta, del video de entrada a «Enviar a revisión», en portátil (1366), iPad acostado y parado, y celular. Todo abre sin errores. Se corrigieron siete detalles de pantalla; el sonido no se tocó:
@@ -947,8 +947,8 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Muestras armadas** (1 ene 2027, fuera del repositorio): cuatro órdenes de tres con nuestras cuerdas de acero. La primera le pareció «muy parecida». Pidió dos maneras de tocar: **golpe**, con las 12 cuerdas casi juntas y distinguiendo delgadas y gruesa (tres versiones, falta que escoja), y **solista**, punteo en la escala con notas solas, dúos y tríadas. Escogió el golpe 3. Al solista con octavas muy al frente le oyó arpa llanera: medido contra sus videos, le sobraban agudos (unos 10 dB entre 1 y 4 kHz) y le faltaba bordón; se corrigió en otras dos versiones, con uña y madera al atacar. Falta que las oiga. **El golpe correcto** (video del Owner, solo referencia): 3/4 a unas 156 negras; la mano baja, sube, baja, sube y baja, y en la sexta corchea sube sin tocar; fuerte en 1 y 3, bordón al frente, cuerdas menos pegadas que en el golpe 3. Hay dos versiones con esas medidas. **Bambuco** (1 ene): al Owner le sonaba más a tiple el primer golpe, pero con disonancias. Causa: cada acorde seguía 120 ms encima del siguiente, a solo 7 dB; además el golpe apagado usaba siempre las mismas tres notas y las tres cuerdas de un orden quedaban algo separadas. Corregido en dos versiones, una con el color de siempre y otra acercada a un bambuco de festival que mandó como referencia (directo, brillante entre 1 y 4 kHz). **Al construirlo: un orden que se vuelve a tocar apaga lo que traía.** No es un tiple grabado.
 - Cuando haya un tiple grabado, reemplaza al armado en `herramientas/tiple.py` y lo demás queda igual.
 
-## El tiple, en el estudio (1 ene 2027, sin publicar)
-Sí del Owner para construirlo: «constrúyelo, lo mejor del tiple». Publicar necesita otro sí.
+## El tiple, en el estudio (1 ene 2027, publicado)
+Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para publicarlo («vamos con el tiple»).
 
 - **Dos maneras de tocar**, en Típicos: «Tiple, golpe» (sonido de Bambuco 2) y «Tiple, solista» (el que midió más cerca de sus videos). Se escogen en la práctica, en los canales, en la banda y en la cabina.
 - **Afinación**, debajo de los de cuerda: Re La Fa Do (principal) o Mi Si Sol Re. Se recuerda en ese equipo; no viaja con la canción.
