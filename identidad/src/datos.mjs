@@ -1,6 +1,7 @@
 // Qué identidad se ve: la propia de la canción, la de la cuenta o solo el nombre que trae. Sin pantalla, para poder probarlo.
 export const COLORES = [['#00e5c3', 'Turquesa', 'Turquoise'], ['#f4c56a', 'Dorado', 'Gold'], ['#ff7d5c', 'Coral', 'Coral'], ['#ff6fa8', 'Rosa', 'Pink'], ['#a99bff', 'Violeta', 'Violet'], ['#dfe9ea', 'Plata', 'Silver']];
-export const BASE = { who: 'solista', form: 'letrero', type: 'cartel', color: COLORES[0][0], art: null, people: [], logo: '', photo: '' };
+/** Mientras nadie escoja, el nombre sale en cursiva y de un solo color, como siempre estuvo. */
+export const BASE = { who: 'solista', form: 'letrero', type: 'firma', color: COLORES[0][0], art: null, people: [], logo: '', photo: '' };
 const BLANCO = ['', 'Autor no definido', 'Undefined author', 'Rafael Ipuz']; // el último era el nombre de muestra con el que nacían todas las canciones
 const igual = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
 export const enBlanco = (autor) => BLANCO.some((b) => igual(b, autor));
