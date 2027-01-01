@@ -33,7 +33,7 @@
   // no quedar pegada.
   let _panelForcedSectionKey = null;
   let mediaStream = null;
-  let tape = null;      // lo que se está grabando (js/grabar.js): { rec, lane, late, marks }
+  let tape = null;      // lo que se está grabando (js/grabar.js): { rec, lane, late, marks, plan }. plan: qué entrada va a cada canal, si se dijo en «Conectar mi equipo»
   let opening = false;  // mientras se abre la entrada
   let keeping = false;  // mientras se guarda la toma que acaba de parar
   // Owner: "un canal se graba donde se necesite... si pasa de sección a
@@ -1089,8 +1089,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // que las tomas ya guardadas. Así una segunda grabación en el mismo
   // canal aparece como su propia franja, al lado de la anterior, en
   // vez de taparla o pisarla.
-  function liveTrack() {
-    const all = [...document.querySelectorAll('.s936tr-lanerow.is-selected .s936tr-lanetrack')];
+  const liveLanes = () => (tape ? (tape.plan || [tape]).map(x => x.lane) : []);
+  function liveTrack(lane) {
+    const all = [...document.querySelectorAll('.s936tr-lanerow')].filter(r => r.dataset.instrument === lane).flatMap(r => [...r.querySelectorAll('.s936tr-lanetrack')]);
     return all.find(t => { const i = trackInfo(t); return i.max > 0 && recordStartSongSec >= i.start - 0.05 && recordStartSongSec < i.start + i.max / i.px - 0.05; }) || all[0] || null;
   }
   function ensureLiveClipBox(track) {
@@ -1117,8 +1118,14 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const source = ctx.createMediaStreamSource(stream);
       const analyser = ctx.createAnalyser();
       analyser.fftSize = 1024;
-      source.connect(analyser);
-      _liveWaveformAnalyser = analyser;
+      // Con una entrada para cada canal, cada onda sale de la suya.
+      const plan = tape?.plan, parts = plan ? ctx.createChannelSplitter(2) : null; if (plan) source.connect(parts);
+      const views = (plan || [tape]).map(({ lane, side }, i) => { const ear = i ? ctx.createAnalyser() : analyser; ear.fftSize = 1024; if (plan) parts.connect(ear, side); else source.connect(ear); return liveView(lane, ear); });
+      _liveWaveformAnalyser = { disconnect() { try { source.disconnect(); parts?.disconnect(); } catch (_) {} } };
+      const frame = () => { _liveWaveformRAF = requestAnimationFrame(frame); views.forEach(v => v()); }; frame();
+    } catch (_) {}
+  }
+  function liveView(lane, analyser) {
       const dataArray = new Uint8Array(analyser.fftSize);
       const dpr = window.devicePixelRatio || 1;
       let canvas = null, g = null, drawX = 0;
@@ -1138,9 +1145,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         g.scale(dpr, dpr);
         drawX = 0;
       }
-      function frame() {
-        _liveWaveformRAF = requestAnimationFrame(frame);
-        const track = liveTrack();
+      return () => {
+        const track = liveTrack(lane);
         if (!track) return;
         const box = ensureLiveClipBox(track);
         ensureCanvas(box);
@@ -1152,9 +1158,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         g.fillStyle = 'rgba(255,255,255,.88)';
         g.fillRect(drawX, Math.min(yMin, yMax), 1.6, Math.max(1, Math.abs(yMax - yMin)));
         drawX += 1.6;
-      }
-      frame();
-    } catch (_) {}
+      };
   }
   function stopLiveWaveform() {
     if (_liveWaveformRAF) { try { cancelAnimationFrame(_liveWaveformRAF); } catch (_) {} _liveWaveformRAF = null; }
@@ -1170,8 +1174,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const timerEl = panelEl && panelEl.querySelector('.s936tr-timer');
       if (timerEl) timerEl.textContent = fmtTime(recordSeconds);
       try {
-        const track = liveTrack();
-        if (track) {
+        for (const lane of liveLanes()) {
+          const track = liveTrack(lane); if (!track) continue;
           const secondsPerBar = Number(track.dataset.secondsPerBar) || 0;
           const box = ensureLiveClipBox(track);
           let liveLabel = box.querySelector('.s936tr-live-timerlabel');
@@ -1244,12 +1248,18 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (!getCurrentSectionKey()) { toast('⚠️ Primero agrega una parte a la canción (Verso, Coro…), para saber dónde queda lo que grabes.'); return; }
     opening = true; const lane = currentInstrument, ctx = getMainAudioCtx(); let rec = null, stream = null;
     // El canal tiene que estar a la vista para que la onda se vaya viendo. Se alista antes de grabar: si es nuevo, la pantalla se redibuja y la canción vuelve al comienzo del compás.
-    const here = getCurrentSectionKey(); if (!listReservedInstruments(here).includes(lane)) { reserveInstrumentLane(here, lane); announce({ sectionKey: here, instrument: lane, reserved: true }); await new Promise((ok) => setTimeout(ok, 60)); }
-    try { stream = await ensureMic(); if (stream) rec = await window.Studio936Grabar.start(ctx, stream); }
-    catch (e) { console.error('[Track Recorder] no se pudo grabar', e); toast('⚠️ No se pudo empezar a grabar. Prueba otra vez.'); releaseMic(); }
+    let plan = null; try {
+      stream = await ensureMic(); if (stream) {
+        plan = window.Studio936Entrada?.plan?.(stream, lane) || null;
+        const here = getCurrentSectionKey(), fresh = (plan ? plan.map(x => x.lane) : [lane]).filter(l => !listReservedInstruments(here).includes(l));
+        if (fresh.length) { fresh.forEach(l => reserveInstrumentLane(here, l)); announce({ sectionKey: here, instrument: fresh[0], reserved: true }); await new Promise((ok) => setTimeout(ok, 60)); }
+        rec = await window.Studio936Grabar.start(ctx, stream);
+      }
+    } catch (e) { console.error('[Track Recorder] no se pudo grabar', e); toast('⚠️ No se pudo empezar a grabar. Prueba otra vez.'); releaseMic(); }
     opening = false; if (!rec) return;
     // marks: en qué instante estaba sonando qué segundo de la canción. Uno al comenzar, si ya venía sonando, y otro cada vez que arranca o repite (ver placeTape).
-    tape = { rec, lane, late: window.Studio936Grabar.late(ctx, stream), marks: [songClock()].filter(Boolean) };
+    if (plan?.length > 1) toast('Grabando ' + plan.map(x => '«' + infoOf(x.lane).label + '»').join(' y ') + ', cada una en su canal.');
+    tape = { rec, lane, plan, late: window.Studio936Grabar.late(ctx, stream), marks: [songClock()].filter(Boolean) };
     const mine = tape; stream.getAudioTracks()[0]?.addEventListener('ended', () => { if (tape === mine) { toast('Se desconectó la entrada. Guardo lo que alcanzaste a grabar.'); window.Studio936RecordHub ? window.Studio936RecordHub.toggleFromButton() : stopAndSaveTake(); } });
     recordAnchorCtxTime = ctx.currentTime;
     muteBackingChannels();
@@ -1303,7 +1313,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   async function stopRecording() {
     const run = tape; if (!run) return null; tape = null;
     stopRecordTimer(); stopLiveWaveform(); restoreBackingChannels();
-    try { return { ...run, ...await run.rec.end() }; } finally { releaseMic(); }
+    try { return { ...run, ...await run.rec.end(run.plan ? run.plan.length > 1 ? 'dos' : run.plan[0].side : undefined) }; } finally { releaseMic(); }
   }
 
   async function stopAndSaveTake() {
@@ -1311,7 +1321,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     try {
       const got = await stopRecording(); recordSeconds = 0;
       if (!got || got.dur < .1) { toast('⚠️ La grabación quedó muy corta: no se guardó nada.'); return false; }
-      await saveTape(got); return true;
+      await saveTapes(got); return true;
     } catch (e) { console.error('[Track Recorder] no se pudo guardar', e); toast('⚠️ Error al guardar la toma: ' + (e?.message || e)); return false; }
     finally { keeping = false; renderPanelBody(); }
   }
@@ -1398,6 +1408,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   // Owner: "la grabación puede cruzar de una sección a la siguiente sin parar... debe empalmar" -- se corta
   // en la muestra exacta de cada límite y se guarda una toma por parte (groupAt dice cómo se vuelven a pegar).
   // Lo que se oyó antes de darle ▶ no se bota: queda escondido al comienzo del primer pedazo, y se recupera estirando el borde.
+  async function saveTapes(got) {
+    // El aparato solo mandó una entrada (repetida en las dos): va al primer canal y no se duplica.
+    const all = got.tapes ? got.plan.map((x) => ({ ...got, ...got.tapes[x.side], lane: x.lane })) : [got], heard = all.length > 1 && !got.same ? all.filter((x) => x.peak >= .002) : all.slice(0, 1), use = heard.length ? heard : all.slice(0, 1);
+    const ends = []; for (const one of use) ends.push(await saveTape(one)); const no = ends.find((e) => e[0] !== '✅'), quiet = all.filter((x) => !use.includes(x)).map((x) => '«' + infoOf(x.lane).label + '»');
+    toast(no || (ends.length > 1 ? '✅ ' + use.map((x) => '«' + infoOf(x.lane).label + '»').join(' y ') + ' quedaron guardadas, cada una en su canal.' : ends[0]) + (quiet.length ? ' A ' + quiet[0] + ' no le llegó sonido.' : ''));
+  }
   async function saveTape(got) {
     const G = window.Studio936Grabar, spb = barSec(), bounds = (chartApi().getSongSectionBoundaries?.() || []).map(b => ({ key: b.instanceKey || b.section, label: b.label, from: b.startSec, to: b.endSec })), saved = [];
     for (const lap of G.laps(got, recordStartSongSec)) {
@@ -1414,9 +1430,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     }
     announce({ sectionKey: saved[0].section, instrument: got.lane });
     const name = infoOf(got.lane).label;
-    if (saved.some(t => !t.kept)) toast('⚠️ El navegador no tiene espacio: la toma de «' + name + '» suena, pero se pierde al cerrar. Bájala desde la lista de pistas.');
-    else if (got.peak < .002) toast('⚠️ No llegó sonido a «' + name + '». Revisa la entrada y el volumen del micrófono.');
-    else toast('✅ Toma guardada en «' + name + '»' + (saved.hidden ? '. Suena la última vuelta; las anteriores quedaron en la lista de pistas.' : saved.length > 1 ? ', repartida en ' + saved.length + ' partes.' : '.'));
+    if (saved.some(t => !t.kept)) return ('⚠️ El navegador no tiene espacio: la toma de «' + name + '» suena, pero se pierde al cerrar. Bájala desde la lista de pistas.');
+    else if (got.peak < .002) return ('⚠️ No llegó sonido a «' + name + '». Revisa la entrada y el volumen del micrófono.');
+    return ('✅ Toma guardada en «' + name + '»' + (saved.hidden ? '. Suena la última vuelta; las anteriores quedaron en la lista de pistas.' : saved.length > 1 ? ', repartida en ' + saved.length + ' partes.' : '.'));
   }
 
   async function ensureTakePlayable(take) {
@@ -2273,7 +2289,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.Studio936TrackRecorder = {
     muteChart: () => { chartState().muted = true; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} refreshLivePlaybackGains(''); },
     localAudio: loadLocalAudio, songLanes, songAudio, sortLanes, keepAudio, wav: audioBufferToWavBlob, nextVoice, forgetAudio: (id) => trashTake({ id }),
-    recordTarget: () => infoOf(currentInstrument).label,
+    recordTarget: () => (tape ? tape.plan || [tape] : window.Studio936Entrada?.expect?.(currentInstrument) || [{ lane: currentInstrument }]).map(x => infoOf(x.lane).label).join(' y '), selectLane,
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,

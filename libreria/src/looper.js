@@ -79,7 +79,7 @@ export async function mic(again) {
 }
 
 // ── Grabar ──
-const inLate = (t) => (air(t) ? Number(stream?.getAudioTracks()[0]?.getSettings?.().latency) || 0 : 0);
+const inLate = (t) => (air(t) && stream ? W.Studio936Grabar.base(ctx(), stream) - outLate() : 0); // con la medida de «Conectar mi equipo» si la hay
 const cut = (r, j, until) => { const x = W.Studio936Bloques.trim(r.ear.chunks, R(), r.at + j * r.n / R() + r.late - PAD, r.n / R() + 2 * PAD); if (until != null) { const e = Math.round((until + PAD) * R()), f = Math.round(.015 * R()); for (let i = Math.max(0, e - f); i < x.length; i++) x[i] *= i < e ? (e - i) / f : 0; } return x; };
 // El pedal grande. at: el momento exacto en que se pisó.
 let pressing = false;
