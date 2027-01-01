@@ -914,7 +914,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 **Sin decidir:** las sugerencias A a F (estados, revisar primero al artista, historial por versión, declaración, letras dudosas, porcentajes) y si el Escenario también pide aprobación. No se conecta ningún distribuidor ni se programa sin el sí del Owner.
 
-## El menú de los dueños (2026-12-31, maqueta, sin aprobar)
+## El menú de los dueños (publicado el 2027-01-01)
 
 - **Pedido del Owner:** juntar en la Librería, en un submenú como el de Google, las aprobaciones y todo lo que administran los dueños. Solo lo ven ellos. Las claves se ponen al final, cuando todo esté claro.
 - **Propuesta:** un botón de nueve puntos arriba a la derecha de la Librería, con el número de lo que espera. Abre seis partes: Revisión y Cuentas (las pantallas de hoy, sin cambios; salen del menú de la izquierda), Reportes (hoy al final del Escenario), Conexiones, Gasto y Planes.
@@ -924,8 +924,8 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Habría que construir en el servidor:** prender y apagar servicios, el tope, el aviso por correo, el resumen del gasto y los planes. Los reportes los ve hoy `STUDIO_STAGE_ADMINS`; pasarían a `STUDIO_OWNERS`.
 - **Maqueta:** `maquetas/duenos/`. `node maquetas/duenos/armar.js <carpeta>` usa la Librería real y le hace los cambios al armarla; `libreria/` no se toca. Cifras y personas inventadas.
 
-### Construido (2027-01-01, sin publicar)
-Rafael dijo que sí a construir la parte administrativa. Publicar necesita otro sí.
+### Construido (2027-01-01, publicado)
+Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero el servidor (PR 4) y después el estudio (PR 89). Los conectores de venta subieron apagados, sin claves.
 - `libreria/src/Duenos.jsx`: los nueve puntos y las pantallas Reportes, Conexiones, Gasto y Planes. Revisión y Cuentas son las de antes; salieron del menú de la izquierda. Los reportes ya no salen en el Escenario a los dueños.
 - Todo lo decide el servidor (`/api/duenos`, `/api/tiendas` y `/api/cuentas` de `studio936-composer-api`). Las claves siguen en Cloudflare: la pantalla solo sabe si están puestas.
 - Apagar un servicio vale de inmediato para todos. El estudio lo dice con sus palabras («está apagado por ahora») en la letra, el Karaoke, Cántalo y separar canales.
