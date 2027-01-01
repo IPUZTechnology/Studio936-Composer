@@ -3,13 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { M, Ico, Btn, Cover, see, many } from '../../libreria/src/piezas.jsx';
 import { Negocio } from './Negocio.jsx';
-import { waiting } from '../../libreria/src/Revision.jsx';
+import { waiting, countReview } from '../../libreria/src/Revision.jsx';
 
 export const D = { reports: [
   { id: 'x1', title: 'Calle encendida', by: 'Marina Duarte', escena: 'ciudad', colores: 'neon', n: 3, hidden: true, notes: ['Ese coro es de otra canción', 'Se parece mucho a una que ya salió'] },
   { id: 'x2', title: 'Último bus', by: 'Tomás Arce', escena: 'ruta', colores: 'atardecer', n: 1, hidden: false, notes: ['Tiene groserías y no lo dice'] }],
   on: { caliope: true, melodias: true, letra: true, master: false, separar: true }, cap: 10, warn: true }, put = (x) => { Object.assign(D, x); M.bump(); };
 const usd = (v) => (v < 0 ? '−' : '') + 'US$' + Math.abs(v).toFixed(2).replace('.', ','), SPENT = 4.2;
+export const lookOwners = () => countReview();
 export const OWN = ['review', 'accounts', 'reports', 'links', 'spend', 'biz'], FIND = ['review', 'accounts'];
 const P = { nueve: 'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01', reports: 'M6 21V4h11l-2 4 2 4H6', links: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4', spend: 'M4 20V11M10 20V4M16 20v-6M21 20H3', plans: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', biz: 'M3 17l6-6 4 4 8-9M15 6h6v6' };
 const Sym = ({ n }) => (P[n] ? <svg className="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[n]} /></svg> : <Ico n={n} />);

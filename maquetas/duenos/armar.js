@@ -1,19 +1,8 @@
 // node maquetas/duenos/armar.js <carpeta de salida> — la propuesta del menú de los dueños. Abre index.html, o #menu, #revision, #cuentas, #reportes, #conexiones, #gasto, #planes.
-// Usa la Librería de verdad (libreria/src) y le hace aquí, sin tocarla, los cambios que tendría.
+// Usa la Librería de verdad (libreria/src) y cambia solo las pantallas de los dueños por las de la maqueta, que trae «Negocio», todavía sin aprobar.
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '../..'), out = process.argv[2]; if (!out) throw Error('Falta la carpeta de salida');
 const build = require(path.join(root, 'libreria/node_modules/esbuild')).build;
-const CHANGES = [
-  ["import { Releases,", "import { Nine, Owners, OWN, FIND } from '../../maquetas/duenos/Duenos.jsx';\nimport { Releases,"],
-  [/\n      \{M\.owner && <button type="button" aria-label="Revisión".*/, ''],
-  [/\n      \{M\.owner && <button type="button" aria-label="Cuentas y permisos".*/, ''],
-  ["['accounts', 'review'].includes(M.tab) && !M.owner", 'OWN.includes(M.tab) && !M.owner'],
-  ["form ? closeSend() : app.leave()", "form ? closeSend() : OWN.includes(tab) ? M.go('recent') : app.leave()"],
-  ["'Volver · Mis lanzamientos' : 'Volver · Estudio'", "'Volver · Mis lanzamientos' : OWN.includes(tab) ? 'Volver · Librería' : 'Volver · Estudio'"],
-  ['<label className="l-find">', '{OWN.includes(tab) && !FIND.includes(tab) ? <span className="d-sep" /> : <label className="l-find">'],
-  [/(<Ico n="cerrar" \/><\/button>\}<\/label>)(\n\s+\{cards)/, '$1}$2'],
-  ["tab === 'review' || form ? null", "(OWN.includes(tab) || form) ? null"],
-  [/(Traer música<\/Btn>\})<\/div>(\n\s+\{tab === 'youtube')/, '$1{M.owner && <Nine />}</div>$2'],
-  ["tab === 'review' ? <Review />", "tab === 'review' ? <Review /> : OWN.includes(tab) ? <Owners tab={tab} />"]];
+const CHANGES = [["from './Duenos.jsx'", "from '../../maquetas/duenos/Duenos.jsx'"]];
 const patch = { name: 'duenos', setup(b) { b.onLoad({ filter: /libreria[\\/]src[\\/]Libreria\.jsx$/ }, (a) => { let s = fs.readFileSync(a.path, 'utf8'); for (const [from, to] of CHANGES) { const n = s.replace(from, to); if (n === s) throw Error('La Librería cambió; no encontré: ' + from); s = n; } return { contents: s, loader: 'jsx' }; }); } };
 (async () => {
   fs.mkdirSync(path.join(out, 'docs'), { recursive: true }); const o = { bundle: true, charset: 'utf8', nodePaths: [path.join(root, 'libreria/node_modules')], logLevel: 'warning' };
