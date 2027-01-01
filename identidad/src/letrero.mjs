@@ -17,11 +17,11 @@ export function partir(palabras, tope) {
   return out.length ? out : [[palabras.join(' ')]];
 }
 /** El mejor letrero que cabe en ancho × alto: gana el que deja más grande la letra más chica. */
-export function letrero(nombre, letra, ancho, alto, tope = 4) {
+export function letrero(nombre, letra, ancho, alto, tope = 4, renglon = Infinity) { // renglon: lo más alto que puede salir un renglón, para que un nombre corto no se estire
   const l = LETRAS[letra], limpio = nombre.trim().replace(/\s+/g, ' ').slice(0, 60) || 'Tu nombre', palabras = (l.alto ? limpio.toLocaleUpperCase('es') : limpio).split(' '); let mejor = null;
   for (const r of partir(palabras, tope)) {
     const m = r.map((t) => mide(t, l)), chico = Math.min(...m.map((x) => 1 / x.ancho)), px = m.map((x) => Math.min(1 / x.ancho, chico * l.parejo)); // tamaño de letra para un ancho de 1
-    const aire = l.aire * Math.min(...px), H = m.reduce((a, x, i) => a + (x.sube + x.baja) * px[i], 0) + aire * (r.length - 1), e = Math.min(ancho, alto / H), nota = Math.min(...px) * e * (1 - 0.04 * r.length);
+    const aire = l.aire * Math.min(...px), H = m.reduce((a, x, i) => a + (x.sube + x.baja) * px[i], 0) + aire * (r.length - 1), e = Math.min(ancho, alto / H, renglon / Math.max(...m.map((x, i) => (x.sube + x.baja) * px[i]))), nota = Math.min(...px) * e * (1 - 0.04 * r.length);
     if (!mejor || nota > mejor.nota) { let y = 0; mejor = { nota, w: e * Math.max(...m.map((x, i) => x.ancho * px[i])), h: H * e, filas: m.map((x, i) => { const p = px[i] * e, f = { t: x.t, px: p, w: x.ancho * p, izq: x.izq * p, y: y + x.sube * p }; y += (x.sube + x.baja) * p + aire * e; return f; }) }; }
   }
   return mejor;

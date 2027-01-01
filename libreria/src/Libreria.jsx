@@ -116,7 +116,7 @@ export function Library({ app }) {
   const n = (k) => (k === 'sessions' ? sessions().length : k === 'albums' ? M.store.albums.length : listOf(k).length), tv = M.now?.kind === 'youtube' && see('youtube', M.find('youtube', M.now.id) || {});
   useEffect(() => { if (M.owner) lookOwners(); }, [M.owner]);
   return <div className={'l-lib' + (M.now ? ' has-bar' : '')}>
-    <nav className="l-side" aria-label="Librería"><div className="l-brand"><img src="docs/Studio_936_logo.png" alt="Studio 9:36" /><span>Librería</span></div>
+    <nav className="l-side" aria-label="Librería"><div className="l-brand"><img src="docs/Studio_936_logo.svg" alt="Studio 9:36" /><span>Librería</span></div>
       {MENU.map(([k, t, i]) => <button type="button" key={k} aria-current={tab === k ? 'page' : undefined} aria-label={t} className={tab === k ? 'is-on' : ''} onClick={() => { app.album(null); closeSend(); M.go(k); }}><Ico n={i} /><span>{t}</span>{!['recent', 'genres', 'releases', 'cloud', 'app'].includes(k) && n(k) > 0 && <b>{n(k)}</b>}</button>)}
       <button type="button" className="l-desk" aria-label="Consola DJ" onClick={() => app.dj({})}><Ico n="dj" /><span>Consola DJ</span></button>
       <button type="button" className="l-desk" aria-label="Looper" onClick={() => app.looper()}><Ico n="lazo" /><span>Looper</span></button>
