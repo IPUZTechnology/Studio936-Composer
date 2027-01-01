@@ -4,6 +4,30 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <title>Studio 936 Composer v25 Song Structure Builder</title>
+<script>
+// Si el estudio no alcanza a armarse, un aviso con salida en vez de una pantalla en blanco. Va escrito aquí porque lo que falla puede ser cualquiera de los archivos.
+(function () {
+  var vivo = function () { return !!window.Studio936AppBridge; }, caja = null, limite = function (p, ms) { return Promise.race([p, new Promise(function (ok) { setTimeout(ok, ms); })]).catch(function () {}); };
+  // Con internet, suelta la copia guardada del programa y vuelve a traerlo. Las canciones y las grabaciones viven en otro lado: no se tocan.
+  var actualizar = async function (b) {
+    b.disabled = true; b.textContent = 'Actualizando…';
+    var hay = await limite(fetch('manifest.webmanifest?r=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok; }), 5000);
+    if (hay && navigator.onLine) {
+      if ('caches' in window) await limite(caches.keys().then(function (l) { return Promise.all(l.filter(function (k) { return k.indexOf('s936-app-') === 0; }).map(function (k) { return caches.delete(k); })); }), 3000);
+      if (navigator.serviceWorker) await limite(navigator.serviceWorker.getRegistration().then(function (r) { return r && r.unregister(); }), 3000);
+    }
+    location.reload();
+  };
+  var mostrar = function () {
+    if (caja || vivo()) return; caja = document.createElement('div'); caja.id = 'noAbrio'; caja.setAttribute('role', 'alert');
+    caja.style.cssText = 'position:fixed;inset:0;top:0;right:0;bottom:0;left:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:24px;background:#050505;color:#e8f4f2;text-align:center;font:500 17px/1.5 system-ui,sans-serif';
+    caja.innerHTML = '<strong style="font-size:24px;line-height:1.3">El estudio no terminó de abrir</strong><span style="max-width:440px;color:#a9bcb8">Faltó una parte del programa. Tus canciones y grabaciones no se borran al actualizar.</span><button type="button" style="display:flex;align-items:center;justify-content:center;min-height:48px;padding:0 28px;border:0;border-radius:12px;background:#26e8e0;color:#04211f;font:700 17px/1 system-ui,sans-serif">Actualizar</button>';
+    caja.querySelector('button').onclick = function () { actualizar(this); }; document.documentElement.appendChild(caja);
+    var t = setInterval(function () { if (vivo()) { clearInterval(t); caja.remove(); caja = null; } }, 500);
+  };
+  addEventListener('load', function () { setTimeout(mostrar, 800); }); setTimeout(mostrar, 25000);
+})();
+</script>
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="icon" type="image/png" sizes="32x32" href="docs/app/icono-32.png" />
 <link rel="icon" type="image/png" sizes="192x192" href="docs/app/icono-192.png?v=2" />
@@ -367,7 +391,7 @@
 <script src="js/hoja.js?v=2"></script>
 <script src="js/exportar.js?v=papel-7"></script>
 <script src="js/produccion.js?v=compas-1"></script>
-<script src="js/guia.js?v=24"></script>
+<script src="js/guia.js?v=25"></script>
 <script src="js/legal.js?v=registrar-1"></script>
 <script src="js/caliope.js?v=8"></script>
 <script src="js/caja.js?v=africa-1"></script>
