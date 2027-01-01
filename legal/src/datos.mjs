@@ -11,6 +11,8 @@ export const DATOS = {
   pagos: '',      // cada cuánto y desde qué valor se les paga a los artistas
   revisado: false
 };
+// La versión de cada texto. Sube en uno cuando cambia algo de fondo: entonces a todas las cuentas se les vuelve a pedir el sí. Una coma no la sube.
+export const VERSION = { terminos: 1, privacidad: 1 };
 export const HUECOS = { nombre: 'nombre de la empresa', nit: 'NIT', direccion: 'dirección y ciudad', correo: 'correo de contacto', telefono: 'teléfono', desde: 'fecha en que empiezan a regir', pagos: 'cada cuánto y desde qué valor se paga' };
 export const faltan = (d = DATOS) => Object.keys(HUECOS).filter((k) => !String(d[k] || '').trim());
 export const listo = (d = DATOS) => d.revisado === true && !faltan(d).length;

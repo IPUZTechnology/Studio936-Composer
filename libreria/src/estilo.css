@@ -334,6 +334,10 @@
   & .l-casillas{display:flex;flex-direction:column;gap:2px}
   & .l-casilla{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:48px;font-size:15px;line-height:1.35;color:var(--tinta);cursor:pointer}
   & .l-casilla input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--luz);cursor:pointer}
+  & .l-acepto{margin:0;text-align:center}
+  & .l-adios{display:flex;justify-content:center}
+  & .l-borrar{background:none;color:#ff9d94;box-shadow:inset 0 0 0 1px rgba(255,157,148,.45)}
+  & .l-borrar.is-lleno{background:#e5484d;color:#fff;box-shadow:none}
   & .l-again,& .l-sure{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--suave)}
   & .l-again span,& .l-sure span{flex:1 1 180px;display:flex;flex-direction:column;gap:2px}
   & .l-sure{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.06)}

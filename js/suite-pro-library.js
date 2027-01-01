@@ -73,10 +73,44 @@
     async function s936CheckSession(){
         try {
             const resp = await fetch(S936_API_BASE + '/api/me', { credentials: 'include' });
-            currentUser = resp.ok ? (await resp.json()).user : null; noAnswer = resp.status >= 500;
+            const user = resp.ok ? (await resp.json()).user : null; noAnswer = resp.status >= 500;
+            if(user) return await permit(user); currentUser = atDoor = null;
         } catch(_) { noAnswer = true; }   // sin internet no se sabe: quien ya había entrado sigue adentro
         bump(); lookOwner();
         if(currentUser) s936SyncCompositionsOnLogin();
+    }
+
+    // Los términos y la privacidad (legal/). Cuando rigen, una cuenta que no ha dicho sí a la versión de hoy espera afuera: no sube, no baja
+    // y no usa la IA hasta que acepte. Lo de este equipo sigue igual. Si el servidor no contesta, entra como siempre y se pregunta la próxima vez.
+    const LEGAL_KEY = 's936_legal_v1';
+    let legal = null, atDoor = null, told = '';                  // legal: lo que trae libreria/ al montarse, { versions, proof() }, o null si están apagados
+    let knowLegal; const legalKnown = new Promise((ok) => { knowLegal = ok; }); if(document.readyState === 'complete') knowLegal(); else window.addEventListener('load', () => knowLegal());
+    const saidYes = () => { try { return JSON.parse(localStorage.getItem(LEGAL_KEY) || '{}'); } catch(_) { return {}; } }, versionNow = () => Object.values(legal.versions).join('.');
+    const keepYes = (id, v) => { const all = saidYes(); if(v) all[id] = v; else delete all[id]; try { localStorage.setItem(LEGAL_KEY, JSON.stringify(all)); } catch(_) {} };
+    function inside(user){ currentUser = user; atDoor = null; bump(); lookOwner(); s936SyncCompositionsOnLogin(); }
+    async function permit(user){
+        await legalKnown; if(!legal || saidYes()[user.id] === versionNow()) return inside(user);
+        const r = await cloudCall('/api/cuenta'); if(!r.ok) return inside(user);
+        if(Object.entries(legal.versions).every(([k, v]) => r.data?.yes?.[k]?.version >= v)){ keepYes(user.id, versionNow()); return inside(user); }
+        currentUser = null; atDoor = { ...user, before:!!r.data?.yes?.terminos }; bump();
+        if(told !== user.id && !isOpen){ told = user.id; s936CloudToast(atDoor.before ? 'Cambiaron los términos del estudio. Léelos para seguir guardando en la nube.' : 'Falta tu sí a los términos del estudio para seguir guardando en la nube.', false, { label:'Ver', run(){ open(); ask({ type:'account' }); } }); }
+    }
+    async function acceptLegal(){
+        const user = atDoor || currentUser; if(!user || !legal) return false;
+        const r = await cloudCall('/api/cuenta/acepto', 'POST', JSON.stringify({ adulto:true, textos:await legal.proof() })); if(!r.ok) return false;
+        keepYes(user.id, versionNow()); if(atDoor) inside(atDoor); return true;
+    }
+    const whenYes = async () => (await cloudCall('/api/cuenta')).data?.yes || null;
+
+    // Borrar la cuenta completa (servidor: src/cuenta.js). Lo de este equipo no se toca, y queda sin dueño para que pueda subir con otra cuenta.
+    const askErase = () => cloudCall('/api/cuenta/borrar');
+    async function eraseAccount(clave){
+        const user = atDoor || currentUser, r = await cloudCall('/api/cuenta/borrar', 'POST', JSON.stringify({ clave })); if(!r.ok) return r;
+        currentUser = null; atDoor = null; owner = false; lastSync = 0; cloudFailed = false; keepYes(user.id, '');
+        await inQueue(async () => {
+            Nube.forget(user.id); store.compositions.forEach((x) => Nube.unmark(x.project)); saveStore(); window.Studio936TrackRecorder?.forgetCloud?.(); await Respaldo().forget(user.id).catch((e) => console.warn('[Mi nube]', e));
+        });
+        bump(); return r;
     }
 
     // Las cuentas (servidor: src/puerta.js). Con los correos prendidos, una cuenta nueva y una contraseña olvidada terminan igual:
@@ -94,17 +128,13 @@
         const wait = Math.ceil((data.wait || 60) / 60), text = resp.status === 429 ? 'Demasiados intentos. Espera ' + (wait > 90 ? Math.ceil(wait / 60) + ' horas' : wait > 1 ? wait + ' minutos' : 'un minuto') + ' y prueba otra vez.' : ACCOUNT_SAYS[data.code] || 'Algo falló. Intenta de nuevo.';
         throw Object.assign(new Error(text), { code: data.code });
     }
-    function s936Entered(data){
-        currentUser = data.user;
-        bump(); lookOwner();
-        s936SyncCompositionsOnLogin();
-        return data;
-    }
-    const s936Login = async (email, password) => s936Entered(await s936Account('sign-in/email', { email, password }));
+    // yes: marcó las dos casillas al crear la cuenta. Si no alcanza a guardarse, permit() se lo pregunta.
+    async function s936Entered(data, yes){ if(yes && legal){ atDoor = data.user; if(await acceptLegal()) return data; } await permit(data.user); return data; }
+    const s936Login = async (email, password, yes) => s936Entered(await s936Account('sign-in/email', { email, password }), yes);
     // Sin «token» la cuenta todavía no abrió: falta el código.
-    async function s936Register(name, email, password){ const data = await s936Account('sign-up/email', { name, email, password }); return data.token ? s936Entered(data) : { needsCode:true }; }
+    async function s936Register(name, email, password, yes){ const data = await s936Account('sign-up/email', { name, email, password }); return data.token ? s936Entered(data, yes) : { needsCode:true }; }
     const s936AskCode = (email) => s936Account('email-otp/request-password-reset', { email });
-    async function s936UseCode(email, otp, password){ await s936Account('email-otp/reset-password', { email, otp, password }); return s936Login(email, password); }
+    async function s936UseCode(email, otp, password, yes){ await s936Account('email-otp/reset-password', { email, otp, password }); return s936Login(email, password, yes); }
     const s936AskMine = () => s936Account('email-otp/send-verification-otp', {});
     async function s936ConfirmMine(otp){ await s936Account('email-otp/verify-email', { otp }); if(currentUser) currentUser = { ...currentUser, emailVerified:true }; bump(); }
     // ¿El estudio ya puede mandar correos? Si no contesta, se vuelve a preguntar la próxima vez.
@@ -115,7 +145,7 @@
         try {
             await fetch(S936_API_BASE + '/api/auth/sign-out', { method: 'POST', credentials: 'include' });
         } catch(_) { /* si falla la petición, igual cerramos sesión localmente */ }
-        currentUser = null; owner = false; lastSync = 0; cloudFailed = false; Object.assign(Respaldo().state, { things: [], space: null, marks: {}, far: {}, why: '', at: 0 });
+        currentUser = null; atDoor = null; owner = false; lastSync = 0; cloudFailed = false; Object.assign(Respaldo().state, { things: [], space: null, marks: {}, far: {}, why: '', at: 0 });
         bump();
     }
 
@@ -238,7 +268,7 @@
     // Guardar: si hace rato no se mira la nube, primero se revisa que otro equipo no la haya cambiado.
     async function s936UpdateCloudComposition(item, quiet){
         if(navigator.onLine === false){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. Con tu cuenta, sube sola al volver el internet.', true); return false; }
-        if(!currentUser){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. Inicia sesión para tenerla también en la nube.', false); return false; }
+        if(!currentUser){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. ' + (atDoor ? 'Falta tu sí a los términos para tenerla también en la nube.' : 'Inicia sesión para tenerla también en la nube.'), false); return false; }
         return busy(async () => {
             await storeReady;
             if(Date.now() - lastSync > SAVE_CHECK) await cloudRound();
@@ -293,11 +323,12 @@
         const kind = cloudBusy || Respaldo().state.phase === 'sube' ? 'sube' : n ? 'aqui' : 'nube', count = store.compositions.length;
         const S = Respaldo().state, more = Object.values(S.marks).filter((m) => ['aqui', 'sube', 'lleno', 'falla'].includes(m)).length;   // karaokes, audios y Estudio
         const text = navigator.onLine === false ? 'Sin internet. Todo se guarda en este equipo; con tu cuenta, sube solo al volver.'
+            : atDoor ? 'Falta tu sí a los términos para guardar en la nube.'
             : !count ? (currentUser ? 'Tus canciones se guardan en este equipo y en la nube.' : 'Tus canciones se guardan en este equipo.')
             : cloudBusy ? 'Poniendo al día la nube…'
             : !currentUser ? (n ? songs(n) + ' solo en este equipo.' : 'Entra para seguir guardando en la nube.')
             : n ? songs(n) + ' sin subir. Se intenta solo.' : S.phase === 'sube' ? 'Subiendo tus audios…' : S.why === 'lleno' ? 'Tu nube está llena.' : more ? (more === 1 ? '1 cosa' : more + ' cosas') + ' sin subir. Mira «Mi nube».' : 'Todo está en la nube.';
-        return { kind, text, state, user: currentUser, todo: n };
+        return { kind, text, state, user: currentUser, waiting: atDoor, todo: n };
     }
 
     // ---------------------------------------------------------------
@@ -1447,7 +1478,7 @@
         openComposition, addFromFile,
         // Solo para la pantalla (libreria/).
         motor: {
-            mount(f){ paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
+            mount(f, rules){ legal = rules || null; knowLegal(); paint = f; if(isOpen) show(); }, setStems(s){ stems = s; s.on((x, text) => { if(!now || now.kind !== 'karaokes') return; if(x === 'end') finished(); else if(x === 'error') setStatus('error', text); else if(status !== x) setStatus(x); }); },
             subscribe: (f) => { watchers.add(f); return () => watchers.delete(f); }, version: () => version, bump,
             get store(){ return store; }, get karaokes(){ return karaokeList; }, get owner(){ return owner; }, get master(){ return master; }, takeMaster(){ const m = master; master = null; return m; }, get now(){ return now; }, get status(){ return status; }, get why(){ return why; }, get queue(){ return queue; }, get again(){ return again; }, get volume(){ return volume; }, get job(){ return job; }, get karaokeBusy(){ return karaokeBusy; },
             get tab(){ return tab; }, get query(){ return searchQuery; }, get view(){ return viewMode; }, get mini(){ return mini; }, get isOpen(){ return isOpen; }, get door(){ return door; }, get dialog(){ return dialog; }, get mediaRead(){ return mediaRead; },
@@ -1457,7 +1488,7 @@
             change, remove, duplicate: duplicateComposition, publish: publishComposition, openComposition,
             saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), makeSound, split, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
             importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
-            cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, askCode: s936AskCode, useCode: s936UseCode, askMine: s936AskMine, confirmMine: s936ConfirmMine, mailReady: s936MailReady, syncNow: s936SyncCompositionsOnLogin,
+            cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, askCode: s936AskCode, useCode: s936UseCode, askMine: s936AskMine, confirmMine: s936ConfirmMine, mailReady: s936MailReady, accept: acceptLegal, whenYes, askErase, erase: eraseAccount, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); }
         }
     };
