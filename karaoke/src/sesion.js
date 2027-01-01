@@ -100,14 +100,15 @@ export const act = {
       await load(song.stems.map((s, i) => ({ role: s.role, blob: blobs[i] })), mine, song.id); if (mine !== turn) return; put({ song: { ...song, used: Date.now() }, undo: [], view: 'cantar', busy: null }); save(); sound(); } catch (e) { if (mine === turn) failed(e); }
   },
   // De la canción completa a sus canales, aquí mismo. Entran igual que si se hubieran traído de afuera, y la canción original se conserva.
-  async split() {
+  // En internet se pide permiso antes, cada vez: la canción sale del equipo y gasta una de su plan. sure: ya dijo que sí.
+  async split(sure) {
     const S = host.Studio936Separar, song = m.song, at = song?.stems.findIndex((s) => s.role === 'mezcla'); if (!S || !song?.id || at < 0 || m.stems.length > 1 || m.busy) return;
-    const mine = turn, st = await S.state(true); put({ split: st }); if (!st.allowed) return tell(S.says(st.why), true); if (!st.ready) return put({ split: { ...st, ask: true } });
-    play(false); const c = new AbortController(); stop = c; let screen = null; try { put({ busy: { what: 'Preparando el motor', done: 0, total: 100, soft: true } }); screen = await navigator.wakeLock?.request('screen').catch(() => null);
+    const mine = turn, st = await S.state(true); put({ split: st }); if (!st.allowed) return tell(S.says(st.why), true); if (!st.ready || (st.cloud && sure !== true)) return put({ split: { ...st, ask: true } });
+    play(false); const c = new AbortController(); stop = c; let screen = null; try { put({ busy: { what: st.cloud ? 'Enviando la canción' : 'Preparando el motor', done: 0, total: 100, soft: true } }); screen = await navigator.wakeLock?.request('screen').catch(() => null);
       const blob = await stem(song.id, at); if (!blob) throw { says: NOT };
-      const out = await S.run(blob, (part, left) => mine === turn && put({ busy: { what: 'Separando los canales', done: part * 100, total: 100, soft: true, note: left == null ? 'calculando cuánto falta' : left < 1 ? 'falta menos de un minuto' : 'faltan unos ' + Math.ceil(left) + ' minutos' } }), c.signal);
+      const out = await S.run(blob, (part, left) => mine === turn && put({ busy: { what: 'Separando los canales', done: part * 100, total: 100, soft: true, note: st.cloud ? 'puede tardar unos minutos' : left == null ? 'calculando cuánto falta' : left < 1 ? 'falta menos de un minuto' : 'faltan unos ' + Math.ceil(left) + ' minutos' } }), c.signal);
       if (mine !== turn) return; if (!out.length) throw { says: 'No encontré instrumentos para separar en esta canción.' }; if (saving) await saveNow();
-      await act.bring(out.map((s) => new File([s.blob], ROLES[s.role][0] + '.flac', { type: 'audio/flac' })), m.song);
+      await act.bring(out.map((s) => new File([s.blob], ({ otros: 'otros', musica: 'instrumental' }[s.role] || ROLES[s.role][0]) + '.flac', { type: 'audio/flac' })), m.song);
     } catch (e) { if (mine === turn) failed(e); } finally { screen?.release(); if (stop === c) stop = null; }
   },
   async engine(file) { try { tell(''); put({ busy: { what: 'Guardando el motor', done: 50, total: 100, quiet: true } }); await host.Studio936Separar.install(file); put({ busy: null }); await act.split(); } catch (e) { failed(e); } },
