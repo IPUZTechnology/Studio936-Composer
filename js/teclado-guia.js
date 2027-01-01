@@ -66,7 +66,7 @@
     if (rec && o.rec) { const spb = 60 / rec.bpm, at = (o.at - rec.t0) / spb; if (at > -.4) rec.notes.push({ at: Math.max(0, at), dur: (now() - o.at) / spb, midi: m }); }
   }
   const where = () => (S.at >= total() ? 'el final de la parte' : 'compás ' + (Math.floor(S.at / N()) + 1) + ', tiempo ' + (Math.floor(S.at % N()) + 1) + (S.at % 1 ? ' y ' + ({ .25: '¼', .5: '½', .75: '¾' }[+(S.at % 1).toFixed(2)] || '') : ''));
-  const light = (m, on) => { const k = document.querySelector('#piano .key[data-midi="' + m + '"]'); if (k) k.classList.toggle('is-down', on); };
+  const light = (m, on) => { neck?.enciende(m, on); const k = document.querySelector('#piano .key[data-midi="' + m + '"]'); if (k) k.classList.toggle('is-down', on); };
   function move(d) { S.pick = null; S.at = Math.max(0, Math.min(total(), S.at + d)); say('Sigue ' + where() + '.'); paint(); }
   function back() { const u = undo.pop(); if (!u) return; S.key = u.back || u.key; S.at = u.at; S.pick = null; P().setNotes(u.key, u.notes); say('Deshecho. Sigue ' + where() + '.'); paint(); }
 
@@ -99,7 +99,16 @@
     const k = document.getElementById('piano'), home = document.getElementById('pianoContainer'); if (!k || !home) return; const to = here ? ui.keys : home; if (k.parentNode !== to) to.append(k);
     const lo = !here ? 0 : root.innerWidth < 700 ? 60 : root.innerWidth < 1100 ? 48 : 36, all = [...k.querySelectorAll('.key')]; all.forEach((e) => e.classList.toggle('fuera', Number(e.dataset.midi) < lo)); if (here) k.style.setProperty('--negra', 62 / all.filter((e) => e.classList.contains('white') && !e.classList.contains('fuera')).length + '%'); else k.style.removeProperty('--negra');
   }
-  function showKeys() { const on = S.keys == null ? !(ear || ui.midiName) : S.keys; ui.keys.style.display = on ? '' : 'none'; piano(on); ui.eye.textContent = on ? 'Ocultar piano' : 'Mostrar piano'; ui.eye.setAttribute('aria-expanded', String(on)); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); }
+  // Con un tiple escogido, arriba o para la melodía, las notas se escriben en su mástil y no en el piano. Se puede cambiar ahí mismo.
+  let neck = null, host = null; const mainInst = () => document.getElementById('instrumentSelect')?.value, isTiple = (i) => !!root.Studio936Tiple?.is(i), tiple = () => (!S.lane && isTiple(mainInst())) || isTiple(TR().guideInstrument(S.key)), onNeck = () => tiple() && S.neck !== false;
+  function mastil(here) {
+    if (!here) { neck?.quitar(); host?.remove(); neck = host = null; return; } if (host) return; const h = host = el('div'); h.style.cssText = 'display:flex;flex:1;min-width:0;min-height:190px'; ui.keys.append(h);
+    root.Studio936PantallaAcordes.mastil(h, { inst: 'tiple', desliza: () => S.mode !== 'paso', sube: up, baja: (m) => { if (!S.lane && isTiple(mainInst())) TR().guideDefault('tipleSolo'); down(m); } }).then((n) => { if (host !== h) return n.quitar(); neck = n; setTimeout(tall, 60); }).catch(() => { if (host !== h || !box) return; S.neck = false; showKeys(); say('No pude abrir el mástil. Revisa el internet; mientras tanto, usa el piano.'); });
+  }
+  const tall = () => { if (box) document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); };
+  // Le cambiaron el instrumento al canal: el botón lo dice y, si es un tiple, sale su mástil.
+  function lanes() { if (!box || !S.lane) return; ui.inst.textContent = 'Suena con ' + TR().laneInfo(S.lane).label + ' ▾'; showKeys(); }
+  function showKeys() { const on = S.keys == null ? !(ear || ui.midiName) : S.keys, nk = onNeck(), what = nk ? 'mástil' : 'piano'; ui.keys.style.display = on ? '' : 'none'; piano(on && !nk); mastil(on && nk); ui.surf.hidden = !tiple(); ui.surfB.forEach(([v, b]) => { b.classList.toggle('is-on', v === nk); b.setAttribute('aria-pressed', String(v === nk)); }); ui.eye.textContent = (on ? 'Ocultar ' : 'Mostrar ') + what; ui.eye.setAttribute('aria-expanded', String(on)); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); }
   const status = () => { if (!box) return; showKeys(); const t = ear ? '● Oyendo ' + ear.name : ui.midiName ? '● ' + ui.midiName : ui.no || 'Conecta tu teclado por USB y préndelo'; ui.midi.textContent = t; ui.midi.style.color = ear || ui.midiName ? '#00ffcc' : ''; };
   const detector = () => root.CantaloDetector ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cantalo/detector.js?v=8'; s.onload = ok; s.onerror = no; document.head.append(s); });
   function deaf() { if (!ear) return; const e = ear; ear = null; try { e.src.disconnect(); e.node.disconnect(); } catch (_) {} e.stream.getTracks().forEach((t) => t.stop()); if (e.now) up(e.now); }
@@ -168,6 +177,7 @@
     ui.figB = FIG.map(([d, t]) => [d, btn(t, () => { S.fig = d; paint(); })]); ui.figs = group(...ui.figB.map((f) => f[1])); ui.rest = btn('Silencio', () => { if (S.at < total()) move(Math.min(S.fig, N() - S.at % N())); }, 'Dejar un silencio y seguir'); ui.rec = btn('● Grabar', record);
     ui.grid = el('select'); ui.grid.setAttribute('aria-label', 'Ajustar a'); [[.5, 'Ajustar a corcheas'], [.25, 'Ajustar a semicorcheas'], [1, 'Ajustar a negras']].forEach(([v, t]) => ui.grid.append(new Option(t, v))); ui.grid.value = S.grid; ui.grid.onchange = () => { S.grid = Number(ui.grid.value); ui.grid.blur(); };
     ui.words = btn('Con letra', () => { S.letra = S.letra === false; S.pick = null; paint(); }, 'Que cada nota se lleve una sílaba de la letra'); ui.undo = btn('Deshacer', back); ui.eye = btn('Ocultar piano', () => { S.keys = ui.keys.style.display === 'none'; showKeys(); }); low.append(ui.figs, ui.rest, ui.rec, ui.grid, group(btn('◀', () => move(-(S.mode === 'paso' ? S.fig : N())), 'Atrás'), btn('▶', () => move(S.mode === 'paso' ? S.fig : N()), 'Adelante')), ui.undo, ui.words, ui.eye);
+    ui.surfB = [[true, btn('En el tiple', () => { S.neck = true; S.keys = true; showKeys(); })], [false, btn('En el piano', () => { S.neck = false; S.keys = true; showKeys(); })]]; ui.surf = group(...ui.surfB.map((x) => x[1])); ui.surf.setAttribute('role', 'group'); ui.surf.setAttribute('aria-label', 'Dónde escribes las notas'); low.insertBefore(ui.surf, ui.eye);
     const keys = ui.keys = el('div', 's936tk-keys');
     const touch = new Map(), at = (e) => { const k = document.elementFromPoint(e.clientX, e.clientY)?.closest('.key'); return k && keys.contains(k) ? Number(k.dataset.midi) : null; };
     // Mientras está aquí, sus teclas escriben en el canal en vez de tocar el instrumento de los acordes.
@@ -176,11 +186,11 @@
     // Deslizar el dedo por las teclas solo suena de corrido al grabar a tiempo; paso a paso escribiría notas sin querer.
     keys.addEventListener('pointermove', (e) => { const old = touch.get(e.pointerId); if (old == null || S.mode === 'paso') return; const m = at(e); if (m != null && m !== old) { up(old); touch.set(e.pointerId, m); down(m); } });
     ui.letra = el('div', 's936tk-letra'); box.append(top, ui.letra, low, keys); document.body.append(box); document.addEventListener('keydown', key, true); document.addEventListener('keyup', key, true); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); document.body.classList.add('s936tk-open');
-    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera el compás de conteo y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument(S.key)); paint(); status(); root.addEventListener('resize', showKeys); inputs(); connect();
+    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera el compás de conteo y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument(S.key)); paint(); status(); root.addEventListener('resize', showKeys); root.addEventListener('studio936:guide-changed', showKeys); root.addEventListener('studio936:musicos', lanes); document.getElementById('instrumentSelect')?.addEventListener('change', showKeys); inputs(); connect();
   }
   const where_ = where;
   function close() {
-    if (!box) return; if (rec) finish(); deaf(); [...held.keys()].forEach(up); piano(false); root.removeEventListener('resize', showKeys); ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = []; root.removeEventListener('pointerup', box._off); root.removeEventListener('pointercancel', box._off); document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', key, true); box.remove(); box = null; document.body.classList.remove('s936tk-open'); changed();
+    if (!box) return; if (rec) finish(); deaf(); [...held.keys()].forEach(up); piano(false); mastil(false); root.removeEventListener('resize', showKeys); root.removeEventListener('studio936:guide-changed', showKeys); root.removeEventListener('studio936:musicos', lanes); document.getElementById('instrumentSelect')?.removeEventListener('change', showKeys); ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = []; root.removeEventListener('pointerup', box._off); root.removeEventListener('pointercancel', box._off); document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', key, true); box.remove(); box = null; document.body.classList.remove('s936tk-open'); changed();
     // Los acordes sugeridos se vuelven a mirar con la melodía nueva.
     root.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } }));
   }
