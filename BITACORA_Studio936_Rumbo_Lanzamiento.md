@@ -12,7 +12,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 **En camino, en este orden**
 1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): publicado (31 dic); falta su oído. Sección «Con qué suena la melodía».
 2. **«Empezar una canción»**: publicada (1 ene 2027, con el sí del Owner), con la guía al día. Falta su oído, sobre todo salsa, cumbia y bolero. Está en su sección.
-3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
+3. **Tiple**: construido con cuerdas de acero nuestras (golpe y solista), publicado el 1 ene 2027. Sección «El tiple, en el estudio». Falta uno grabado de verdad: «Tiple: qué falta».
 
 ## Todo el estudio, probado junto (1 ene 2027)
 Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un cliente nuevo, sin cuenta, del video de entrada a «Enviar a revisión», en portátil (1366), iPad acostado y parado, y celular. Todo abre sin errores. Se corrigieron siete detalles de pantalla; el sonido no se tocó:
@@ -75,6 +75,8 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - **«Conectar mi equipo»** (1 ene): publicada con el sí del Owner (PR 97). Falta que la pruebe con su Flow 8. Sección «Conectar mi equipo».
 
 - **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): publicado con su sí (PR 96 y PR 7 del servidor), apagado. Falta un dominio propio, la cuenta de Resend y sus claves. Sección «Confirmar el correo y recuperar la contraseña».
+
+- **Crear un instrumento** (pedido del Owner, 1 ene): propuesta y maqueta, sin construir. Espera su sí y una pasada de bajo. Sección «Crear un instrumento».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -921,6 +923,16 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Cuesta:** Apple, 99 USD al año, firma Mac y iPad. Microsoft Store no cobra inscripción a personas y firma gratis los paquetes MSIX; para venderla desde la página propia, un certificado de 150 a 300 USD al año. En el iPad, lo que se venda dentro de la aplicación pasa por el cobro de Apple, y Apple rechaza las que son solo una página empacada.
 - **Cuándo:** primero publicar esto y arreglar la grabación de los canales; después Windows y Mac juntos; el iPad al final.
 
+## Crear un instrumento (1 ene 2027, propuesta sin construir)
+
+- **Pedido del Owner:** instrumentos propios, hechos con grabaciones de verdad, para poder venderlos. Hoy no tiene tiple ni percusión: tiene bajo, guitarras eléctricas, teclados, MIDI y un sonido de acordeón para comparar.
+- **Por dónde empezar: el bajo.** El nuestro (`js/guitarras/bajo-1.mp3`) tiene una sola fuerza, son solo 28 notas y va por cable al Flow 8. La guitarra eléctrica ya tiene tres fuerzas y dos tomas por nota; la suya sumaría carácter propio.
+- **Qué grabar:** por cuerda, al aire y trastes 2, 4, 6, 8, 10 y 12, 4 segundos por nota; tres fuerzas y dos tomas de cada una, en WAV de 24 bits. Primero una sola pasada de prueba.
+- **Maqueta:** `maquetas/mi-instrumento/` (`sh armar.sh <carpeta>`). Grabar guiado por el mástil, Revisar, Tocar y Guardar; y «Forma de tocar», para los MIDI. Al guardar pregunta de dónde salió el sonido: lo de un programa o una canción queda solo para esa persona.
+- **Ensayo del corte:** `node ensayo.mjs bajo` y `electrica`. Arma una grabación larga con nuestras propias notas, con ruido, chirridos, una nota equivocada y una ahogada, y la corta sola. En seis ensayos de cada uno encontró todas (28 y 42), apartó la equivocada y avisó la ahogada. La afinación se fue, como mucho, 5 centésimas en el bajo y 11 en la guitarra. **Es un ensayo con notas nuestras: falta con una grabación real.**
+- **Colecciones para lo que él no puede grabar** (leídas el 1 ene 2027): VCSL y la percusión de FreePats son dominio público. Biblocascante tiene tiple y bandola en CC BY-ND (no deja modificar): pedir permiso. Tribe Instruments (Colombia) vende caja vallenata, guacharaca, tambores y gaitas: haría falta una licencia para incluirlos. La base ACMUS de música andina es CC BY, pero no dice que traiga notas sueltas.
+- **Decidido por el Owner (1 ene):** primero su bajo; la pantalla se construye después. Falta su primera pasada. Sus grabaciones no van a este repositorio sin preguntarle.
+
 ## Tiple: qué falta (31 dic 2026)
 
 - El Owner ya mandó tres canciones con tiple. Sirven para saber cómo debe sonar, pero no para armar el instrumento: el tiple está mezclado con batería, bajo y otro tiple, y las grabaciones tienen dueño, así que no se pueden vender dentro del estudio.
@@ -929,7 +941,22 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
   2. Los armónicos del traste 12, y del 7 y el 5 si salen limpios.
   3. Tres rasgueos lentos hacia abajo y tres hacia arriba con las cuerdas al aire, y el golpe apagado («aplatillado»).
   4. Todo en WAV, sin efectos, y al comienzo decir con qué afinación está.
-- Con eso se hace en `herramientas/` igual que los demás instrumentos grabados, y se quita el «Pronto» de `escoger/src/catalogo.mjs`.
+- **Tres videos de referencia del Owner** (1 ene 2027, solo para estudiar; no se suben ni se usa su sonido): se ve el tiple solo, pero tocan unos cuatro golpes por segundo y casi nunca queda una nota sola sonando; no sirven para recortar notas. Los tres repiten en grupos de tres (tipo 6/8 o 3/4): para que el tiple suene a bambuco y pasillo, el estudio tiene que contar en tres. Lo que más suena son rasgueos: conviene grabarlos, no armarlos nota por nota.
+- **Cómo es el tiple** (explicado por el Owner, 1 ene 2027): 12 cuerdas en cuatro órdenes de tres, como las cuatro primeras de la guitarra. **La principal, confirmada por el Owner: Re La Fa Do** de la delgada a la gruesa (Do Fa La Re de grave a aguda); el bordón más grave de su video del golpe es justo Do. La otra, un tono arriba: Re Sol Si Mi, como la guitarra. En los tres órdenes de arriba la cuerda del medio va una octava abajo; las tres del primero van iguales ([Wikipedia](https://en.wikipedia.org/wiki/Tiple)).
+- **Al grabar:** cada nota se toca con las tres cuerdas del orden juntas, no cuerda por cuerda. Basta una de las dos afinaciones; la otra queda a un tono.
+- **Muestras armadas** (1 ene 2027, fuera del repositorio): cuatro órdenes de tres con nuestras cuerdas de acero. La primera le pareció «muy parecida». Pidió dos maneras de tocar: **golpe**, con las 12 cuerdas casi juntas y distinguiendo delgadas y gruesa (tres versiones, falta que escoja), y **solista**, punteo en la escala con notas solas, dúos y tríadas. Escogió el golpe 3. Al solista con octavas muy al frente le oyó arpa llanera: medido contra sus videos, le sobraban agudos (unos 10 dB entre 1 y 4 kHz) y le faltaba bordón; se corrigió en otras dos versiones, con uña y madera al atacar. Falta que las oiga. **El golpe correcto** (video del Owner, solo referencia): 3/4 a unas 156 negras; la mano baja, sube, baja, sube y baja, y en la sexta corchea sube sin tocar; fuerte en 1 y 3, bordón al frente, cuerdas menos pegadas que en el golpe 3. Hay dos versiones con esas medidas. **Bambuco** (1 ene): al Owner le sonaba más a tiple el primer golpe, pero con disonancias. Causa: cada acorde seguía 120 ms encima del siguiente, a solo 7 dB; además el golpe apagado usaba siempre las mismas tres notas y las tres cuerdas de un orden quedaban algo separadas. Corregido en dos versiones, una con el color de siempre y otra acercada a un bambuco de festival que mandó como referencia (directo, brillante entre 1 y 4 kHz). **Al construirlo: un orden que se vuelve a tocar apaga lo que traía.** No es un tiple grabado.
+- Cuando haya un tiple grabado, reemplaza al armado en `herramientas/tiple.py` y lo demás queda igual.
+
+## El tiple, en el estudio (1 ene 2027, publicado)
+Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para publicarlo («vamos con el tiple»).
+
+- **Dos maneras de tocar**, en Típicos: «Tiple, golpe» (sonido de Bambuco 2) y «Tiple, solista» (el que midió más cerca de sus videos). Se escogen en la práctica, en los canales, en la banda y en la cabina.
+- **Afinación**, debajo de los de cuerda: Re La Fa Do (principal) o Mi Si Sol Re. Se recuerda en ese equipo; no viaja con la canción.
+- **Cómo suena** (`herramientas/tiple.py`): cada nota es un orden de tres cuerdas de `acero-*`, afinadas a menos de dos centésimas, con uña y madera. Golpe en tres fuerzas y solista en dos. En el mapa, la nota más 100 es el primer orden (tres delgadas iguales). Son 3 MB más.
+- **Cómo toca** (`js/tiple.js`): arma el acorde en sus cuatro órdenes, cerca de la cejuela y sin notas de fuera. El solista pica las tres de arriba.
+- **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
+- **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
+- **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 

@@ -1,12 +1,12 @@
-// Guitarras, ukelele, piano, bajo, tres, acordeón y vientos grabados de verdad (js/guitarras/, dominio público). Las usan los acordes de la app y Cántalo.
+// Guitarras, ukelele, piano, bajo, tres, tiple, acordeón y vientos grabados de verdad (js/guitarras/, dominio público). Las usan los acordes de la app y Cántalo.
 // Cada nota tiene tres fuerzas; al repetir una nota se alterna la grabación para que no suene a máquina.
 (function () {
   const BASE = new URL('guitarras/', document.currentScript.src).href, V = '?v=2', WIND = { gaita: .5, gaitaMacho: .3, millo: .6, sordina: .35, sordinaRecta: .3, trompeta: .3, saxo: .4, violin: .12, trombones: .2 }, LOUD = { acordeon: 1.2, gaita: 2, gaitaMacho: 1.9, millo: 1.9, sordina: 2.1, sordinaRecta: 1.9, trompeta: 2, saxo: 2, violin: 1.7, chelo: 1.6, cuerdas: 1.25, lead: 2.1, trombones: .9 }; // cuánto sube la nota al entrar, en semitonos
   // Piano y bajo: siempre la grabación más cercana (alternar cambiaría el timbre) y sin desafinar al azar.
   // Los que ya vibran en la grabación, por fuerza: a esos no se les suma otro vibrato.
   const REC_VIB = { trompeta: [1, 1, 0], saxo: [0, 1, 0], violin: [1, 1, 1] };
-  const STEADY = { trompeta: 1, sordinaRecta: 1, saxo: 1, violin: 1, chelo: 1, cuerdas: 1, lead: 1, piano: 1, bajo: 1, contrabajo: 1, acordeon: 1, tres: 1, gaita: 1, gaitaMacho: 1, millo: 1, sordina: 1, trombones: 1 }, DAMP = { piano: .11, bajo: .05, contrabajo: .07, acordeon: .025, gaita: .03, gaitaMacho: .03, millo: .03, sordina: .05, sordinaRecta: .045, trompeta: .05, saxo: .05, violin: .07, chelo: .1, cuerdas: .16, lead: .05, trombones: .04 };
-  const banks = {}, loads = {}, last = {}, rooms = new WeakMap();
+  const STEADY = { trompeta: 1, sordinaRecta: 1, saxo: 1, violin: 1, chelo: 1, cuerdas: 1, lead: 1, piano: 1, bajo: 1, contrabajo: 1, acordeon: 1, tres: 1, tiple: 1, tipleSolo: 1, gaita: 1, gaitaMacho: 1, millo: 1, sordina: 1, trombones: 1 }, DAMP = { tiple: .035, tipleSolo: .05, piano: .11, bajo: .05, contrabajo: .07, acordeon: .025, gaita: .03, gaitaMacho: .03, millo: .03, sordina: .05, sordinaRecta: .045, trompeta: .05, saxo: .05, violin: .07, chelo: .1, cuerdas: .16, lead: .05, trombones: .04 };
+  const banks = {}, loads = {}, last = {}, rooms = new WeakMap(), rings = new WeakMap();
   const map = () => window.Studio936GuitarrasMapa || {};
   const has = (id) => !!map()[id];
 
@@ -50,6 +50,8 @@
   // Toca una nota. o: { midi, cents, vel (0 a 1), dur, when, volume, roomOut }. Devuelve cómo apagarla, o null si no ha cargado.
   function play(ctx, dest, id, o) {
     if (!ready(id)) return null;
+    // El tiple: la nota cae en uno de sus órdenes. El primero, de tres delgadas iguales, está grabado aparte (su nota más 100).
+    const T = window.Studio936Tiple, tip = T && T.is(id) ? T.place(id, o.midi) : null; if (tip) o = { ...o, midi: tip.midi + (tip.thin ? 100 : 0) };
     const vel = Math.max(.05, Math.min(1, o.vel * (.96 + Math.random() * .08))), { l, n, one, vib } = pick(id, o.midi, vel), when = Math.max(o.when, ctx.currentTime), rate = Math.pow(2, (o.midi - n.midi + ((o.cents || 0) - n.cents + (STEADY[id] ? 0 : Math.random() * 4 - 2)) / 100) / 12);
     const src = ctx.createBufferSource(), env = ctx.createGain(), g = n.gain * (LOUD[id] || 1) * (o.volume == null ? 1.45 * (.22 + .78 * vel) : o.volume), end = when + Math.min(o.dur, n.dur / rate - .06), damp = DAMP[id] || .07;
     src.buffer = l.buf; src.playbackRate.value = rate; if (WIND[id]) breathe(ctx, src, rate, WIND[id], when, end, vib); env.gain.setValueAtTime(g, when); env.gain.setValueAtTime(g, Math.max(when, end)); env.gain.setTargetAtTime(0, Math.max(when, end), damp);
@@ -59,6 +61,7 @@
     // La misma cuerda no puede sonar dos veces: la nota nueva apaga la anterior igual.
     const key = id + Math.round(o.midi), prev = play.on[key]; if (prev && prev.ctx === ctx && prev.end > when && prev.when < when) { try { prev.env.gain.cancelScheduledValues(when); prev.env.gain.setTargetAtTime(0, when, .012); } catch (_) {} }
     play.on[key] = { ctx, env, when, end: end + damp * 4 };
+    if (tip) { const all = rings.get(ctx) || {}; rings.set(ctx, all); let cut = end; T.pluck(all[id] = all[id] || [], { at: when, course: tip.course, cut(t) { if (t >= cut) return; cut = t; try { env.gain.cancelScheduledValues(t); env.gain.setTargetAtTime(0, t, .009); } catch (_) {} } }); }
     return { src, env, stop(t) { try { env.gain.cancelScheduledValues(t); env.gain.setTargetAtTime(0, t, .03); src.stop(t + .2); } catch (_) {} } };
   }
   play.on = {};
