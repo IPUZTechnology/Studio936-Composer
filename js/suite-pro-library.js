@@ -903,6 +903,7 @@
 
     function setCurrentOpenCompositionId(id){
         const item = id && store.compositions.find(x => x.id === id);
+        window.Studio936AppBridge?.setSongId?.(item ? id : null);
         try {
             localStorage.setItem(CURRENT_OPEN_KEY, id || '');
             // La música que tiene el editor: si la Librería cambia por debajo, guardar no la pisa.
@@ -916,7 +917,7 @@
     // Al abrirse, el editor completa lo que a la canción le falte. Eso no es un cambio de la persona, si todavía no ha tocado nada.
     function settle(id){ let touched = false; const hit = () => { touched = true; }, all = ['pointerdown', 'keydown']; all.forEach((e) => addEventListener(e, hit, true)); setTimeout(() => { all.forEach((e) => removeEventListener(e, hit, true)); if(!touched && getCurrentOpenCompositionId() === id) markSaved(); }, 1200); }
     // Solo la música: lo que se está mirando (instrumento, vista, sección) y lo que el editor completa solo no son cambios.
-    const LOOKS = ['instrument', 'viewMode', 'routingMode', 'fretMode', 'soloOn', 'soloPhrase', 'soloKey', 'soloScale', 'isNewSong', 'status', 'version', 'savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'updated'];
+    const LOOKS = ['instrument', 'viewMode', 'routingMode', 'fretMode', 'soloOn', 'soloPhrase', 'soloKey', 'soloScale', 'isNewSong', 'cancionId', 'status', 'version', 'savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'updated'];
     function music(x){
         if(Array.isArray(x)) return x.map(music);
         if(!x || typeof x !== 'object') return x === '' || x === undefined ? null : x;
@@ -945,7 +946,8 @@
     const named = (c, title) => !!c && (c.title === title || c.project?.title === title);
     function openItem(){
         const p = window.Studio936AppBridge?.getProjectSnapshot?.(), title = p?.title || '', mine = store.compositions.find((c) => c.id === getCurrentOpenCompositionId());
-        if(named(mine, title)) return mine;
+        if(mine && p?.cancionId === mine.id) return mine; // es ella aunque tenga otro nombre
+        if(named(mine, title)){ window.Studio936AppBridge?.setSongId?.(mine.id); return mine; }
         const keys = new Set(takesIn({ project:p }).map(([, t]) => t.audio || t.id)); if(!keys.size) return null;
         const twin = store.compositions.find((c) => named(c, title) && takesIn(c).some(([, t]) => keys.has(t.audio || t.id))); if(twin) setCurrentOpenCompositionId(twin.id); return twin || null;
     }
@@ -963,9 +965,19 @@
         } });
         return true;
     }
-    // Antes de poner otra canción en el editor. Si la abierta está en la Librería, se guarda sola; solo se pregunta por una que nunca se ha guardado. Falso si la persona se arrepiente.
-    async function beforeNewSong(name){
-        if(keepOpen()) return true;
+    // La canción de muestra con la que abre el estudio, sin que nadie la haya tocado: no hay nada que guardar ni que preguntar.
+    function isSample(){
+        try {
+            const B = window.Studio936AppBridge, own = (x) => { const { voz, estructura, chart, canales, orquesta, bloques, capas, produccion, author, identidad, ...rest } = x; return JSON.stringify(music(rest)); };
+            const now = B.getProjectSnapshot(), base = B.fillProject(window.Studio936SongModel.defaultProject()), e = now.estructura || {}, some = (x) => Object.keys(x || {}).length > 0, bars = (k) => (base.sections[k] || []).reduce((n, c) => n + (Number(c.bars) || 1), 0);
+            if(now.cancionId || window.Studio936SongVoz.hasUnsaved(null) || some(now.orquesta) || some(now.bloques) || some(e.clones) || some(e.notes) || own(now) !== own(base)) return false;
+            return !e.parts || (e.parts.length === base.arrangement.length && e.parts.every((p, i) => p.section === base.arrangement[i].section && p.label === base.arrangement[i].label && Number(p.bars) === (Number(base.arrangement[i].bars) || bars(p.section))));
+        } catch(_) { return false; }
+    }
+    // Antes de poner otra canción en el editor. Si la abierta está en la Librería, se guarda sola; solo se pregunta por una que nunca se ha guardado, y con «sola» también esa se guarda sin preguntar. Falso si la persona se arrepiente.
+    async function beforeNewSong(name, sola){
+        if(keepOpen() || isSample()) return true;
+        if(sola){ if(!openItem()) setCurrentOpenCompositionId(null); window.Studio936AppBridge?.saveLocal?.(); if(isSaved()) return true; } // si no se pudo guardar, se pregunta
         const now = window.Studio936AppBridge?.getTitle?.() || 'la canción abierta';
         const answer = await s936ModalBase('«' + now + '» no está guardada en tu Librería.\n\n¿La guardo antes de abrir «' + name + '»?', [
             { label:'Cancelar', value:false, primary:false },
@@ -1070,7 +1082,8 @@
         const text = (v, d) => String(v || d || '').slice(0, 200), base = text(entry.title, 'Sin título'), taken = new Set(store.compositions.map(x => x.title));
         let title = base, n = 2; while(taken.has(title)) title = base + ' (' + n++ + ')';
         entry.project.title = title;
-        const item = { id:uid('c'), title, author:text(entry.author), updated:Date.now(), genre:text(entry.genre), playlists:[], albumId:null, previewAudioId:null, status:'draft', project:entry.project };
+        const item = { id:uid('c'), title, author:text(entry.author), updated:Date.now(), genre:text(entry.genre), playlists:[], albumId:entry.nueva ? store.activeAlbumId || null : null, previewAudioId:null, status:'draft', project:entry.project };
+        item.project.cancionId = item.id;
         store.compositions.unshift(item);
         saveStore();
         s936SyncTakes(item, s936UpdateCloudComposition(item));
@@ -1099,7 +1112,7 @@
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
         const copy = JSON.parse(JSON.stringify(item));
-        copy.id = uid('c');
+        copy.id = uid('c'); if(copy.project) copy.project.cancionId = copy.id;
         copy.title = item.title + ' copia';
         copy.updated = Date.now();
         store.compositions.unshift(copy);
@@ -1419,7 +1432,7 @@
 
     window.Studio936Library = {
         sendMaster(m){ master = { song: getCurrentOpenCompositionId(), ...m }; open({ tab: 'releases' }); },
-        open, close, toggle: toggleWindow, hush, isSaved, isOpenSong, printNow, openSong: () => openItem()?.id || null, beforeNewSong, bornFrom, karaokesChanged: (quiet) => { if(isOpen) loadKaraokes(); if(!quiet) Respaldo().soon(); }, compositionsReady: () => storeReady.then(() => cloudQueue),
+        open, close, toggle: toggleWindow, hush, isSaved, isSample, isOpenSong, printNow, openSong: () => openItem()?.id || null, beforeNewSong, bornFrom, karaokesChanged: (quiet) => { if(isOpen) loadKaraokes(); if(!quiet) Respaldo().soon(); }, compositionsReady: () => storeReady.then(() => cloudQueue),
         // La misma huella de printNow, para una canción guardada que no está abierta.
         printOf: (x) => { try { const { produccion, ...p } = window.Studio936AppBridge.fillProject(x); return Nube.printSong(music(plain(p))); } catch(_) { return ''; } },
         // Para js/respaldo.js: lo que se guarda aquí, y lo que llega de la nube.
