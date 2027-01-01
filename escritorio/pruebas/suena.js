@@ -1,0 +1,5 @@
+// Toca un tono distinto por cada canal en un aparato de mentira (VB-Cable en Windows, BlackHole en Mac). node suena.js "cable|blackhole"
+const { RtAudio, RtAudioApi: A } = require('audify'), cual = new RegExp(process.argv[2] || 'cable|blackhole', 'i'), r = new RtAudio(process.platform === 'win32' ? A.WINDOWS_WASAPI : A.MACOSX_CORE), l = r.getDevices(); console.log(JSON.stringify(l.map((d) => [d.name, d.inputChannels, d.outputChannels, d.preferredSampleRate])));
+const d = l.find((x) => cual.test(x.name) && x.outputChannels > 1); if (!d) { console.log('NO HAY APARATO'); process.exit(2); } const R = d.preferredSampleRate || 48000, N = d.outputChannels, B = 480; let n = 0;
+const pone = () => { const b = new Float32Array(B * N); for (let i = 0; i < B; i++, n++) for (let c = 0; c < N; c++) b[i * N + c] = .18 * Math.sin(2 * Math.PI * (300 + c * 170) * n / R); r.write(Buffer.from(b.buffer)); };
+r.openStream({ deviceId: d.id, nChannels: N, firstChannel: 0 }, null, 16, R, B, 'tonos', null, pone); for (let i = 0; i < 12; i++) pone(); r.start(); console.log('SUENA', d.name, N, R); setTimeout(() => process.exit(0), 170000);
