@@ -104,6 +104,7 @@
 .s936ta-where input{width:20px;height:20px;accent-color:#00ffcc}
 .s936ta-notes{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;background:#151d20}
 .s936ta-notes p{color:#cfe0dc}
+.s936ta-notes b{display:block;color:#fff}
 .s936ta-notes .is-bad{color:#ffb4a8}
 .s936ta-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
 .s936ta-end p{flex:1 1 200px}`;
@@ -113,7 +114,7 @@
   function open(where) {
     if (D || !T() || !P()) return; const parts = P().parts(); if (!parts.length) return; styles(); root.Studio936SuiteProChart?.stopChartRhythmConsole?.({});
     const box = el('dialog', 's936ta'), key = parts.some((p) => p.key === where?.key) ? where.key : parts[0].key; box.setAttribute('aria-label', 'Traer archivo'); D = { box, rows: [], bad: [], key, bar: where?.bar || 0, trim: false, to: where?.instrument || null };
-    box.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); box.addEventListener('close', () => { if (D && D.box === box) { hush(); D = null; } box.remove(); });
+    box.addEventListener('cancel', (e) => { e.preventDefault(); close(); }); box.addEventListener('close', () => { if (box.open || (D && D.box === box && D.away)) return; if (D && D.box === box) { hush(); D = null; } box.remove(); });
     box.addEventListener('dragover', (e) => { e.preventDefault(); box.querySelector('.s936ta-drop')?.classList.add('is-over'); }); box.addEventListener('dragleave', () => box.querySelector('.s936ta-drop')?.classList.remove('is-over')); box.addEventListener('drop', (e) => { e.preventDefault(); if (!D.busy && !D.done) take([...e.dataTransfer.files]); });
     box.addEventListener('keydown', (e) => e.stopPropagation()); // que las teclas no toquen la canción
     document.body.append(box); draw(); box.showModal();
@@ -142,7 +143,47 @@
       }
       if (D !== me) return;
     }
-    me.busy = null; me.to = null; draw();
+    me.busy = null; me.to = null; draw(); hear(me);
+  }
+  // ── Escucharlo ── a qué velocidad va, dónde cae el primer tiempo y qué toca. Si no es de esta canción, se ofrece una nueva con lo suyo.
+  const sounds = () => D.rows.filter((r) => r.kind === 'audio' && on(r)), tempo = () => Number(root.Studio936AppBridge?.getBpm?.()) || 95, title = () => String(root.Studio936AppBridge?.getTitle?.() || '').trim();
+  async function hear(me) {
+    const use = sounds(), sign = use.map((r) => r.name + r.end).join('|'); if (!use.length || !root.Studio936Oido?.follow || me.heard === sign) return; me.heard = sign; me.ear = null; me.hearing = true; draw();
+    try {
+      me.sep = me.sep || await root.Studio936Separar?.state(true).catch(() => null); const play = use.filter((r) => !/^voz/.test(r.to)), list = play.length ? play : use, tuned = list.filter((r) => r.to !== 'bateria'), parts = [];
+      for (const r of list) { const buffer = await decode(r.blob); parts.push({ x: await root.Studio936Oido.flat([{ buffer, at: 0, from: 0, dur: buffer.duration }], buffer.duration, 11025), kind: r.to === 'bateria' ? 'mudo' : r.to === 'bajo' ? 'bajo' : tuned.length === 1 ? 'todo' : 'armonia' }); if (me.heard !== sign || D !== me) return; }
+      const e = await root.Studio936Oido.follow(parts, null); if (me.heard !== sign || D !== me) return;
+      if (e && e.sure >= .56) { const r = e.bpm / tempo(), same = e.steady && [1, 2, .5].some((k) => Math.abs(r / k - 1) < .012); me.ear = { ...e, same, fits: root.Studio936Pulso.agrees(e, tempo()) }; }
+    } catch (e) { console.warn('[Traer]', e); } if (me.heard !== sign || D !== me) return; me.hearing = false;
+    if (me.split == null) me.split = !!(me.ear && !me.ear.same && canSplit()); if (!me.busy && !me.done) draw();
+  }
+  const canSplit = () => { const l = sounds(); return l.length === 1 && !l[0].cut && !/^(voz|bateria|bajo)/.test(l[0].to) && !!D.sep?.allowed && !!D.sep.ready; }, other = () => !!D.ear && !D.ear.same, clock = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+  function heardNote() {
+    if (D.hearing) return 'Escuchando tu audio…'; const e = D.ear; if (!e) return ''; const names = [...new Set(e.chords.map((c) => c[1]))].slice(0, 4), t = e.beats[e.first], plays = names.length ? ' y toca ' + (names.length > 1 ? names.slice(0, -1).join(', ') + ' y ' + names[names.length - 1] : names[0]) : '';
+    return 'Lo escuché: va a ' + Math.round(e.bpm) + ' por minuto, el primer tiempo cae en ' + clock(t) + plays + '. ' + (!e.same ? 'La canción abierta va a ' + Math.round(tempo()) + '.' : e.fits ? 'Va con tu canción.' : 'Va a la velocidad de tu canción, pero su primer tiempo no cae donde empieza un compás.') + (e.steady ? '' : ' La velocidad se mueve un poco, así que no todos los compases van a caer exactos.');
+  }
+  // Separa el audio en sus canales. Devuelve [{ role, blob }], o null si lo paró.
+  async function divide(r) {
+    const me = D, c = me.stop = new AbortController(); me.busy = 'Separando…'; me.bad = []; draw();
+    try { return await root.Studio936Separar.run(r.blob, (p, left) => { if (D === me && me.go) me.go.textContent = 'Separando ' + Math.round(p * 100) + ' %' + (left > 1 ? ' · faltan ' + Math.ceil(left) + ' min' : ''); }, c.signal); }
+    catch (e) { if (!e?.gone) { console.warn('[Traer]', e); me.bad = [(e?.says || 'No pude separar este audio.') + ' Puedes traerlo completo, sin separar.']; me.split = false; } return null; } finally { me.stop = null; me.busy = null; draw(); }
+  }
+  async function bringHere() {
+    hush(); if (!(D.split && canSplit())) return bring(); const r = sounds()[0], l = await divide(r); if (!l) return; if (l.length > 1) { const K = root.Studio936KaraokeDaw, to = K.lanes(l.map((s) => s.role)); D.rows.splice(D.rows.indexOf(r), 1, ...l.map((s, i) => ({ ...r, cut: true, touched: false, name: r.name + ' · ' + to[i].name, blob: s.blob, to: to[i].id }))); known(); draw(); } return bring();
+  }
+  // Los canales que esta canción no tiene todavía (una segunda guitarra) caen en el suyo de siempre.
+  const known = () => { const ids = T().listInstruments().map((i) => i.id); D.rows.forEach((r) => { if (r.cut && !/^voz/.test(r.to) && !ids.includes(r.to)) { const b = r.to.replace(/\d+$/, ''); r.to = ids.includes(b) ? b : 'otro'; } }); };
+  // Una canción nueva con este audio: su título, su velocidad y sus acordes. La que estaba abierta no cambia.
+  const ROLE = { voz: 'voz', guitarra: 'guitarra', bajo: 'bajo', bateria: 'bateria', piano: 'piano', tecladomidi: 'teclas', saxo: 'metales', violin: 'cuerdas' };
+  async function fresh() {
+    hush(); const me = D, rows = sounds(), e = me.ear, one = rows.length === 1; let stems = rows.map((r) => ({ role: ROLE[r.to.replace(/\d+$/, '')] || (one ? 'mezcla' : 'otros'), name: one ? undefined : r.name, blob: r.blob }));
+    if (me.split && canSplit()) { const l = await divide(rows[0]); if (!l) return; if (l.length > 1) stems = l.map((s) => ({ role: s.role, blob: s.blob })); }
+    // Mientras pregunta qué hacer con la canción abierta, esta ventana se aparta: si no, tapa la pregunta.
+    const back = (bad) => { me.away = false; me.busy = null; me.bad = bad ? [bad] : []; if (!me.box.isConnected) document.body.append(me.box); draw(); if (!me.box.open) me.box.showModal(); }; me.away = true; me.busy = 'Armando la canción…'; me.box.close();
+    try {
+      const made = await root.Studio936KaraokeDaw.open('traer_' + Date.now().toString(36), (text, p) => { if (me.away) { me.away = false; draw(); me.box.showModal(); } if (me.go) me.go.textContent = text + (p ? ' ' + Math.round(p * 100) + ' %' : ''); }, { title: rows[0].name, bpm: e?.bpm, key: e?.key || null, stems });
+      if (!made) return back(); me.away = false; me.busy = null; if (me.box.open) me.box.close(); else { D = null; me.box.remove(); } T().say('Lista: «' + made.title + '» es una canción nueva, a ' + Math.round(made.bpm) + ' por minuto. La otra quedó como estaba.');
+    } catch (x) { console.warn('[Traer]', x); back(x?.says || 'No pude armar la canción nueva. La que tenías abierta quedó como estaba.'); }
   }
 
   // ── Dónde cae ──
@@ -164,10 +205,15 @@
       D.bad.forEach((t) => note(t, true)); if (D.bad.length) inn.append(notes);
       inn.append(el('p', '', 'De GarageBand: exporta cada pista por separado, todas desde el comienzo de la canción, y tráelas juntas. Así quedan cuadradas.'));
     } else {
-      const list = el('div', 's936ta-rows'); D.rows.forEach((r) => list.append(row(r))); inn.append(list, where()); say(note); D.bad.forEach((t) => note(t, true)); if (notes.childElementCount) inn.append(notes);
-      const end = el('div', 's936ta-end'), n = D.rows.filter(on).length, go = button(D.busy || (n === 1 ? 'Traer 1 pista' : 'Traer ' + n + ' pistas'), 'Traer a la canción', bring, 'pri'), more = button('Agregar otro archivo', 'Agregar otro archivo', pick); go.disabled = !!D.busy || !n; more.disabled = !!D.busy; D.go = go; if (D.busy) go.setAttribute('role', 'status'); end.append(more, go); inn.append(end);
+      const list = el('div', 's936ta-rows'); D.rows.forEach((r) => list.append(row(r))); inn.append(list, where(), ...split()); const h = heardNote(); if (h) { const p = el('p'); p.setAttribute('role', 'status'); if (other()) p.append(el('b', '', title() ? 'Este audio no parece de «' + title() + '»' : 'Este audio no va con la canción abierta')); p.append(h); notes.append(p); } say(note); D.bad.forEach((t) => note(t, true)); if (notes.childElementCount) inn.append(notes);
+      const end = el('div', 's936ta-end'), n = D.rows.filter(on).length, alone = sounds().length === n && n > 0, neu = other() && alone, go = button((!D.fresh && D.busy) || (n === 1 ? 'Traer a esta canción' : 'Traer ' + n + ' pistas a esta canción'), 'Traer a la canción', () => { D.fresh = false; return bringHere(); }, neu ? '' : 'pri'), make = button((D.fresh && D.busy) || 'Hacer una canción nueva', 'Una canción nueva con este audio, su velocidad y sus acordes', () => { D.fresh = true; return fresh(); }, neu ? 'pri' : ''), more = button('Agregar otro archivo', 'Agregar otro archivo', pick); go.disabled = !!D.busy || !n; more.disabled = !!D.busy; make.disabled = !!D.busy; D.go = D.fresh ? make : go; if (D.busy) D.go.setAttribute('role', 'status'); if (D.stop) end.append(button('Parar', 'Parar y no separar', () => D.stop?.abort())); else if (!D.busy) end.append(more); if (!D.busy || !D.fresh) end.append(go); if (alone && (!D.busy || D.fresh)) end.append(make); inn.append(end);
     }
     box.replaceChildren(inn); box.scrollTop = scroll;
+  }
+  // Voz e instrumentos en un solo audio: se pueden sacar aparte. Si en este equipo no se puede, se dice qué falta.
+  function split() {
+    const l = sounds(); if (l.length !== 1 || l[0].cut || /^(voz|bateria|bajo)/.test(l[0].to) || !D.sep || !root.Studio936Separar) return []; if (!canSplit()) return other() ? [el('p', '', D.sep.allowed ? 'Si trae voz e instrumentos juntos, se pueden sacar aparte. Falta traer el motor una vez a este equipo: en la Librería, en los tres puntos de un audio, «Separar canales».' : 'Si trae voz e instrumentos juntos, se pueden sacar aparte. ' + root.Studio936Separar.says(D.sep.why))] : [];
+    const w = el('div', 's936ta-where'), t = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = !!D.split; c.disabled = !!D.busy; c.onchange = () => { D.split = c.checked; }; t.append(c, 'Separar la voz y los instrumentos, cada uno en su canal (tarda varios minutos)'); w.append(t); return [w];
   }
   function select(label, options, value, fn) { const s = el('select'); s.setAttribute('aria-label', label); options.forEach(([v, t]) => s.append(new Option(t, v))); s.value = value; s.disabled = !!D.busy; s.onchange = () => { fn(s.value); hush(); draw(); D.box.querySelector('select[aria-label="' + CSS.escape(label) + '"]')?.focus(); }; return s; }
   function row(r) {
@@ -175,7 +221,7 @@
     const mine = D.play && D.play.row === r, hear = button(mine ? '■' : '▶', (mine ? 'Parar ' : 'Oír ') + r.name, () => listen(r)); hear.disabled = !!D.busy || (r.kind === 'midi' && r.to === 'letra'); box.append(hear, name);
     const voices = T().lanesOfSong().filter((i) => T().laneInfo(i).voice); let n = 1; while (voices.includes(n === 1 ? 'voz' : 'voz' + n)) n++; const fresh = n === 1 ? 'voz' : 'voz' + n; if (r.to === 'voz' && !r.touched) r.to = fresh;
     const lanes = [...voices, ...(voices.includes(fresh) ? [] : [fresh]), ...T().listInstruments().map((i) => i.id).filter((i) => i !== 'voz')].map((i) => [i, T().laneInfo(i).icon + ' ' + T().laneInfo(i).label]);
-    box.append(select('Canal de ' + r.name, [['no', 'No traer'], ...(r.kind === 'midi' && !r.m.drums ? [['letra', '🎼 Letra y melodía']] : []), ...lanes], r.to, (v) => { r.touched = true; r.to = v; if (r.kind === 'midi' && on(r) && v !== 'letra') r.sound = soundOf(v, r.m); }));
+    box.append(select('Canal de ' + r.name, [['no', 'No traer'], ...(r.kind === 'midi' && !r.m.drums ? [['letra', '🎼 Letra y melodía']] : []), ...lanes], r.to, (v) => { r.touched = true; r.to = v; setTimeout(() => D && hear(D)); if (r.kind === 'midi' && on(r) && v !== 'letra') r.sound = soundOf(v, r.m); }));
     if (r.kind === 'midi' && on(r) && r.to !== 'letra' && !r.m.drums) box.append(select('Sonido de ' + r.name, SOUNDS.filter(([v]) => v !== 'bateria' || r.to === 'bateria'), r.sound, (v) => { r.sound = v; }));
     return box;
   }
@@ -191,7 +237,7 @@
     note('Va de ' + name(D.key) + ', compás ' + (D.bar + 1) + ', hasta ' + name(last.key) + ', compás ' + Math.ceil(last.from + last.bars - .01) + '.');
     if (longest - fits > .3) note('No cabe completo: ' + (Math.round(longest - fits) > 1 ? 'los últimos ' + nice(longest - fits) + ' quedan' : 'el último compás queda') + ' por fuera, porque la canción se acaba antes.');
     const m = rows.find((r) => r.kind === 'midi' && r.bpm && Math.abs(r.bpm - song) >= 1); if (m) note('El MIDI viene a ' + Math.round(m.bpm) + ' y tu canción va a ' + song + ': se acomoda solo a tu canción.');
-    if (rows.some((r) => r.kind === 'audio')) note('El audio conserva su velocidad. Para que caiga en los compases tiene que estar a ' + song + ', la de tu canción.');
+    if (!D.ear && !D.hearing && rows.some((r) => r.kind === 'audio')) note('El audio conserva su velocidad. Para que caiga en los compases tiene que estar a ' + song + ', la de tu canción.');
     const odd = rows.find((r) => r.meter && r.meter[0] / r.meter[1] !== 1); if (odd) note('El MIDI está en ' + odd.meter.join('/') + ' y tu canción en 4/4: los compases no van a coincidir.', true);
     const full = [...new Set(rows.map((r) => r.to))].filter((to) => pl.some((p) => (to === 'letra' ? P().getNotes(p.key).some((n) => n.bar >= p.from && n.bar < p.from + p.bars) : (T().blockParts(p.key, p.from, p.bars)[to] || []).length))).map((to) => (to === 'letra' ? 'Letra y melodía' : T().laneInfo(to).label)); if (full.length) note(full.join(' y ') + ' ya ' + (full.length > 1 ? 'tienen' : 'tiene') + ' algo en esos compases: lo que traes lo reemplaza. Se puede deshacer.', true);
     const shared = {}; rows.forEach((r) => { shared[r.to] = (shared[r.to] || 0) + 1; }); Object.entries(shared).filter(([, n]) => n > 1).forEach(([to, n]) => note((to === 'letra' ? 'Letra y melodía' : T().laneInfo(to).label) + ' recibe ' + n + ' pistas: ' + (to === 'letra' ? 'queda la nota más aguda de cada momento.' : 'quedan mezcladas en ese canal.')));
