@@ -28,6 +28,15 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **`node_modules` fuera de git:** estaban subidas las carpetas de instalación de tres aplicaciones (291 archivos que la página no usa). Se sacaron, y `.gitignore` ya las deja por fuera en todas.
 - Sin probar: iPad y celular de verdad, y micrófono real.
 
+## La banda que no sonaba (1 ene 2027, publicada con el sí del Owner)
+Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silencio de los canales a veces no hacía nada. En su captura la Voz estaba en solo 🎧.
+- **Causa:** el solo de un canal calla a todos los demás, también a la banda, y nada lo decía. Además, silenciar un canal en solo no hacía nada, y el solo se guardaba con la canción.
+- **Silencio y solo, iguales en todos los canales:** la bocina dice si el canal se oye o no, por lo que sea, y tocarla siempre hace lo contrario. Callado por el solo de otro, sale en amarillo y punteado. Un solo código (`mixButtons`) para Chart, melodía y canales.
+- **El solo no se guarda** (`getMix` y `setMix` lo quitan): una canción siempre abre con todo sonando.
+- **La Orquesta** dice por qué no suena la banda, con un botón «Oír la banda». Dejó de ser una columna de arriba abajo: es una tarjeta abajo a la derecha, una línea por músico; en celular, desde abajo.
+- **Prueba:** `pruebas/pantalla/banda-suena.pantalla.js` mide el sonido que sale, no solo los botones.
+- Sin probar: el oído de Rafael, su computador y un iPad de verdad.
+
 ## Tres detalles más de pantalla (1 ene 2027, en borrador)
 - **Practicar:** con un instrumento de nombre largo, como «Guitarra española», los ajustes tapaban el nombre del artista en pantallas de 1230 a 1440. Ahora la fila nunca pasa a la izquierda de su columna.
 - **Cabina:** los puestos vacíos («Invitar un bajo») quedaban debajo de un músico. Ahora cada puesto busca lugar según lo que mide la sala. Si no caben los tres, se esconde el último hasta que se mueva un músico.
@@ -1577,3 +1586,9 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Lo que ya sonó se sigue pagando**, y la canción queda en el catálogo. Una vez fuera se puede borrar o enviar otra vez a revisión.
 - Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
 - **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
+
+### «Canción nueva» ya no borra lo de la persona — en borrador (1 ene 2027)
+- **El daño:** al hacer una canción nueva se borraba todo lo que el estudio guardaba en el navegador, menos la Librería. Se iban los pedales guardados, la medida de la tarjeta (Flow 8), la entrada elegida, los loops del Looper, los ajustes de la consola y la lista que protege las tomas del Estudio. Las canciones y las grabaciones no se borraban.
+- **El arreglo:** solo se limpia lo de la canción, con una lista (`SONG_KEYS` en `js/song-voz.js`). Si alguien olvida anotar un dato nuevo, se queda; antes se perdía.
+- **Prueba:** `pruebas/cancion-nueva.prueba.js`. Un dato nuevo del navegador tiene que anotarse: de la canción o de la persona. Comprobado también en Chromium con el estudio abierto.
+- **Lo ya borrado no vuelve:** hay que medir la tarjeta otra vez y volver a guardar esos pedales.
