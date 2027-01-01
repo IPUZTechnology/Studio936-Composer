@@ -8,7 +8,7 @@ export const FAMILIES = [
   ['bass', 'Bajo', 'bass', [['De cuerda', [['bass', 'Eléctrico', 'El de la banda'], ['contrabajo', 'Contrabajo', 'Jazz, bolero y tango']]],
     ['De los 70 y 80', [['bajo70', 'Redondo', 'De los 70'], ['bajo80', 'Digital', 'De los 80']]],
     ['Electrónicos', [['bajoSub', 'Profundo', 'Se siente más que se oye'], ['bajoAcido', 'Ácido', 'House y techno'], ['bajoReese', 'Rugoso', 'Drum & bass'], ['bajoWobble', 'Ondulante', 'Dubstep']]]]],
-  ['tipicos', 'Típicos', 'ukulele', [['De cuerda', [['ukulele', 'Ukelele', 'Hawái'], ['tres', 'Tres cubano', 'Son y salsa'], ['banjo', 'Banjo', 'Country y folk'], ['tiple', 'Tiple, golpe', 'Rasgueado, para acompañar'], ['tipleSolo', 'Tiple, solista', 'Punteado, para la melodía']]],
+  ['tipicos', 'Típicos', 'ukulele', [['De cuerda', [['ukulele', 'Ukelele', 'Hawái'], ['tres', 'Tres cubano', 'Son y salsa'], ['banjo', 'Banjo', 'Country y folk'], ['tiple', 'Tiple, golpe', 'Rasguea los acordes'], ['tipleSolo', 'Tiple, solista', 'Puntea la melodía']]],
     ['De aire', [['acordeon', 'Acordeón vallenato', 'Tres coronas, en si bemol'], ['gaita', 'Gaita hembra', 'Lleva la melodía'], ['gaitaMacho', 'Gaita macho', 'Marca y acompaña'], ['millo', 'Flauta de millo', 'Cumbia de carnaval']]]]],
   ['violin', 'Cuerdas', 'violin', [['Solistas', [['violin', 'Violín', 'Agudo, al frente'], ['cello', 'Chelo', 'Grave y cantado']]],
     ['En grupo', [['cuerdas', 'Sección de cuerdas', 'Violines, violas y chelos']]]]],

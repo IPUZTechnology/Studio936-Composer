@@ -83,9 +83,9 @@
   }
   // Deja listos los sonidos y las grabaciones. Devuelve lo que no se pudo conseguir.
   async function ready(P) {
-    const missing = [], E = root.Studio936SampleEngine, S = root.Studio936Sintes, need = new Set([...(P.chart.on ? Object.values(P.cast) : []), P.melody.gain > 0 && P.melody.notes.length ? P.melody.inst : null].filter((i) => typeof i === 'string' && i !== 'drums' && !(S && S.has(i))));
+    const missing = [], E = root.Studio936SampleEngine, S = root.Studio936Sintes, need = new Set([...(P.chart.on ? (P.role ? [P.cast[P.role], P.role === 'adorno' && P.cast.turno] : Object.values(P.cast)) : []), P.melody.gain > 0 && P.melody.notes.length ? P.melody.inst : null].filter((i) => typeof i === 'string' && i !== 'drums' && !(S && S.has(i))));
     await Promise.all([...need].map(async (id) => { if (!await E.load(ctx(), id)) missing.push('El sonido de «' + label(id) + '» necesita internet: salió con el de respaldo.'); }));
-    if (P.chart.on && root.Studio936Bateria) for (const kit of new Set(P.steps.map((s) => bridge().drumKit(s.section)))) await root.Studio936Bateria.loadKit(ctx(), kit).catch(() => { missing.push('La batería grabada no cargó: salió con la de respaldo.'); });
+    if (P.chart.on && root.Studio936Bateria) for (const kit of new Set(P.role === 'perc' ? ['electronic'] : !P.role || P.role === 'drums' ? dressed(P, () => P.steps.map((s) => bridge().drumKit(s.section))) : [])) await root.Studio936Bateria.loadKit(ctx(), kit).catch(() => { missing.push('La batería grabada no cargó: salió con la de respaldo.'); });
     P.buffers = new Map(); let lost = 0;
     for (const l of P.lanes) for (const h of l.hits) if (!P.buffers.has(h.take.id)) { const b = await T().getTakeBuffer(h.take); P.buffers.set(h.take.id, b); if (!b) lost++; }
     if (lost) missing.push(lost === 1 ? 'Una grabación no tiene su audio en este equipo y no salió.' : lost + ' grabaciones no tienen su audio en este equipo y no salieron.');
@@ -93,6 +93,7 @@
   }
   // Para invitar a un músico: mientras se programa, el Chart y la batería cuentan como prendidos. Se devuelve todo ahí mismo.
   function loud(fn) { const R = T(), B = bridge(), was = R.chartAudible, own = R.hasDrums, d = B.getChannelMix().drums || {}; R.chartAudible = () => true; R.hasDrums = () => false; B.setChannelMute?.('drums', false); B.setChannelVolume?.('drums', 1); try { return fn(); } finally { R.chartAudible = was; R.hasDrums = own; B.setChannelMute?.('drums', !!d.mute); B.setChannelVolume?.('drums', d.vol ?? 1); } }
+  const dressed = (P, fn) => (P.style ? chart().songExport.styled(P.style, fn) : fn()); // con el estilo de los invitados, si no es el de la canción
   // Arma el audio. solo: una de P.tracks, o nada para la canción completa. tell(0 a 1).
   async function render(P, solo, job, tell) {
     const rate = ctx().sampleRate, off = new OfflineAudioContext(2, Math.ceil((P.total + Math.max(TAIL, ...P.lanes.map((l) => (root.Studio936Pedales?.tail(l.id, l.fx, P.bpm) || 0) + .5))) * rate), rate), go = off.resume ? off.resume.bind(off) : null; off.resume = () => Promise.resolve(); // hay motores que lo «despiertan» antes de tocar
@@ -104,9 +105,9 @@
       const buffer = P.buffers.get(h.take.id), dur = buffer ? Math.min(h.dur, buffer.duration - h.from) : 0; if (!(dur > .01)) return; const s = off.createBufferSource(), e = off.createGain(), f = Math.min(.005, dur / 3);
       s.buffer = buffer; s.connect(e); e.connect(out); if (h.held) e.gain.setValueAtTime(1, h.at); else { e.gain.setValueAtTime(0, h.at); e.gain.linearRampToValueAtTime(1, h.at + f); } if (!h.tied || dur < h.dur) { e.gain.setValueAtTime(1, h.at + dur - f); e.gain.linearRampToValueAtTime(0, h.at + dur); } s.start(h.at, h.from, dur);
     }); });
-    const band = P.chart.on && (!solo || solo.role) ? channel(P.chart.gain, P.chart.pan) : null, tune = P.melody.gain > 0 && (!solo || solo.melody) ? channel(P.melody.gain, P.melody.pan) : null, bag = { solo: solo && solo.role, flat: !!P.flat, open: !!P.open };
+    const band = P.chart.on && (!solo || solo.role) ? channel(P.chart.gain, P.chart.pan) : null, tune = P.melody.gain > 0 && (!solo || solo.melody) ? channel(P.melody.gain, P.melody.pan) : null, bag = { solo: solo && solo.role, flat: !!P.flat, open: !!P.open, cast: P.open && P.cast };
     const other = { ctx: off, chart: band, bus, skip: solo && !P.band ? (role) => (role === 'drums') !== (solo.role === 'drums') : null }, STEP = 8, play = (i0) => bridge().onOtherAudio(other, () => {
-      if (band) { const run = () => { for (let i = i0; i < Math.min(i0 + STEP, P.steps.length); i++) { const s = P.steps[i]; if (s.three) three(P, i, solo.role); else chart().songExport.beat(P.steps, i, s.t ?? i * P.beat, s.bpm); } }; if (P.open) loud(() => orq().aside(bag, run)); else if (P.band) orq().aside(bag, run); else run(); }
+      if (band) { const run = () => { for (let i = i0; i < Math.min(i0 + STEP, P.steps.length); i++) { const s = P.steps[i]; if (s.three) three(P, i, solo.role); else chart().songExport.beat(P.steps, i, s.t ?? i * P.beat, s.bpm); } }; if (P.open) dressed(P, () => loud(() => orq().aside(bag, run))); else if (P.band) orq().aside(bag, run); else run(); }
       if (tune) P.melody.notes.forEach((n) => { const b = n.at / P.beat + 1e-6; if (b >= i0 && b < i0 + STEP) bridge().playNoteTo(tune, P.melody.inst, n.midi, n.dur, n.at, .75); });
     });
     // Se va programando por tramos: con todo de una vez, una canción larga se vuelve lentísima. Sin suspend (Firefox), todo junto.
@@ -170,16 +171,28 @@
       if (quick) { if (!b) hit(odd ? back : 'kick', .9); else if (b === 2 && odd && s.bar % 4 === 3) hit('kick', .6); } else if (!b) hit('kick', .9); else hit(back, b === 2 ? .72 : .5);
       if (!b && loud1 && s.bar % 8 === 0) hit('crash', .7); return;
     }
-    const A = root.Studio936Acordes, c = A.parse(s.chord), low = A.parse(String(s.chord).split('/')[1] || ''); if (!c) return; const next = A.parse(P.steps[i + 1]?.chord || ''), mod = (n) => ((n % 12) + 12) % 12, R = 28 + mod((low ? low.root : c.root) - 4), five = R + ([...c.tones].map((p) => mod(p - c.root)).find((p) => p >= 6 && p <= 8) ?? 7), turn = next && next.root !== c.root, style = document.getElementById('styleSelect')?.value || 'pop';
+    const A = root.Studio936Acordes, c = A.parse(s.chord), low = A.parse(String(s.chord).split('/')[1] || ''); if (!c) return; const next = A.parse(P.steps[i + 1]?.chord || ''), mod = (n) => ((n % 12) + 12) % 12, R = 28 + mod((low ? low.root : c.root) - 4), five = R + ([...c.tones].map((p) => mod(p - c.root)).find((p) => p >= 6 && p <= 8) ?? 7), turn = next && next.root !== c.root, style = P.style || songStyle();
+    const tones = (from) => { const top = [...c.tones].map((p) => from + mod(p - from)).sort((x, y) => x - y); return top.slice(0, 4); }, all = (r, l, beats, v) => l.forEach((m, n) => orq().tocar({ role: r, inst: P.cast[r], midi: m, dur: beats * 4 * .92, vel: v * (soft ? .8 : 1), off: n * .008 }, s.t, 15 / s.bpm, style, 1, s.bpm));
+    // El que acompaña contesta en los dos tiempos que siguen al bajo; el fondo sostiene el acorde.
+    if (role === 'acomp') { if (b) all('acomp', tones(57), quick ? .7 : .85, b === 2 ? .5 : .62); return; } if (role === 'colchon') { if (s.rhythm === 'hit') all('colchon', tones(60), 3 - b, .4); return; }
     const play = (m, beats, v) => orq().tocar({ role: 'bajo', inst: P.cast.bajo, midi: m, dur: beats * 4 * .92, vel: v * (soft ? .8 : 1), off: 0 }, s.t, 15 / s.bpm, style, 1, s.bpm);
     if (!b) play(quick && odd && s.rhythm === 'hold' ? five : R, soft ? 2.9 : 2, .88); else if (s.rhythm === 'hit') play(R, 3 - b, .8); else if (b === 2 && !soft) play(turn ? R + (mod(next.root - c.root) > 6 ? -1 : 2) : quick ? R : five, 1, .62);
   }
-  // Un músico de la banda que no estaba tocando (bajo o batería). plays: { from: 'chart' | 'grabacion', speed, meter, shift, force }. Para los puestos vacíos de la cabina.
-  async function invite(role, job, tell, plays = {}, ear = null) {
-    const P = plan(), O = orq(), style = document.getElementById('styleSelect')?.value || 'pop', cast = O.castFor(O.BANDS[style] ? style : 'pop', P.mine, {}); P.band = P.flat = true; P.open = true; P.cast = cast; P.chart = { on: true, gain: 1, pan: 0 }; P.melody.gain = 0; P.lanes = []; P.pace = (ear?.bpm || P.bpm) * (plays.speed || 1);
+  // ── Los invitados de la cabina ── Músicos de la banda del estudio que no estaban tocando.
+  const songStyle = () => { const v = document.getElementById('styleSelect')?.value; return orq().BANDS[v] ? v : 'pop'; }, STYLES = () => [...(document.getElementById('styleSelect')?.options || [])].filter((o) => orq().BANDS[o.value]).map((o) => [o.value, o.textContent.trim()]);
+  const named = (role, inst, turno) => (role === 'drums' ? ['Batería', 'bateria'] : role === 'perc' ? ['Percusión', 'percusion'] : role === 'bajo' ? ['Bajo', 'bajo'] : [label(inst) + (turno ? ' y ' + label(turno).toLowerCase() : ''), inst]);
+  // Quiénes pueden venir, con lo que traería cada uno. mine: lo que ya toca quien grabó, para no repetirlo.
+  const crew = (style, mine, meter) => orq().roster(style || songStyle(), mine, meter).map((x) => { const [name, sound] = named(x.role, x.inst, x.turno); return { ...x, name, sound }; });
+  const choices = (role) => (role === 'bajo' ? orq().BASSES : role === 'acomp' || role === 'adorno' || role === 'colchon' ? orq().KEYS : []).map((k) => [k[0], k[2]]);
+  // plays: { from: 'chart' | 'grabacion', speed, meter, shift, force, style, inst }. style e inst: solo si alguien los escogió. rest: en ese estilo no tiene qué tocar y espera callado.
+  async function invite(role, job, tell, plays = {}, ear = null, mine = null) {
+    const P = plan(), O = orq(), style = O.BANDS[plays.style] ? plays.style : songStyle(), who = mine ?? P.mine, meter = plays.from === 'grabacion' ? plays.meter || ear?.meter : 4, seat = O.roster(style, who, meter).find((x) => x.role === role), cast = O.hire(style, who), id = 'banda:' + role;
+    if (!seat) { const b = ctx().createBuffer(1, Math.ceil((P.total + TAIL) * ctx().sampleRate), ctx().sampleRate), inst = plays.inst || cast[role], [name, sound] = inst || role === 'drums' ? named(role, inst) : [O.ROLES.find((r) => r[0] === role)[1], 'otro']; return { id, name, sound, gain: 1, pan: 0, guest: true, rest: true, buffer: b }; }
+    if (plays.inst && plays.inst !== cast[role] && choices(role).some((k) => k[0] === plays.inst)) { cast[role] = plays.inst; if (role === 'adorno') cast.turno = null; }
+    P.style = style === songStyle() ? '' : style; P.role = role; P.band = P.flat = true; P.open = true; P.cast = cast; P.chart = { on: true, gain: 1, pan: 0 }; P.melody.gain = 0; P.lanes = []; P.pace = (ear?.bpm || P.bpm) * (plays.speed || 1);
     if (plays.from === 'grabacion' || (plays.speed || 1) !== 1 || (plays.force && plays.force !== 'partes')) P.steps = follow(P, role, plays, ear); if (!P.steps.some((s) => s.chord)) throw new Error('vacia');
-    const t = { role, name: role === 'drums' ? 'Batería' : 'Bajo' }; await ready(P); const b = await render(P, t, job, tell); if (peak(b) < .0005) throw new Error('muda');
-    return { id: 'banda:' + role, name: t.name, sound: role === 'drums' ? 'bateria' : 'bajo', gain: 1, pan: 0, guest: true, buffer: slim(b) };
+    const [name, sound] = named(role, cast[role], role === 'adorno' && cast.turno); await ready(P); const b = await render(P, { role, name }, job, tell); if (peak(b) < .0005) throw new Error('callado');
+    return { id, name, sound, gain: 1, pan: 0, guest: true, buffer: slim(b) };
   }
   const peak = (b) => { let top = 0; for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > top) top = v; } } return top; };
   const toWav = (b, gain) => wav([b.getChannelData(0), b.getChannelData(1)], b.sampleRate, gain);
@@ -312,5 +325,5 @@
     }
     if (!D.busy) { const x = button('✕', close); x.setAttribute('aria-label', 'Cerrar'); top.append(x); } D.box.replaceChildren(inn);
   }
-  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, channels, invite, passOf, wav, zip, fileName };
+  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, channels, invite, crew, choices, styles: STYLES, passOf, wav, zip, fileName };
 })(typeof window !== 'undefined' ? window : globalThis);

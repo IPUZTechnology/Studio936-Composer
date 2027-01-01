@@ -12,7 +12,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 **En camino, en este orden**
 1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): publicado (31 dic); falta su oído. Sección «Con qué suena la melodía».
 2. **«Empezar una canción»**: publicada (1 ene 2027, con el sí del Owner), con la guía al día. Falta su oído, sobre todo salsa, cumbia y bolero. Está en su sección.
-3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
+3. **Tiple**: construido con cuerdas de acero nuestras (golpe y solista), espera el sí de publicar. Sección «El tiple, en el estudio». Falta uno grabado de verdad: «Tiple: qué falta».
 
 ## Todo el estudio, probado junto (1 ene 2027)
 Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un cliente nuevo, sin cuenta, del video de entrada a «Enviar a revisión», en portátil (1366), iPad acostado y parado, y celular. Todo abre sin errores. Se corrigieron siete detalles de pantalla; el sonido no se tocó:
@@ -945,7 +945,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Cómo es el tiple** (explicado por el Owner, 1 ene 2027): 12 cuerdas en cuatro órdenes de tres, como las cuatro primeras de la guitarra. **La principal, confirmada por el Owner: Re La Fa Do** de la delgada a la gruesa (Do Fa La Re de grave a aguda); el bordón más grave de su video del golpe es justo Do. La otra, un tono arriba: Re Sol Si Mi, como la guitarra. En los tres órdenes de arriba la cuerda del medio va una octava abajo; las tres del primero van iguales ([Wikipedia](https://en.wikipedia.org/wiki/Tiple)).
 - **Al grabar:** cada nota se toca con las tres cuerdas del orden juntas, no cuerda por cuerda. Basta una de las dos afinaciones; la otra queda a un tono.
 - **Muestras armadas** (1 ene 2027, fuera del repositorio): cuatro órdenes de tres con nuestras cuerdas de acero. La primera le pareció «muy parecida». Pidió dos maneras de tocar: **golpe**, con las 12 cuerdas casi juntas y distinguiendo delgadas y gruesa (tres versiones, falta que escoja), y **solista**, punteo en la escala con notas solas, dúos y tríadas. Escogió el golpe 3. Al solista con octavas muy al frente le oyó arpa llanera: medido contra sus videos, le sobraban agudos (unos 10 dB entre 1 y 4 kHz) y le faltaba bordón; se corrigió en otras dos versiones, con uña y madera al atacar. Falta que las oiga. **El golpe correcto** (video del Owner, solo referencia): 3/4 a unas 156 negras; la mano baja, sube, baja, sube y baja, y en la sexta corchea sube sin tocar; fuerte en 1 y 3, bordón al frente, cuerdas menos pegadas que en el golpe 3. Hay dos versiones con esas medidas. **Bambuco** (1 ene): al Owner le sonaba más a tiple el primer golpe, pero con disonancias. Causa: cada acorde seguía 120 ms encima del siguiente, a solo 7 dB; además el golpe apagado usaba siempre las mismas tres notas y las tres cuerdas de un orden quedaban algo separadas. Corregido en dos versiones, una con el color de siempre y otra acercada a un bambuco de festival que mandó como referencia (directo, brillante entre 1 y 4 kHz). **Al construirlo: un orden que se vuelve a tocar apaga lo que traía.** No es un tiple grabado.
-- Con eso se hace en `herramientas/` igual que los demás instrumentos grabados, y se quita el «Pronto» de `escoger/src/catalogo.mjs`.
+- Cuando haya un tiple grabado, reemplaza al armado en `herramientas/tiple.py` y lo demás queda igual.
+
+## El tiple, en el estudio (1 ene 2027, sin publicar)
+Sí del Owner para construirlo: «constrúyelo, lo mejor del tiple». Publicar necesita otro sí.
+
+- **Dos maneras de tocar**, en Típicos: «Tiple, golpe» (sonido de Bambuco 2) y «Tiple, solista» (el que midió más cerca de sus videos). Se escogen en la práctica, en los canales, en la banda y en la cabina.
+- **Afinación**, debajo de los de cuerda: Re La Fa Do (principal) o Mi Si Sol Re. Se recuerda en ese equipo; no viaja con la canción.
+- **Cómo suena** (`herramientas/tiple.py`): cada nota es un orden de tres cuerdas de `acero-*`, afinadas a menos de dos centésimas, con uña y madera. Golpe en tres fuerzas y solista en dos. En el mapa, la nota más 100 es el primer orden (tres delgadas iguales). Son 3 MB más.
+- **Cómo toca** (`js/tiple.js`): arma el acorde en sus cuatro órdenes, cerca de la cejuela y sin notas de fuera. El solista pica las tres de arriba.
+- **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
+- **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
+- **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
@@ -1656,3 +1667,27 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Sin probar:** un Windows, un iPad y un Flow 8 de verdad, un corte de luz real, la nube real de Cloudflare y un internet lento. El Looper cambiado en dos equipos a la vez guarda los dos, pero el segundo queda aparte y todavía no tiene botón para abrirlo.
 
 **Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
+
+## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
+
+**Pedido.** Que Calíope, conversando, cree instrumentos que sigan la canción. Escogió hacerlo primero con los músicos del estudio; la IA de pago queda para cuando la oiga.
+
+**Qué cambió en la cabina**
+- Un solo puesto, «Invitar músicos», en vez de bajo y batería. Con más de cuatro canales ese botón pasa a la consola, y cuando ya están todos dice «Cambiar la banda».
+- El panel trae el estilo de la banda y los músicos de ese estilo: invitar, quitar o «Invitar a todos». Funciona sin Calíope y sin su clave.
+- El estilo es uno para todos los invitados y no cambia la canción. En él no cuenta la batería escrita a mano.
+- Cada invitado tiene «Qué toca», para darle otro instrumento. Nunca llegan dos iguales ni el mismo que ya grabó la persona (`hire` y `roster` en `js/orquesta.js`).
+- El que no tiene papel en un estilo, o de a tres, descansa callado y vuelve al cambiar. De a tres tocan batería, bajo, acompañante y fondo.
+- Con coro, cada uno crece y baja con las partes. Sin coro, los adornos entran fuertes: en suave casi no tocaban.
+
+**Qué hace Calíope.** Seis acciones nuevas, siempre con permiso y con «Deshacer todo»: `estilo`, `invitar`, `despedir`, `toca` (fuerza), `instrumento` y `entra` (en qué partes suena). El estudio revisa cada una contra lo que hay de verdad (`caliope/src/cabina.mjs`). En la cabina acepta hasta ocho cambios por respuesta. Si solo hay grabaciones, ella misma ofrece invitar músicos.
+
+**Dónde.** `invite`, `crew` y `three` en `js/exportar.js`; `invite`, `setStyle`, `replay`, `dismiss` y `comeBack` en `produccion/src/motor.js`; `Crew` en `Cabina.jsx`; `hacerBanda` en `caliope/src/consola.mjs`. En la nube viajan el estilo y el instrumento de cada invitado, dentro de `plays`.
+
+**Probado.** `pruebas/pantalla/banda-completa.pantalla.js` (`ES=salsa` o `nortena`, `ANCHO` y `ALTO` para iPad y celular), con una guitarra de prueba que se acelera y se frena, y la IA respondiendo de mentira.
+
+**Sin probar:** el oído del Owner, una grabación suya, las respuestas de la IA de verdad (falta `STUDIO_ANTHROPIC_API_KEY`) y un iPad o un celular físicos.
+
+**Orden al publicar:** primero el servidor, después el estudio.
+
+**IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
