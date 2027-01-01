@@ -26,8 +26,8 @@
 
   // ── El tiempo ──
   // Uno toca con lo que oye: lo que se oye sale tarde, y lo que se toca entra tarde. Cuánto hay que correr la grabación, en segundos.
-  // out: lo que dice el navegador que tarda la salida; into: la entrada; gauge: lo medido en este equipo con esa entrada { late, out }; nudge: lo que la persona ajustó, en ms.
-  const lateness = ({ out, into, gauge, nudge }) => Math.max(0, Math.min(.5, gauge ? gauge.late + (out - gauge.out) : Math.min(.25, (out || 0) + (into || 0)) + (Number(nudge) || 0) / 1000));
+  // out: lo que dice el navegador que tarda la salida; into: la entrada; gauge: lo medido en este equipo con esa entrada { late, out }; nudge: lo que la persona ajustó, en ms. Con medida, solo cuenta lo que ajustó después de medir (gauge.nudge).
+  const lateness = ({ out, into, gauge, nudge }) => Math.max(0, Math.min(.5, gauge ? gauge.late + (out - gauge.out) + (gauge.nudge == null ? 0 : ((Number(nudge) || 0) - gauge.nudge) / 1000) : Math.min(.25, (out || 0) + (into || 0)) + (Number(nudge) || 0) / 1000));
   // Reparte la grabación en las partes de la canción. marks: [{ key, label, from, to }]; song: dónde empieza a contar; skip: lo que se oyó antes de ese punto; dur: todo lo grabado.
   // Devuelve [{ key, label, song, from, to, skip }]: from y to, qué parte de la grabación; skip, lo que queda escondido al comienzo.
   function share(marks, song, skip, dur) {
@@ -56,23 +56,24 @@ one(x,y){if(!this.n)this.t=this.at/sampleRate;if(x){this.a.set(x,this.n);this.b.
 process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;while(this.at<currentFrame)this.one();this.one(i[0][0],i[0][1]||i[0][0]);return true}})`;
   let ready = null;
   function load(ctx) { if (!ready) { const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })); ready = ctx.audioWorklet.addModule(url).catch((e) => { ready = null; throw e; }); } return ready; }
-  // Empieza a grabar. Devuelve { end() }, que entrega { t0, rate, chans, frames, dur, peak, pcm }.
+  // Empieza a grabar. Devuelve { end(pick) }, que entrega { t0, rate, chans, frames, dur, peak, pcm }.
+  // pick: nada, todo lo que entró; 0 o 1, solo esa entrada; 'dos', además tapes: [{ pcm, peak, chans: 1 }], una por entrada.
   async function start(ctx, stream) {
     await load(ctx); if (ctx.state !== 'running') await ctx.resume();
     const src = ctx.createMediaStreamSource(stream), tap = new AudioWorkletNode(ctx, 's936-grabar', { numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }), hush = ctx.createGain(), rate = ctx.sampleRate;
-    const L = [], R = [], energy = [0, 0]; let t0 = null, a = [], b = [], n = 0, frames = 0, peak = 0, same = true, done = null;
+    const L = [], R = [], energy = [0, 0]; let t0 = null, a = [], b = [], n = 0, frames = 0, peak = 0, same = true, tops = [0, 0], done = null;
     const join = (l) => { const x = new Float32Array(n); let p = 0; l.forEach((c) => { x.set(c, p); p += c.length; }); return x; };
     const flush = () => { if (!n) return; L.push(new Blob([pack(join(a))])); R.push(new Blob([pack(join(b))])); frames += n; a = []; b = []; n = 0; };
     tap.port.onmessage = ({ data: d }) => {
       if (d.end) { done?.(); return; } if (t0 === null) t0 = d.t;
-      for (let i = 0; i < d.a.length; i++) { const x = d.a[i], y = d.b[i], m = Math.max(Math.abs(x), Math.abs(y)); if (m > peak) peak = m; energy[0] += x * x; energy[1] += y * y; if (same && Math.abs(x - y) > 1e-6) same = false; }
+      for (let i = 0; i < d.a.length; i++) { const x = d.a[i], y = d.b[i], p = Math.abs(x), q = Math.abs(y); if (p > tops[0]) tops[0] = p; if (q > tops[1]) tops[1] = q; energy[0] += x * x; energy[1] += y * y; if (same && Math.abs(x - y) > 1e-6) same = false; }
       a.push(d.a); b.push(d.b); n += d.a.length; if (n >= BLOCK * rate) flush();
     };
     hush.gain.value = 0; src.connect(tap); tap.connect(hush); hush.connect(ctx.destination);
-    return { async end() {
+    return { async end(pick) {
       await new Promise((ok) => { done = ok; tap.port.postMessage(0); setTimeout(ok, 600); }); tap.port.onmessage = null; [src, tap, hush].forEach((x) => { try { x.disconnect(); } catch (_) {} }); flush();
-      const way = sides(energy, same), parts = way === 'r' ? R : L; if (way === 'lr') for (let i = 0; i < L.length; i++) { const [l, r] = await Promise.all([L[i].arrayBuffer(), R[i].arrayBuffer()]); parts[i] = new Blob([weave(new Uint8Array(l), new Uint8Array(r))]); }
-      return { t0: t0 ?? ctx.currentTime, rate, chans: way === 'lr' ? 2 : 1, frames, dur: frames / rate, peak, pcm: new Blob(parts) };
+      peak = Math.max(...tops); const one = pick === 0 || pick === 1, way = one ? (pick ? 'r' : 'l') : sides(energy, same), tapes = [L, R].map((l, i) => ({ pcm: new Blob(l), peak: tops[i], chans: 1 })), parts = way === 'r' ? R : L; if (pick !== 'dos' && way === 'lr') for (let i = 0; i < L.length; i++) { const [l, r] = await Promise.all([L[i].arrayBuffer(), R[i].arrayBuffer()]); parts[i] = new Blob([weave(new Uint8Array(l), new Uint8Array(r))]); }
+      return { t0: t0 ?? ctx.currentTime, rate, chans: way === 'lr' && pick !== 'dos' ? 2 : 1, frames, dur: frames / rate, peak: one ? tops[pick] : peak, pcm: new Blob(parts), same, tapes: pick === 'dos' ? tapes : null };
     } };
   }
   // El retraso de este equipo. Si se midió en la Consola con esta entrada, se usa esa medida.
@@ -80,6 +81,8 @@ process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } }, name = root.Studio936Entrada?.name(stream) || '', gauge = read('s936_consola_retraso_v1')[name];
     return lateness({ gauge, out: gauge ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : ctx.outputLatency || ctx.baseLatency || 0, into: Number(stream.getAudioTracks()[0]?.getSettings?.().latency) || 0, nudge: read('s936_capas_gusto_v1').late });
   }
+  // Lo mismo sin el ajuste de la persona, para quien lo suma aparte (Mi voz, Tus capas, Looper).
+  const base = (ctx, stream) => late(ctx, stream) - (Number((() => { try { return JSON.parse(localStorage.getItem('s936_capas_gusto_v1')).late; } catch (_) { return 0; } })()) || 0) / 1000;
   // La nube recibe hasta 25 MB por toma. Una más grande viaja en FLAC, que pesa menos y tampoco pierde al comprimir; en el equipo queda la de 24 bits.
   async function light(blob) {
     const v = new DataView(await blob.slice(0, 44).arrayBuffer()); if (v.getUint32(0) !== 0x52494646 || v.getUint16(34, true) !== 24) return blob;
@@ -90,5 +93,5 @@ process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;
     }
     return file.end();
   }
-  root.Studio936Grabar = { start, late, wav, share, laps, minus, light };
+  root.Studio936Grabar = { start, late, base, wav, share, laps, minus, light };
 })(typeof window !== 'undefined' ? window : globalThis);

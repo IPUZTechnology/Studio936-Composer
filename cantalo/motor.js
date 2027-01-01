@@ -175,7 +175,9 @@
   // Abre el micrófono o la entrada elegida SIN los filtros de llamada, que deforman los instrumentos.
   async function openInput(deviceId, onData) {
     context();
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: deviceId ? { exact: deviceId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    // Sin escoger, entra por lo que se dejó en «Conectar mi equipo»; si ya no está, por la del computador.
+    const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch (_) { return null; } }, gear = read('s936_equipo_v1'), hear = (id) => navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const own = !deviceId && gear?.id, stream = await hear(deviceId || own).catch((e) => { if (!own || e.name === 'NotAllowedError') throw e; return hear(''); });
     const src = ctx.createMediaStreamSource(stream), mute = ctx.createGain(); mute.gain.value = 0; mute.connect(ctx.destination);
     let node;
     try {
@@ -186,7 +188,8 @@
     }
     src.connect(node); node.connect(mute);
     const s = stream.getAudioTracks()[0].getSettings ? stream.getAudioTracks()[0].getSettings() : {};
-    return { delay: (s.latency || 0.01) + (ctx.outputLatency || ctx.baseLatency || 0), close() { try { src.disconnect(); node.disconnect(); } catch (_) {} stream.getTracks().forEach((t) => t.stop()); } };
+    const m = gear && s.deviceId === gear.id && read('s936_consola_retraso_v1')?.[gear.name], out = (ctx.outputLatency || 0) + (ctx.baseLatency || 0); // el retraso medido en este equipo
+    return { delay: m ? Math.max(0, m.late + out - m.out) : (s.latency || 0.01) + (ctx.outputLatency || ctx.baseLatency || 0), close() { try { src.disconnect(); node.disconnect(); } catch (_) {} stream.getTracks().forEach((t) => t.stop()); } };
   }
 
   root.CantaloMotor = { INST, piece, context, load, channel, setLevel, note, take, click, silence, render, openInput, analyser: () => analyser, now: () => (ctx ? ctx.currentTime : 0) };

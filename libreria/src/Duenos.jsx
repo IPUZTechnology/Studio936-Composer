@@ -51,7 +51,7 @@ function Reports() {
 // ── Conexiones ── El estado y las claves los dice el servidor; aquí van los textos.
 const TAG = { lista: 'Lista', falta: 'Falta la clave', prueba: 'Solo pruebas', obra: 'Por construir' };
 const TEXT = {
-  caliope: { t: 'Calíope', by: 'Anthropic', i: 'estrella', cost: 'Cerca de US$0,02 por respuesta', say: 'Conversa, aconseja y propone cambios en la canción. Si se apaga, sigue señalando dónde está cada cosa.' },
+  caliope: { t: 'Calíope', by: 'Anthropic; la voz, Cloudflare', i: 'estrella', cost: 'Cerca de US$0,02 por respuesta; con voz, 1 o 2 centavos más', say: 'Conversa, aconseja y propone cambios en la canción. Si se apaga, sigue señalando dónde está cada cosa.' },
   melodias: { t: 'Melodías y baterías', by: 'Anthropic, con OpenAI de respaldo', i: 'comp', cost: 'Según lo que se pida', say: 'Hace una melodía o un ritmo a partir de lo que la persona escribe. Funciona con una sola clave; la otra entra si la primera falla.' },
   letra: { t: 'Letra automática', by: 'Cloudflare', i: 'kara', cost: 'Cerca de US$0,03 por hora de audio', say: 'Oye la voz y escribe la letra. Va incluida en el servidor: no pide clave.' },
   master: { t: 'Máster profesional', by: 'RoEx', i: 'audio', cost: 'Cerca de US$2,20 por canción', say: 'Masteriza en internet. Si falta o se apaga, el Estudio usa su propio máster.', falta: ['Abrir la cuenta en RoEx y ponerle saldo', 'Guardar su clave en Cloudflare'] },
@@ -87,7 +87,7 @@ function Links() {
 }
 
 // ── Gasto ── Los días y el mes van en hora UTC, igual que el tope en el servidor.
-const WHAT = { caliope: ['Calíope', 'respuesta', 'respuestas'], melodia: ['Melodías', 'pedido', 'pedidos'], bateria: ['Baterías', 'pedido', 'pedidos'], letra: ['Letra automática', 'minuto', 'minutos'], separar: ['Separar canales', 'minuto', 'minutos'] }, GROUP = { dueno: 'Dueño', equipo: 'Equipo', cliente: 'Cliente', '': 'Cuenta borrada' };
+const WHAT = { caliope: ['Calíope', 'respuesta', 'respuestas'], voz: ['La voz de Calíope', 'respuesta', 'respuestas'], melodia: ['Melodías', 'pedido', 'pedidos'], bateria: ['Baterías', 'pedido', 'pedidos'], letra: ['Letra automática', 'minuto', 'minutos'], separar: ['Separar canales', 'minuto', 'minutos'] }, GROUP = { dueno: 'Dueño', equipo: 'Equipo', cliente: 'Cliente', '': 'Cuenta borrada' };
 const Bars = ({ t, list }) => <section className="d-card"><h3>{t}</h3>{list.length ? list.map(([n, v, d], k) => <div className="d-bar" key={k}><span><strong>{n}</strong><small>{d}</small></span><i><u style={{ width: v / (list[0][1] || 1) * 100 + '%' }} /></i><b>{usd(v)}</b></div>) : <p className="d-p">Nada todavía este mes.</p>}</section>;
 function Spend() {
   const [d, setD, bad, load, setBad] = useOwn('/gasto'), [day, setDay] = useState(null), timer = useRef(0), turn = useRef(0); useEffect(() => () => clearTimeout(timer.current), []); if (!d) return <Wait t="Gasto" bad={bad} again={load} />;
