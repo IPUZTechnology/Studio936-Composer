@@ -1545,14 +1545,21 @@ Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, e
 - **Límite por no tener firma:** algunos Windows 11 traen prendido el Control Inteligente de Aplicaciones, que bloquea todo programa sin firma y no deja permitir uno solo (support.microsoft.com). La pantalla lo dice y ofrece instalar la página desde Chrome o Edge. Solo la firma lo arregla.
 - **Pruebas:** `pruebas/bajar.prueba.mjs`, `pruebas/pantalla/bajar.pantalla.js` y `QUE=bajar` en `safari.js`. Sin probar: los avisos en un Windows y un Mac reales; sus textos pueden variar un poco según la versión.
 
-### Sesiones largas de DJ — maqueta, espera el sí del Owner (1 ene 2027)
-Pedido del Owner: que un DJ grabe una sesión larga en su computador, la oiga sin internet y escoja si sube a la nube o no, para no llenarla.
-- **Hoy:** «Grabar mezcla» para sola a la hora (`MAX` en `libreria/src/mesa.js`) y solo guarda al parar. Si el programa se cierra antes, se pierde toda.
-- **Propuesta** (`maquetas/sesiones/`, se toma con `armar.js`): en la aplicación, la sesión se escribe al disco mientras suena; al parar se escoge «Solo en este computador», «También una copia liviana» (MP3) o «También la original»; «Sesiones» en la Librería con la carpeta y el espacio libre; si se apaga el computador, se recupera lo grabado.
-- **Cómo:** se graba en una carpeta propia del equipo y pasa a la escogida al terminar, para que Google Drive u OneDrive no suban un archivo a medio hacer. Un WAV normal llega a 4 GB, cerca de 6 horas y media: pasado eso hay que partirlo o usar RF64.
-- **Peso:** 606 MB por hora en WAV y 82 MB en MP3 de 192.
-- **Acuerdo con «Mi nube»:** la ficha del audio lleva `disk: { path, size }` y sin elección nunca sube; la elección la guarda `Studio936Respaldo.choose('audio', id, 'aqui' | 'nube')`; para subirla por pedazos, `Studio936Disco.blob(disk)`.
-- **Límite:** un plato de la Consola carga la canción entera en memoria, así que una sesión de horas se oye en el reproductor, no en un plato.
+### Sesiones largas de DJ — construidas, en borrador (1 ene 2027)
+Pedido del Owner: que un DJ grabe una sesión larga en su computador, la oiga sin internet y escoja si sube a la nube o no, para no llenarla. Solo en la aplicación de Windows y Mac; en el navegador y el iPad «Grabar mezcla» sigue igual, hasta una hora.
+- **Mientras graba:** la sesión se escribe en el disco segundo a segundo (`escritorio/src/sesiones-disco.js`), sin tope y sin guardarla en la memoria. Arriba se ve cuánto pesa y cuántas horas caben. El computador no se duerme mientras graba. Si se llena el disco, para, guarda lo que entró y lo dice.
+- **Si se cierra el programa o se va la luz:** al volver, Librería ofrece la que quedó a medias («Recuperamos tu sesión»). Se le pide al disco guardar de verdad cada 5 segundos.
+- **Al parar:** ya está guardada. Se le pone nombre y se escoge «Solo en este computador», «También una copia liviana» (MP3 de 192) o «También la original». Nada sube si no se escoge.
+- **«Sesiones» en la Librería:** la onda completa, peso, dónde está cada una, la carpeta y el espacio libre. Cambiar de carpeta vale para las próximas. Si el disco no está conectado, lo dice.
+- **Google Drive u OneDrive:** se graba en una carpeta propia del equipo y pasa a la escogida al terminar, para que no suban un archivo a medio hacer.
+- **Con micrófono o instrumento:** queda la mezcla y, al lado, una carpeta «(por separado)» con la música, la voz y el instrumento. «Abrir en el DAW» los pone en sus canales.
+- **Más de 4 GB** (unas 6 horas y media): el archivo sale en RF64, que es el WAV para archivos grandes. Probado con ffmpeg; algún programa viejo puede no abrirlo.
+- **Peso:** 606 MB por hora en WAV y 82 MB en MP3.
+- **Límite:** una sesión de más de una hora no va a un plato ni al DAW, porque esos cargan la canción entera en la memoria. Se oye en el reproductor.
+- **Con «Mi nube»:** la ficha del audio lleva `disk: { id, path, size }`. «También la original» solo aparece cuando exista `Studio936Respaldo.choose`, que llega con el cambio de la nube: **ese cambio se publica antes que este, o juntos.** Sin él, la ficha de una sesión subiría sola, sin su sonido.
+- **Pruebas:** `escritorio/pruebas/sesiones.prueba.js` (sin pantalla) y `sesion-consola.prueba.js` (la aplicación de verdad en Linux: dos horas metidas de corrido en la cinta, cierre a la fuerza y vuelta).
+- **Sin probar:** tres horas de reloj seguidas, un Windows o un Mac, una carpeta real de Google Drive u OneDrive, un disco externo que se desconecta y la subida a la nube.
+- La maqueta de la que salió está en `maquetas/sesiones/`.
 
 ### Mi nube — publicada con el sí del Owner (1 ene 2027)
 **Por qué.** Solo subían las composiciones y las grabaciones de los canales. Karaokes, audios, álbumes, listas y el trabajo del Estudio se perdían si el equipo borraba sus datos.

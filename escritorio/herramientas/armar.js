@@ -20,7 +20,7 @@ const AFUERA = 'https://surikov.github.io/';
       }
       t = t.replaceAll(m[0], '/' + letras.get(m[0]));
     }
-    t = t.replace(/<link rel="preconnect"[^>]*>\s*/g, '').replace('<head>', '<head><script src="/_escritorio/entradas.js"></script>'); if (p === 'index.html') t = t.replace('</body>', '<script src="/_escritorio/carpeta.js"></script></body>');
+    t = t.replace(/<link rel="preconnect"[^>]*>\s*/g, '').replace('<head>', '<head><script src="/_escritorio/entradas.js"></script>'); if (p === 'index.html') t = t.replace('</body>', '<script src="/_escritorio/disco.js"></script><script src="/_escritorio/carpeta.js"></script></body>');
     if (/fonts\.g(oogleapis|static)/.test(t) || !t.includes('_escritorio/entradas.js')) throw new Error('No quedó lista ' + p); const a = path.join(web, p); fs.mkdirSync(path.dirname(a), { recursive: true }); fs.writeFileSync(a, t); todo.delete(p);
   }
   for (const f of todo) copia(f);

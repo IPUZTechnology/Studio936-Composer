@@ -16,6 +16,8 @@ El mismo estudio de la página, en una ventana propia. `herramientas/armar.js` c
 - `src/pagina/entradas.js`: las da como si fueran micrófonos («FLOW 8 · Entrada 3»), así que el resto del estudio no cambia. `reloj-worklet.js`: empareja el reloj de la tarjeta con el de los parlantes.
 - `src/pagina/carpeta.js` y `src/carpeta-disco.js`: una copia `.s936` de cada canción en `Documentos/Studio 9-36`.
 
+- `src/sesiones-disco.js` y `src/pagina/disco.js`: las sesiones largas de la Consola, escritas en el disco mientras suenan. Pruebas: `node pruebas/sesiones.prueba.js` y `xvfb-run -a -s "-screen 0 1600x1000x24" node pruebas/sesion-consola.prueba.js`.
+
 ## Antes de vender
 - Firma: cuenta de Apple (Mac), y firma propia o tienda de Microsoft (Windows). Sin ella sale un aviso al instalar.
 - ASIO: el lector lo trae; para venderlo hay que firmar el acuerdo gratuito de Steinberg.

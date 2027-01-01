@@ -8,6 +8,7 @@ import { Dialog, Menu } from './Dialogos.jsx';
 import { diseno, portada } from './portadas.mjs';
 import { infoOf, tags } from '../../karaoke/src/archivos.mjs';
 import { reproductor } from './canales.js';
+import { apart } from './mesa.js';
 import { Console, deskKey, deskUp, busy, free, bring } from './Consola.jsx';
 import { Looper, loopKey } from './Looper.jsx';
 
@@ -17,7 +18,7 @@ function App() {
   useEffect(() => { if (shown && M.door) { setMenu(null); setBig(false); if (M.door.looper) { setDesk(false); setLoop(M.door.looper); } else { setLoop(null); setDesk('studio'); } } }, [shown, M.door]);
   useEffect(() => { if (!shown) { setBig(false); setMenu(null); setDesk(false); setLoop(null); free(); } }, [shown]);
   useEffect(() => { if (!shown) return; const key = (e) => {
-    if (document.querySelector('.t-legal[open]')) return; // encima está el texto de los términos: las teclas son suyas
+    if (document.querySelector('.t-legal[open],.ss-box')) return; // encima está el texto de los términos: las teclas son suyas
     if (document.querySelector('#s936KaraokeMp3:not([style*="none"])')) return; const typing = e.target.closest?.('input:not([type=range]),textarea,select');
     if (loop && !M.dialog) { const r = loopKey(e); if (r) { e.preventDefault(); e.stopPropagation(); if (r === 'leave') app.leaveLoop(); } return; }
     if (desk && !menu && !M.dialog && (e.key === 'Escape' ? !busy() : !typing)) { if (e.key === 'Escape') { e.stopPropagation(); return app.dj(null); } if (!(e.key === ' ' && e.target.closest?.('button')) && deskKey(e)) { e.preventDefault(); e.stopPropagation(); } return; }
@@ -28,5 +29,5 @@ function App() {
   return <><KeyInk />{M.mini ? <Mini /> : <div className={'l-full' + (M.job ? ' is-working' : '')} onDragOver={(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); setOver(true); } }} onDragLeave={(e) => { if (!e.relatedTarget || !e.currentTarget.contains(e.relatedTarget)) setOver(false); }} onDrop={async (e) => { e.preventDefault(); setOver(false); if (loop) return; const got = await M.importFiles([...e.dataTransfer.files]); if (got.length) { if (desk) return bring(see('audios', got[0])); setBig(false); M.go('audios'); } }}>
     {(M.job || M.karaokeBusy) && <div className="l-job" role="status">{M.job ? 'Haciendo el audio de «' + (M.find('compositions', M.job.id)?.title || '') + '»' : M.karaokeBusy.text}<i><b style={{ width: Math.round(((M.job || M.karaokeBusy).part || 0) * 100) + '%' }} /></i></div>}{loop ? <Looper app={app} /> : desk ? <Console app={app} /> : isBig ? <Player app={app} /> : <Library app={app} />}{over && <div className="l-over">Suelta aquí tus audios</div>}</div>}{shown && <Dialog app={app} />}{menu && <Menu m={menu} shut={() => setMenu(null)} />}</>;
 }
-window.Studio936LibreriaApp = { diseno, portada, tags, infoOf };
+window.Studio936LibreriaApp = { apart, diseno, portada, tags, infoOf };
 M.setStems(reproductor()); M.mount((n) => createRoot(n).render(<App />));
