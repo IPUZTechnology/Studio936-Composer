@@ -4,7 +4,7 @@
   'use strict';
   const URL_AI = 'https://studio936-escenario-api.ripuz.workers.dev/api/ai', KEEP = 60000;
   const SAYS = {
-    sin_creditos: 'Ya usaste los créditos de IA de este mes.', despacio: 'Vas muy rápido para la IA. Espera un minuto y pídelo otra vez.', sin_minutos: 'Ya usaste los minutos de letra automática de este mes. Puedes pegar la letra y marcarla a toque.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes pegarla y marcarla a toque.', sin_clave: 'Esto todavía no está encendido en el servidor.', tope_estudio: 'La IA del estudio llegó a su tope de este mes.',
+    sin_creditos: 'Ya usaste los créditos de IA de este mes.', despacio: 'Vas muy rápido para la IA. Espera un minuto y pídelo otra vez.', sin_minutos: 'Ya usaste los minutos de letra automática de este mes. Puedes pegar la letra y marcarla a toque.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes pegarla y marcarla a toque.', sin_clave: 'Esto todavía no está encendido en el servidor.', apagada: 'Esto está apagado por ahora en el estudio.', tope_estudio: 'La IA del estudio llegó a su tope de este mes.',
     muy_largo: 'Eso es muy largo para la IA. Prueba con una parte más corta.', sin_sesion: 'Tu sesión se cerró. Entra otra vez desde la Librería.', no_respondio: 'La IA no respondió. No te costó créditos; prueba otra vez.', red: 'No pude conectarme con la IA. Revisa tu internet.'
   };
   const fail = (code) => ({ code, says: SAYS[code] || SAYS.no_respondio });
@@ -24,7 +24,7 @@
   }
   // Pide algo y devuelve el JSON. Si no se puede, lanza { code, says }: says ya viene listo para mostrar.
   async function ask(task, prompt) {
-    const s = await state(); if (!(s.ready && s.tasks.includes(task))) { if (own()) return gemini(prompt); throw s.reason === 'red' ? fail('red') : { code: 'sin_clave' }; }
+    const s = await state(); if (!(s.ready && s.tasks.includes(task))) { if (own()) return gemini(prompt); throw s.reason === 'red' ? fail('red') : s.off?.includes(task) ? fail('apagada') : { code: 'sin_clave' }; }
     let r, d; try { r = await fetch(URL_AI, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ task, prompt }), signal: AbortSignal.timeout(110000) }); d = await r.json(); } catch (_) { last = null; throw fail('red'); }
     if (!r.ok) { last = null; throw fail(d && d.error); }
     if (last && d.credits) last.d = { ...last.d, credits: { used: d.credits.used, limit: d.credits.limit } }; return d.data;
@@ -44,6 +44,7 @@
     const box = document.createElement('div'); box.className = 's936ia-line'; box.style.cssText = 'display:none;flex-direction:column;gap:6px;margin-bottom:12px;font-size:.74rem;color:#9fb0ae';
     state(true).then((s) => {
       if (!s.credits) return; box.style.display = 'flex';
+      if (s.reason === 'apagada') { box.textContent = 'La IA del estudio está apagada por ahora.'; return; }
       if (!s.ready || s.reason === 'sin_clave') { box.textContent = 'IA del estudio: falta cargar su clave en el servidor.'; return; }
       const row = document.createElement('div'), n = document.createElement('b'), bar = document.createElement('div'), fill = document.createElement('div'); row.style.cssText = 'display:flex;justify-content:space-between;gap:8px'; n.style.color = '#e8f4f2'; n.textContent = Math.max(0, s.credits.limit - s.credits.used) + ' de ' + s.credits.limit; row.append('Créditos de IA este mes', n);
       bar.style.cssText = 'display:flex;height:6px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.12)'; fill.style.cssText = 'border-radius:6px;background:#5be8c9;width:' + Math.max(0, 100 - s.credits.used / s.credits.limit * 100) + '%'; bar.append(fill); box.append(row, bar);
