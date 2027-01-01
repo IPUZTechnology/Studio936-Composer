@@ -11,7 +11,7 @@ async function pieza(cual, destino) {
   const [url, huella, sirve] = PIEZAS[cual], f = path.join(nativo, cual + path.extname(url)), abierto = path.join(nativo, cual); fs.mkdirSync(abierto, { recursive: true });
   if (!fs.existsSync(f)) { const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + url); fs.writeFileSync(f, Buffer.from(await r.arrayBuffer())); }
   if (createHash('sha256').update(fs.readFileSync(f)).digest('hex') !== huella) { fs.rmSync(f); throw new Error('No es el archivo de siempre: ' + cual); }
-  if (f.endsWith('.gz')) execFileSync('tar', ['xzf', f, '-C', abierto]); else execFileSync('unzip', ['-qo', f, '-d', abierto]);
+  if (process.platform === 'win32') execFileSync(path.join(process.env.SystemRoot, 'System32/tar.exe'), ['xf', f, '-C', abierto]); else if (f.endsWith('.gz')) execFileSync('tar', ['xzf', f, '-C', abierto]); else execFileSync('unzip', ['-qo', f, '-d', abierto]);
   for (const x of fs.readdirSync(abierto, { recursive: true })) if (sirve.test(x.replaceAll('\\', '/'))) fs.copyFileSync(path.join(abierto, x), path.join(destino, path.basename(x)));
 }
 (async () => {
