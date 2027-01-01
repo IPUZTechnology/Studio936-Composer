@@ -160,6 +160,8 @@
     if (!_held) toast('⚠️ Este navegador está lleno. No cierres el estudio: estoy haciendo espacio para tu grabación.');
     _held = text; _heldTimer = setTimeout(() => { if (_held) writeMetaStore(JSON.parse(_held)); }, 1500);
   }
+  // La cuenta se borró: lo que se está trabajando ya no está en ninguna nube.
+  function forgetCloud() { const s = readMetaStore(); JSON.stringify(s, (k, v) => { if (v && typeof v === 'object' && v.cloudFileUrl) { v.savedToCloud = false; v.cloudTrackId = v.cloudFileUrl = null; delete v.exact; } return v; }); writeMetaStore(s); }
   function listTakesForSection(sectionKey) { const store = readMetaStore(); return store[sectionKey] || []; }
   function saveTakeMeta(sectionKey, take) {
     const store = readMetaStore();
@@ -2334,7 +2336,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideSoundButton, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, rescue, unsure, saveNow: () => tape?.rec.flush?.(), addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !sounds(GUIA), setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !sounds(id), bandQuiet, hearBand, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
+    startRecording, stopRecording, stopAndSaveTake, rescue, unsure, saveNow: () => tape?.rec.flush?.(), addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !sounds(GUIA), setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !sounds(id), bandQuiet, hearBand, freeBar, takeBar, dropTake, uploadPendingTakes, forgetCloud, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: isRecordingActiveNow
   };

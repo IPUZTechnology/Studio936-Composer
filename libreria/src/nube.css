@@ -32,7 +32,7 @@
 
 /* El aviso de arriba (Sincronia.jsx), en la pantallita de los mandos. */
 #s936Sync svg{flex:none}#s936Sync span{overflow:hidden;text-overflow:ellipsis}
-body:is(#s936deck,*) .s936util>#s936Sync{order:0;gap:6px}
+body:is(#s936deck,*) .s936util>#s936Sync{order:0;gap:6px}body:is(#s936deck,*) .s936util>#s936Sync span{min-width:82px;text-align:left}@media(min-width:900px) and (max-width:1300px){body:is(#s936deck,*) .s936util.s936util>button{padding-inline:7px!important}}
 body:is(#s936deck,*) .s936util>#s936Sync:is(.is-falta,.is-guardar,.is-escoge,.is-lejos){color:#ffc857!important}
 body:is(#s936deck,*) .s936util>#s936Sync.is-mal{color:#ff9a8f!important}body:is(#s936deck,*) .s936util>#s936Sync.is-cuenta{color:#b9cbc8!important}
 #s936Sync.is-sube .in{animation:s936sync 1.1s ease-in-out infinite}@keyframes s936sync{50%{transform:translateY(-2px)}}

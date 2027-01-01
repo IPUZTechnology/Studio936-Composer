@@ -1,7 +1,7 @@
 // La puerta de la guía de usuario (guia/). Se baja solo cuando se abre: con el botón de Ayuda, o con Studio936Guia.open('practica') en un tema.
 (function () {
   'use strict';
-  let loading = null; const V = '?v=11';
+  let loading = null; const V = '?v=12';
   const load = () => loading || (loading = new Promise((ok, no) => {
     const css = document.createElement('link'), js = document.createElement('script'); css.rel = 'stylesheet'; css.href = 'guia/guia.css' + V; js.src = 'guia/app.js' + V; css.onload = () => document.head.append(js); js.onload = ok; css.onerror = js.onerror = () => { css.remove(); js.remove(); loading = null; no(new Error('red')); }; document.head.append(css);
   }));

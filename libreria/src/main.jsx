@@ -11,6 +11,8 @@ import { reproductor } from './canales.js';
 import { Console, deskKey, deskUp, busy, free, bring } from './Consola.jsx';
 import { Looper, loopKey } from './Looper.jsx';
 import { Sync } from './Sincronia.jsx';
+import { seVe, VERSION } from '../../legal/src/datos.mjs';
+import { constancia } from '../../legal/src/constancia.mjs';
 
 function App() {
   useMotor(); const [big, setBig] = useState(false), [albumId, album] = useState(null), [menu, setMenu] = useState(null), [over, setOver] = useState(false), [desk, setDesk] = useState(false), [loop, setLoop] = useState(null), shown = M.isOpen && !M.mini, isBig = big && !!M.now;
@@ -30,5 +32,5 @@ function App() {
     {(M.job || M.karaokeBusy) && <div className="l-job" role="status">{M.job ? 'Haciendo el audio de «' + (M.find('compositions', M.job.id)?.title || '') + '»' : M.karaokeBusy.text}<i><b style={{ width: Math.round(((M.job || M.karaokeBusy).part || 0) * 100) + '%' }} /></i></div>}{loop ? <Looper app={app} /> : desk ? <Console app={app} /> : isBig ? <Player app={app} /> : <Library app={app} />}{over && <div className="l-over">Suelta aquí tus audios</div>}</div>}{shown && <Dialog app={app} />}{menu && <Menu m={menu} shut={() => setMenu(null)} />}</>;
 }
 window.Studio936LibreriaApp = { diseno, portada, tags, infoOf };
-M.setStems(reproductor()); M.mount((n) => createRoot(n).render(<App />));
+M.setStems(reproductor()); M.mount((n) => createRoot(n).render(<App />), seVe() ? { versions: VERSION, proof: constancia } : null);
 const spot = document.createElement('div'); spot.hidden = true; document.body.append(spot); createRoot(spot).render(<Sync />);

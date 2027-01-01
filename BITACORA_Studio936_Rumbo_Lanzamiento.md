@@ -86,7 +86,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 
 **Antes de vender**
 - Cambiar el motor de separar canales por uno con licencia comercial.
-- Términos y privacidad: en borrador; falta el abogado, los datos de la empresa, guardar la prueba del sí y poder borrar una cuenta. Sección «Términos y privacidad».
+- Términos y privacidad: puestos y apagados; falta el abogado y los datos de la empresa. Guardar el sí y borrar una cuenta: publicado el 1 ene 2027 con el sí del dueño; el sí se pide cuando se prendan los textos. Sección «Términos y privacidad».
 - Prender los correos de las cuentas (ya construidos), planes y pagos; dominio propio.
 - Karaokes, audios, álbumes y el trabajo del Estudio en la nube: publicado con su sí (1 ene 2027). Falta probarlo con sus canciones y en su iPad. Sección «Mi nube».
 
@@ -1060,17 +1060,25 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - **Probada** con el código real de Autopilot (importar, limpiar y publicar): no pierde nada y cabe en 1864, 1366, 834 y 390. Sin probar: subirla en la cuenta del Owner.
 - **No publicarla todavía:** «Escoger Músico» y «Escoger Pro» no cobran. Falta, en orden: activar el plan al pagar y que venza solo; verificar correos y recuperar la contraseña; dominio propio (GitHub Pages no es para vender un servicio); términos y privacidad; subir el tope de IA de todo el estudio (hoy 10 dólares al mes); una compra real de prueba.
 
-## Términos y privacidad (1 ene 2027, en borrador)
+## Términos y privacidad (1 ene 2027, publicados y apagados)
 
 - **Pedido del Owner:** dejarlos listos para vender. Salen de leer los dos repositorios, no de una plantilla. **Un abogado los tiene que revisar antes de vender.**
 - **Dónde:** `legal/` (React). Textos en `legal/src/textos.mjs`, datos de la empresa en `legal/src/datos.mjs`. Se abren encima del estudio (`js/legal.js`), sin perder lo que la persona escribe, y en su propia dirección, `legal/?ver=privacidad`, que se puede imprimir.
 - **En la cuenta:** enlaces a los dos textos, y al crearla dos casillas sin marcar: términos (con mayoría de edad) y datos. Sin las dos no se crea.
 - **Apagado:** mientras falte un dato o `revisado` no sea `true`, el estudio se ve igual que hoy y la página de afuera dice «Estamos preparando este texto». Para revisarlo: `?borrador` en la dirección del estudio. El Estatuto del Consumidor (art. 37) no deja tener espacios en blanco en un contrato así.
 - **Para prenderlo:** llenar `datos.mjs`, poner `revisado: true`, compilar `legal/` y `libreria/`, subir sus versiones, correr `sin-internet.js` y contarlo en el manual.
-- **Lo que la ley pide y el estudio todavía no hace:** guardar la prueba de quién aceptó, cuándo y qué versión (Decreto 1377 de 2013, arts. 7 y 8); pedirles el sí a las cuentas que ya existen; y borrar una cuenta completa. Hoy el borrado habría que hacerlo a mano en Cloudflare: no hay botón ni para la persona ni para los dueños. Sin esto no se debe prender.
+- **Publicado apagado** el 1 ene 2027 con el sí del Owner («Muy bien», PR 106): está puesto y no se ve. En la página real, entrar y crear cuenta siguen igual.
+- **Lo que la ley pide para cumplirlos (publicado el 1 ene 2027 con su sí; servidor `src/cuenta.js`):**
+  - **La constancia:** qué texto, qué versión, la huella del texto y la fecha, que la pone el servidor (`legal_yes`). Cada aceptación es un renglón y no se cambia. La persona ve la fecha en «Mi cuenta».
+  - **Las cuentas de antes:** cuando los textos se prendan, una cuenta que no ha dicho sí espera afuera: no sube ni baja nada, y el estudio lo avisa sin taparle el trabajo. Puede aceptar, decir «Ahora no» o borrar su cuenta. Si el servidor no contesta, entra como siempre y se pregunta después. Subir `VERSION` en `datos.mjs` lo pide otra vez a todos.
+  - **Borrar la cuenta completa:** botón en «Mi cuenta», con la contraseña. Este sí se ve apenas se publique, aunque los textos sigan apagados. Borra la cuenta, la música, los archivos, el Escenario y lo de revisión. No deja si es de un dueño, si hay canciones en las tiendas o dinero por cobrar. Quedan los pagos, las ganancias, la constancia y una huella del correo; si alguna canción estuvo en las tiendas, también nombre y correo, y los dueños los ven en «Ganancias» para pagar lo que llegue tarde.
+  - **En el equipo no se borra nada:** la música queda sin dueño y sube otra vez con la cuenta que entre después. Lo que solo está en la nube se avisa antes, con el camino para traerlo.
+  - **No cubre:** cancelar un cobro automático en Autopilot (se avisa, no se cancela solo), las copias que tengan las empresas de afuera (se vencen solas según cada una), y que un dueño borre la cuenta de otra persona, por ejemplo la de un menor: hoy no hay botón para eso.
+  - **Orden al publicar:** primero el servidor, después el estudio.
 - **Normas leídas (1 ene 2027):** Ley 1581 de 2012, Decreto 1377 de 2013, Decreto 090 de 2018, Circulares SIC 005 de 2017 y 002 de 2024; Ley 1480 de 2011 con la Ley 2439 de 2024 y la sentencia C-192 de 2026; Ley 2489 de 2025 y Decreto 769 de 2026 (menores en internet). Hay un proyecto que cambia la Ley 1581 (282 de 2026, Cámara): mirar en qué quedó antes de publicar.
 - **Solo en español**, también con el estudio en inglés. Falta traducirlo cuando el texto sea definitivo.
-- **Pruebas:** `pruebas/legal.prueba.mjs` (también falla si el servidor le habla a una empresa que la política no nombra) y `pruebas/pantalla/legal.pantalla.js`. **Sin probar:** iPad y celular de verdad, y Safari.
+- **Pruebas:** `pruebas/legal.prueba.mjs` (también falla si el servidor le habla a una empresa que la política no nombra) `pruebas/pantalla/legal.pantalla.js` y `pruebas/pantalla/borrar-cuenta.pantalla.js` (con el servidor y Better Auth de verdad). En el motor de Safari: `pruebas/pantalla/safari-cuenta.js`. El borrado, en el motor de Cloudflare con varias cuentas y apagones: `pruebas/cloudflare-local.mjs` del servidor. **Sin probar:** borrar una cuenta real en Cloudflare, y un iPad y un celular de verdad.
+- **Ojo con las cuentas en Safari:** el estudio y el servidor están en dominios distintos, y la sesión depende de una cookie «partitioned», que Safari acepta desde la versión 26.2 (notas de Apple). En un iPad más viejo la cuenta puede no quedarse abierta. Se arregla de fondo con un dominio propio para los dos.
 
 ## Confirmar el correo y recuperar la contraseña (1 ene 2027, publicada con el sí del Owner, apagada hasta tener la clave)
 
