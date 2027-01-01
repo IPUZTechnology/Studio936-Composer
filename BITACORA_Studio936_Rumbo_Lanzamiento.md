@@ -41,6 +41,8 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
+- **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
+- **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -1344,3 +1346,18 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Compases para repetir:** salen al marcar una parte y se recogen al darle ▶ o al grabar. Queda el botón «Compases», que dice cuáles se repiten («Compás 2», «Compases 3 a 6») y los vuelve a abrir.
 - **Tus capas:** ya no sale al repetir. Sale al prender ● y pregunta con qué se va a tocar («Con mi teclado MIDI», «Con mi guitarra o micrófono»). Si ya hay capas en esa parte, queda a la vista para callarlas, quitarlas o pasarlas a los canales.
 - Archivos: `js/practica.js`, `js/capas.js`.
+
+### El ● de los canales — publicado con el sí del Owner (1 ene 2027)
+**Qué estaba mal.** El ● de los canales del DAW grababa comprimido (Opus, 128 kbps) y no corregía el retraso del equipo: lo grabado podía quedar tarde. Bloques, Mi voz, Looper y Consola ya lo hacían bien.
+- **Sonido completo:** WAV de 24 bits, a la velocidad del equipo, muestra por muestra (`js/grabar.js`). Un micrófono en la entrada 1 o en la 2 queda al centro; un teclado estéreo queda estéreo.
+- **A tiempo:** usa el retraso medido en la Consola con esa entrada; si no se ha medido, lo que dice el navegador más el ajuste de la persona.
+- **● antes o después de ▶:** cae en su lugar. Si se prende antes, la espera queda escondida y se puede recuperar. Si la canción vuelve a empezar mientras graba, suena lo último y lo anterior sigue en la lista de tomas.
+- **Una nota que cruza de parte** se oye sin hueco. Guardar ya no devuelve la canción que está sonando.
+- **Nada se pierde:** si se suelta el cable, se guarda lo que alcanzó a entrar. Avisa si no hay espacio o si no llegó sonido. Las tomas viejas siguen igual.
+- **Espacio:** una voz pesa unos 8,6 MB por minuto (antes, cerca de 1). Mientras graba, se suelta de la memoria cada 5 segundos. A la nube, una toma de más de 24 MB viaja en FLAC de 16 bits; la de 24 queda en el equipo.
+- **Dos fallas de WebKit encontradas al probar:** abre vacío un WAV de 24 bits con bytes impares (ahora siempre salen pares), y no abría nuestro FLAC (faltaba la velocidad en cada bloque, `js/separar-flac.js`). Si el navegador no deja guardar archivos, se guarda su contenido.
+- **Pruebas:** `pruebas/grabar.prueba.js`; `pruebas/pantalla/grabar.pantalla.js` (Chromium) y `grabar-safari.js` (WebKit en Linux): 0 ms de diferencia en cada golpe, con un micrófono simulado.
+- **Sin probar:** Flow 8 u otro aparato real, un iPad de verdad, una toma larga en vivo (los seis minutos fueron con un archivo armado) y el oído del Owner.
+- **Ya fallaba antes:** `grabar-voz-casos.pantalla.js`, caso «l» (1366×768): la barra de la práctica se sale 19 px. No se tocó.
+
+**Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.
