@@ -3,7 +3,7 @@ const fs = require('fs'), path = require('path'), root = path.join(__dirname, '.
 const read = (f) => fs.readFileSync(path.join(root, f), 'utf8'), json = (f) => JSON.parse(read(f));
 ok('sonidos.json está viejo: corre node herramientas/sin-internet.js', JSON.stringify(make()) === JSON.stringify(json('sonidos.json')));
 ok('aplicacion.json está viejo: corre node herramientas/sin-internet.js', JSON.stringify(app()) === JSON.stringify(json('aplicacion.json')));
-ok('falta un ícono', json('manifest.webmanifest').icons.every((i) => fs.existsSync(path.join(root, i.src))));
+ok('falta un ícono', json('manifest.webmanifest').icons.every((i) => fs.existsSync(path.join(root, i.src.split('?')[0]))));
 // Todo archivo que el código nombra (trabajadores, módulos, dibujos) tiene que estar guardado. Los videos de la entrada no: sin internet el estudio abre directo.
 const has = new Set([...app(), ...make().map((x) => x[0]), 'sw.js', 'sonidos.json', 'aplicacion.json', 'manifest.webmanifest', 'cantalo/index.html', 'karaoke/index.html']), miss = new Set();
 for (const m of read('index.html').matchAll(/(?:src|href)="((?!https?:|data:|#|mailto:)[^"]+\.\w+)(?:\?[^"]*)?"/g)) has.add(m[1]);
