@@ -932,7 +932,7 @@ Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero
 - Sin la clave de Music AI, los dueños y el equipo siguen separando en su equipo, solo para probar; ese interruptor también se puede apagar.
 - Cuentas muestra el plan pagado de cada persona y deja dar separar canales a un cliente cuando exista el motor con licencia.
 - Pruebas: `pruebas/pantalla/duenos.pantalla.js` y `pruebas/pantalla/safari-duenos.js` (motor de Safari).
-- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
+- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para mandar una canción a tiendas.
 - Orden al publicar: primero el servidor, después el estudio.
 
 ### Negocio (2027-01-01, maqueta, sin aprobar)
@@ -941,6 +941,16 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - Las cuentas están solas en `maquetas/duenos/negocio.mjs`, con su prueba `negocio.prueba.mjs`. Cada plan se mide con lo que cuesta atenderlo; los costos fijos y la cuota de la inversión se cubren una vez, entre todos. El método es el mismo de Autopilot, sin sus datos.
 - Cada número dice si es real, supuesto o de ejemplo. Faltan los impuestos y el valor verdadero de lo invertido.
 - El aviso por correo al 80 % del tope se cambia por un aviso en los nueve puntos: el servidor no manda correos.
+
+#### Negocio, construido (2027-01-01, sin publicar, espera el sí de Rafael)
+- «Negocio» reemplaza a «Planes» en los nueve puntos y tiene cuatro vistas: Hoy, Simular, Planes y Pagos. Va en `libreria/src/Negocio.jsx`, con las cuentas en `negocio.mjs`.
+- **Hoy** usa lo que el servidor cuenta en el mes: cuentas de cada plan, lo que entró en dólares y la IA que gastaron los dueños. Lo demás lo ponen ellos.
+- **Simular** guarda los números que mueven. «Volver a empezar» borra los supuestos, pero no los costos ni la inversión.
+- Cada número lleva su etiqueta: Real, Supuesto, De ustedes o Por poner. Los pagos en otra moneda se avisan y no se suman.
+- **Pagos**: un pago que llegó con un correo sin cuenta sale primero, con «Asignar». También se cambia de cuenta, se cierra un plan y se vuelve a abrir. Devolver la plata se hace en Autopilot.
+- Servidor: `/api/duenos/negocio` (leer y guardar). Se publica antes que el estudio.
+- Pruebas: `pruebas/negocio.prueba.mjs`, `duenos.pantalla.js` y `safari-duenos.js`, a 1864, 1194, 834 y 390.
+- **Sin probar:** un pago real de Autopilot, un iPad de verdad. **Falta:** cuánto han invertido; ese campo empieza en cero.
 
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
 
