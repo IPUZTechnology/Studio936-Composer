@@ -1860,7 +1860,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
 
-## La Orquesta sale de su botón (1 ene 2027, construida; falta el sí del Owner para publicar)
+## La Orquesta sale de su botón (1 ene 2027, publicada con el sí del Owner)
 
 **Pedido.** La Orquesta salía abajo a la derecha, lejos del botón. «Debería de salir como arriba, porque eso es momentáneo».
 
