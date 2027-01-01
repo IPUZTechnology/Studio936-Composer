@@ -2,6 +2,9 @@
 // Los ritmos y su lógica viven en js/ritmos.js; los golpes grabados, en js/bateria-real.js. Aquí están la pantalla, el reloj y ponerla en el canal.
 (function () {
   'use strict';
+  const NP = () => window.Studio936Compas?.pasos?.() || 16; // semicorcheas del compás de la canción: dieciséis, o doce en el bambuco y el pasillo
+  const GR = () => window.Studio936Compas?.ahora?.().pulso || 4; // semicorcheas de cada tiempo: en 6/8 son dos grupos de seis
+  const fit = (p) => (p && p.hits ? R.medida(R.clean(p), NP()) : R.medida(R.blank(p), NP()));
   const R = window.Studio936Ritmos, I = window.Studio936RitmosIdea, LANE = 'bateria', T = () => window.Studio936TrackRecorder, chart = () => window.Studio936SuiteProChart, B = () => window.Studio936Bateria, bridge = () => window.Studio936AppBridge || {}, ctx = () => window.__studio936AudioCtx;
   const NAME = Object.fromEntries(R.PIECES), KEYS = { KeyA: 'kick', KeyS: 'snare', KeyD: 'hatClosed', KeyF: 'hatOpen', KeyG: 'crash', KeyH: 'ride', KeyJ: 'tomHigh', KeyK: 'tomMid', KeyL: 'tomLow', KeyP: 'aro', KeyQ: 'conga', KeyW: 'tumba', KeyE: 'bongo', KeyR: 'cowbell', KeyT: 'claves', KeyY: 'shaker', KeyU: 'guiro', KeyI: 'tambourine', KeyO: 'clap', KeyZ: 'cajonGrave', KeyX: 'cajonAgudo', KeyC: 'cajonSuave', KeyV: 'palmaSeca', KeyB: 'palmaSorda' }, LETTER = Object.fromEntries(Object.entries(KEYS).map(([k, v]) => [v, k.slice(3)]));
   const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; if (tag === 'button') e.type = 'button'; return e; };
@@ -17,7 +20,7 @@
   const load = (kit, c = ctx()) => (c && B() ? B().loadKit(c, kit === 'electronic' ? 'studio' : kit) : Promise.resolve());
   // El ritmo convertido en audio, del largo exacto de la parte. La consola de DJ lo pide a su tempo y en su propio audio.
   async function render(p, bars, tempo = bpm(), c = ctx()) {
-    await load(p.kit, c); const step = 60 / tempo / 4, rate = c.sampleRate, off = new OfflineAudioContext(2, Math.round(bars * 16 * step * rate), rate), out = off.createGain(); out.connect(off.destination);
+    await load(p.kit, c); const step = 60 / tempo / 4, rate = c.sampleRate, off = new OfflineAudioContext(2, Math.round(bars * NP() * step * rate), rate), out = off.createGain(); out.connect(off.destination);
     R.expand(p, bars).forEach((h) => hit(off, out, h.id, h.vel, h.at * step, p.kit)); const b = await off.startRendering(); let top = 0;
     for (let k = 0; k < 2; k++) for (const v of b.getChannelData(k)) top = Math.max(top, Math.abs(v)); if (top < 1e-4) throw new Error('muda');
     if (top > .94) for (let k = 0; k < 2; k++) { const x = b.getChannelData(k); for (let i = 0; i < x.length; i++) x[i] *= .94 / top; } return b;
@@ -115,21 +118,21 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
   // Un golpe a mano. Con «Grabar golpes» y sonando, también queda escrito donde cayó.
   function strike(id, vel) {
     const c = ctx(); if (!c || !S) return; c.resume(); vel = vel || .85; const now = c.currentTime; hit(c, out(), id, vel, now, S.p.kit); flash(id);
-    const r = S.run; if (!S.rec || !r || now < r.t0 - .12) return; const n = S.p.bars * 16, pos = (now - r.t0 - Math.min(.2, c.outputLatency || 0)) / r.step, s = R.nearest(S.p, pos); if (!S.pass) { S.undo.push(snap()); S.pass = true; }
+    const r = S.run; if (!S.rec || !r || now < r.t0 - .12) return; const n = S.p.bars * NP(), pos = (now - r.t0 - Math.min(.2, c.outputLatency || 0)) / r.step, s = R.nearest(S.p, pos); if (!S.pass) { S.undo.push(snap()); S.pass = true; }
     if (S.p.lag?.[id]) delete S.p.lag[id][s % n]; (S.p.hits[id] = S.p.hits[id] || {})[s % n] = Math.round(vel * 100) / 100; delete S.p.name; r.skip.add(id + ':' + Math.round(pos)); keep(); draw();
   }
   // El reloj: programa un poquito adelante y lee el ritmo de ahora, así lo que se cambia se oye enseguida.
   function clock(t0, first) {
     const c = ctx(), r = S.run = { t0, step: 60 / bpm() / 4, i: first || 0, skip: new Set(), marks: [] }; r.timer = setInterval(tick, 25); tick(); requestAnimationFrame(follow); paintPlay();
     function tick() {
-      if (!S || S.run !== r) return; const total = part().bars * 16;
+      if (!S || S.run !== r) return; const total = part().bars * NP();
       while (r.t0 + r.i * r.step < c.currentTime + .13 + (S.p.lag || S.p.tail ? r.step * .8 : 0)) {
         const s = r.i % total, t = r.t0 + r.i * r.step; if (S.song && r.i >= r.end) break;
         R.at(S.p, s, part().bars).forEach((h) => { if (r.skip.delete(h.id + ':' + r.i)) return; hit(c, out(), h.id, h.vel, t + h.late * r.step, S.p.kit); r.marks.push([t + h.late * r.step, h.id]); });
-        if (S.rec && !S.song && s % 4 === 0) click(t, s % 16 === 0); r.marks.push([t, null, s]); r.i++;
+        if (S.rec && !S.song && s % 4 === 0) click(t, s % NP() === 0); r.marks.push([t, null, s]); r.i++;
       }
     }
-    function follow() { if (!S || S.run !== r) return; const now = c.currentTime - (c.outputLatency || 0); while (r.marks.length && r.marks[0][0] <= now) { const m = r.marks.shift(); if (m[1]) flash(m[1]); else cursor(m[2] % (S.p.bars * 16)); } requestAnimationFrame(follow); }
+    function follow() { if (!S || S.run !== r) return; const now = c.currentTime - (c.outputLatency || 0); while (r.marks.length && r.marks[0][0] <= now) { const m = r.marks.shift(); if (m[1]) flash(m[1]); else cursor(m[2] % (S.p.bars * NP())); } requestAnimationFrame(follow); }
   }
   function click(t, strong) { const c = ctx(), o = c.createOscillator(), g = c.createGain(); o.frequency.value = strong ? 1500 : 1000; g.gain.setValueAtTime(.13, t); g.gain.exponentialRampToValueAtTime(.001, t + .05); o.connect(g); g.connect(window.__studio936MasterBus || c.destination); o.start(t); o.stop(t + .06); }
   function cursor(s) { S.box.querySelectorAll('.tb-c.now').forEach((n) => n.classList.remove('now')); if (s != null) S.box.querySelectorAll('.tb-c[data-s="' + s + '"]').forEach((n) => n.classList.add('now')); }
@@ -137,9 +140,9 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
     if (S.run) stop(); const c = ctx(), me = S; if (!c) return; c.resume(); try { await load(S.p.kit); } catch (_) { say('La batería no cargó. Revisa el internet y prueba otra vez.'); return; } if (S !== me || S.run) return;
     if (S.song) {
       // Con la canción: la toca el Chart, sin su batería ni la que ya esté en el canal, y este reloj se pega al suyo.
-      const eng = chart()?.practice, P = part(), t = 60 / bpm() / 4 * P.bars * 16; S.quiet = eng.quiet(); eng.quiet({ ...S.quiet, bateria: true }); T().skipLane(LANE); let began = 0; const on = () => { began = c.currentTime + .03; };
+      const eng = chart()?.practice, P = part(), t = 60 / bpm() / 4 * P.bars * NP(); S.quiet = eng.quiet(); eng.quiet({ ...S.quiet, bateria: true }); T().skipLane(LANE); let began = 0; const on = () => { began = c.currentTime + .03; };
       addEventListener('studio936:chart-practice-start', on, { once: true }); const ok = eng.start(P.key, true); removeEventListener('studio936:chart-practice-start', on);
-      if (ok && began) { clock(began); S.run.end = P.bars * 16; S.run.loop = () => { const r = S && S.run; if (!r) return; clearInterval(r.timer); clock(c.currentTime + .03); S.run.end = P.bars * 16; S.run.loop = r.loop; }; void t; addEventListener('studio936:chart-practice-loop', S.loop = () => S && S.run && S.run.loop && S.run.loop()); addEventListener('studio936:chart-practice-stop', S.ended = () => { if (S && S.run) stop(true); }); return; }
+      if (ok && began) { clock(began); S.run.end = P.bars * NP(); S.run.loop = () => { const r = S && S.run; if (!r) return; clearInterval(r.timer); clock(c.currentTime + .03); S.run.end = P.bars * NP(); S.run.loop = r.loop; }; void t; addEventListener('studio936:chart-practice-loop', S.loop = () => S && S.run && S.run.loop && S.run.loop()); addEventListener('studio936:chart-practice-stop', S.ended = () => { if (S && S.run) stop(true); }); return; }
       stop(); say('Abre el Chart y ponle acordes a ' + P.label + ' para oírla con la canción.'); return;
     }
     if (S.rec) { const beat = 60 / bpm(), t0 = c.currentTime + .1; for (let i = 0; i < 4; i++) click(t0 + i * beat, !i); say('Uno, dos, tres, cuatro…'); clock(t0 + 4 * beat); setTimeout(() => { if (S === me && S.run && S.rec) say('Toca: cada golpe queda escrito. El ritmo da la vuelta y puedes sumar más.'); }, 4 * beat * 1000); return; }
@@ -154,11 +157,11 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
   // ── La pantalla ──
   const seg = (label, list, now, fn) => { const g = el('div', 'tb-seg'); g.setAttribute('role', 'group'); g.setAttribute('aria-label', label); list.forEach(([v, t, tip]) => { const b = btn(t, tip, () => fn(v)); b.setAttribute('aria-pressed', String(v === now)); g.append(b); }); return g; };
   function draw() {
-    const { ui, p } = S, n = p.bars * 16, P = part(); ui.pick.value = S.key; ui.make.lastChild.textContent = /^Creada/.test(p.name || '') ? 'Hacer otra' : 'Créala';
+    const { ui, p } = S, n = p.bars * NP(), P = part(); ui.pick.value = S.key; ui.make.lastChild.textContent = /^Creada/.test(p.name || '') ? 'Hacer otra' : 'Créala';
     ui.kit.replaceChildren(seg('Batería', R.KITS, p.kit, (v) => { const q = { ...copy(p), kit: v }; load(v).catch(() => {}); change(q, 'El mismo ritmo, con batería ' + R.KITS.find((k) => k[0] === v)[1].toLowerCase() + '.'); }));
     ui.bars.replaceChildren(seg('Compases', [[1, '1'], [2, '2'], [4, '4']], p.bars, (v) => change(R.resize(p, v), v > p.bars ? 'Ahora dura ' + v + ' compases: cambia el final para que no se repita igual.' : 'Quedó el comienzo.')));
     ui.swing.replaceChildren(seg('Vaivén', [['recto', 'Recto', 'Todo parejo'], ['swing', 'Swing', 'Las semicorcheas se mecen un poco'], ['shuffle', 'Shuffle', 'A tresillo, como el blues y el jazz']], p.swing, (v) => change({ ...copy(p), swing: v })));
-    ui.fill.replaceChildren(seg('Redoble al final', [[0, 'Sin redoble'], [1, 'Corto'], [2, 'Largo'], ...(p.tail ? [[9, 'De baterista', p.tail.name]] : [])], p.tail ? 9 : p.fill, (v) => { if (v === 9) { play(Math.max(0, P.bars - p.tail.bars - 1) * 16); return; } const q = { ...copy(p), fill: v }; delete q.tail; change(q, v ? 'El redoble suena al final de ' + P.label + ', antes de la parte que sigue.' : 'Sin redoble.'); if (v && !S.song && !S.rec) play(Math.max(0, P.bars - 1) * 16); }));
+    ui.fill.replaceChildren(seg('Redoble al final', [[0, 'Sin redoble'], [1, 'Corto'], [2, 'Largo'], ...(p.tail ? [[9, 'De baterista', p.tail.name]] : [])], p.tail ? 9 : p.fill, (v) => { if (v === 9) { play(Math.max(0, P.bars - p.tail.bars - 1) * NP()); return; } const q = { ...copy(p), fill: v }; delete q.tail; change(q, v ? 'El redoble suena al final de ' + P.label + ', antes de la parte que sigue.' : 'Sin redoble.'); if (v && !S.song && !S.rec) play(Math.max(0, P.bars - 1) * NP()); }));
     ui.crash.setAttribute('aria-pressed', String(p.crash)); ui.undo.disabled = !S.undo.length; ui.clear.disabled = ui.put.disabled = !R.count(p) && !p.tail;
     ui.brush.replaceChildren(seg('Fuerza del golpe', [[.42, 'Suave'], [.68, 'Normal'], [.94, 'Fuerte']], S.brush, (v) => { S.brush = v; draw(); }));
     ui.kit.querySelectorAll('button').forEach((b, i) => { b.title = ['Tambores de madera, grabados', 'Grande y con fuerza', 'Más bajita y redonda', 'La máquina de siempre', 'Bombo largo y profundo: trap, drill y reguetón', 'Bombo con pegada: house, techno y trance'][i]; });
@@ -166,8 +169,8 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
     // Al escoger un ritmo latino salen sus tambores.
     const latin = R.CAJON.some((id) => p.hits[id]) ? 'cajon' : R.LATIN.some((id) => p.hits[id]) ? 'latin' : ''; if (S.latin !== latin && S.leaf) { S.latin = latin; S.leaf(latin); }
     const lanes = CORE.filter((id) => !latin || p.hits[id] || id === 'kick' && latin !== 'cajon').concat(['aro', ...R.PERC].filter((id) => p.hits[id])); lanes.sort((a, b) => R.PIECES.findIndex((x) => x[0] === a) - R.PIECES.findIndex((x) => x[0] === b)); S.lanes = lanes; if (S.cur) S.cur[0] = Math.min(S.cur[0], lanes.length - 1);
-    const at = ui.grid.scrollLeft, num = el('div', 'tb-lane tb-num'); num.append(el('span')); for (let s = 0; s < n; s++) num.append(el('span', 'tb-c' + (s && s % 16 === 0 ? ' m' : ''), s % 4 === 0 ? (s % 16 === 0 && p.bars > 1 ? 'C' + (s / 16 + 1) : String(s % 16 / 4 + 1)) : ''));
-    ui.grid.replaceChildren(num, ...lanes.map((id, l) => { const row = el('div', 'tb-lane' + (R.PERC.includes(id) ? ' is-perc' : '')), name = el('span', '', NAME[id]); name.dataset.play = id; row.append(name); for (let s = 0; s < n; s++) { const c = el('span', 'tb-c' + (Math.floor(s / 4) % 2 ? '' : ' b') + (s && s % 16 === 0 ? ' m' : '') + (S.cur && S.cur[0] === l && S.cur[1] === s ? ' at' : '')), v = p.hits[id] && p.hits[id][s]; c.dataset.s = s; c.dataset.id = id; if (v) { const i = el('i'); i.style.height = Math.round(24 + 76 * v) + '%'; i.style.opacity = String(.5 + .5 * v); c.append(i); } row.append(c); } return row; })); ui.grid.scrollLeft = at;
+    const at = ui.grid.scrollLeft, num = el('div', 'tb-lane tb-num'); num.append(el('span')); for (let s = 0; s < n; s++) num.append(el('span', 'tb-c' + (s && s % NP() === 0 ? ' m' : ''), s % NP() % GR() === 0 ? (s % NP() === 0 && p.bars > 1 ? 'C' + (s / NP() + 1) : String(s % NP() / GR() + 1)) : ''));
+    ui.grid.replaceChildren(num, ...lanes.map((id, l) => { const row = el('div', 'tb-lane' + (R.PERC.includes(id) ? ' is-perc' : '')), name = el('span', '', NAME[id]); name.dataset.play = id; row.append(name); for (let s = 0; s < n; s++) { const c = el('span', 'tb-c' + (Math.floor(s / GR()) % 2 ? '' : ' b') + (s && s % NP() === 0 ? ' m' : '') + (S.cur && S.cur[0] === l && S.cur[1] === s ? ' at' : '')), v = p.hits[id] && p.hits[id][s]; c.dataset.s = s; c.dataset.id = id; if (v) { const i = el('i'); i.style.height = Math.round(24 + 76 * v) + '%'; i.style.opacity = String(.5 + .5 * v); c.append(i); } row.append(c); } return row; })); ui.grid.scrollLeft = at;
   }
   // Un cuadrito: vacío, pone; con otra fuerza, la cambia; igual, quita. Al arrastrar se sigue haciendo lo mismo.
   function cell(id, s, mode) {
@@ -194,7 +197,7 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
   }
 
   // ── «Créala» ── Con el estilo de la canción, la fuerza que pide la parte y el bombo donde cambian los acordes.
-  function chordsOf(key) { let was = null; try { return chart().songExport.steps().filter((x) => x.instance === key && x.bar < 2 && x.chord && x.chord !== was && (was = x.chord)).map((x) => x.bar * 16 + x.beat * 4); } catch (_) { return []; } }
+  function chordsOf(key) { let was = null; try { return chart().songExport.steps().filter((x) => x.instance === key && x.bar < 2 && x.chord && x.chord !== was && (was = x.chord)).map((x) => x.bar * NP() + x.beat * 4); } catch (_) { return []; } }
   const styleNow = () => S.genre || R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''), seedNow = () => Math.floor(Math.random() * 1e9);
   const about = (P) => ({ genre: styleNow(), energy: I.energyOf(P.key, P.label), chords: chordsOf(P.key) });
   const pulse = (e) => (e < .32 ? 'suave' : e < .62 ? 'media' : 'fuerte'), genreName = () => R.GENRES.find((g) => g.id === styleNow()).name;
@@ -217,7 +220,7 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
     const fall = (why) => { if (r.did.length) { change(r.pattern, 'Hice esto: ' + r.did.join(', ') + '. No entendí «' + r.unknown.join(' ') + '». ' + why); done(); } else say('No entendí «' + text.slice(0, 60) + '». ' + why); };
     S.busy = true; S.ui.go.disabled = true; say('Pensando el ritmo…'); const was = JSON.stringify(S.p); let got = null, why = 'La IA no respondió; prueba otra vez.';
     if (!await window.Studio936IA.ready('bateria')) why = 'Prueba con «más suave», «con conga», «sin platillos» o «de salsa».'; else if (S === me)
-    try { got = I.fromAI(await window.Studio936IA.ask('bateria', I.prompt(S.p, text, { style: genreName(), bpm: bpm(), part: P.label }))); if (!got) why = 'La IA no devolvió un ritmo; dilo de otra forma.'; } catch (e) { if (e && e.says) why = e.says; else if (e && e.code === 'rate_limited') why = 'Tu llave de IA llegó a su límite por ahora.'; }
+    try { got = I.fromAI(await window.Studio936IA.ask('bateria', I.prompt(S.p, text, { style: genreName(), bpm: bpm(), part: P.label })), NP()); if (!got) why = 'La IA no devolvió un ritmo; dilo de otra forma.'; } catch (e) { if (e && e.says) why = e.says; else if (e && e.code === 'rate_limited') why = 'Tu llave de IA llegó a su límite por ahora.'; }
     if (S !== me) return; S.busy = false; S.ui.go.disabled = false; if (S.key !== P.key || JSON.stringify(S.p) !== was) { say('Cambiaste el ritmo mientras pensaba, así que no lo toqué. Pídelo otra vez.'); return; }
     if (got) { change(got.pattern, got.says ? 'IA: ' + got.says : 'Listo, con ayuda de la IA.'); done(); } else fall(why);
   }
@@ -226,7 +229,7 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
   function library() {
     const me = S; window.Studio936Bateristas.open({ box: S.box, before: S.ui.bar, seg, bpm, style: styleNow(), close: () => { if (S === me) { S.lib = null; S.box.querySelector('.tb-real').focus({ preventScroll: true }); } },
       beat: (p, words) => { p.fill = S.p.fill; p.crash = S.p.crash; if (S.p.tail) p.tail = copy(S.p.tail); S.src = null; load(p.kit).catch(() => {}); change(p, words); if (S.rec) { S.rec = false; stop(); } play(); },
-      tail: (t, words) => { change({ ...copy(S.p), tail: t }, R.count(S.p) ? words : 'Este es el remate solo. Escoge también un ritmo y lo oyes juntos.'); if (S.rec) { S.rec = false; stop(); } play(Math.max(0, part().bars - t.bars - (R.count(S.p) ? 1 : 0)) * 16); } }).then((c) => { if (S === me && S.box.classList.contains('is-lib')) S.lib = c; });
+      tail: (t, words) => { change({ ...copy(S.p), tail: t }, R.count(S.p) ? words : 'Este es el remate solo. Escoge también un ritmo y lo oyes juntos.'); if (S.rec) { S.rec = false; stop(); } play(Math.max(0, part().bars - t.bars - (R.count(S.p) ? 1 : 0)) * NP()); } }).then((c) => { if (S === me && S.box.classList.contains('is-lib')) S.lib = c; });
   }
 
   // ── Con la boca ── Se hace en Cántalo, como siempre; lo que se entregue entra aquí, encima de lo que ya hay.
@@ -245,7 +248,7 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
     if (e.code === 'Space' && !e.target.closest('button')) { eat(); if (!e.repeat) S.run ? stop() : play(); return; }
     if (KEYS[e.code]) { eat(); if (!e.repeat) strike(KEYS[e.code]); return; }
     if (e.target.closest('.tb-p') && (e.key === 'Enter' || e.code === 'Space')) { eat(); strike(e.target.closest('.tb-p').dataset.hit); return; }
-    if (e.target === S.ui.grid) { const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; S.cur = S.cur || [0, 0]; if (d) { eat(); S.cur = [Math.max(0, Math.min(S.lanes.length - 1, S.cur[0] + d[0])), Math.max(0, Math.min(S.p.bars * 16 - 1, S.cur[1] + d[1]))]; draw(); const [l, s] = S.cur; say(NAME[S.lanes[l]] + ', compás ' + (Math.floor(s / 16) + 1) + ', tiempo ' + (Math.floor(s % 16 / 4) + 1) + (S.p.hits[S.lanes[l]]?.[s] ? ': suena.' : ': vacío.')); } else if (e.key === 'Enter') { eat(); S.undo.push(snap()); cell(S.lanes[S.cur[0]], S.cur[1]); } return; }
+    if (e.target === S.ui.grid) { const d = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[e.key]; S.cur = S.cur || [0, 0]; if (d) { eat(); S.cur = [Math.max(0, Math.min(S.lanes.length - 1, S.cur[0] + d[0])), Math.max(0, Math.min(S.p.bars * NP() - 1, S.cur[1] + d[1]))]; draw(); const [l, s] = S.cur; say(NAME[S.lanes[l]] + ', compás ' + (Math.floor(s / NP()) + 1) + ', tiempo ' + (Math.floor(s % NP() / GR()) + 1) + (S.p.hits[S.lanes[l]]?.[s] ? ': suena.' : ': vacío.')); } else if (e.key === 'Enter') { eat(); S.undo.push(snap()); cell(S.lanes[S.cur[0]], S.cur[1]); } return; }
     if (e.key !== 'Tab' && e.key !== 'Enter' && e.code !== 'Space') e.stopPropagation(); // los atajos del Chart no se cuelan por debajo
   }
 
@@ -254,11 +257,11 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
     if (S) { if (o && o.key) { S.key = o.key; draw(); } return; } o = o || {}; const boxed = o.take || T().drumTake?.(o.key);
     // Lo hecho en la Caja de ritmos se sigue en la Caja; si no baja (sin internet), al menos aquí está su ritmo.
     if (boxed?.drums?.caja && !o.stay && window.Studio936Caja) { window.Studio936Caja.open({ key: o.key, take: boxed }).then((ok) => { if (!ok) open({ ...o, stay: true }); }); return; } const list = parts(), was = document.activeElement; if (!document.getElementById('s936tbCss')) { const s = el('style'); s.id = 's936tbCss'; s.textContent = CSS; document.head.append(s); }
-    let p = null, src = null, from = '', set = null, genre = null; const put0 = boxed; if (put0 && !put0.drums.caja) { p = R.clean(put0.drums); src = put0.original || null; from = 'Esta es la batería que tienes puesta. Cámbiala y vuelve a ponerla.'; }
-    else try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.title === title() && R.count(R.clean(d.p))) { p = R.clean(d.p); src = d.src || null; genre = R.GENRES.some((g) => g.id === d.genre) ? d.genre : null; from = 'Aquí está el ritmo que dejaste empezado.'; if (d.set && list.length && list.every((x) => d.set[x.key])) { set = {}; list.forEach((x) => { set[x.key] = R.clean(d.set[x.key]); }); from = 'Aquí está la batería que dejaste empezada, una por parte.'; } } } catch (_) {}
+    let p = null, src = null, from = '', set = null, genre = null; const put0 = boxed; if (put0 && !put0.drums.caja) { p = fit(put0.drums); src = put0.original || null; from = 'Esta es la batería que tienes puesta. Cámbiala y vuelve a ponerla.'; }
+    else try { const d = JSON.parse(localStorage.getItem(DRAFT) || 'null'); if (d && d.title === title() && R.count(R.clean(d.p))) { p = fit(d.p); src = d.src || null; genre = R.GENRES.some((g) => g.id === d.genre) ? d.genre : null; from = 'Aquí está el ritmo que dejaste empezado.'; if (d.set && list.length && list.every((x) => d.set[x.key])) { set = {}; list.forEach((x) => { set[x.key] = fit(d.set[x.key]); }); from = 'Aquí está la batería que dejaste empezada, una por parte.'; } } } catch (_) {}
     window.Studio936AppBridge?.stopPlayback?.(); chart()?.stopChartRhythmConsole?.({});
     const box = el('section', 's936tb'), ui = {}; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-label', 'Batería');
-    S = { p: p || R.blank(), key: list.some((x) => x.key === o.key) ? o.key : list[0]?.key || '', parts: list, set, genre, undo: [], box, ui, brush: .68, song: false, rec: false, run: null, src, was };
+    S = { p: p || fit({}), key: list.some((x) => x.key === o.key) ? o.key : list[0]?.key || '', parts: list, set, genre, undo: [], box, ui, brush: .68, song: false, rec: false, run: null, src, was };
     const top = el('div', 'tb-row'), pick = el('select'); pick.setAttribute('aria-label', 'Parte de la canción'); list.forEach((x) => pick.append(new Option(x.label + ' (' + x.bars + ' compases)', x.key))); pick.value = S.key; ui.pick = pick; pick.onchange = () => { const on = !!S.run; stop(); S.key = pick.value; if (S.set) { S.p = S.set[S.key]; load(S.p.kit).catch(() => {}); } draw(); if (S.set) say('Esta es la de ' + part().label + '.'); if (on) play(); };
     const field = (t, n) => { const l = el('label', 'tb-field', t); l.append(n); return l; }; ui.kit = el('div'); ui.play = btn('▶ Escuchar', null, () => (S.run ? stop() : play()), 'is-play'); ui.how = el('div');
     const how = () => ui.how.replaceChildren(seg('Qué se oye', [[false, 'Solo batería'], [true, 'Con la canción']], S.song, (v) => { const on = !!S.run; stop(); S.song = v; if (v) S.rec = false; how(); paintPlay(); if (on) play(); })); how();
@@ -276,10 +279,11 @@ ${zone('cajonAgudo', 'M352 72h196v82H352z', 450, 110)}${zone('cajonSuave', 'M352
     idea.append(ui.make, btn('Toda la canción', 'Hace una para cada parte: suave en los versos y con fuerza en los coros', makeAll), btn('Mejórala', 'Le suma detalles a lo que tienes, sin quitar nada', better));
     ui.ask = el('input'); ui.ask.placeholder = 'Más suave, con conga…'; ui.ask.maxLength = 200; ui.ask.setAttribute('aria-label', 'Dile cómo la quieres'); ui.go = el('button', '', 'Hacerlo'); ui.go.type = 'submit'; form.append(ui.ask, ui.go); form.onsubmit = (e) => { e.preventDefault(); askFor(ui.ask.value); };
     const real = btn('', 'Bateristas reales: buscar ritmos y remates tocados por personas', library, 'tb-real'); real.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="#7df5ec" stroke-width="1.700" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="13" rx="8" ry="3"/><path d="M4 13v5c0 1.700 3.600 3 8 3s8-1.300 8-3v-5M10 11 3 3M14 11l7-8"/></svg><span>Bateristas reales<small>487 ritmos y 646 remates para escoger</small></span>';
-    ui.list = el('div', 'tb-list'); const mine = R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''); [...R.GENRES].sort((a, b) => (b.id === mine) - (a.id === mine)).forEach((g) => { const r = el('div', 'tb-genre' + (g.id === mine ? ' is-song' : '')); r.append(el('b', '', g.name)); g.variants.forEach((v) => { const b = btn(v, g.name + ', ' + v.toLowerCase(), () => { const q = R.preset(g.id, v); S.genre = g.id; q.fill = S.p.fill; q.crash = S.p.crash; if (S.p.tail) q.tail = copy(S.p.tail); S.src = null; change(q, q.name + '. ' + (g.id === 'flamenco' && q.swing === 'shuffle' ? 'Los doce tiempos de la bulería caben en un compás. Va mejor entre 60 y 85 de tempo.' : 'Suena en bucle: escoge otro o cámbialo a tu gusto.')); if (S.rec) { S.rec = false; stop(); } if (!S.run || S.run) play(); }); b.dataset.name = g.name + ' · ' + v; r.append(b); }); ui.list.append(r); });
+    if (NP() !== 16) real.style.display = 'none'; // los bateristas grabaron en 4/4
+    ui.list = el('div', 'tb-list'); const mine = R.genreFor(chart()?.getCurrentChartStyle?.() || document.getElementById('styleSelect')?.value || ''); [...R.GENRES].sort((a, b) => (b.id === mine) - (a.id === mine)).forEach((g) => { const r = el('div', 'tb-genre' + (g.id === mine ? ' is-song' : '')); r.append(el('b', '', g.name)); g.variants.forEach((v) => { const b = btn(v, g.name + ', ' + v.toLowerCase(), () => { const q = R.medida(R.preset(g.id, v), NP()); S.genre = g.id; q.fill = S.p.fill; q.crash = S.p.crash; if (S.p.tail) q.tail = copy(S.p.tail); S.src = null; change(q, q.name + '. ' + (g.id === 'flamenco' && q.swing === 'shuffle' ? 'Los doce tiempos de la bulería caben en un compás. Va mejor entre 60 y 85 de tempo.' : 'Suena en bucle: escoge otro o cámbialo a tu gusto.')); if (S.rec) { S.rec = false; stop(); } if (!S.run || S.run) play(); }); b.dataset.name = g.name + ' · ' + v; r.append(b); }); ui.list.append(r); });
     side.append(el('h3', '', 'Hazla tú'), start, el('h3', '', 'Que la haga el estudio'), idea, form, el('h3', '', 'Ritmos listos'), real, ui.list); mid.append(stage, side);
     const bar = ui.bar = el('div', 'tb-row'); ui.bars = el('div'); ui.swing = el('div'); ui.fill = el('div'); ui.brush = el('div'); ui.say = el('span', 'tb-say'); ui.say.setAttribute('role', 'status'); ui.crash = btn('Platillo al empezar', 'Un crash en el primer golpe de la parte', () => change({ ...copy(S.p), crash: !S.p.crash })); ui.crash.className = ''; const cr = el('div', 'tb-seg'); cr.append(ui.crash);
-    ui.undo = btn('Deshacer', null, undo); ui.clear = btn('Vaciar', null, () => { stop(); S.src = null; change(R.blank({ kit: S.p.kit }), 'Vacía. Deshacer la trae de vuelta.'); }); bar.append(field('Compases', ui.bars), field('Fuerza', ui.brush), ui.swing, ui.fill, cr, ui.say, ui.undo, ui.clear);
+    ui.undo = btn('Deshacer', null, undo); ui.clear = btn('Vaciar', null, () => { stop(); S.src = null; change(fit({ kit: S.p.kit }), 'Vacía. Deshacer la trae de vuelta.'); }); bar.append(field('Compases', ui.bars), field('Fuerza', ui.brush), ui.swing, ui.fill, cr, ui.say, ui.undo, ui.clear);
     ui.grid = el('div', 'tb-grid'); ui.grid.tabIndex = 0; ui.grid.setAttribute('role', 'application'); ui.grid.setAttribute('aria-label', 'Cuadrícula: flechas para moverse, Enter para poner o quitar un golpe'); let paintMode = null, last = '';
     ui.grid.addEventListener('pointerdown', (e) => { const n = e.target.closest('[data-play]'); if (n) { strike(n.dataset.play); return; } const c = e.target.closest('[data-id]'); if (!c || e.button) return; S.cur = null; S.undo.push(snap()); last = c.dataset.id + c.dataset.s; paintMode = cell(c.dataset.id, +c.dataset.s); });
     ui.grid.addEventListener('pointermove', (e) => { if (!paintMode || !e.buttons) return; const c = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.tb-grid [data-id]'); if (c && c.dataset.id + c.dataset.s !== last) { last = c.dataset.id + c.dataset.s; cell(c.dataset.id, +c.dataset.s, paintMode); } });

@@ -29,11 +29,15 @@ export const INST = {
   guitar: { n: 'Guitarra', abierta: [40, 45, 50, 55, 59, 64], trastes: 23, entorchadas: 3, marcas: [3, 5, 7, 9, 12, 15, 17, 19, 21], voz: 'espanola', fuerza: .62 },
   piano: { n: 'Piano', voz: 'piano', fuerza: .6 },
   ukulele: { n: 'Ukelele', abierta: [67, 60, 64, 69], trastes: 12, entorchadas: 0, marcas: [5, 7, 10, 12], voz: 'ukelele', fuerza: .7 },
+  // Cuatro órdenes de tres cuerdas. La afinación y el sonido (golpe o solista) son los que estén escogidos en el estudio.
+  tiple: { n: 'Tiple', get abierta() { return window.Studio936Tiple.open(); }, trastes: 17, entorchadas: 3, marcas: [3, 5, 7, 9, 12, 15], get voz() { return document.getElementById('instrumentSelect')?.value === 'tipleSolo' ? 'tipleSolo' : 'tiple'; }, fuerza: .7 },
   bass: { n: 'Bajo', abierta: [28, 33, 38, 43], trastes: 12, entorchadas: 4, marcas: [3, 5, 7, 9, 12], voz: 'bajo', fuerza: .75 },
 };
+// Cada afinación del tiple tiene sus propias formas.
+export const llave = (inst) => (inst === 'tiple' ? 'tiple-' + window.Studio936Tiple.tuning() : inst);
 export const suena = (inst, v) => (inst === 'piano' ? [...v].sort((a, b) => a - b) : v.map((f, i) => (f == null ? null : INST[inst].abierta[i] + f)).filter((m) => m != null));
 // Las formas de un acorde: las del Chart, en el mismo orden. En piano, sus inversiones.
-export const formas = (inst, c) => una(inst + nom(c), () => {
+export const formas = (inst, c) => una(llave(inst) + nom(c), () => {
   if (inst !== 'piano') return M.shapes(nom(c), inst).map((x) => ({ t: x.label || (Math.max(...x.frets) > 0 ? 'Traste ' + Math.min(...x.frets.filter((f) => f > 0)) : 'Al aire'), v: x.frets, presta: x.borrowed }));
   const base = [...new Set(tonos(c).map((t) => 48 + raiz(c) + t))].sort((a, b) => a - b), tri = Math.min(base.length, 4);
   return Array.from({ length: tri }, (_, i) => { const v = base.map((m, k) => (k < i ? m + 12 : m)).sort((a, b) => a - b), baja = v[0] > 59 ? 12 : 0; return { t: i ? i + '.ª inversión' : 'Fundamental', v: v.map((m) => m - baja) }; });

@@ -358,7 +358,8 @@
   // `bar` en qué compás de su sección empiezan. Se guarda en compases para que, si cambia el tempo,
   // el pedazo siga en su lugar. Sin `bar` va donde se grabó.
   const chartApi = () => window.Studio936SuiteProChart || {};
-  function barSec() { return 240 / (Number(chartApi().getCurrentChartBpm?.()) || Number(window.Studio936AppBridge?.getBpm?.()) || 95); }
+  const N = () => window.Studio936Compas?.n?.() || 4; // negras por compás
+  function barSec() { return N() * 60 / (Number(chartApi().getCurrentChartBpm?.()) || Number(window.Studio936AppBridge?.getBpm?.()) || 95); }
   function songMarks() {
     const marks = (chartApi().getSongSectionBoundaries?.() || []).map(b => ({ key: b.instanceKey || b.section, type: b.section, at: b.startSec, dur: b.endSec - b.startSec }));
     if (marks.length) return marks;
@@ -523,7 +524,7 @@
     return m ? { key: m.key, pos: Math.max(0, sec - m.at) } : null;
   }
   function duplicateClip(s) {
-    const mark = markOf(s.key), beat = barSec() / 4, end = clipPos(s.take, s.clip, barSec(), mark && mark.at) + s.clip.endSec - s.clip.startSec;
+    const mark = markOf(s.key), beat = barSec() / N(), end = clipPos(s.take, s.clip, barSec(), mark && mark.at) + s.clip.endSec - s.clip.startSec;
     const next = Math.ceil(end / beat - 0.12) * beat, spot = mark ? spotInSong(mark.at + next) : { key: s.key, pos: next };
     if (!spot) { toast('No cabe otra copia: ahí termina la canción.'); return; }
     return placeClip(s, { key: spot.key, instrument: takeInstrument(s.take) }, spot.pos, false);
@@ -823,7 +824,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
         joinSeams(hits.map((h) => Object.assign(h, { a: h.at, z: h.at + h.dur, in: seamOf(h.take, h.from).from, src: seamOf(h.take, 0).src }))); if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
       });
-      const beat = spb / 4, P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
+      const beat = spb / N(), P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * N() + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
       const c = chartState();
       return { lanes: out, chart: { on: chartAudible(), gain: (c.volume ?? .8) / .8, pan: Number(c.pan) || 0 }, melody: { notes: words, inst: guideState().inst || 'piano', ...level(GUIA) } };
     } finally { [only, practiceMix] = was; }
@@ -2006,6 +2007,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function setGuide(patch) { laneMuteSolo['*'][GUIA] = Object.assign({}, guideState(), patch); refreshLivePlaybackGains(''); if (patch.inst) { window.Studio936AppBridge?.warmInstrument?.(patch.inst); if (playRun) startGuide(playRun); } }
   // Un solo instrumento para la melodía: lo cambian la fila, el editor grande y el teclado.
   function setGuideInstrument(id) { setGuide({ inst: id, muted: false }); window.dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: {} })); }
+  // Si nadie ha escogido con qué suena la melodía, queda con este; lo escogido no se toca.
+  function guideDefault(id) { if (laneMuteSolo['*']?.[GUIA]) return; setGuide({ inst: id }); window.dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: {} })); window.Studio936AppBridge?.warmInstrument?.(id); }
   const pickGuideSound = (from) => { document.querySelectorAll('.s936tr-clipmenu').forEach(m => m._close ? m._close() : m.remove()); window.Studio936Escoger?.sound(from, { title: 'La melodía suena con', now: guideState().inst || 'piano', pick: (id) => { setGuideInstrument(id); toast('La melodía suena con ' + soundName(id) + '.'); }, halt: () => (window.Studio936TrackRecorder.isRecordingActive() ? false : void (window.Studio936AppBridge?.isMainPlaying?.() && window.Studio936AppBridge.stopPlayback())) }); };
   // El botón «Suena con…» del editor grande y del teclado: siempre dice el que está.
   function guideSoundButton(cls) { const b = el('button', cls); b.type = 'button'; const paint = () => { b.textContent = 'Suena con ' + soundName(guideState().inst || 'piano') + ' ▾'; }; b.title = 'Con esto suena la melodía. El instrumento de arriba es el de los acordes'; b.onclick = (e) => { e.stopPropagation(); pickGuideSound(b); }; const on = () => (b.isConnected ? paint() : window.removeEventListener('studio936:guide-changed', on)); window.addEventListener('studio936:guide-changed', on); paint(); return b; }
@@ -2015,8 +2018,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   function setFront(f) { const same = JSON.stringify(f && [f.id, f.inst, f.up]) === JSON.stringify(front && [front.id, front.inst, front.up]); front = f; if (f) window.Studio936AppBridge?.warmInstrument?.(f.inst); if (!same && playRun) startGuide(playRun); }
   function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
   function guideNotes(spans) {
-    const beat = barSec() / 4, P = window.Studio936Pentagram, tone = chartApi().practice?.tone?.() || 0;
-    return !P ? [] : spans.flatMap(s => (front ? front.notes(s.key) || [] : P.getNotes(s.key)).map(n => ({ midi: n.midi + tone + (front?.up || 0), v: n.v, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
+    const beat = barSec() / N(), P = window.Studio936Pentagram, tone = chartApi().practice?.tone?.() || 0;
+    return !P ? [] : spans.flatMap(s => (front ? front.notes(s.key) || [] : P.getNotes(s.key)).map(n => ({ midi: n.midi + tone + (front?.up || 0), v: n.v, at: s.at + (n.bar * N() + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
   }
   // Cada nota se pide al reloj de audio un poco antes: sirve cambiar de instrumento o de volumen mientras suena.
   function startGuide(run) {
@@ -2333,7 +2336,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     laneFx: (id) => getLaneState('', id).fx, setLaneFx: (id, fx) => { getLaneState('', id).fx = fx; try { localStorage.setItem('s936_lane_mix_v1', JSON.stringify(getMix())); } catch (_) {} }, hearLane: toggleLanePreview, hasTakes: (id) => hasTakes(id, '', []), barSeconds: barSec,
     toggle, openPanel, closePanel, renderSectionLanes, buildAddInstrumentControl,
     isLanesCollapsed, toggleAllLaneWraps, setLanesCollapsed,
-    setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideSoundButton, guideInstrument: () => guideState().inst || 'piano',
+    setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideDefault, guideSoundButton, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
     startRecording, stopRecording, stopAndSaveTake, rescue, unsure, saveNow: () => tape?.rec.flush?.(), addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !sounds(GUIA), setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !sounds(id), bandQuiet, hearBand, freeBar, takeBar, dropTake, uploadPendingTakes, forgetCloud, emptyTrash,

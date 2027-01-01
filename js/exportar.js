@@ -3,6 +3,7 @@
 // Primero los formatos (se prueban en pruebas/exportar.prueba.js) y después el sonido y la ventana.
 (function (root) {
   'use strict';
+  const N = () => root.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   const text = (s) => new TextEncoder().encode(String(s));
 
   // ── WAV de 24 bits ── chans: [Float32Array…]
@@ -48,7 +49,7 @@
     const meta = (type, data) => [255, type, ...vlq(data.length), ...data], us = Math.round(6e7 / song.bpm);
     // En el mismo instante: textos, luego lo que termina, luego lo que empieza.
     const track = (ev) => { ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const d = []; let last = 0; for (const [t, , data] of ev) { for (const x of vlq(t - last)) d.push(x); for (const x of data) d.push(x); last = t; } d.push(0, 255, 47, 0); return [77, 84, 114, 107, ...u32(d.length)].concat(d); };
-    const out = [track([[0, 0, meta(3, text(song.title))], [0, 0, meta(81, [us >> 16 & 255, us >> 8 & 255, us & 255])], [0, 0, meta(88, [4, 2, 24, 8])], ...song.marks.map((m) => [tick(m.at), 0, meta(6, text(m.label))])])]; let free = 0;
+    const out = [track([[0, 0, meta(3, text(song.title))], [0, 0, meta(81, [us >> 16 & 255, us >> 8 & 255, us & 255])], [0, 0, meta(88, { '3/4': [3, 2, 24, 8], '6/8': [6, 3, 36, 8] }[song.meter] || [4, 2, 24, 8])], ...song.marks.map((m) => [tick(m.at), 0, meta(6, text(m.label))])])]; let free = 0;
     for (const t of song.tracks) {
       const ch = t.drums ? 9 : free === 9 ? (free = 11, 10) : free++ % 16, ev = [[0, 0, meta(3, text(t.name))]], next = {}; if (!t.drums) ev.push([0, 0, [192 | ch, t.program || 0]]);
       // Una nota repetida corta a la anterior: así ninguna se queda pegada.
@@ -120,17 +121,17 @@
   // Un pedazo de la canción, canal por canal, para el Looper. want: [{ key, from, bars }] seguidos; hears(id): si eso se oye en la práctica y a qué volumen (null: apagado).
   // Los canales grabados vienen todos, aunque estén callados; de la banda, solo lo que se oye.
   async function piece(want, hears, job, tell) {
-    const P = plan(), all = P.steps, first = {}, name = {}, bar = 4 * P.beat; all.forEach((s) => { const k = s.instance || s.section; if (!(k in first)) first[k] = s.sectionRepeatTurn; });
+    const P = plan(), all = P.steps, first = {}, name = {}, bar = N() * P.beat; all.forEach((s) => { const k = s.instance || s.section; if (!(k in first)) first[k] = s.sectionRepeatTurn; });
     P.steps = want.flatMap((w) => all.filter((s) => (s.instance || s.section) === w.key && s.sectionRepeatTurn === first[w.key] && s.bar >= w.from && s.bar < w.from + w.bars)); P.spans.forEach((s) => { name[s.key] = name[s.key] || s; }); let at = 0; const spans = want.map((w) => { const s = { key: w.key, at: (at - w.from) * bar, dur: name[w.key]?.dur || (w.from + w.bars) * bar }; at += w.bars; return s; }), edges = want.map((w, i) => [spans[i].at + w.from * bar, spans[i].at + (w.from + w.bars) * bar]); P.total = at * bar;
     const loud = T().songLanes(spans), full = T().songLanes(spans, true), inside = (l) => l.hits.flatMap((h) => { const e = edges[spans.findIndex((s) => h.at >= s.at - 1e-6 && h.at < s.at + s.dur - 1e-6)]; if (!e) return []; const a = Math.max(h.at, e[0]), z = Math.min(h.at + h.dur, e[1]); return z - a > .01 ? [{ ...h, at: a, from: h.from + a - h.at, dur: z - a }] : []; });
     P.lanes = full.lanes.map((l) => ({ ...l, gain: 1, pan: 0, real: loud.lanes.find((x) => x.id === l.id)?.gain ?? 1, hits: inside(l) })).filter((l) => l.hits.length); P.melody.gain = 0; P.melody.notes = [];
-    const who = (r) => (r === 'drums' || r === 'perc' || r === 'loopsRitmo' ? 'bateria' : r === 'tu' ? 'tu' : 'banda'), list = [...P.lanes.map((l) => ({ lane: l, id: 'canal:' + l.id, name: l.label, sound: l.id, vol: hears('canal:' + l.id), k: l.real })), ...(P.steps.length === at * 4 ? P.tracks.filter((t) => t.role && hears(who(t.role)) != null).map((t) => ({ role: t.role, id: 'banda:' + t.role, name: t.name, sound: who(t.role) === 'bateria' ? 'bateria' : t.role === 'bajo' ? 'bajo' : P.cast[t.role] || P.mine, vol: hears(who(t.role)), k: 1 })) : [])];
+    const who = (r) => (r === 'drums' || r === 'perc' || r === 'loopsRitmo' ? 'bateria' : r === 'tu' ? 'tu' : 'banda'), list = [...P.lanes.map((l) => ({ lane: l, id: 'canal:' + l.id, name: l.label, sound: l.id, vol: hears('canal:' + l.id), k: l.real })), ...(P.steps.length === at * N() ? P.tracks.filter((t) => t.role && hears(who(t.role)) != null).map((t) => ({ role: t.role, id: 'banda:' + t.role, name: t.name, sound: who(t.role) === 'bateria' ? 'bateria' : t.role === 'bajo' ? 'bajo' : P.cast[t.role] || P.mine, vol: hears(who(t.role)), k: 1 })) : [])];
     const notes = await ready(P), out = [], rate = ctx().sampleRate, n = Math.round(P.total * rate); for (let i = 0; i < list.length; i++) {
       if (job.off) throw new Error('cancelado'); const t = list[i]; tell(i / list.length, t.name); const b = await render(P, t, job, () => {}), l = b.getChannelData(0), r = b.getChannelData(1), x = new Float32Array(n); let top = 0; for (let k = 0; k < n; k++) x[k] = (l[k] + r[k]) / 2;
       for (let k = n; k < l.length && k - n < n; k++) x[k - n] += (l[k] + r[k]) / 2; // el eco del final suena al volver a empezar
       for (let k = 0; k < n; k++) top = Math.max(top, Math.abs(x[k])); if (top < .0005) continue; out.push({ id: t.id, name: t.name, sound: t.sound, x, vol: t.vol == null ? t.k : t.vol * t.k, mute: t.vol == null });
     }
-    return { title: P.title, bpm: P.bpm, bars: at, notes, tracks: out, chords: Array.from({ length: at }, (_, b) => [...new Set(P.steps.slice(b * 4, b * 4 + 4).map((s) => s.chord).filter(Boolean))]) };
+    return { title: P.title, bpm: P.bpm, bars: at, notes, tracks: out, chords: Array.from({ length: at }, (_, b) => [...new Set(P.steps.slice(b * N(), (b + 1) * N()).map((s) => s.chord).filter(Boolean))]) };
   }
   // Todos los canales para la sala de producción (js/produccion.js): enteros, al centro y sin su volumen, que va aparte en gain y pan.
   // Los pedales de una grabación, para volver a pasarla después de limpiarla, afinarla o cortarla.
@@ -159,9 +160,9 @@
   // La fuerza se pide como la pediría una parte: suave, la de una entrada; normal, la de un verso; fuerte, la de un coro.
   const FORCE = { suave: 'intro', normal: 'verse', fuerte: 'chorus' };
   function follow(P, role, plays, ear) {
-    const mine = plays.from === 'grabacion', e = mine ? ear : { beats: P.steps.map((_, i) => i * P.beat).concat(P.total), first: 0, meter: 4 }, at = (t) => P.steps[Math.min(P.steps.length - 1, Math.floor(t / P.beat + .05))], heard = ear?.chords || []; let k = 0;
-    const chord = (t) => { if (!mine) return at(t).chord; while (k + 1 < heard.length && heard[k + 1][0] <= t) k++; return heard[k]?.[1] || ''; }, g = root.Studio936Pulso.grid(e, { ...plays, meter: mine ? plays.meter || e.meter : 4 }).filter((b) => b.at < (mine ? Math.min(ear.to, P.total) : P.total) - .05); let was = '';
-    return g.map((b) => { const c = chord(b.at + 15 / b.bpm) || was || (role === 'drums' ? 'C' : ''), s = { section: plays.force === 'partes' ? at(b.at).section : FORCE[plays.force] || 'verse', instance: 'sigue', label: '', bar: b.bar, beat: b.beat, chord: c, rhythm: !c ? 'rest' : c !== was || !b.beat ? 'hit' : 'hold', t: b.at, bpm: b.bpm, three: mine && (plays.meter || e.meter) === 3 }; was = c; return s; });
+    const mine = plays.from === 'grabacion', count = N() === 3 ? 3 : mine ? plays.meter || ear.meter : 4, e = mine ? ear : { beats: P.steps.map((_, i) => i * P.beat).concat(P.total), first: 0, meter: N() }, at = (t) => P.steps[Math.min(P.steps.length - 1, Math.floor(t / P.beat + .05))], heard = ear?.chords || []; let k = 0;
+    const chord = (t) => { if (!mine) return at(t).chord; while (k + 1 < heard.length && heard[k + 1][0] <= t) k++; return heard[k]?.[1] || ''; }, g = root.Studio936Pulso.grid(e, { ...plays, meter: count }).filter((b) => b.at < (mine ? Math.min(ear.to, P.total) : P.total) - .05); let was = '';
+    return g.map((b) => { const c = chord(b.at + 15 / b.bpm) || was || (role === 'drums' ? 'C' : ''), s = { section: plays.force === 'partes' ? at(b.at).section : FORCE[plays.force] || 'verse', instance: 'sigue', label: '', bar: b.bar, beat: b.beat, chord: c, rhythm: !c ? 'rest' : c !== was || !b.beat ? 'hit' : 'hold', t: b.at, bpm: b.bpm, three: count === 3 && N() === 4 }; was = c; return s; });
   }
   // De a tres: el estudio cuenta de a cuatro, así que estos compases se tocan aquí. Rápido se siente en dos (6/8); despacio, como vals.
   function three(P, i, role) {
@@ -181,14 +182,14 @@
     if (!b) play(quick && odd && s.rhythm === 'hold' ? five : R, soft ? 2.9 : 2, .88); else if (s.rhythm === 'hit') play(R, 3 - b, .8); else if (b === 2 && !soft) play(turn ? R + (mod(next.root - c.root) > 6 ? -1 : 2) : quick ? R : five, 1, .62);
   }
   // ── Los invitados de la cabina ── Músicos de la banda del estudio que no estaban tocando.
-  const songStyle = () => { const v = document.getElementById('styleSelect')?.value; return orq().BANDS[v] ? v : 'pop'; }, STYLES = () => [...(document.getElementById('styleSelect')?.options || [])].filter((o) => orq().BANDS[o.value]).map((o) => [o.value, o.textContent.trim()]);
+  const songStyle = () => { const v = document.getElementById('styleSelect')?.value; return orq().BANDS[v] ? v : 'pop'; }, STYLES = () => [...(document.getElementById('styleSelect')?.options || [])].filter((o) => orq().BANDS[o.value] && (root.Studio936Compas?.iguales(o.value, songStyle()) ?? true)).map((o) => [o.value, o.textContent.trim()]);
   const named = (role, inst, turno) => (role === 'drums' ? ['Batería', 'bateria'] : role === 'perc' ? ['Percusión', 'percusion'] : role === 'bajo' ? ['Bajo', 'bajo'] : [label(inst) + (turno ? ' y ' + label(turno).toLowerCase() : ''), inst]);
   // Quiénes pueden venir, con lo que traería cada uno. mine: lo que ya toca quien grabó, para no repetirlo.
   const crew = (style, mine, meter) => orq().roster(style || songStyle(), mine, meter).map((x) => { const [name, sound] = named(x.role, x.inst, x.turno); return { ...x, name, sound }; });
   const choices = (role) => (role === 'bajo' ? orq().BASSES : role === 'acomp' || role === 'adorno' || role === 'colchon' ? orq().KEYS : []).map((k) => [k[0], k[2]]);
   // plays: { from: 'chart' | 'grabacion', speed, meter, shift, force, style, inst }. style e inst: solo si alguien los escogió. rest: en ese estilo no tiene qué tocar y espera callado.
   async function invite(role, job, tell, plays = {}, ear = null, mine = null) {
-    const P = plan(), O = orq(), style = O.BANDS[plays.style] ? plays.style : songStyle(), who = mine ?? P.mine, meter = plays.from === 'grabacion' ? plays.meter || ear?.meter : 4, seat = O.roster(style, who, meter).find((x) => x.role === role), cast = O.hire(style, who), id = 'banda:' + role;
+    const P = plan(), O = orq(), style = O.BANDS[plays.style] ? plays.style : songStyle(), who = mine ?? P.mine, meter = N() === 3 ? 3 : plays.from === 'grabacion' ? plays.meter || ear?.meter : 4, seat = O.roster(style, who, meter).find((x) => x.role === role), cast = O.hire(style, who), id = 'banda:' + role;
     if (!seat) { const b = ctx().createBuffer(1, Math.ceil((P.total + TAIL) * ctx().sampleRate), ctx().sampleRate), inst = plays.inst || cast[role], [name, sound] = inst || role === 'drums' ? named(role, inst) : [O.ROLES.find((r) => r[0] === role)[1], 'otro']; return { id, name, sound, gain: 1, pan: 0, guest: true, rest: true, buffer: b }; }
     if (plays.inst && plays.inst !== cast[role] && choices(role).some((k) => k[0] === plays.inst)) { cast[role] = plays.inst; if (role === 'adorno') cast.turno = null; }
     P.style = style === songStyle() ? '' : style; P.role = role; P.band = P.flat = true; P.open = true; P.cast = cast; P.chart = { on: true, gain: 1, pan: 0 }; P.melody.gain = 0; P.lanes = []; P.pace = (ear?.bpm || P.bpm) * (plays.speed || 1);
@@ -220,7 +221,7 @@
       const note = (role, inst, m, dur, vel, at) => add(role, label(inst), { program: PROGRAM[inst] || 0 }, { midi: m, at, dur, vel }), beats = () => P.steps.forEach((_, i) => chart().songExport.beat(P.steps, i, i * P.beat + 1)); // un segundo después: para algunos motores, el 0 es «ahora»
       if (P.chart.on) bridge().onOtherAudio({ note: (role, m, dur, vol, at) => note(role === 'bass' ? 'bass' : 'tu', role === 'bass' ? 'bass' : P.mine, m, Math.max(P.beat / 4, dur), Math.min(1, .4 + vol), at), drum }, () => (P.band ? orq().aside({ note, drum }, beats) : beats()));
       const tracks = P.melody.notes.length ? [{ name: 'Letra y melodía', program: PROGRAM[P.melody.inst] || 0, notes: P.melody.notes.map((n) => ({ ...n, dur: Math.min(n.dur, n.end - n.at) * .97, vel: .8 })) }] : []; tracks.push(...by.values()); if (!tracks.length) throw new Error('muda');
-      return { name: fileName(P.title) + '.mid', blob: new Blob([midi({ title: P.title, bpm: P.bpm, marks: P.spans, tracks })], { type: 'audio/midi' }), notes: ['Trae ' + tracks.map((t) => t.name).join(', ') + '.', ...(orq()?.loops.lista().some((l) => l.audio) ? ['Los loops que trajiste no van en el MIDI, porque son audio.'] : []), ...(P.lanes.length ? ['Tus grabaciones no van en el MIDI, porque son audio: sácalas con «Cada canal por separado».'] : [])] };
+      return { name: fileName(P.title) + '.mid', blob: new Blob([midi({ title: P.title, bpm: P.bpm, meter: root.Studio936Compas?.ahora().id, marks: P.spans, tracks })], { type: 'audio/midi' }), notes: ['Trae ' + tracks.map((t) => t.name).join(', ') + '.', ...(orq()?.loops.lista().some((l) => l.audio) ? ['Los loops que trajiste no van en el MIDI, porque son audio.'] : []), ...(P.lanes.length ? ['Tus grabaciones no van en el MIDI, porque son audio: sácalas con «Cada canal por separado».'] : [])] };
     },
     async proyecto(P, job, tell) {
       const project = root.Studio936SongVoz.attach(JSON.parse(bridge().getProjectJson())), audio = [...await T().songAudio(project.canales?.takes), ...await Promise.all([...new Set(root.Studio936Loops?.audiosDe(project) || [])].map(async (id) => ({ id, blob: await T().localAudio(id) || await root.Studio936Respaldo?.file('canal', id) })))], have = audio.filter((a) => a.blob), lost = audio.length - have.length;

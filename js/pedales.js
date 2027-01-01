@@ -122,7 +122,7 @@
     };
   }
   const kindOf = (board) => (board === 'guitarra' ? 'Pedales' : 'Efectos');
-  const T = () => root.Studio936TrackRecorder, bpmNow = () => 240 / T().barSeconds();
+  const T = () => root.Studio936TrackRecorder, bpmNow = () => (root.Studio936Compas?.n?.() || 4) * 60 / T().barSeconds();
   // Los sonidos que cada quien arma y guarda, en este equipo.
   const MINE = 's936_pedales_mios_v1', mine = (board) => { try { const l = JSON.parse(localStorage.getItem(MINE) || '{}')[board]; return Array.isArray(l) ? l.filter((m) => m && typeof m.name === 'string').slice(0, 24) : []; } catch (_) { return []; } };
   const keep = (board, list) => { try { localStorage.setItem(MINE, JSON.stringify({ ...JSON.parse(localStorage.getItem(MINE) || '{}'), [board]: list })); root.Studio936Respaldo?.soon(); return true; } catch (_) { return false; } };

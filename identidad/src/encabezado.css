@@ -1,6 +1,6 @@
-/* En el encabezado ancho: el logo 9:36 es fijo, igual para todos, y tiene toda la izquierda para él. */
-body>header .brand.id-brand{display:flex!important;flex-direction:column;align-items:center;justify-content:center;align-self:stretch;justify-self:stretch!important;gap:6px;min-width:150px;max-width:264px;margin:0!important;padding:3px 4px;box-sizing:border-box}
-.id-brand>img{flex:0 1 auto;width:100%;min-height:0;object-fit:contain}.id-brand>.id-estacion{flex:none;font-size:12px!important;line-height:1;letter-spacing:1.5px!important;white-space:nowrap}
+/* En el encabezado ancho: el logo 9:36 es fijo, igual para todos, y va centrado en el espacio que le queda a la izquierda. */
+body>header .brand.id-brand{display:flex!important;flex-direction:column;align-items:center;justify-content:center;align-self:stretch;justify-self:center!important;gap:6px;width:clamp(128px,17vw - 104px,222px);margin:0!important;padding:0;box-sizing:border-box}
+.id-brand>img{flex:0 1 auto;width:100%;min-height:0;object-fit:contain}.id-brand>.id-estacion{flex:none;font-size:12px!important;line-height:1;letter-spacing:clamp(.3px,.2vw - 2px,1.5px)!important;white-space:nowrap}
 /* La identidad del artista va a la derecha, debajo del tempo. */
 #s936Identidad{display:flex;align-self:stretch;min-width:0;min-height:0;box-sizing:border-box}
 @media(min-width:1051px){body:is(#s936deck,*) header>#s936Identidad{grid-area:2/3/3/4;justify-self:end;width:0;min-width:min(100%,349px);height:0;min-height:100%}}
@@ -19,3 +19,5 @@ body>header[data-identidad=portada] :is(.transport,.tempo-zone,.song-center){pos
   body>header>#s936Identidad,body>header .brand.id-brand.id-brand{display:none!important}
 }
 @media(max-width:600px){header .id-fila{height:54px;gap:9px}#s936IdentidadFila{flex-basis:30%}body:is(#s936deck,*) header .id-fila>.song-title-input.song-title-input{letter-spacing:.2px!important}.is-fila .id-nombre{font-size:11px;overflow-wrap:normal}.is-fila.is-sello{gap:6px}}
+/* En Practicar, con el tono cambiado salen «Original» y «Dejar así»: donde no caben, el nombre les deja el lugar mientras tanto. */
+@media(min-width:1051px) and (max-width:1700px){body.s936-en:has(.s936en-cfg .is-keep)>header>#s936Identidad{visibility:hidden}}

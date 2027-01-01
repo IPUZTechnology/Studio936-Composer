@@ -13,6 +13,7 @@ window.Studio936SuiteProChart = (() => {
     { id: "piano",   label: "Piano" },
     { id: "guitar",  label: "Guitarra" },
     { id: "ukulele", label: "Ukulele" },
+    { id: "tiple",   label: "Tiple" },
     { id: "bass",    label: "Bajo" }
   ];
 
@@ -29,6 +30,7 @@ window.Studio936SuiteProChart = (() => {
     guitarsteel: "guitar",
     guitarelectric: "guitar",
     ukulele: "ukulele",
+    tiple: "tiple", tipleSolo: "tiple",
     bass: "bass", contrabajo: "bass",
     bajoSub: "bass", bajoAcido: "bass", bajoReese: "bass", bajoWobble: "bass", bajo70: "bass", bajo80: "bass"
   };
@@ -206,6 +208,9 @@ window.Studio936SuiteProChart = (() => {
     const panel = getActiveChartPanel?.(); if (panel) render({ container: panel, instrument: _chartInstrument });
   });
 
+  // Otra afinación del tiple: otros mapas.
+  window.addEventListener("s936-tiple", () => { const panel = _chartInstrument === "tiple" && getActiveChartPanel?.(); if (panel) render({ container: panel, instrument: _chartInstrument }); });
+
   window.addEventListener("studio936:chart-focus-section", (ev) => {
     const detail = ev.detail || {};
     if (detail.section) setFocusSection(detail.sections || detail.section, detail);
@@ -226,6 +231,13 @@ window.Studio936SuiteProChart = (() => {
       open: [69, 64, 60, 67],
       frets: 12,
       label: 'Ukulele'
+    },
+    // El tiple, con la afinación que esté escogida (js/tiple.js). Cada orden son tres cuerdas; la nota es la del bordón.
+    tiple: {
+      get strings() { return this.open.map((m) => midiToNote(m)); },
+      get open() { return [...window.Studio936Tiple.open()].reverse(); },
+      frets: 12,
+      label: 'Tiple'
     },
     bass: {
       strings: ['G2', 'D2', 'A1', 'E1'],
@@ -351,7 +363,7 @@ window.Studio936SuiteProChart = (() => {
   }
 
   function schedulePopupPercussion(step, startOffset = 0) {
-    const strong = (Number(step) || 0) % 4 === 0;
+    const strong = (Number(step) || 0) % beatsIn() === 0;
     if (playEngineClick(strong, startOffset)) return;
     const ctx = getPopupAudioCtx();
     if (!ctx) return;
@@ -457,7 +469,10 @@ window.Studio936SuiteProChart = (() => {
   // groove de práctica del Chart. Antes de este cambio, el Chart no
   // tocaba percusión en absoluto.
   // Donde ya hay una batería hecha en el panel, la automática no suena encima.
-  const ownDrums = (step, step16) => !!window.Studio936TrackRecorder?.hasDrums?.(step?.instance || step?.section, (Number(step?.bar) || 0) + step16 / 16);
+  // Cuántas negras y semicorcheas tiene el compás de esta canción (js/compas.js): cuatro y dieciséis, o tres y doce en el bambuco y el pasillo.
+  const meter = () => window.Studio936Compas?.ahora?.() || { n: 4, pasos: 16, pulso: 4 }, beatsIn = () => meter().n, eachBeat = () => Array.from({ length: beatsIn() }, (_, i) => i);
+  const clickAt = (step16) => { const m = meter(), s = step16 % m.pasos; return !s ? 2 : s % m.pulso ? 0 : 1; };
+  const ownDrums = (step, step16) => !!window.Studio936TrackRecorder?.hasDrums?.(step?.instance || step?.section, (Number(step?.bar) || 0) + step16 / meter().pasos);
   function playEngineDrumStep(sectionKey, step16, offset = 0, bar = 0) {
     const bridge = window.Studio936AppBridge;
     if (!hasMainAudioEngine() || typeof bridge?.scheduleDrumStep !== "function") return false;
@@ -508,11 +523,11 @@ window.Studio936SuiteProChart = (() => {
   // Cuánto falta (en semicorcheas) para que cambie el acorde, cuál sigue y desde hace cuánto suena.
   function chordSpanFrom(step) {
     const list = _chartRhythmSteps, n = list.length, at = list.indexOf(step), name = step?.chord || "";
-    if (at < 0) return { left: 16 - (Number(step?.beat) || 0) * 4, since: 0, next: "", first: false };
+    if (at < 0) return { left: meter().pasos - (Number(step?.beat) || 0) * 4, since: 0, next: "", first: false };
     const isRest = (s) => normalizeRhythmMode(s?.rhythm || "hit") === "rest";
     let k = 1; while (k < 16 && (at + k < n || _chartRhythmLoop)) { const s = list[(at + k) % n]; if (isRest(s) || (s.chord || "") !== name || s.beat === 0) break; k++; }
     const after = at + k < n || _chartRhythmLoop ? list[(at + k) % n] : null;
-    let b = 0; while (b < 3 && at - b > 0 && list[at - b].beat > 0 && (list[at - b - 1].chord || "") === name && !isRest(list[at - b - 1])) b++;
+    let b = 0; while (b < beatsIn() - 1 && at - b > 0 && list[at - b].beat > 0 && (list[at - b - 1].chord || "") === name && !isRest(list[at - b - 1])) b++;
     return { left: k * 4, since: b * 4, next: after && !isRest(after) ? after.chord || "" : "", first: at === 0 };
   }
 
@@ -538,11 +553,11 @@ window.Studio936SuiteProChart = (() => {
   const songPlace = (step, step16) => ({ parte: { key: step?.instance || step?.section, turn: step?.sectionRepeatTurn || 1, turns: step?.sectionRepeatTotal || 1, at: (Number(step?.bar) || 0) * (window.Studio936Compas?.pasos?.() || 16) + step16 }, ruta: _chartRhythmSteps });
   function scheduleBareRhythm(step, bridgeState) {
     const orq = window.Studio936Orquesta; if (!orq?.ritmo?.() || !hasMainAudioEngine()) return false;
-    const bpm = Number(bridgeState?.bpm || getCurrentChartBpm()) || 95, style = String(bridgeState?.style || getCurrentChartStyle() || "pop").toLowerCase(), beat = Math.max(0, Math.min(3, Number(step?.beat) || 0)), bar = Number(step?.bar) || 0;
+    const bpm = Number(bridgeState?.bpm || getCurrentChartBpm()) || 95, style = String(bridgeState?.style || getCurrentChartStyle() || "pop").toLowerCase(), beat = Math.max(0, Math.min(beatsIn() - 1, Number(step?.beat) || 0)), bar = Number(step?.bar) || 0;
     for (let sub = 0; sub < 4; sub += 1) {
-      const step16 = beat * 4 + sub, offset = sub * 15 / bpm, late = orq.on() ? orq.step({ ...songPlace(step, step16), style, bpm, step: step16, bar, section: step?.section, chord: "", next: "", left: 16 - step16, since: step16, notes: [], when: mainEngineWhen(offset), ritmo: true }) : 0;
+      const step16 = beat * 4 + sub, offset = sub * 15 / bpm, late = orq.on() ? orq.step({ ...songPlace(step, step16), style, bpm, step: step16, bar, section: step?.section, chord: "", next: "", left: meter().pasos - step16, since: step16, notes: [], when: mainEngineWhen(offset), ritmo: true }) : 0;
       if (!(orq.on() && orq.silent("drums")) && !_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset + late, bar);
-      if (_chartRhythmPulse && sub === 0) playEngineClick(beat === 0, offset);
+      if (_chartRhythmPulse && clickAt(step16)) playEngineClick(step16 === 0, offset);
     }
     return true;
   }
@@ -556,7 +571,7 @@ window.Studio936SuiteProChart = (() => {
     const normalizedMode = normalizeRhythmMode(mode || step?.rhythm || "hit");
     if (!step?.chord && scheduleBareRhythm(step, bridgeState)) return true;
     if (normalizedMode === "rest") {
-      if (_chartRhythmPulse) playEngineClick(Number(step?.beat || 0) === 0, 0);
+      if (_chartRhythmPulse) for (let sub = 0; sub < 4; sub += 1) { const s = (Number(step?.beat) || 0) * 4 + sub; if (clickAt(s)) playEngineClick(s === 0, sub * 15 / (Number(bridgeState?.bpm || getCurrentChartBpm()) || 95)); }
       return true;
     }
 
@@ -567,7 +582,7 @@ window.Studio936SuiteProChart = (() => {
     const bpm = Number(bridgeState?.bpm || getCurrentChartBpm()) || 95;
     const styleName = String(bridgeState?.style || getCurrentChartStyle() || "funk").toLowerCase();
     const rhythm = window.Studio936Rhythms?.[styleName] || window.Studio936Rhythms?.funk || { bass:[0], chord:[0], ghost:[] };
-    const beatIndex = Math.max(0, Math.min(3, Number(step?.beat) || 0));
+    const beatIndex = Math.max(0, Math.min(beatsIn() - 1, Number(step?.beat) || 0));
     const sixteenth = 60 / bpm / 4;
     const rootBass = rootMidiForChord(chordName);
     const useEngine = hasMainAudioEngine();
@@ -586,19 +601,19 @@ window.Studio936SuiteProChart = (() => {
         const step16 = beatIndex * 4 + sub, offset = sub * sixteenth;
         const late = orq.step({ ...songPlace(step, step16), style: styleName, bpm, step: step16, bar: Number(step?.bar) || 0, section: step?.section, chord: chordName, next: span.next, left: span.left - sub, since: span.since + sub, notes: chordMidis, when: mainEngineWhen(offset), first: span.first });
         if (!orq.silent("drums") && !_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset + late, Number(step?.bar) || 0);
-        if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
+        if (_chartRhythmPulse && clickAt(step16)) playEngineClick(step16 === 0, offset);
       }
       return true;
     }
 
-    const mine = _quiet.vol?.tu ?? 1;
+    const mine = _quiet.vol?.tu ?? 1, tiple = window.Studio936Tiple?.is(getMainInstrumentSelect()?.value); // el tiple no hace de bajo ni corta las notas
     for (let sub = 0; sub < 4; sub += 1) {
       const step16 = beatIndex * 4 + sub;
       const offset = sub * sixteenth;
       if (!_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset, Number(step?.bar) || 0);
-      if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
+      if (_chartRhythmPulse && clickAt(step16)) playEngineClick(step16 === 0, offset);
       if (_quiet.tu) continue; // sin orquesta, tu instrumento hace el bajo y los acordes
-      if (Array.isArray(rhythm.bass) && rhythm.bass.includes(step16)) {
+      if (!tiple && Array.isArray(rhythm.bass) && rhythm.bass.includes(step16)) {
         const bass = bassPatternMidi(rootBass, chordMidis, step16, styleName);
         playEngineNote(bass, 0.29, mine * (normalizedMode === "hold" ? 0.40 : 0.46), "sine", offset);
         if (step16 === 0 || styleName === "rock" || styleName === "ballad") {
@@ -609,7 +624,7 @@ window.Studio936SuiteProChart = (() => {
         const arpSteps = styleName === "ballad" ? [0,2,4,6,8,10,12,14] : [0,3,6,8,11,14];
         if (arpSteps.includes(step16)) {
           const m = chordMidis[(Math.floor(step16 / 2) + Number(step?.bar || 0)) % chordMidis.length];
-          playEngineNote(m, 0.12, mine * (normalizedMode === "hold" ? 0.46 : 0.54), "triangle", offset);
+          playEngineNote(m, tiple ? 0.6 : 0.12, mine * (normalizedMode === "hold" ? 0.46 : 0.54), "triangle", offset);
         }
       }
       if (Array.isArray(rhythm.chord) && rhythm.chord.includes(step16)) {
@@ -650,7 +665,7 @@ window.Studio936SuiteProChart = (() => {
     const got = new Set(m.map((x) => ((x % 12) + 12) % 12)), bass = window.Studio936Acordes.parse(String(name).split("/")[1] || ""), strange = [...got].some((p) => !k.tones.has(p) && !k.color.has(p) && !(bass && bass.root === p));
     return !strange || [...k.tones].every((p) => got.has(p));
   }
-  function savedMap(section, bar, beat, inst, name) { const v = getBeatVoicing(section, bar, beat, inst); return v && fits(v, name, inst) ? v : null; }
+  function savedMap(section, bar, beat, inst, name) { const v = getBeatVoicing(section, bar, beat, inst); if (v?.tuning && v.tuning !== window.Studio936Tiple?.tuning()) return null; /* hecha con la otra afinación del tiple: vuelve cuando vuelva ella */ return v && fits(v, name, inst) ? v : null; }
   let _shownLibrary = null; // la lista con la que se dibujó el Chart: Practicar y el sonido usan la misma
   function mapVoicing(section, bar, beat, inst, name) {
     const beats = getBeatsData(section);
@@ -732,7 +747,7 @@ window.Studio936SuiteProChart = (() => {
       grid = document.createElement("div");
       grid.className = "s936-repeat-practice-grid";
       const chord = el.dataset.repeatChord || step?.chord || "";
-      [0, 1, 2, 3].forEach((idx) => {
+      eachBeat().forEach((idx) => {
         const cell = document.createElement("div");
         cell.className = "s936-repeat-practice-cell";
         cell.dataset.repeatBeat = String(idx);
@@ -747,7 +762,7 @@ window.Studio936SuiteProChart = (() => {
       });
       el.appendChild(grid);
     }
-    const beat = Math.max(0, Math.min(3, Number(step?.beat) || 0));
+    const beat = Math.max(0, Math.min(beatsIn() - 1, Number(step?.beat) || 0));
     grid.querySelectorAll(".s936-repeat-practice-cell").forEach((cell) => {
       cell.classList.toggle("active", Number(cell.dataset.repeatBeat) === beat);
     });
@@ -978,11 +993,11 @@ window.Studio936SuiteProChart = (() => {
   const recordingNow = () => !!window.Studio936TrackRecorder?.isRecordingActive?.();
   const songBars = () => _lastSongSectionBoundaries.reduce((n, b) => n + (Number(b.bars) || 0), 0);
   function barOfStep(step) {
-    let at = 0; for (const b of _lastSongSectionBoundaries) { if (b.instanceKey === step.instance) return at + (Number(step.bar) || 0) + (Number(step.beat) || 0) / 4; at += Number(b.bars) || 0; }
+    let at = 0; for (const b of _lastSongSectionBoundaries) { if (b.instanceKey === step.instance) return at + (Number(step.bar) || 0) + (Number(step.beat) || 0) / beatsIn(); at += Number(b.bars) || 0; }
     return null;
   }
   // En la hoja por partes no hay línea: la posición la lleva el tiempo que suena.
-  function setSheetLine(bars) { _lineBars = Math.max(0, bars); _currentPendulumSongSec = _lineBars * 240 / getSongBpm(); }
+  function setSheetLine(bars) { _lineBars = Math.max(0, bars); _currentPendulumSongSec = _lineBars * beatsIn() * 60 / getSongBpm(); }
   function lightSheetLine() {
     let left = Math.floor(_lineBars + .001); const part = _lastSongSectionBoundaries.find((b) => left < b.bars || ((left -= b.bars), false));
     const step = part && collectChartRhythmSteps(getActiveChartPanel()).find((s) => s.instance === part.instanceKey && s.bar === left && !s.beat); if (step) setChartStepLight(step.el, "hit", step);
@@ -1023,6 +1038,7 @@ window.Studio936SuiteProChart = (() => {
         return Number.isFinite(n) ? base + n : null;
       })
       .filter(m => Number.isFinite(m));
+    if (inst === "tiple") window.Studio936Tiple.keep(midis); // el tiple toca esta forma, no otra
     return midis.length ? midis : null;
   }
 
@@ -1108,7 +1124,7 @@ window.Studio936SuiteProChart = (() => {
         for (let bar = 0; bar < totalMeasures; bar++) {
           const info = barMap[bar];
           let activeChord = beatsData[bar + "_0"] || info?.chord?.name || "";
-          for (let beat = 0; beat < 4; beat++) {
+          for (let beat = 0, beats = beatsIn(); beat < beats; beat++) {
             const explicit = beatsData[bar + "_" + beat];
             if (explicit !== undefined) activeChord = explicit;
             const mode = normalizeRhythmMode(rhythmData[bar + "_" + beat] || (beat === 0 ? "hit" : (activeChord ? "hold" : "rest")));
@@ -1151,7 +1167,7 @@ window.Studio936SuiteProChart = (() => {
           activeBarChord = chord;
           lastChord = chord;
         }
-        [0, 1, 2, 3].forEach((beat) => {
+        eachBeat().forEach((beat) => {
           steps.push({
             el,
             instance: el.closest(".s936-ch-sec")?.dataset.instance || "",
@@ -1575,6 +1591,7 @@ window.Studio936SuiteProChart = (() => {
 .s936-ch-export:hover{color:#fff;border-color:#00ffcc;background:rgba(0,255,204,.1);}
 .s936-ch-export:focus-visible{outline:2px solid #00ffcc;outline-offset:2px;}
 @media (max-width:900px){.s936-ch-export{padding:0 9px;}.s936-ch-export>span{display:none;}}
+@media (min-width:901px) and (max-width:1660px){.s936-ch-export{margin-left:5px;padding:0 10px;}.s936-ch-export>svg{display:none;}}
 .s936-ch-viewtoggle{display:inline-flex;align-items:center;gap:2px;margin-left:8px;padding:2px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);flex-shrink:0;}
 .s936-ch-viewtoggle-btn{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border-radius:999px;border:none;background:transparent;color:rgba(255,255,255,.4);cursor:pointer;}
 .s936-ch-viewtoggle-btn:hover{color:rgba(255,255,255,.75);}
@@ -1887,7 +1904,7 @@ window.Studio936SuiteProChart = (() => {
    como una regla de GarageBand — cada columna del grid ocupa un tiempo
    exacto (320px/4), así que la rayita queda alineada con el tiempo real
    sin ningún cálculo aparte. */
-.s936-ch-cont-rulerbeats{display:grid;grid-template-columns:repeat(4,1fr);height:6px;margin-top:2px}
+.s936-ch-cont-rulerbeats{display:grid;grid-template-columns:repeat(var(--tiempos,4),1fr);height:6px;margin-top:2px}
 .s936-ch-cont-rulerbeat{border-left:1px solid rgba(255,255,255,.16);height:100%}
 .s936-ch-cont-rulerbeat.is-downbeat{border-left-color:rgba(255,255,255,.42);border-left-width:2px}
 .s936-ch-cont-tempo-badge{
@@ -1928,7 +1945,7 @@ window.Studio936SuiteProChart = (() => {
      tiempos reales. Ahora cada segmento ocupa tantas columnas como
      tiempos dura de verdad (ver grid-column puesto en JS).
   */
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(var(--tiempos,4),1fr);
   gap:2px;margin-top:2px;
 }
 /* Cambio 399: separador sutil ENTRE acordes agrupados en el mismo
@@ -2374,7 +2391,7 @@ body.s936-chart-stage #s936-chart-view-panel .s936-ch-sec{
   justify-content:space-between;
 }
 
-.s936-ch-beats{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:0 2px}
+.s936-ch-beats{display:grid;grid-template-columns:repeat(var(--tiempos,4),1fr);gap:3px;padding:0 2px}
 .s936-ch-beat{
   background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);
   border-radius:4px;display:flex;flex-direction:column;
@@ -2627,7 +2644,7 @@ body.s936-chart-stage #s936-chart-view-panel .s936-ch-sec{
 }
 .s936-repeat-practice-grid{
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(var(--tiempos,4),1fr);
   gap:4px;
   width:100%;
   min-height:108px;
@@ -2722,6 +2739,7 @@ body.s936-chart-stage #s936-chart-view-panel .s936-ch-sec{
   background:linear-gradient(90deg,rgba(139,91,49,.4),rgba(70,45,26,.2));
 }
 .s936-ch-fs{position:absolute;left:2%;right:0;height:1px;background:rgba(200,180,140,.5)}
+.s936-ch-fs.trio{box-shadow:0 -2px rgba(200,180,140,.38),0 2px rgba(200,180,140,.38)}
 .s936-ch-headstock-zone{
   position:absolute;top:0;bottom:0;right:0;width:12%;
   background:rgba(20,20,25,.75);z-index:0;
@@ -3086,7 +3104,7 @@ body.s936-chart-stage main{
 }
 .s936-repeat-practice-grid{
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(var(--tiempos,4),1fr);
   gap:8px;
   width:100%;
   margin-top:8px;
@@ -3626,7 +3644,7 @@ body.s936-chart-stage main{
    karaoke caiga justo en el lugar correcto debajo del tiempo que suena. */
 .s936-ch-lyric-beats{
   display:grid;
-  grid-template-columns:repeat(4,1fr);
+  grid-template-columns:repeat(var(--tiempos,4),1fr);
   column-gap:4px;
 }
 .s936-ch-lyric-beat{
@@ -4159,7 +4177,7 @@ body.s936-chart-stage main{
       if (!d[sectionKey]) d[sectionKey] = {};
       const key = barIndex + "_" + beatIndex;
       if (!d[sectionKey][key]) d[sectionKey][key] = {};
-      if (voicing) d[sectionKey][key][inst] = voicing;
+      if (voicing) d[sectionKey][key][inst] = inst === "tiple" ? { ...voicing, tuning: window.Studio936Tiple.tuning() } : voicing;
       else delete d[sectionKey][key][inst];
       if (Object.keys(d[sectionKey][key]).length === 0) delete d[sectionKey][key];
       if (Object.keys(d[sectionKey]).length === 0) delete d[sectionKey];
@@ -5286,6 +5304,11 @@ body.s936-chart-stage main{
       return found ? { frets: found.frets } : null;
     }
     
+    if (inst === "tiple") {
+      const c = window.Studio936Acordes?.parse(String(chordName).replace(/\s+/g, "")), shape = c && window.Studio936Tiple.shape([...c.tones].map((t) => t + (t === c.root ? 48 : 60)));
+      return shape ? { frets: [...shape].reverse() } : null;
+    }
+
     if (inst === "bass") {
       const shape = bassShape(chordName);
       return shape ? { frets: shape } : null;
@@ -5462,7 +5485,7 @@ body.s936-chart-stage main{
     const own = FRETBOARD_CONFIG[normalizeChartInstrumentId(_chartInstrument || "guitar")], stringNamesReversed = [...(own?.strings.length === strings ? own : FRETBOARD_CONFIG.guitar).strings].reverse(); // cada instrumento con sus cuerdas: el ukelele salía con las de la guitarra
     for (let s = 0; s < strings; s++) {
       const el = document.createElement("div");
-      el.className = "s936-ch-fs";
+      el.className = own?.label === "Tiple" ? "s936-ch-fs trio" : "s936-ch-fs";
       el.style.top = ((s + 0.5) / strings * 100) + "%";
       wrap.appendChild(el);
 
@@ -5898,9 +5921,9 @@ body.s936-chart-stage main{
       const beats = sec.beats || {};
       const durations = sec.durations || {};
       const barBeats = beats[String(barIndex)] || beats[barIndex] || null;
-      const beatList = [0, 1, 2, 3].map((beat) => String((barBeats && (barBeats[String(beat)] || barBeats[beat])) || "").trim());
+      const beatList = eachBeat().map((beat) => String((barBeats && (barBeats[String(beat)] || barBeats[beat])) || "").trim());
       const barDurations = durations[String(barIndex)] || durations[barIndex] || {};
-      const durationList = [0, 1, 2, 3].map((beat) => Math.max(1, Math.min(4, Number((barDurations && (barDurations[String(beat)] || barDurations[beat])) || 1))));
+      const durationList = eachBeat().map((beat) => Math.max(1, Math.min(beatsIn(), Number((barDurations && (barDurations[String(beat)] || barDurations[beat])) || 1))));
       const text = String(lines[String(barIndex)] || lines[barIndex] || beatList.filter(Boolean).join(" ") || "").trim();
       return { text, beats: beatList, durations: durationList };
     } catch(_) {
@@ -5925,20 +5948,20 @@ body.s936-chart-stage main{
       // igual que el acorde sostenido ya hace con activeChordInBar.
       let ownerBeat = null;
       let ownerDur = 0;
-      const owners = [0, 1, 2, 3].map((beat) => {
+      const owners = eachBeat().map((beat) => {
         const val = String(lyricData.beats[beat] || "").trim();
         if (val) {
           ownerBeat = beat;
-          ownerDur = Math.max(1, Math.min(4, Number(lyricData.durations?.[beat] || 1)));
+          ownerDur = Math.max(1, Math.min(beatsIn(), Number(lyricData.durations?.[beat] || 1)));
         }
         const withinSustain = ownerBeat !== null && (beat - ownerBeat) < ownerDur;
         return withinSustain ? ownerBeat : beat;
       });
 
-      [0, 1, 2, 3].forEach((beat) => {
+      eachBeat().forEach((beat) => {
         const span = document.createElement("span");
         const value = String(lyricData.beats[beat] || "").trim();
-        const dur = Math.max(1, Math.min(4, Number(lyricData.durations?.[beat] || 1)));
+        const dur = Math.max(1, Math.min(beatsIn(), Number(lyricData.durations?.[beat] || 1)));
         span.className = "s936-ch-lyric-beat" + (value ? " has-text" : "") + (dur > 1 ? " is-long" : "");
         span.dataset.dur = dur > 1 ? (dur + "T") : "";
         // Cambio 51: coordenadas del tiempo para poder resaltar esta palabra exacta durante Play (karaoke).
@@ -5999,7 +6022,7 @@ body.s936-chart-stage main{
     // El acorde sostenido debe seguir el último acorde explícito dentro del compás.
     // Ejemplo: beat 1 = C, beat 3 = F → beat 2 sostiene C y beat 4 sostiene F.
     let activeChordInBar = beatsData[barIndex + "_0"] || barInfo?.chord?.name || "";
-    for (let b = 0; b < 4; b++) {
+    for (let b = 0, beats = beatsIn(); b < beats; b++) {
       const bKey = barIndex + "_" + b;
       let bVal = beatsData[bKey] || "";
 
@@ -6507,7 +6530,7 @@ body.s936-chart-stage main{
       // segundos, calculado con el BPM real, y una referencia a sus
       // celdas de acorde/letra para poder resaltarlas mientras suena.
       const bpm = getSongBpm(); // la velocidad de arriba, la misma con la que suena
-      const secondsPerBar = 4 * (60 / bpm); // 4 tiempos por compás
+      const barBeats = beatsIn(), secondsPerBar = barBeats * (60 / bpm); // en el compás de la canción
       const flatTimeline = [];
       let cursorSec = 0;
       const sectionAnchors = {}; // sectionKey -> segundo donde empieza esa sección en el reloj plano
@@ -6639,7 +6662,7 @@ body.s936-chart-stage main{
           // editar; antes esto hacía que la edición pareciera "no
           // funcionar" — el dato se guardaba bien, pero la pantalla
           // seguía mostrando "%" de todas formas).
-          const hasExplicitBeatInBar = [0, 1, 2, 3].some((b) => {
+          const hasExplicitBeatInBar = eachBeat().some((b) => {
             const key = idx + "_" + b;
             return !!beatsData[key] || !!rhythmData[key];
           });
@@ -6673,9 +6696,11 @@ body.s936-chart-stage main{
           // fuerte") se ve más marcada que las otras 3.
           const rulerBeats = document.createElement("div");
           rulerBeats.className = "s936-ch-cont-rulerbeats";
-          for (let bt = 0; bt < 4; bt++) {
+          // En 6/8 se marcan las seis corcheas, con la cuarta un poco más fuerte: ahí cae el segundo pulso.
+          const six = meter().pulso === 6, ticks = six ? 6 : barBeats; if (six) rulerBeats.style.gridTemplateColumns = "repeat(6,1fr)";
+          for (let bt = 0; bt < ticks; bt++) {
             const beatTick = document.createElement("div");
-            beatTick.className = "s936-ch-cont-rulerbeat" + (bt === 0 ? " is-downbeat" : "");
+            beatTick.className = "s936-ch-cont-rulerbeat" + (bt === 0 || (six && bt === 3) ? " is-downbeat" : "");
             rulerBeats.appendChild(beatTick);
           }
           rulerCell.appendChild(rulerBeats);
@@ -6690,7 +6715,7 @@ body.s936-chart-stage main{
           const segments = [];
           let curName = beatsData[idx + "_0"] || baseChordVal || "";
           let curStart = 0;
-          for (let t = 1; t < 4; t++) {
+          for (let t = 1; t < barBeats; t++) {
             const tVal = beatsData[idx + "_" + t];
             if (tVal !== undefined && tVal !== curName) {
               segments.push({ name: curName, beat: curStart });
@@ -6718,7 +6743,7 @@ body.s936-chart-stage main{
             nameEl.className = "s936-ch-cont-chordname";
             nameEl.textContent = "—";
             chordCell.appendChild(nameEl);
-            for (let bb = 0; bb < 4; bb++) beatChordEls[bb] = chordCell;
+            for (let bb = 0; bb < barBeats; bb++) beatChordEls[bb] = chordCell;
           } else {
             // Cambio 263: reutiliza miniPiano()/miniFret() — las MISMAS
             // funciones que dibujan el piano/diapasón chico en la vista
@@ -6738,11 +6763,11 @@ body.s936-chart-stage main{
               // hace que ahora coincida con la letra de abajo, tiempo por
               // tiempo, en vez de repartirse en partes iguales entre
               // "cuántos segmentos hay".
-              const nextBeat = realSegments[segIdx + 1]?.beat ?? 4;
+              const nextBeat = realSegments[segIdx + 1]?.beat ?? barBeats;
               const durBeats = Math.max(1, nextBeat - seg.beat);
               segBox.style.gridColumn = "span " + durBeats;
               // Cambio 388: este segBox cubre los tiempos [seg.beat, nextBeat).
-              for (let bb = seg.beat; bb < nextBeat && bb < 4; bb++) beatChordEls[bb] = segBox;
+              for (let bb = seg.beat; bb < nextBeat && bb < barBeats; bb++) beatChordEls[bb] = segBox;
               const nameEl = document.createElement("div");
               nameEl.className = "s936-ch-cont-chordname";
               nameEl.textContent = seg.name;
@@ -6816,7 +6841,7 @@ body.s936-chart-stage main{
           // esté de paso dentro del sostenido.
           const beatLyricEls = [null, null, null, null];
           if (lyricEl) {
-            for (let bb = 0; bb < 4; bb++) {
+            for (let bb = 0; bb < barBeats; bb++) {
               const ownerSpan = lyricEl.querySelector(`.s936-ch-lyric-beat[data-beat="${bb}"]`);
               const ownerBeat = ownerSpan ? Number(ownerSpan.dataset.owner ?? bb) : bb;
               beatLyricEls[bb] = lyricEl.querySelector(`.s936-ch-lyric-beat[data-beat="${ownerBeat}"]`) || ownerSpan || null;
@@ -6829,8 +6854,8 @@ body.s936-chart-stage main{
           // entradas por compás (una por tiempo real), cada una con el
           // segmento de acorde y la palabra de letra que le corresponden
           // de verdad, para un resaltado tipo karaoke preciso.
-          const secondsPerBeat = secondsPerBar / 4;
-          for (let bb = 0; bb < 4; bb++) {
+          const secondsPerBeat = secondsPerBar / barBeats;
+          for (let bb = 0; bb < barBeats; bb++) {
             flatTimeline.push({
               sectionKey: item.section,
               label: item.label || item.section,
@@ -6993,14 +7018,14 @@ body.s936-chart-stage main{
       const entryAt = (sec) => flatTimeline.find((b) => sec >= b.startSec - 1e-6 && sec < b.endSec - 1e-6);
       function placeLine(sec) {
         const bar = entryAt(sec) || flatTimeline[sec > 0 ? flatTimeline.length - 1 : 0]; if (!bar) { playhead.style.display = "none"; return 0; }
-        const t = Math.min(4, Math.max(0, bar.beatIndex + (sec - bar.startSec) / (secondsPerBar / 4))), x = leftOf(bar.chordCellEl) + bar.chordCellEl.getBoundingClientRect().width * t / 4;
+        const t = Math.min(barBeats, Math.max(0, bar.beatIndex + (sec - bar.startSec) / (secondsPerBar / barBeats))), x = leftOf(bar.chordCellEl) + bar.chordCellEl.getBoundingClientRect().width * t / barBeats;
         _currentPendulumSongSec = Math.max(0, sec); _lineBars = _currentPendulumSongSec / secondsPerBar;
         playhead.style.display = "block"; playhead.style.transform = "translateX(" + x + "px)"; playhead.style.visibility = x - scroller.scrollLeft < colWidth() - 1 ? "hidden" : "";
         const text = bar.label + " · compás " + (bar.barIndex + 1); if (where.textContent !== text) where.textContent = text;
         return x;
       }
       const secAt = (clientX) => {
-        let best = 0; for (let i = 0; i < flatTimeline.length; i += 4) { const r = flatTimeline[i].chordCellEl.getBoundingClientRect(); if (clientX < r.left) break; best = flatTimeline[i].startSec + Math.min(.999, (clientX - r.left) / r.width) * secondsPerBar; }
+        let best = 0; for (let i = 0; i < flatTimeline.length; i += barBeats) { const r = flatTimeline[i].chordCellEl.getBoundingClientRect(); if (clientX < r.left) break; best = flatTimeline[i].startSec + Math.min(.999, (clientX - r.left) / r.width) * secondsPerBar; }
         return best;
       };
       // Que la línea se vea: solo se corre la hoja si quedó por fuera.
@@ -7234,7 +7259,7 @@ body.s936-chart-stage main{
       const sec = document.createElement("div");
       sec.className = "s936-ch-sec";
       sec.dataset.instance = _itemInstanceKey;
-      const secLen = totalMeasures * 240 / getSongBpm();
+      const secLen = totalMeasures * beatsIn() * 60 / getSongBpm();
       _lastSongSectionBoundaries.push({ section: item.section, instanceKey: _itemInstanceKey, label: item.label || item.section, startSec: sheetSec, endSec: sheetSec += secLen, bars: totalMeasures });
       const sectionVisualType = String(item.type || item.section || "").toLowerCase();
       sec.dataset.partType = sectionVisualType;
@@ -7846,7 +7871,7 @@ body.s936-chart-stage main{
   // Un acorde de varios compases: el siguiente conserva el suyo.
   const keepNextBar = (section, bar) => {
     const next = guideApi.bars().find((b) => b.section === section && b.bar === bar + 1), rhythm = getRhythmData(section), beats = getBeatsData(section);
-    if (next?.chords[0] && next.chords[0].beat === 0 && !next.filler && ![0, 1, 2, 3].some((t) => beats[(bar + 1) + "_" + t] || rhythm[(bar + 1) + "_" + t])) saveBeat(section, bar + 1, 0, next.chords[0].name);
+    if (next?.chords[0] && next.chords[0].beat === 0 && !next.filler && !eachBeat().some((t) => beats[(bar + 1) + "_" + t] || rhythm[(bar + 1) + "_" + t])) saveBeat(section, bar + 1, 0, next.chords[0].name);
   };
   const guideApi = {
     bars() {
@@ -7861,8 +7886,8 @@ body.s936-chart-stage main{
         let at = 0; chords.forEach((c) => { for (let k = 0; k < Math.max(1, Number(c.bars) || 1); k++) base[at++] = c.name || ""; });
         for (let bar = 0; bar < count; bar++) {
           const list = []; let name = null;
-          for (let t = 0; t < 4; t++) { const v = t ? beats[bar + "_" + t] : beats[bar + "_0"] || base[bar] || ""; if (v !== undefined && v !== name) { name = v; if (v) list.push({ beat: t, name: v }); } }
-          const typed = [0, 1, 2, 3].some((t) => beats[bar + "_" + t] && (t || beats[bar + "_0"] !== base[bar]));
+          for (let t = 0; t < beatsIn(); t++) { const v = t ? beats[bar + "_" + t] : beats[bar + "_0"] || base[bar] || ""; if (v !== undefined && v !== name) { name = v; if (v) list.push({ beat: t, name: v }); } }
+          const typed = eachBeat().some((t) => beats[bar + "_" + t] && (t || beats[bar + "_0"] !== base[bar]));
           rows.push({ section: item.section, label: item.label || item.section, bar, chords: list, filler: !mine && !typed, get keys() { return keys.keys; } });
         }
       });
@@ -7923,8 +7948,8 @@ body.s936-chart-stage main{
     // Los acordes de una parte, en orden, con cuántos tiempos dura cada uno. Siempre trae el lugar que se abrió, aunque esté vacío.
     rows(section, at) {
       const rows = guideApi.bars().filter((r) => r.section === section), own = getBeatsData(section), rhythm = getRhythmData(section), out = [];
-      rows.forEach((r) => { const list = r.chords.length ? r.chords.map((c) => ({ ...c })) : [{ beat: 0, name: "" }]; if (r.bar === at.bar && !list.some((c) => c.beat === at.beat)) list.push({ beat: at.beat, name: "" }); list.sort((a, b) => a.beat - b.beat).forEach((c, i) => out.push({ label: r.label, bar: r.bar, beat: c.beat, name: c.name, beats: (list[i + 1]?.beat ?? 4) - c.beat })); });
-      if (!out.some((e) => e.bar === at.bar && e.beat === at.beat)) { out.push({ label: rows[0]?.label || "Acordes", bar: at.bar, beat: at.beat, name: at.name || "", beats: 4 - at.beat }); out.sort((a, b) => a.bar - b.bar || a.beat - b.beat); }
+      rows.forEach((r) => { const list = r.chords.length ? r.chords.map((c) => ({ ...c })) : [{ beat: 0, name: "" }]; if (r.bar === at.bar && !list.some((c) => c.beat === at.beat)) list.push({ beat: at.beat, name: "" }); list.sort((a, b) => a.beat - b.beat).forEach((c, i) => out.push({ label: r.label, bar: r.bar, beat: c.beat, name: c.name, beats: (list[i + 1]?.beat ?? beatsIn()) - c.beat })); });
+      if (!out.some((e) => e.bar === at.bar && e.beat === at.beat)) { out.push({ label: rows[0]?.label || "Acordes", bar: at.bar, beat: at.beat, name: at.name || "", beats: beatsIn() - at.beat }); out.sort((a, b) => a.bar - b.bar || a.beat - b.beat); }
       return out.map((e) => { const key = e.bar + "_" + e.beat, m = own[key] && rhythm[key] ? normalizeRhythmMode(rhythm[key]) : "hit"; return { ...e, mode: m === "hold" || m === "rest" ? m : "hit" }; });
     },
     saved: (section, bar, beat, inst, name) => lowFirst(mapVoicing(section, bar, beat, inst, name), inst),
@@ -7934,7 +7959,7 @@ body.s936-chart-stage main{
       if (inst === "guitar") [["natural", "Natural", has(NATURAL_SHAPES[root], qualRaw)], ["completa", "Cejilla", true], ["shell", "Jazz (Mi)", has(SHELL_TEMPLATES_MI, qualRaw)], ["la", "Jazz (La)", has(LA_TEMPLATES, qualRaw)], ["re", "Jazz (Re)", has(RE_TEMPLATES, qualRaw)]].forEach(([id, label, mine]) => { const f = lowFirst(calcFretVoicingConFamilia(name, inst, id), inst); if (f) out.push({ label, frets: f, borrowed: !mine }); });
       else {
         const add = (v, label) => { const f = lowFirst(v, inst); if (f && !out.some((o) => o.frets.join() === f.join())) out.push({ label, frets: f, borrowed: false }); };
-        add(calcFretVoicing(name, inst), "Base"); if (inst === "ukulele") (window.Studio936Mapas?.find(name, inst) || []).forEach((v) => add(v, ""));
+        add(calcFretVoicing(name, inst), "Base"); if (inst === "ukulele" || inst === "tiple") (window.Studio936Mapas?.find(name, inst) || []).forEach((v) => add(v, ""));
       }
       return out;
     },
@@ -8013,7 +8038,7 @@ body.s936-chart-stage main{
     mandos: {
       // Dónde va la canción, para la pantalla: parte, compás dentro de la parte y segundos.
       place() {
-        const all = _lastSongSectionBoundaries, bar = 240 / getSongBpm(); let left = Math.floor(_lineBars + .001);
+        const all = _lastSongSectionBoundaries, bar = beatsIn() * 60 / getSongBpm(); let left = Math.floor(_lineBars + .001);
         const part = all.find((b) => left < b.bars || ((left -= b.bars), false)); return part ? { label: part.label, bar: left + 1, sec: _lineBars * bar, total: songBars() * bar } : null;
       },
       bars: () => _lineBars, playing: () => !!_chartRhythmTimer, wholeSong: () => !!(_chartRhythmTimer && _songRun), to: lineTo, nudge: nudgeLine, active: () => _chartActive,

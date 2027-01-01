@@ -3,6 +3,7 @@
 // el sonido entra por js/bloques.js y se guarda con js/suite-pro-track-recorder.js. La nota que se canta la reconoce el detector de Cántalo.
 (function (root) {
   'use strict';
+  const N = () => root.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   const LATE = 's936_capas_gusto_v1', MARK = 'Mi voz', IN = .45;
 
   // ── Lo que se puede probar sin navegador ──
@@ -11,8 +12,8 @@
   const verdict = (d) => (Math.abs(d) <= IN ? 'Afinado' : (Math.abs(d) < 1.2 ? 'Un poco ' : 'Muy ') + (d > 0 ? 'alto' : 'bajo'));
   // Los tiempos que sonaron, uno por uno, en pedazos seguidos de una misma parte. at: tiempos desde que empezó.
   function runs(marks) {
-    const out = []; marks.forEach((m, n) => { const r = out[out.length - 1], pos = m.bar * 4 + m.beat; if (r && r.key === m.key && pos === r.from * 4 + r.beats) r.beats++; else out.push({ key: m.key, from: m.bar, at: n, beats: 1 }); });
-    return out.map((r) => ({ ...r, bars: Math.ceil(r.beats / 4) }));
+    const out = []; marks.forEach((m, n) => { const r = out[out.length - 1], pos = m.bar * N() + m.beat; if (r && r.key === m.key && pos === r.from * N() + r.beats) r.beats++; else out.push({ key: m.key, from: m.bar, at: n, beats: 1 }); });
+    return out.map((r) => ({ ...r, bars: Math.ceil(r.beats / N()) }));
   }
   // En qué canal queda. lanes: los de voz [{ id, empty, mine, busy }]. Nunca encima de una voz que no se grabó aquí. id vacío: un canal nuevo.
   function place(lanes) {
@@ -88,7 +89,7 @@
       if (gone) return; const ctx = actx();
       if (state === 'cuenta') { run.t0 = ctx.currentTime + .03; state = 'graba'; }
       if (state === 'graba') { run.marks.push({ key: s.instance, bar: s.bar, beat: s.beat }); if (run.marks.length === 1) draw(); if (end) stopAt(); return; }
-      if (!take || tuning || busy() || !h.plain()) return; const p = take.pieces.find((q) => q.key === s.instance && s.bar >= q.from && s.bar < q.from + q.bars), pos = p ? (s.bar - p.from) * 4 + s.beat : -1;
+      if (!take || tuning || busy() || !h.plain()) return; const p = take.pieces.find((q) => q.key === s.instance && s.bar >= q.from && s.bar < q.from + q.bars), pos = p ? (s.bar - p.from) * N() + s.beat : -1;
       if (voice && (!p || voice.p !== p || voice.next !== pos)) hush(); if (p && !voice) sound(p, pos); if (voice) voice.next = pos + 1; const last = take.pieces[take.pieces.length - 1]; if (alone && p === last && pos >= last.beats - 1) stopAt();
     }
     const stopAt = () => { clearTimeout(timer); timer = setTimeout(() => h.halt(), Math.max(0, h.beat() * 1000 - 20)); };
@@ -101,14 +102,14 @@
     // Del micrófono a pedazos, cada uno en su parte y su compás. Se vuelve a cortar si se corre el tiempo.
     function cut(t) {
       const rate = actx().sampleRate, late = t.late + nudge() / 1000; t.pieces = runs(t.marks).map((r) => {
-        const x = root.Studio936Bloques.trim(t.chunks, rate, t.t0 + r.at * t.beat + late, r.bars * 4 * t.beat), n = Math.max(0, Math.round((t.got - r.at * t.beat) * rate)), f = Math.min(n, Math.round(.02 * rate)); for (let i = Math.max(0, n - f); i < x.length; i++) x[i] *= i < n ? (n - i) / f : 0; return { ...r, x };
+        const x = root.Studio936Bloques.trim(t.chunks, rate, t.t0 + r.at * t.beat + late, r.bars * N() * t.beat), n = Math.max(0, Math.round((t.got - r.at * t.beat) * rate)), f = Math.min(n, Math.round(.02 * rate)); for (let i = Math.max(0, n - f); i < x.length; i++) x[i] *= i < n ? (n - i) / f : 0; return { ...r, x };
       }); dress(t); return t;
     }
     // Con la voz afinada (js/afinar.js): t.wet es toda la toma ya afinada; cada parte usa su pedazo y guarda en raw lo que se cantó.
     function dress(t) { if (!t.wet) { t.pieces.forEach((p) => { if (p.raw) p.x = p.raw; delete p.raw; }); return; } let at = t.off || 0; t.pieces.forEach((p) => { const raw = p.raw || p.x, x = Float32Array.from(raw); for (let i = 0; i < x.length; i++) { const v = t.wet[at + i]; if (v !== undefined) x[i] = v; } p.raw = raw; p.x = x; at += raw.length; }); }
     const secs = (n) => n / actx().sampleRate, part = (t, p) => { let at = 0; for (const q of t.pieces) { if (q === p) break; at += secs(q.x.length); } const a = Math.round(at * 100), z = a + Math.round(secs(p.x.length) * 100); return { ...t.tune, notes: t.tune.notes.map(([x, y, m, to]) => [Math.max(x, a) - a, Math.min(y, z) - a, m, to]).filter(([x, y]) => y - x > 4), clean: t.tune.clean && { ...t.tune.clean, breaths: t.tune.clean.breaths.map(([x, y, g, hand]) => [Math.max(x, a) - a, Math.min(y, z) - a, g, hand]).filter(([x, y]) => y - x > 1) } }; };
     function tuneIt(mode) {
-      const t = take; if (!t || busy() || !root.Studio936Afinar) return; h.halt(); let at = 0; const size = t.pieces.reduce((n, p) => n + p.x.length, 0), raw = new Float32Array(size), clips = t.pieces.map((p) => { raw.set(p.raw || p.x, at); const c = { key: p.key, startSec: secs(at), endSec: secs(at + p.x.length), pos: p.from * 4 * t.beat }; at += p.x.length; return c; }); tuning = true;
+      const t = take; if (!t || busy() || !root.Studio936Afinar) return; h.halt(); let at = 0; const size = t.pieces.reduce((n, p) => n + p.x.length, 0), raw = new Float32Array(size), clips = t.pieces.map((p) => { raw.set(p.raw || p.x, at); const c = { key: p.key, startSec: secs(at), endSec: secs(at + p.x.length), pos: p.from * N() * t.beat }; at += p.x.length; return c; }); tuning = true;
       root.Studio936Afinar.start({ title: 'Mi voz', mode, units: [{ raw: [raw], tune: t.tune, clips }], beat: t.beat, level: () => t.vol * .8, transport: { play: (key, bar) => { h.to(key, bar); return h.go(); }, stop: () => h.halt() }, save: ([u]) => { t.wet = u.out ? u.out[0] : null; t.tune = u.out ? u.tune : null; t.off = 0; dress(t); }, after: () => { tuning = false; if (gone) return; const p = t.pieces[0]; h.to(p.key, p.from); draw(); } });
     }
     async function finish() {

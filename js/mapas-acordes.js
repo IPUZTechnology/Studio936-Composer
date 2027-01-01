@@ -5,8 +5,10 @@
   'use strict';
   const INST = {
     guitar: { open: [40, 45, 50, 55, 59, 64], top: 12, reach: 3, min: 4, roots: [0, 1, 2], names: ['Raíz en 6.ª cuerda', 'Raíz en 5.ª cuerda', 'Raíz en 4.ª cuerda'] },
-    ukulele: { open: [67, 60, 64, 69], top: 9, reach: 4, min: 4, roots: null }
+    ukulele: { open: [67, 60, 64, 69], top: 9, reach: 4, min: 4, roots: null },
+    tiple: { get open() { return TIPLE().open(); }, top: 9, reach: 4, min: 4, roots: null } // sus cuatro órdenes, con la afinación escogida
   };
+  const TIPLE = () => root.Studio936Tiple || require('./tiple.js');
   const mod = (n) => ((n % 12) + 12) % 12, cache = {};
 
   // Dedos que pide: la cejilla (desde el traste más bajo) cuenta como uno.
@@ -43,7 +45,7 @@
     return kept.map((v) => ({ frets: v.frets, label: I.names ? I.names[v.from] : v.at ? 'Traste ' + v.at : 'Al aire' }));
   }
   function find(name, inst, parse) {
-    const read = parse || (root.Studio936Acordes && root.Studio936Acordes.parse), clean = String(name || '').trim(), id = inst + clean; if (!INST[inst] || !read) return [];
+    const read = parse || (root.Studio936Acordes && root.Studio936Acordes.parse), clean = String(name || '').trim(), id = inst + (inst === 'tiple' ? TIPLE().tuning() : '') + clean; if (!INST[inst] || !read) return [];
     if (!cache[id]) { const c = read(clean); if (c) c.eleven = /11/.test(clean) && !/#11/.test(clean) && c.kind === 'dom'; cache[id] = c ? search(c, inst) : []; }
     return cache[id].map((v) => ({ ...v, frets: [...v.frets] }));
   }

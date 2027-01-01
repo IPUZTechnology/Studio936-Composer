@@ -2,6 +2,7 @@
 // Aquí solo se decide qué se ve en cada instante y se mueve con suavidad. Lo usan la entrada (js/practica.js) y el karaoke desde MP3 (karaoke/).
 (function (root) {
   'use strict';
+  const N = () => root.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   // De las líneas de la canción [{at, words:[{at,text,join}]}] a palabras sueltas con su principio y su final, en tiempos.
   // Una frase escrita sin tiempos se reparte por palabras en el espacio que tiene.
   function prepare(lines, total, partEnd) {
@@ -81,7 +82,7 @@
   function create() {
     if (!document.getElementById('s936ka-css')) { const s = el('style'); s.id = 's936ka-css'; s.textContent = CSS; document.head.append(s); }
     const box = el('div', 's936ka'), lines = el('div', 's936ka-lines'), bare = el('div', 's936ka-bare is-away'), wait = el('div', 's936ka-wait'), ch = el('div', 's936ka-ch'), beats = el('div', 's936ka-beats'), soon = el('div', 's936ka-soon');
-    for (let i = 0; i < 4; i++) { wait.append(el('i')); beats.append(el('i')); } bare.append(ch, beats, soon); lines.append(wait); box.append(lines, bare);
+    for (let i = 0; i < 4; i++) wait.append(el('i')); const pulse = () => { while (beats.childElementCount > N()) beats.lastChild.remove(); while (beats.childElementCount < N()) beats.append(el('i')); }; pulse(); bare.append(ch, beats, soon); lines.append(wait); box.append(lines, bare);
     let D = { lines: [], chords: [], total: 0, loop: false }, nodes = new Map(), shown = '', named = '', lap = 0, last = -1, width = 0;
     const span = (l) => l.words;
     // Las que se ven: la del centro y dos más; al repetir, después de la última vuelve la primera.
@@ -94,7 +95,7 @@
     function fit() { const w = box.clientWidth; if (!w || w === width) return; width = w; const probe = el('div', 's936ka-line'), size = 100; probe.style.cssText = 'position:absolute;visibility:hidden;width:max-content;max-width:none;font-size:100px'; box.append(probe); const L = Math.max(26, Math.min(.23 * box.clientHeight, .064 * w, 104));
       D.lines.forEach((l) => { const d = draw({ l, i: 0, key: 'x' }); probe.replaceChildren(...d.childNodes); const need = probe.offsetWidth * L / size, have = w * .97; l.f = Math.min(1, have / need); l.wide = l.f < .62; if (l.wide) l.f = Math.min(.74, Math.max(.4, 1.8 * have / need)); }); probe.remove(); }
     // seconds: cuánto dura un tiempo cuando la canción es una grabación y no tiene compases ni acordes.
-    function set(data) { D = data; box.classList.toggle('is-secs', !!D.seconds); nodes = new Map(); shown = named = ''; lap = 0; last = -1; width = 0; [...lines.children].forEach((n) => n !== wait && n.remove()); ch.replaceChildren(); fit(); }
+    function set(data) { D = data; pulse(); box.classList.toggle('is-secs', !!D.seconds); nodes = new Map(); shown = named = ''; lap = 0; last = -1; width = 0; [...lines.children].forEach((n) => n !== wait && n.remove()); ch.replaceChildren(); fit(); }
     // t: por dónde va, en tiempos. on: sonando. beat: cuánto dura un tiempo, en milisegundos.
     function show(t, on, beat, step) {
       if (on && last >= 0 && t < last - 1) lap++; last = t; fit(); const m = moment(D.lines, t), time = on ? Math.max(480, Math.min(1100, beat * 1.5)) : 420, i = m.bare && m.next >= 0 ? m.next : m.n;
@@ -113,7 +114,7 @@
       if (m.bare) {
         const k = lap + '_' + c; if (k !== named) { named = k; const now = []; glide(ch, () => now, time * .8, () => { rest.forEach((x, y) => { if (!x || (y && x === rest[0])) return; const key = 'c' + (D.chords.indexOf(x) + (c + y >= D.chords.length ? D.chords.length : 0)) + '_' + (lap + (c + y >= D.chords.length ? 1 : 0)); const n = [...ch.children].find((q) => q.dataset.k === key) || el('b', '', x.name || 'Silencio'); n.dataset.k = key; n.className = 'n' + y; now.push(n); }); ch.append(...now); }); }
         [...beats.children].forEach((d, x) => d.classList.toggle('is-on', on && step && x <= step.beat));
-        const w = m.next >= 0 ? D.lines[m.next] : D.loop && D.lines.length ? D.lines[0] : null, left = w ? (w.at > t ? w.at : w.at + D.total) - t : 0, bars = Math.ceil(left / 4 - .01), secs = Math.ceil(left * (D.seconds || 0)), say = !D.lines.length ? '' : w && D.seconds ? (secs > 2 ? 'La letra entra en ' + secs + ' segundos' : 'Ya entra la letra') : w ? (bars > 1 ? 'La letra entra en ' + bars + ' compases' : 'Ya entra la letra') : '', phrase = w ? w.words.map((q) => q.text + (q.join ? '' : ' ')).join('').trim() : '';
+        const w = m.next >= 0 ? D.lines[m.next] : D.loop && D.lines.length ? D.lines[0] : null, left = w ? (w.at > t ? w.at : w.at + D.total) - t : 0, bars = Math.ceil(left / N() - .01), secs = Math.ceil(left * (D.seconds || 0)), say = !D.lines.length ? '' : w && D.seconds ? (secs > 2 ? 'La letra entra en ' + secs + ' segundos' : 'Ya entra la letra') : w ? (bars > 1 ? 'La letra entra en ' + bars + ' compases' : 'Ya entra la letra') : '', phrase = w ? w.words.map((q) => q.text + (q.join ? '' : ' ')).join('').trim() : '';
         const id2 = say + phrase; if (soon.dataset.id !== id2) { soon.dataset.id = id2; soon.replaceChildren(...(say ? [el('small', '', say), el('span', '', phrase)] : D.lines.length || D.seconds ? [] : [el('small', '', 'Esta parte no tiene letra. Escríbela en «Letra y melodía», en el Chart.')])); }
       } else named = '';
     }

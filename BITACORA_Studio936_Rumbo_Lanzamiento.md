@@ -48,7 +48,9 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 
 **Esperan el sí del Owner**
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): construida, sin publicar. Falta su oído y su sí. Sección «Energía».
-- **Sintetizador y arpegiador** (1 ene): construido, sin publicar, en el mismo pedido. Falta su oído y su sí. Después, los loops que se ajustan al tempo y al tono. Sección «Sintetizador».
+- **Sintetizador y arpegiador** (1 ene): construido, sin publicar, en el mismo pedido. Los 16 sonidos le gustaron; falta su sí. Sección «Sintetizador».
+- **Loops que se ajustan solos** (1 ene): construidos, sin publicar, en el mismo pedido. Falta su oído y su sí. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
+- **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
@@ -66,7 +68,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA. Too Lost (30 dic, leído por buscador; su portal no deja entrar a programas): OAuth 2.0 con autorización de la persona, base `api.toolost.com/v1`, permisos `read:catalog`, `read:earnings` y `write:releases`, audio WAV, FLAC o MP3. **Decidido por el Owner (30 dic): una sola cuenta de Studio 9:36** publica por todos los artistas; el estudio revisa, recibe, descuenta su comisión y le paga a cada uno. Falta que el distribuidor lo confirme por escrito. No se publica nada de verdad hasta tener ese acuerdo. **Precio de la API (documentación, 30 dic):** gratis hasta 5.000 llamadas al mes (60 por minuto; al llegar al tope se bloquea), 99 USD con 250.000 y 999 USD con 3.000.000. Ambiente de pruebas gratis y sin medir en `api-sandbox.toolost.com/v1`, con sus propias credenciales. Falta la lista de operaciones y leer el «API Agreement».
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
-- Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
+- Bandola colombiana. (El tiple, el bambuco en 6/8 y el pasillo en 3/4 ya están construidos.)
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
@@ -765,7 +767,7 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 - **Lo de arriba se sigue.** Cambiar el instrumento, la parte o la clave se ve de una; lo pendiente cambia de tono con la clave. Grabar, Componer, Studio, Practicar, consola, piano y Librería cierran los acordes, con «Seguir con mis cambios» si había algo pendiente.
 - **Donde falta alto** se recoge lo que no sirve para hacer acordes y vuelve al cerrar: acostado (menos de 860 de alto), el título y los menús de la canción; parado y en celular quedan solo los mandos.
 - **Prueba:** `pruebas/pantalla/acordes-dentro.pantalla.js`, en seis tamaños. **Sin probar:** iPad y celular de verdad, y la aplicación de Windows instalada (se probó su tamaño de ventana).
-- **Con el tiple:** la canción suena con él y los acordes abiertos. Todavía no tiene su propio dibujo: se ve el piano, igual que en el Chart.
+- **Con el tiple:** la canción suena con él y los acordes abiertos. Ya tiene su dibujo: «El mástil del tiple».
 
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
@@ -794,7 +796,7 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 - **El reguetón ya estaba, escondido:** se llamaba «Dembow». Ahora dice «Reguetón» en todas partes (por dentro sigue siendo `dembow`, para no dañar canciones guardadas). Además, la canción tocaba una batería vieja, distinta de la que se oía al escogerlo: bombo en tres golpes y caja en dos. Ya suena igual en los dos lados, con la batería Urbana. **Cambia también en las canciones de dembow ya guardadas**, menos donde la persona escribió su propia batería.
 - **Norteña** (Sol mayor, 112): contrabajo en cada tiempo, bajo sexto en medio, tarola y acordeón a dos voces que contesta al final de cada frase. El bajo sexto es la guitarra de acero: no hay uno grabado.
 - **Despecho** (La menor, 120): bajo y guitarra derechos, requinto a dos voces, cuerdas y trompetas que contestan en el coro (`coro` y `dos` en `js/orquesta.js`). El requinto es la guitarra española.
-- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 esperan a que el estudio cuente en tres.
+- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 no están. El estudio ya cuenta en tres (sección «Bambuco y pasillo»): para agregarlos falta su banda y su ritmo.
 - `nivel` en `js/orquesta.js` sube a un músico que queda por debajo; se midió con la banda de la consola.
 - La batería que se baja al exportar es la que suena (`drumKit`), no la que decía el estilo viejo.
 - **Sin probar:** al oído. Acordes, tempos y melodías los juzga el Owner.
@@ -967,7 +969,31 @@ Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para pub
 - **Cómo toca** (`js/tiple.js`): arma el acorde en sus cuatro órdenes, cerca de la cejuela y sin notas de fuera. El solista pica las tres de arriba.
 - **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
 - **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
-- **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
+- **Falta:** su oído y un tiple grabado de verdad.
+
+## El mástil del tiple (1 ene 2027, publicado con el sí del Owner)
+Sigue del «constrúyelo, lo mejor del tiple»: que no muestre el piano.
+
+- **Dónde:** el Chart, la pantalla de acordes («Tiple», entre Ukelele y Bajo) y Practicar, también con tablatura. Sirve igual para golpe y solista.
+- **Cómo se ve:** cuatro órdenes de tres cuerdas, con el bordón al centro; el primero lleva tres iguales. La nota escrita es la del bordón.
+- **Afinación:** la escogida en `js/tiple.js`, la misma en todo el estudio. También se cambia en la pantalla de acordes, junto a las formas. Una forma guardada lleva su afinación (`tuning`): con la otra no se usa, y vuelve cuando vuelva ella. Solo cabe una por acorde: si se guarda otra, reemplaza a la anterior.
+- **Suena lo que se ve:** el Chart le avisa al tiple qué forma está dibujada (`keep`), y el tiple toca esa. El solista toca sus tres notas de arriba.
+- **Formas:** como pidió el Owner («los acordes son todos iguales a la guitarra en las 4 primeras cuerdas»), la primera forma de los mayores, menores, 7, m7 y maj7 es la figura de guitarra (`FIGURAS` en `js/tiple.js`). Por re es la misma figura y suena un tono abajo: para oír Do se pisa Re, y el Owner lo dejó así: se muestra lo que suena con la banda. Donde la guitarra deja la raíz en la quinta o la sexta cuerda va la figura móvil que sí la trae. Los demás acordes y las otras posiciones se calculan (`js/mapas-acordes.js`).
+- **Cuello:** más delgado que el de la guitarra, oscuro y con filo claro.
+- **Escribir melodía:** con un tiple escogido arriba o para la melodía, «Tocar la melodía» muestra su mástil en lugar del piano, con el nombre de cada nota; «En el tiple» y «En el piano» lo cambian. Es el mismo dibujo de la pantalla de acordes (`acordes/src/Notas.jsx`), por `Studio936PantallaAcordes.mastil(caja, …)`. Si nadie ha escogido con qué suena la melodía, la primera nota la deja en «Tiple, solista» sin prender el canal.
+- **Pruebas:** `pruebas/tiple.prueba.js` (120 acordes en cada afinación), `pruebas/pantalla/tiple-mastil.pantalla.js` y `tiple-melodia.pantalla.js`.
+- **Falta:** que un tiplista revise las digitaciones calculadas y probarlo en un iPad y un celular de verdad.
+
+## El tiple que sonaba a platos (1 ene 2027, publicado con el sí del Owner)
+El Owner lo probó publicado: en Rock a 95 le sonó «como una cantidad de platos», y el solista en Cumbia, «muy raro». También dijo: «el tiple puede tocar cualquier cosa, hasta rock».
+
+- **Causa:** el tiple acompañaba con el patrón de la guitarra. La banda cortaba cada golpe (0,25 s en Rock) y metía golpes fantasma entre medio: dieciséis ataques por compás. Con doce cuerdas solo quedaba la uña. En Cumbia el cuerpo caía 22 dB entre golpes; en Bambuco 2, que le gustó, 6 dB.
+- **Arreglo:** el tiple tiene su propia mano (`hand`, en `js/tiple.js`) para rock, estilos rectos, lentos, contratiempo (cumbia y norteña), síncopa (salsa, bossa, reguetón, funk), swing y reggae. De dos a siete golpes por compás, con acentos, y cada uno suena hasta el siguiente. Vale si lo toca la persona o la banda.
+- **El solista, cuando acompaña,** ya no rasguea: lleva el bordón y contesta con una o dos notas.
+- **Sin la orquesta** tampoco hace de bajo ni corta los acordes (`ring`).
+- Un estilo con su propio `golpe` (bambuco, pasillo) manda sobre esta mano.
+- **Límite del Owner:** no agregar más patrones de golpe; con el instrumento, cada quien los construye.
+- **Prueba:** `pruebas/tiple.prueba.js`, en todos los estilos. **Falta:** su oído, estilo por estilo.
 
 ## Energía: bombeo, subidas y cambios dibujados (1 ene 2027, construida, sin publicar)
 Pedido del Owner: que la música electrónica sea «mejor que cualquiera», con los cinco puntos que faltaban. Dijo que sí a construirlos por partes. Esta es la primera: el bombeo, dibujar cambios en el tiempo y las subidas. **Publicar necesita su sí, después de oírla.**
@@ -1694,6 +1720,19 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
 
+## Bambuco y pasillo: el estudio cuenta en 6/8 y 3/4 (1 ene 2027, construido; espera el sí del Owner)
+
+**Pedido del Owner:** los dos ritmos, con el tiple, y a varios tempos (bambuco 90, 100 y 120; pasillo hasta 130 o 140). También que se vean junto a la cumbia: van en «Latinos», en Estilo y en «Empezar una canción». Se propuso un grupo «Colombianos» y el Owner prefirió dejarlos todos en «Latinos» (1 ene 2027).
+
+- **El compás lo manda el estilo** (`js/compas.js`): bambuco en 6/8, pasillo en 3/4 y los demás en 4/4. No se guarda nada nuevo en la canción. Por dentro todo sigue en negras: los dos duran tres (doce semicorcheas) y solo cambia dónde cae el pulso. Quien necesite el compás pregunta ahí; nadie vuelve a escribir un 4 o un 16 a mano.
+- **El tempo:** `project.bpm` siempre va en negras. En 6/8 se muestra la negra con puntillo, como la cuenta el músico: 100 en pantalla son 150 por dentro. Topes: 60 a 160 pulsos en el bambuco y 60 a 220 en el pasillo.
+- **Lo que separa a los dos es el bajo.** En el bambuco calla el primer golpe y entra en la tercera y la quinta corchea; en el pasillo cae en el uno. Fuentes: el estudio de ACMUS en ISMIR 2020 (program.ismir2020.net, artículo 156), el método de bambuco de la Universidad del Valle y el trabajo sobre el pasillo de la UIS. El Owner recuerda un mismo patrón a distinto tempo: se le mandó el audio comparado para que decida.
+- **La banda:** contrabajo, tiple de golpe, guitarra, tiple solista que contesta, y chucho, tambora y guacharaca, suaves. El golpe del bambuco es el de «Bambuco 2», que él aprobó, con el cuarto golpe apagado; el del pasillo es el que se midió en su video. El rasgueo está en `golpe`, dentro de cada estilo en `js/orquesta.js`.
+- **Cuentan de a tres** los canales, la partitura, la tablatura, la letra, la práctica, el karaoke, la cuadrícula de tambores, la Caja, Cántalo, Calíope, el Estudio, la hoja y el MIDI. Un ritmo de cuatro que se ponga en una canción de tres se pasa a doce pasos (`medida` en `js/ritmos.js`).
+- **No se mezclan compases:** el estilo de práctica, la banda invitada y el MIDI solo ofrecen estilos que cuentan igual. En Estilo los otros se ven y se oyen, y ofrecen empezar una canción nueva. Los bateristas reales y el Looper en grande se esconden en las canciones de tres, y la consola DJ no trae estas dos bandas, porque todo eso va en 4/4.
+- **Límites:** en 6/8 un acorde solo puede entrar en una negra, no en la mitad exacta del compás. Si una canción de cuatro se pasa a bambuco, el cuarto tiempo se esconde: no se borra, y vuelve al volver a un estilo de cuatro.
+- **Probado:** los golpes que tocan la banda y los ritmos en los estilos de cuatro son idénticos a los de antes, uno por uno; `pruebas/compas.prueba.js` y `pruebas/pantalla/compas.pantalla.js`. **Sin probar:** cómo suena (es el oído del Owner) y un iPad o un celular de verdad.
+
 ## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
 
 **Pedido.** Que Calíope, conversando, cree instrumentos que sigan la canción. Escogió hacerlo primero con los músicos del estudio; la IA de pago queda para cuando la oiga.
@@ -1718,6 +1757,32 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
 
+## Loops que se ajustan solos (1 ene 2027, construidos, sin publicar)
+
+**Pedido.** El punto 4 de la electrónica: loops que se ajusten solos al tempo y al tono de la canción.
+
+**Qué hace**
+- Botón «Loops», entre «Sintetizador» y «Energía».
+- 41 loops propios: 16 de ritmo, 8 bajos, 7 de acordes, 6 melodías y 4 de ambiente. No son audio: son golpes y notas que tocan nuestra batería y nuestro sintetizador. Por eso siguen la velocidad y cada acorde, no pesan y no tienen problema de licencia.
+- Se oyen con ▶ (solos, o encima de la canción si va sonando), se ponen con + y se escoge en qué partes suenan. Un bajo hace descansar al bajo de la banda; se puede cambiar.
+- «Traer mi loop», o arrastrarlo: el estudio le mide la velocidad, dónde empieza, si es ritmo o lleva notas, y el tono. Después lo estira y lo sube o lo baja por el camino más corto. Si duda, lo dice. Todo se corrige a mano.
+- El archivo de la persona no cambia nunca: lo ajustado se calcula al tocar. Queda en «Mis loops» para otras canciones, y sube a la nube (clase `loop`).
+- Energía los mueve: los de notas bombean, los de ritmo se callan en la subida.
+
+**Cómo reconoce.** Si el nombre del archivo dice la velocidad o el tono, se lee de ahí. Si no, mira primero si los golpes caen en la cuadrícula del largo (`cierra`): si caen, está bien cortado y la velocidad sale exacta del largo. Si no, se oye de corrido. Los ritmos se estiran sin tocar el ataque de cada golpe (`corre`); los de notas, con las cuentas de la mesa de edición.
+
+**Dónde.** `js/loops.js` (cuentas, los 41 y su sonido), los papeles `loops` y `loopsRitmo` en `js/orquesta.js`, la pantalla en `loops/`. `herramientas/loops-parejos.js` empareja el volumen: correrlo al agregar uno. Viajan en `orquesta.loops`, y el audio va dentro del proyecto `.s936`.
+
+**Era un error:** los sonidos guardados del Sintetizador no subían a la nube, porque la clase `sinte` faltaba en el orden de subida de `js/respaldo.js`. Corregido antes de publicar.
+
+**Probado.** `pruebas/loops.prueba.js` y `pruebas/pantalla/loops.pantalla.js` (1864, 1194 y 390). También se volvieron a traer los 41 propios como si fueran archivos ajenos: la velocidad salió bien en 40, y si era ritmo o notas, en 38. El tono falla más, sobre todo en bajos sin tercera: por eso está a la vista para cambiarlo.
+
+**Hasta dónde llega.** 12 por canción, de 0,4 a 90 segundos, solo en canciones de a cuatro (en bambuco y pasillo no suenan, y la pantalla lo dice) y con la banda prendida. Un loop de audio no va en el MIDI. Calíope todavía no los maneja.
+
+**Sin probar:** el oído del Owner, loops de verdad grabados por otros, iPad y celular físicos, Safari y Firefox.
+
+**Orden al publicar:** primero el servidor, que debe conocer la clase `loop`; después el estudio.
+
 ## Sintetizador y arpegiador (1 ene 2027, construido, sin publicar)
 
 **Pedido.** La segunda parte de la electrónica: poder crear sonidos con perillas, y arpegios. «Mejor que cualquiera», sencillo a la vista y lo avanzado aparte.
@@ -1739,3 +1804,23 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Sin probar:** el oído del Owner, un teclado MIDI de verdad, un iPad o un celular físicos (muchas voces juntas pueden exigirle a un equipo viejo), y Safari.
 
 **Orden al publicar:** primero el servidor, que debe conocer la clase `sinte`; después el estudio.
+
+## La fila de arriba del Composer, como en Practicar (1 ene 2027, publicada con el sí del Owner)
+
+**Pedido.** «Los filtros de arriba de instrumentos y de ritmos no están como en el player, están en HTML puro». Y el logo 9:36, «un poquito más pequeño y más centrado».
+
+**Qué cambió**
+- Estilo, Instrumento, Parte y Clave son cuatro botones iguales, con las ventanas de Practicar (`escoger/`). Estilo e Instrumento se oyen con ▶ antes de escogerlos; también la batería, con el estilo de la canción. Si la canción está sonando se para, y grabando no se deja.
+- **Parte** muestra solo las partes de esta canción, con su nombre, su color, sus compases y cuántas veces sale. La lista vieja traía doce fijas («Verso 4», «Puente») aunque la canción no las tuviera. No repite los botones de colores de abajo: esos escogen qué se ve, y al tocar suena una vez; «Parte» deja una sola repitiéndose.
+- **Clave** son las doce, en mayor o menor según la canción, con el mismo «Deshacer» de siempre.
+- En el celular caben los cuatro en una fila, sin correrla.
+- Las ventanas se leen en inglés (`escoger/src/ingles.mjs`). Un estilo o instrumento nuevo lleva ahí su traducción: la prueba avisa.
+- **Era un error:** Practicar decía «F original» en una canción en Fm, y «A#» donde el Composer dice «Bb». Ahora los dos leen el nombre del mismo sitio.
+- En pantallas medianas, al cambiar el tono en Practicar, el nombre del artista quedaba encima de «Dejar así» y no se podía tocar. Ahora se esconde mientras salen esos dos botones.
+- **Logo:** mide 222 de ancho en un monitor de 1920 (antes 256) y 128 en el iPad acostado (antes 150), centrado entre el borde y los mandos. Igual en Composer y Practicar. En iPad parado y celular sigue como estaba.
+
+**Dónde.** `escoger/src/arriba.jsx` (la fila), `escoger/src/piezas.jsx` (las ventanas, antes en `main.jsx`). Las cuatro listas de `index.html` siguen ahí, sin verse: guardan lo escogido y el resto del estudio las usa igual. Si `escoger/app.js` no carga, se ven ellas. El logo, en `identidad/src/encabezado.css`. Calíope señala los botones nuevos.
+
+**Probado.** `pruebas/pantalla/arriba.pantalla.js` en cinco tamaños (`VP=ancho,alto` corre uno).
+
+**Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), la orquesta, traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.

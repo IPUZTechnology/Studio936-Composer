@@ -18,8 +18,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,650;0,9..144,500&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="libreria/libreria.css?v=26">
-<link rel="stylesheet" href="escoger/escoger.css?v=3">
-<link rel="stylesheet" href="identidad/identidad.css?v=3">
+<link rel="stylesheet" href="escoger/escoger.css?v=5">
+<link rel="stylesheet" href="identidad/identidad.css?v=4">
 <link rel="stylesheet" href="conectar/conectar.css?v=1">
 </head>
 <body>
@@ -49,6 +49,8 @@
                 <option value="dembow">Reguetón</option>
                 <option value="nortena">Norteña</option>
                 <option value="despecho">Despecho</option>
+                <option value="bambuco">Bambuco</option>
+                <option value="pasillo">Pasillo</option>
                 <option value="salsa">Salsa</option>
                 <option value="cumbia">Cumbia</option>
                 <option value="reggae">Reggae</option>
@@ -166,9 +168,9 @@
         <div class="bpm-line">
             <button class="btn btn-dark img-icon-btn" id="metroBtn" data-tip="Metrónomo" style="padding:2px 4px;"><img src="docs/icon/Metronomo_studio936_icon.png" alt="Metrónomo" style="height:36px;" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" /><span style="display:none;">🥁</span></button>
             <input type="range" id="bpmSlider" min="60" max="160" step="any" value="95" />
-            <button class="preset-btn" onclick="setBPM(100)">100</button>
-            <button class="preset-btn active" onclick="setBPM(110)">110</button>
-            <button class="preset-btn" onclick="setBPM(120)">120</button>
+            <button class="preset-btn" onclick="setTempo(100)">100</button>
+            <button class="preset-btn active" onclick="setTempo(110)">110</button>
+            <button class="preset-btn" onclick="setTempo(120)">120</button>
             <div class="tempo-box"><div class="metronome-dot" id="metroDot"></div><div id="bpmDisplay">95</div></div>
         </div>
     </div>
@@ -300,8 +302,9 @@
 
 <!-- v25.8 Editor Review: workspace order + editor section selector + note validation + updated help -->
 <script src="js/instruments.js?v=tiple-1"></script>
-<script src="js/rhythm-engine.js?v=estilos-1"></script>
-<script src="js/song-model.js?v=identidad-1"></script>
+<script src="js/rhythm-engine.js?v=compas-1"></script>
+<script src="js/compas.js?v=1"></script>
+<script src="js/song-model.js?v=compas-1"></script>
 <script src="js/storage.js?v=2"></script>
 <script src="js/song-voz.js?v=nueva-1"></script>
 <script src="js/piano.js"></script>
@@ -317,73 +320,73 @@
 <script src="js/ui-tooltips.js?v=lib-1"></script>
 <script src="js/arrangement.js"></script>
 <script src="js/music-theory.js"></script>
-<script src="js/audio-engine.js"></script>
+<script src="js/audio-engine.js?v=tiple-2"></script>
 <!-- Cambio 446: motor de sonido real (WebAudioFont) — capa opcional que
      reemplaza los osciladores sintéticos por samples reales de
      instrumentos/batería. Autosuficiente, carga perezosa (no descarga
      nada hasta el primer sonido real). Si falla, app.js sigue sonando
      con el sintetizador de siempre. -->
-<script src="js/tiple.js?v=1"></script>
-<script src="js/guitarras/mapa.js?v=tiple-1"></script>
-<script src="js/guitarras-reales.js?v=tiple-1"></script>
+<script src="js/tiple.js?v=4"></script>
+<script src="js/guitarras/mapa.js?v=tiple-2"></script>
+<script src="js/guitarras-reales.js?v=tiple-2"></script>
 <script src="js/baterias/mapa.js?v=4"></script>
-<script src="js/bateria-real.js?v=5"></script>
-<script src="js/sintes.js?v=mios-1"></script>
-<script src="js/webaudiofont-engine.js?v=tiple-1"></script>
+<script src="js/bateria-real.js?v=loops-1"></script>
+<script src="js/sintes.js?v=loops-1"></script>
+<script src="js/webaudiofont-engine.js?v=tiple-2"></script>
 <script src="js/transport.js?v=estilos-1"></script>
 <script src="js/ui-bindings.js?v=guia-1"></script>
 <script src="js/core/instrument-surface-manager.js?v=0738-oncellplay-passthrough"></script>
 <script src="js/grabar.js?v=4"></script>
-<script src="js/suite-pro-track-recorder.js?v=salvo-2"></script>
-<script src="js/pedales.js?v=6"></script>
+<script src="js/suite-pro-track-recorder.js?v=tiple-3"></script>
+<script src="js/pedales.js?v=compas-1"></script>
 <script src="js/secciones.js?v=4"></script>
 <script src="js/iconos.js?v=tiple-1"></script>
-<script src="js/letra.js?v=1"></script>
-<script src="js/teclado-guia.js?v=3"></script>
-<script src="js/suite-pro-pentagram.js?v=suena-1"></script>
-<script src="js/ritmos.js?v=9"></script>
-<script src="js/ritmos-idea.js?v=5"></script>
+<script src="js/letra.js?v=compas-1"></script>
+<script src="js/teclado-guia.js?v=tiple-3"></script>
+<script src="js/suite-pro-pentagram.js?v=compas-1"></script>
+<script src="js/ritmos.js?v=compas-1"></script>
+<script src="js/ritmos-idea.js?v=compas-1"></script>
 <script src="js/ia.js?v=4"></script>
 <script src="js/bateristas.js?v=3"></script>
-<script src="js/tambores.js?v=tambor-1"></script>
-<script src="js/suite-pro-cantalo.js?v=guia-3"></script>
-<script src="js/acordes-guia.js?v=oi-1"></script>
-<script src="js/mapas-acordes.js?v=1"></script>
-<script src="js/pantalla-acordes.js?v=2"></script>
-<script src="js/tono.js?v=3"></script>
-<script src="js/energia.js?v=1"></script>
+<script src="js/tambores.js?v=compas-1"></script>
+<script src="js/suite-pro-cantalo.js?v=compas-1"></script>
+<script src="js/acordes-guia.js?v=compas-1"></script>
+<script src="js/mapas-acordes.js?v=2"></script>
+<script src="js/pantalla-acordes.js?v=4"></script>
+<script src="js/tono.js?v=loops-1"></script>
+<script src="js/energia.js?v=loops-1"></script>
 <script src="js/sintetizador.js?v=1"></script>
 <script src="js/editar-cuentas.js?v=1"></script>
 <script src="js/loops.js?v=1"></script>
-<script src="js/orquesta.js?v=mios-1"></script>
-<script src="js/traer.js?v=tiple-1"></script>
+<script src="js/orquesta.js?v=loops-1"></script>
+<script src="js/traer.js?v=compas-1"></script>
 <script src="js/entrada.js?v=3"></script>
 <script src="js/hoja.js?v=2"></script>
-<script src="js/exportar.js?v=energia-1"></script>
-<script src="js/produccion.js?v=14"></script>
-<script src="js/guia.js?v=17"></script>
-<script src="js/legal.js?v=4"></script>
-<script src="js/caliope.js?v=5"></script>
-<script src="js/caja.js?v=6"></script>
-<script src="js/bloques.js?v=7"></script>
-<script src="js/karaoke.js?v=3"></script>
+<script src="js/exportar.js?v=loops-1"></script>
+<script src="js/produccion.js?v=compas-1"></script>
+<script src="js/guia.js?v=19"></script>
+<script src="js/legal.js?v=loops-1"></script>
+<script src="js/caliope.js?v=7"></script>
+<script src="js/caja.js?v=compas-1"></script>
+<script src="js/bloques.js?v=compas-1"></script>
+<script src="js/karaoke.js?v=compas-1"></script>
 <script src="js/oido-melodia.js?v=1"></script>
-<script src="js/oido.js?v=3"></script>
+<script src="js/oido.js?v=compas-1"></script>
 <script src="js/karaoke-daw.js?v=10"></script>
 <script src="js/pulso.js?v=1"></script>
 <script src="js/separar.js?v=8"></script>
 <script src="js/karaoke-mp3.js?v=nube-2"></script>
 <script src="js/repetir.js?v=2"></script>
-<script src="js/capas.js?v=tiple-1"></script>
-<script src="js/mi-voz.js?v=5"></script>
-<script src="js/afinar.js?v=4"></script>
+<script src="js/capas.js?v=compas-1"></script>
+<script src="js/mi-voz.js?v=compas-1"></script>
+<script src="js/afinar.js?v=compas-1"></script>
 <script src="js/oido-bateria.js?v=1"></script>
-<script src="js/tablatura.js?v=2"></script>
-<script src="js/partitura.js?v=1"></script>
-<script src="js/oido-notas.js?v=5"></script>
-<script src="js/practica.js?v=uno-3"></script>
-<script src="js/suite-pro-chart-v260-cambio100.js?v=sinte-1"></script>
-<script src="js/suite-pro-structure-v489-cambio94.js?v=limpia-1"></script>
+<script src="js/tablatura.js?v=compas-1"></script>
+<script src="js/partitura.js?v=compas-1"></script>
+<script src="js/oido-notas.js?v=compas-1"></script>
+<script src="js/practica.js?v=tiple-4"></script>
+<script src="js/suite-pro-chart-v260-cambio100.js?v=loops-1"></script>
+<script src="js/suite-pro-structure-v489-cambio94.js?v=compas-1"></script>
 <script src="js/suite-pro-string-instruments.js?v=0114-piano-drums-not-string"></script>
 <script src="js/suite-pro-voicing-store.js?v=100"></script>
 <script src="js/suite-pro-string-surface.js?v=0737-editor-sync-chart-guard"></script>
@@ -393,16 +396,16 @@
 <script src="js/suite-pro.js?v=limpia-1"></script>
 <script src="js/mandos.js?v=acordes-2b"></script>
 <script src="js/nube.js?v=6"></script>
-<script src="js/respaldo.js?v=4"></script>
-<script src="js/suite-pro-library.js?v=salvo-2"></script>
+<script src="js/respaldo.js?v=loops-1"></script>
+<script src="js/suite-pro-library.js?v=compas-1"></script>
 <script src="js/rescate.js?v=1"></script>
 <script src="js/suite-pro-record-hub.js?v=cambio-507-deepseek-mergeado"></script>
-<script src="js/app.js?v=energia-1"></script>
-<script src="js/empezar.js?v=3"></script>
+<script src="js/app.js?v=loops-1"></script>
+<script src="js/empezar.js?v=compas-1"></script>
 <script src="js/instalar.js?v=2"></script>
 <script src="js/visuales.js?v=entrada-1"></script>
-<script defer src="escoger/app.js?v=6"></script>
-<script defer src="libreria/app.js?v=41"></script>
+<script defer src="escoger/app.js?v=8"></script>
+<script defer src="libreria/app.js?v=loops-1"></script>
 <script defer src="identidad/app.js?v=3"></script>
 <script defer src="conectar/app.js?v=1"></script>
 <!-- Studio 936 v0.7.0.3: persistent Editor instrument tabs hotfix -->

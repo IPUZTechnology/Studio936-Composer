@@ -12,7 +12,8 @@
     const hh=h();
     const delay = typeof hh.getStrumDelay === 'function' ? hh.getStrumDelay() : .012;
     const sounds = typeof hh.voiceChord === 'function' ? hh.voiceChord(notes||[]) : notes||[];
-    sounds.forEach((m,i)=>playNote(m,dur,vol,'triangle',(when ?? hh.audioCtx?.currentTime) + i*delay));
+    if(typeof hh.chordLength === 'function') dur = hh.chordLength(sounds.length, dur); // 0: ese golpe no se toca
+    if(dur) sounds.forEach((m,i)=>playNote(m,dur,vol,'triangle',(when ?? hh.audioCtx?.currentTime) + i*delay));
     if(typeof hh.setVisual === 'function' && typeof hh.flashKeys === 'function') hh.setVisual(when ?? hh.audioCtx?.currentTime,()=>hh.flashKeys(notes,cls,230));
   }
   function playMetronomeClick(accent=false,when){
