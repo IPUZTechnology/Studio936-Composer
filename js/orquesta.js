@@ -142,13 +142,16 @@
       const k = (s / 2 + (o.bar || 0) * 3) % 4 | 0, i = Math.min(up.length - 2, 2 + [0, 1, 2, 1][k]), pair = [up[i], up[i + 1]], long = dur > 3; pair.forEach((m) => put(role, 'acordeon', m, long ? dur : Math.min(dur, .8), vel * 1.05));
       if (long) { put(role, 'acordeon', pair[1] + 2, .3, vel * .8); return; } if (s % 4 === 2) pair.forEach((m) => put(role, 'acordeon', m, .7, vel * .8, six)); else if (s % 8 === 4) put(role, 'acordeon', up[i + 2] || pair[1], .7, vel * .8, six);
     };
-    const strum = (role, inst, v, dur, vel, up) => { if (inst === 'acordeon' && v.length > 2) return pitos(role, v, dur, vel); if (inst === 'pluck' || inst === 'stab') vel *= .72; const g = GUITARS[inst] || inst === 'ukulele' || inst === 'banjo' || TIPLE.is(inst), list = g && up ? v.slice(-4).reverse() : v; list.forEach((m, i) => put(role, inst, m, dur, vel * (g && up ? .85 : 1) * (role !== 'tu' && !g && i === list.length - 1 ? 1.1 : 1), i * (g ? .011 : .003))); };
+    // El tiple acompaña con su propia mano (js/tiple.js, hand), no con el patrón de la guitarra o el piano. Un estilo que traiga su `golpe` manda sobre ella.
+    const tiple = (role, inst, notes) => TIPLE.hand(inst, o.style, s, notes, !o.since, o.bar || 0).forEach((n) => put(role, inst, n.midi, n.dur, n.vel, n.off)), suyo = (inst) => TIPLE.is(inst) && !S.golpe;
+    const strum = (role, inst, v, dur, vel, up) => { if (TIPLE.is(inst)) { if (v.length > 2) dur = Math.max(dur, 8); } if (inst === 'acordeon' && v.length > 2) return pitos(role, v, dur, vel); if (inst === 'pluck' || inst === 'stab') vel *= .72; const g = GUITARS[inst] || inst === 'ukulele' || inst === 'banjo' || TIPLE.is(inst), list = g && up ? v.slice(-4).reverse() : v; list.forEach((m, i) => put(role, inst, m, dur, vel * (g && up ? .85 : 1) * (role !== 'tu' && !g && i === list.length - 1 ? 1.1 : 1), i * (g ? .011 : .003))); };
     const until = (steps) => { const n = steps.find((x) => x > s); return (n == null ? 16 + steps[0] : n) - s; };
 
-    if (TIPLE.is(cast.tu) && o.notes) o = { ...o, notes: TIPLE.chord(cast.tu, o.notes) };
+    if (suyo(cast.tu) && o.notes && o.notes.length > 2) tiple('tu', cast.tu, o.notes);
+    else if (TIPLE.is(cast.tu) && o.notes) o = { ...o, notes: TIPLE.chord(cast.tu, o.notes) };
     // En la cumbia, quien toca gaita o millo no rasguea acordes: lleva la melodía (abajo, por turnos) o marca con la macho.
     const canta = S.turno && [].concat(S.adorno[0]).includes(cast.tu), marca = S.turno && cast.tu === 'gaitaMacho';
-    if (cast.tu && !canta && !marca && o.notes && o.notes.length) {
+    if (cast.tu && !canta && !marca && !(suyo(cast.tu) && o.notes && o.notes.length > 2) && o.notes && o.notes.length) {
       if ((o.steps || []).includes(s)) strum('tu', cast.tu, o.notes, Math.min(until(o.steps) * S.tu[0], S.tu[1]), s % 8 === 0 ? .5 : .43, s % 4 === 2);
       else if ((o.ghost || []).includes(s)) strum('tu', cast.tu, o.notes.length > 2 ? [o.notes[0], o.notes[o.notes.length - 1]] : o.notes, .5, .2);
       // El acorde nuevo siempre se oye, aunque el ritmo no tenga golpe ahí.
@@ -177,7 +180,8 @@
     const arp = (role, inst, v, len, vel, octave) => { const all = [...v, ...v.slice(0, 2).map((m) => m + 12)], i = mem['i' + role] = o.since ? (mem['i' + role] || 0) + 1 : 0; put(role, inst, all[ARP[i % 8] % all.length] + octave, len, vel); };
     if (cast.acomp && S.acomp) {
       const [, steps, cut, max, alt] = S.acomp, inst = cast.acomp, v = voice('acomp', inst, 63), list = odd && alt ? alt : steps;
-      if (inst === 'gaitaMacho') macho('acomp');
+      if (suyo(inst)) tiple('acomp', inst, c.tones.map((t) => t + (t === c.r ? 48 : 60)));
+      else if (inst === 'gaitaMacho') macho('acomp');
       else if (steps === 'galope') {
         const R = 40 + mod(c.r - 4), v = [R, R + c.fifth, R + 12], ring = en >= 1 ? (odd ? [0, 6, 12] : [0]) : [0, 6, 8];
         if (!o.since || ring.includes(s)) v.forEach((m, i) => put('acomp', inst, m, en >= 1 ? 1.9 : (ring.find((x) => x > s) || 16) - s, .62, i * .004)); else if (en >= 1 && [2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15].includes(s)) [R, R + c.fifth].forEach((m) => put('acomp', inst, m, .62, s % 4 ? .34 : .44));

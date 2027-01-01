@@ -763,7 +763,7 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 - **Lo de arriba se sigue.** Cambiar el instrumento, la parte o la clave se ve de una; lo pendiente cambia de tono con la clave. Grabar, Componer, Studio, Practicar, consola, piano y Librería cierran los acordes, con «Seguir con mis cambios» si había algo pendiente.
 - **Donde falta alto** se recoge lo que no sirve para hacer acordes y vuelve al cerrar: acostado (menos de 860 de alto), el título y los menús de la canción; parado y en celular quedan solo los mandos.
 - **Prueba:** `pruebas/pantalla/acordes-dentro.pantalla.js`, en seis tamaños. **Sin probar:** iPad y celular de verdad, y la aplicación de Windows instalada (se probó su tamaño de ventana).
-- **Con el tiple:** la canción suena con él y los acordes abiertos. Todavía no tiene su propio dibujo: se ve el piano, igual que en el Chart.
+- **Con el tiple:** la canción suena con él y los acordes abiertos. Ya tiene su dibujo: «El mástil del tiple».
 
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
@@ -965,7 +965,28 @@ Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para pub
 - **Cómo toca** (`js/tiple.js`): arma el acorde en sus cuatro órdenes, cerca de la cejuela y sin notas de fuera. El solista pica las tres de arriba.
 - **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
 - **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
-- **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
+- **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; y un tiple grabado de verdad.
+
+## El mástil del tiple (1 ene 2027, en borrador)
+Sigue del «constrúyelo, lo mejor del tiple»: que no muestre el piano. Publicar espera otro sí.
+
+- **Dónde:** el Chart, la pantalla de acordes («Tiple», entre Ukelele y Bajo) y Practicar, también con tablatura. Sirve igual para golpe y solista.
+- **Cómo se ve:** cuatro órdenes de tres cuerdas, con el bordón al centro; el primero lleva tres iguales. La nota escrita es la del bordón.
+- **Afinación:** la escogida en `js/tiple.js`, la misma en todo el estudio. También se cambia en la pantalla de acordes, junto a las formas. Una forma guardada lleva su afinación (`tuning`): con la otra no se usa, y vuelve cuando vuelva ella. Solo cabe una por acorde: si se guarda otra, reemplaza a la anterior.
+- **Suena lo que se ve:** el Chart le avisa al tiple qué forma está dibujada (`keep`), y el tiple toca esa. El solista toca sus tres notas de arriba.
+- **Formas:** la base es la de `Studio936Tiple.shape`; las demás las busca `js/mapas-acordes.js`.
+- **Pruebas:** `pruebas/tiple.prueba.js` (120 acordes en cada afinación) y `pruebas/pantalla/tiple-mastil.pantalla.js`.
+- **Falta:** que un tiplista revise las digitaciones, que están calculadas y no copiadas de un método; y probarlo en un iPad y un celular de verdad.
+
+## El tiple que sonaba a platos (1 ene 2027, en borrador)
+El Owner lo probó publicado: en Rock a 95 le sonó «como una cantidad de platos», y el solista en Cumbia, «muy raro». También dijo: «el tiple puede tocar cualquier cosa, hasta rock».
+
+- **Causa:** el tiple acompañaba con el patrón de la guitarra. La banda cortaba cada golpe (0,25 s en Rock) y metía golpes fantasma entre medio: dieciséis ataques por compás. Con doce cuerdas solo quedaba la uña. En Cumbia el cuerpo caía 22 dB entre golpes; en Bambuco 2, que le gustó, 6 dB.
+- **Arreglo:** el tiple tiene su propia mano (`hand`, en `js/tiple.js`) para rock, estilos rectos, lentos, contratiempo (cumbia y norteña), síncopa (salsa, bossa, reguetón, funk), swing y reggae. De dos a siete golpes por compás, con acentos, y cada uno suena hasta el siguiente. Vale si lo toca la persona o la banda.
+- **El solista, cuando acompaña,** ya no rasguea: lleva el bordón y contesta con una o dos notas.
+- **Sin la orquesta** tampoco hace de bajo ni corta los acordes (`ring`).
+- Un estilo con su propio `golpe` (bambuco, pasillo) manda sobre esta mano.
+- **Prueba:** `pruebas/tiple.prueba.js`, en todos los estilos. **Falta:** su oído, estilo por estilo.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
