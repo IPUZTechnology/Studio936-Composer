@@ -21,7 +21,7 @@ function arregla(f, t, letras) {
   // El programa pide a otra página unos pocos instrumentos: pasan por principal.js, que los guarda en el equipo.
   if (f === MOTOR) { if (!t.includes(AFUERA)) throw new Error('Cambió de dónde vienen los instrumentos de afuera'); return t.replaceAll(AFUERA, '/_afuera/'); }
   for (const u of letrasDe(t)) { if (!letras[u]) throw new Error('Faltan letras en ' + f); t = t.replaceAll(u, '/_letras/' + letras[u]); }
-  t = t.replace(/<link rel="preconnect"[^>]*>\s*/g, '').replace('<head>', '<head><script src="/_escritorio/entradas.js"></script>'); if (f === 'index.html') t = t.replace('</body>', '<script src="/_escritorio/carpeta.js"></script></body>');
+  t = t.replace(/<link rel="preconnect"[^>]*>\s*/g, '').replace('<head>', '<head><script src="/_escritorio/entradas.js"></script>'); if (f === 'index.html') t = t.replace('</body>', '<script src="/_escritorio/disco.js"></script><script src="/_escritorio/carpeta.js"></script></body>');
   if (/fonts\.g(oogleapis|static)/.test(t) || !t.includes('_escritorio/entradas.js') || (f === 'index.html' && !t.includes('_escritorio/carpeta.js'))) throw new Error('No quedó lista ' + f); return t;
 }
 module.exports = { PAGINAS, MOTOR, AFUERA, NAVEGADOR, huella, cuales, letrasDe, bajaLetras, cambia, arregla };

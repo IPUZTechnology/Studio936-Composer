@@ -16,6 +16,8 @@ El mismo estudio de la página, en una ventana propia. `herramientas/armar.js` c
 - `src/pagina/entradas.js`: las da como si fueran micrófonos («FLOW 8 · Entrada 3»), así que el resto del estudio no cambia. `reloj-worklet.js`: empareja el reloj de la tarjeta con el de los parlantes.
 - `src/pagina/carpeta.js` y `src/carpeta-disco.js`: una copia `.s936` de cada canción en `Documentos/Studio 9-36`.
 
+- `src/sesiones-disco.js` y `src/pagina/disco.js`: las sesiones largas de la Consola, escritas en el disco mientras suenan. Pruebas: `node pruebas/sesiones.prueba.js` y `xvfb-run -a -s "-screen 0 1600x1000x24" node pruebas/sesion-consola.prueba.js`.
+
 ## Cómo se actualiza sola (`src/novedades.js`)
 - **El estudio** (todo lo de la página): mira la rama publicada, baja solo los archivos que cambiaron, comprueba la huella de cada uno y los usa la próxima vez que se abre. Nadie tiene que subir nada ni empacar. Sirve sin firma, en Windows y Mac.
 - **El casco** (esta carpeta): cambia pocas veces. En Windows baja el instalador y lo pone al salir; en Mac solo avisa, porque sin firma de Apple no se deja.

@@ -12,7 +12,7 @@ const reload = () => load(M.cloud().user?.id || null);
 const upload = (d = {}) => M.ask({ type: 'stage', ...d });
 const plain = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(), found = (s) => plain([s.title, s.author, s.artistName, s.genre, s.looks].join(' ')).includes(plain(M.query).trim());
 // Lo de este equipo que se puede subir, lo más nuevo primero.
-const sources = () => [...M.store.compositions.map((i) => see('compositions', i)), ...M.store.audios.filter((a) => !a.made).map((i) => see('audios', i)), ...(M.karaokes || []).map((i) => see('karaokes', i))].sort((a, b) => b.when - a.when);
+const sources = () => [...M.store.compositions.map((i) => see('compositions', i)), ...M.store.audios.filter((a) => !a.made && !(a.disk && a.dur > 3600)).map((i) => see('audios', i)), ...(M.karaokes || []).map((i) => see('karaokes', i))].sort((a, b) => b.when - a.when);
 const local = (x, more) => ({ id: x.id, local: true, title: x.title, author: x.item.author || x.item.artist || '', artistName: '', genre: x.item.genre && x.kind === 'compositions' ? M.genreLabel(x.item.genre) || x.item.genre : x.item.genre || '', see: 'portada', art: x.draw, face: x.face && !x.face.video ? x.face.url : '', ...more });
 const Row = ({ title, side, wide, children }) => <section className="e-row"><div className="e-h"><h2>{title}</h2>{side}</div><div className={'e-songs' + (wide ? ' is-wide' : '')}>{children}</div></section>;
 

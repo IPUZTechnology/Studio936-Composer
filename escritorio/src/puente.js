@@ -6,6 +6,7 @@ if (process.isMainFrame) {
   contextBridge.exposeInMainWorld('Studio936Escritorio', {
     sistema: process.platform === 'darwin' ? 'mac' : process.platform === 'win32' ? 'windows' : 'linux',
     sonido: { lista: () => ipcRenderer.invoke('sonido:lista'), abre: (o) => ipcRenderer.invoke('sonido:abre', o), cierra: (t) => ipcRenderer.invoke('sonido:cierra', t), aviso: oye('sonido') },
+    sesion: Object.fromEntries(['empieza', 'escribe', 'termina', 'medias', 'lugar', 'cambia', 'muestra', 'estan', 'renombra', 'quita'].map((n) => [n, (o) => ipcRenderer.invoke('sesion:' + n, o)])),
     novedades: { estado: () => ipcRenderer.invoke('novedades:estado'), busca: () => ipcRenderer.invoke('novedades:busca'), entradas: (si) => ipcRenderer.invoke('novedades:entradas', !!si), abrio: () => ipcRenderer.invoke('novedades:abrio'), reabre: () => ipcRenderer.invoke('novedades:reabre'), aviso: oye('novedades') },
     carpeta: { guarda: (o) => ipcRenderer.invoke('carpeta:guarda', o), abrir: oye('abrir'), lista: () => ipcRenderer.invoke('lista') }
   });

@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
-      - run: node pruebas/piezas.prueba.js && node pruebas/huecos.prueba.js && node pruebas/novedades.prueba.js && npm run web
+      - run: node pruebas/piezas.prueba.js && node pruebas/sesiones.prueba.js && node pruebas/huecos.prueba.js && node pruebas/novedades.prueba.js && npm run web
       - name: Sonido simulado (Windows)
         if: runner.os == 'Windows'
         uses: LABSN/sound-ci-helpers@v1
@@ -55,6 +55,10 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then clang -O2 pruebas/oido.c -framework CoreAudio -framework CoreFoundation -o "$RUNNER_TEMP/oido" && export OIDO="$RUNNER_TEMP/oido"; fi
           node pruebas/instalada.prueba.js 2>&1 | tee fotos/registro.txt; exit ${PIPESTATUS[0]}
         env: { FOTOS: fotos }
+      - name: Una sesión larga de DJ
+        if: always() && env.APP != ''
+        run: node pruebas/sesion-consola.prueba.js 2>&1 | tee fotos/sesion.txt; exit ${PIPESTATUS[0]}
+        env: { FOTOS: fotos/sesion }
       - name: Actualizarse sola
         run: node pruebas/actualiza.prueba.js 2>&1 | tee fotos/actualiza.txt; exit ${PIPESTATUS[0]}
         env: { FOTOS: fotos }

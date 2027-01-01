@@ -1585,6 +1585,25 @@ Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, e
 - **Límite por no tener firma:** algunos Windows 11 traen prendido el Control Inteligente de Aplicaciones, que bloquea todo programa sin firma y no deja permitir uno solo (support.microsoft.com). La pantalla lo dice y ofrece instalar la página desde Chrome o Edge. Solo la firma lo arregla.
 - **Pruebas:** `pruebas/bajar.prueba.mjs`, `pruebas/pantalla/bajar.pantalla.js` y `QUE=bajar` en `safari.js`. Sin probar: los avisos en un Windows y un Mac reales; sus textos pueden variar un poco según la versión.
 
+### Sesiones largas de DJ — construidas, en borrador (1 ene 2027)
+Pedido del Owner: que un DJ grabe una sesión larga en su computador, la oiga sin internet y escoja si sube a la nube o no, para no llenarla. Solo en la aplicación de Windows y Mac; en el navegador y el iPad «Grabar mezcla» sigue igual, hasta una hora.
+- **Mientras graba:** la sesión se escribe en el disco segundo a segundo (`escritorio/src/sesiones-disco.js`), sin tope y sin guardarla en la memoria. Arriba se ve cuánto pesa y cuántas horas caben. El computador no se duerme mientras graba. Si se llena el disco, para, guarda lo que entró y lo dice.
+- **Si se cierra el programa o se va la luz:** al volver, Librería ofrece la que quedó a medias («Recuperamos tu sesión»). Se le pide al disco guardar de verdad cada 5 segundos.
+- **Al parar:** ya está guardada. Se le pone nombre y se escoge «Solo en este computador», «También una copia liviana» (MP3 de 192) o «También la original». Nada sube si no se escoge.
+- **«Sesiones» en la Librería:** la onda completa, peso, dónde está cada una, la carpeta y el espacio libre. Cambiar de carpeta vale para las próximas. Si el disco no está conectado, lo dice.
+- **Google Drive u OneDrive:** se graba en una carpeta propia del equipo y pasa a la escogida al terminar, para que no suban un archivo a medio hacer.
+- **Con micrófono o instrumento:** queda la mezcla y, al lado, una carpeta «(por separado)» con la música, la voz y el instrumento. «Abrir en el DAW» los pone en sus canales.
+- **Más de 4 GB** (unas 6 horas y media): el archivo sale en RF64, que es el WAV para archivos grandes. Probado con ffmpeg; algún programa viejo puede no abrirlo.
+- **Peso:** 606 MB por hora en WAV y 82 MB en MP3.
+- **Límite:** una sesión de más de una hora no va a un plato ni al DAW, porque esos cargan la canción entera en la memoria. Se oye en el reproductor.
+- **Con «Mi nube»:** la ficha del audio lleva `disk: { id, path, size }`. «También la original» usa `Studio936Respaldo.choose`, publicado con el PR 114.
+- **Pruebas:** `escritorio/pruebas/sesiones.prueba.js` (sin pantalla) y `sesion-consola.prueba.js` (la aplicación de verdad en Linux: dos horas metidas de corrido en la cinta, cierre a la fuerza y vuelta).
+- **En un Windows y un Mac de GitHub:** pasa la misma prueba con la aplicación empacada (1 ene 2027).
+- **Sin probar:** tres horas de reloj seguidas, el equipo del Owner, una carpeta real de Google Drive u OneDrive, un disco externo que se desconecta y la subida a la nube.
+- **Probado junto con el cambio de la nube (PR 114):** `escritorio/pruebas/sesion-nube.prueba.js`, la aplicación de verdad y otro equipo contra el servidor completo en memoria. «Solo en este computador» no sube nada; «También la original» llega idéntica al otro equipo y la ruta del disco no viaja; al devolverla a «solo aquí» sale de la nube y el archivo sigue; la copia liviana sube sola. Falta verlo contra Cloudflare y con una de varios GB.
+- **Con las actualizaciones solas:** mientras hay una sesión, la aplicación no baja nada ni deja reabrirla (`enSesion()` en `escritorio/src/principal.js`), y al salir espera a que el archivo quede cerrado antes de poner un instalador nuevo.
+- La maqueta de la que salió está en `maquetas/sesiones/`.
+
 ### Mi nube — publicada con el sí del Owner (1 ene 2027)
 **Por qué.** Solo subían las composiciones y las grabaciones de los canales. Karaokes, audios, álbumes, listas y el trabajo del Estudio se perdían si el equipo borraba sus datos.
 

@@ -8,6 +8,7 @@ import { compare } from './retraso.mjs';
 import * as B from './banda.mjs';
 import { fromKaraoke, fromSong } from './letra.mjs';
 import { seeAlbum } from './piezas.jsx';
+import * as Z from './sesiones.js';
 import { flac } from '../../js/separar-flac.js';
 
 const M = window.Studio936Library.motor, KEY = 's936_consola_v1', MIDI = 's936_consola_midi_v1', SIDES = ['A', 'B'];
@@ -47,7 +48,7 @@ async function boot() {
     // Tu guitarra o tu teclado con cable: igual que la voz, con los pedales del estudio.
     const ax = { in: G(), eye: c.createAnalyser(), mix: G(), mon: G(0), top: 0 }; ax.eye.fftSize = 512; ax.in.connect(ax.eye); ax.mix.connect(ax.mon); ax.mon.connect(out);
     // Cada cinta: a un lado como entra y al otro como se oye, sin lo que se está mezclando.
-    [['mic', voz], ['ax', ax]].forEach(([k, v]) => { const two = c.createChannelMerger(2), one = G(); one.channelCount = 1; one.channelCountMode = 'explicit'; v.mix.connect(one); v.in.connect(two, 0, 0); one.connect(two, 0, 1); const n = new AudioWorkletNode(c, 's936-cinta', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }), T = own[k] = { node: n, blobs: [], done: null }; two.connect(n); n.port.onmessage = ({ data }) => { T.blobs.push(new Blob([S.rec?.own[k] || S.gauge?.busy || data.last ? data.b : new Int16Array(data.b.length)])); if (data.last) T.done?.(); }; });
+    [['mic', voz], ['ax', ax]].forEach(([k, v]) => { const two = c.createChannelMerger(2), one = G(); one.channelCount = 1; one.channelCountMode = 'explicit'; v.mix.connect(one); v.in.connect(two, 0, 0); one.connect(two, 0, 1); const n = new AudioWorkletNode(c, 's936-cinta', { numberOfInputs: 1, numberOfOutputs: 0, channelCount: 2, channelCountMode: 'explicit' }), T = own[k] = { node: n, blobs: [], done: null }; two.connect(n); n.port.onmessage = ({ data }) => { if (disk) { const en = T.n; T.n += data.b.length; if (disk.own[k] && data.b.length) toDisk(k, en, data.b); if (data.last) T.done?.(); return; } T.blobs.push(new Blob([S.rec?.own[k] || S.gauge?.busy || data.last ? data.b : new Int16Array(data.b.length)])); if (data.last) T.done?.(); }; });
     ctx = c; N = { master, out, eye, fx, line, voz, ax, limit }; node = w; me(); board(); SIDES.forEach(knobs); mix(); loud(); })();
   try { await booting; } finally { booting = null; }
 }
@@ -93,6 +94,7 @@ async function stemsOf(x, say, alive) {
   const list = Object.keys(PARTS).filter((k) => out[k]).map((k) => [k, out[k]]); return list.length ? list : got.slice(0, 1);
 }
 export async function load(side, x, only) {
+  if (x.item?.disk && x.item.dur > Z.LARGA) { S[side] = { ...empty(), status: 'error', say: 'Es una sesión de más de una hora: escúchala en Sesiones.' }; return bump(); }
   if (x.kind === 'banda') return loadBand(side, x.style); quietBand(side); const mine = ++turn[side], alive = () => turn[side] === mine, i = idx(side), d = S[side], k = { vol: d.vol, alto: d.alto, medio: d.medio, grave: d.grave, filtro: d.filtro, hold: d.hold }, say = (t, part) => { if (alive()) { S[side].say = t; S[side].part = part; bump(); } };
   S[side] = { ...empty(), ...k, song: x, status: 'cargando', say: 'Abriendo' }; if (S[other(side)].sync) S[other(side)].sync = false; bump();
   try {
@@ -158,18 +160,33 @@ export function beatVol(v) { S.beatVol = clamp(v, 0, 100); mix(); bump(); }
 
 // ── Grabar la mezcla ──
 const MAX = 3600; let blobs = [], piece = [], frames = 0, done = null; const own = {};
-function onTape({ data }) { piece.push(data.b); frames += data.b.length / 2; if (piece.length >= 20 || data.last) { blobs.push(new Blob(piece)); piece = []; } if (data.last) done?.(); else if (frames > MAX * RATE && S.rec) record(); }
+// En la aplicación de Windows y Mac la sesión va al disco segundo a segundo (sesiones.js): no llena la memoria, no tiene tope y se recupera si se va la luz.
+let disk = null; const AX = () => (S.axFx === TECLADO ? 'teclas' : 'guitarra');
+function toDisk(pista, en, b) { const d = disk, k = own[pista]; if (k && S[pista]?.on) { k.late = Math.round(lateness(pista) * RATE); k.role = pista === 'mic' ? 'voz' : AX(); } d.go = d.go.then(() => (d.bad ? null : Z.disco().escribe({ id: d.id, pista, en: en / 2, datos: b.buffer, papel: k?.role, tarde: k?.late }))).catch((e) => { console.warn('sesión', e); d.bad = e?.code || 'disco'; if (S.rec) record(); }); }
+function onTape({ data }) { if (disk) { const en = frames * 2; frames += data.b.length / 2; if (data.b.length) toDisk('musica', en, data.b); if (data.last) done?.(); return; } piece.push(data.b); frames += data.b.length / 2; if (piece.length >= 20 || data.last) { blobs.push(new Blob(piece)); piece = []; } if (data.last) done?.(); else if (frames > MAX * RATE && S.rec) record(); }
 const guard = (e) => { e.preventDefault(); e.returnValue = ''; };
 export const recTime = () => (S.rec ? frames / RATE : 0);
 export async function record() {
-  if (S.saving || S.gauge?.busy) return null; if (!S.rec) { await wake(); blobs = []; piece = []; frames = 0; Object.values(own).forEach((o) => { o.blobs = []; }); S.rec = { since: Date.now(), own: { mic: !!S.mic?.on, ax: !!S.ax?.on } }; tape.port.postMessage({ on: true }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: true })); addEventListener('beforeunload', guard); bump(); return null; }
-  const who = S.rec.own, late = { mic: lateness('mic'), ax: lateness('ax') }, axRole = S.axFx === TECLADO ? 'teclas' : 'guitarra'; S.rec = null; S.saving = true; bump(); const end = Promise.all([new Promise((r) => { done = r; }), ...Object.values(own).map((o) => new Promise((r) => { o.done = r; }))]); tape.port.postMessage({ on: false }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: false })); await end; removeEventListener('beforeunload', guard);
+  if (S.saving || S.gauge?.busy) return null; if (!S.rec) { if (Z.disco()) { S.saving = true; bump(); try { await wake(); disk = { id: (await Z.disco().empieza()).id, go: Promise.resolve(), bad: '', own: null }; } catch (e) { console.warn('sesión', e); S.saving = false; await M.confirm('No pude empezar a grabar en tu disco. Revisa que tenga espacio libre.'); rest(); bump(); return null; } S.saving = false; Object.values(own).forEach((o) => { o.n = 0; o.late = 0; }); Z.look(); } else await wake(); blobs = []; piece = []; frames = 0; Object.values(own).forEach((o) => { o.blobs = []; }); S.rec = { since: Date.now(), own: { mic: !!S.mic?.on, ax: !!S.ax?.on } }; if (disk) disk.own = S.rec.own; tape.port.postMessage({ on: true }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: true })); addEventListener('beforeunload', guard); bump(); return null; }
+  const who = S.rec.own, late = { mic: lateness('mic'), ax: lateness('ax') }, axRole = AX(); S.rec = null; S.saving = true; bump(); const end = Promise.all([new Promise((r) => { done = r; }), ...Object.values(own).map((o) => new Promise((r) => { o.done = r; }))]); tape.port.postMessage({ on: false }); Object.values(own).forEach((o) => o.node.port.postMessage({ on: false })); await end; removeEventListener('beforeunload', guard); if (disk) return diskEnd();
   let three = null; const mine = ['mic', 'ax'].filter((k) => who[k]); if (mine.length && frames > RATE) try { three = await together(new Blob(blobs), mine.map((k) => ({ role: k === 'mic' ? 'voz' : axRole, blob: new Blob(own[k].blobs), late: Math.round(late[k] * RATE) }))); } catch (e) { console.warn('canales', e); } Object.values(own).forEach((o) => { o.blobs = []; });
   const blob = new Blob([wavHead(frames), ...(three ? three.mix : blobs)], { type: 'audio/wav' }), when = new Date(), L = leader(), dur = frames / RATE; blobs = []; if (dur < 1) { S.saving = false; bump(); return null; }
   const title = 'Mezcla del ' + when.toLocaleDateString('es', { day: 'numeric', month: 'long' }) + ', ' + when.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit' }), bpm = L && S[L].grid ? Math.round(bpmOf(L) * 100) / 100 : undefined, r = await M.addAudio({ title, blob, dur, bpm, mix: true }); if (three) try { await keepApart(r.id, title, three, dur, bpm, L ? keyOf(L) : null); } catch (e) { console.warn('voz', e); }
   S.tape = { id: r.id, title, apart: !!three }; S.saving = false; rest(); bump(); return r.id;
 }
 
+async function diskEnd() {
+  const d = disk, L = leader(), dur = frames / RATE, bpm = L && S[L].grid ? Math.round(bpmOf(L) * 100) / 100 : undefined; await d.go; disk = null; if (dur < 1) { S.saving = false; rest(); bump(); return null; }
+  try { const { a, away } = await Z.keep(d.id, Z.nameFor(new Date()), { bpm, key: L ? keyOf(L) || undefined : undefined }); S.tape = { id: a.id, title: a.title, far: a.dur > Z.LARGA };
+    Z.T.fresh = { id: a.id, say: d.bad ? (d.bad === 'ENOSPC' ? 'Se llenó el disco y la grabación paró ahí. Lo que alcanzó a entrar está completo.' : 'El disco dejó de responder y la grabación paró ahí. Lo que alcanzó a entrar está guardado.') : away ? 'No pude usar la carpeta que escogiste. La sesión quedó en la carpeta propia del programa; con «Ver en la carpeta» la encuentras.' : '' };
+  } catch (e) { console.warn('sesión', e); await Z.look(); await M.confirm('La sesión está en tu disco, pero no pude terminar de guardarla. Libera espacio y guárdala desde Librería, Sesiones.'); }
+  S.saving = false; rest(); bump(); return S.tape?.id || null;
+}
+// Para abrir una sesión en el DAW con sus canales: se arman con lo que quedó por separado en el disco.
+export async function apart(a) {
+  const one = await Promise.all(a.apart.map(async (role, i) => { const b = await Z.disco().aparte(a.disk.id, i), mono = role !== 'musica', x = new Int16Array(await b.slice(80, b.size).arrayBuffer()), n = mono ? x.length : x.length / 2, f = flac(RATE, n), step = RATE * 5; for (let p = 0; p < n; p += step) { const k = Math.min(step, n - p), L = new Int16Array(k), R = mono ? L : new Int16Array(k); for (let q = 0; q < k; q++) { L[q] = mono ? x[p + q] : x[2 * (p + q)]; if (!mono) R[q] = x[2 * (p + q) + 1]; } f.add(L, R); await pause0(); } return { role, blob: f.end() }; }));
+  await keepApart(a.id, a.title, { stems: one }, a.dur, a.bpm, a.key || null);
+}
 // Junta la música con lo que entró por cable o micrófono. Eso llega tarde lo que tarda el sonido en salir y volver a entrar: se corre a su sitio.
 async function together(music, list) {
   const n = music.size / 4, step = RATE * 5, mix = [], a = flac(RATE, n), out = list.map(() => flac(RATE, n)), read = async (f, from) => { const o = new Int16Array(step * 2), x = new Int16Array(await f.slice(Math.max(0, from) * 4, Math.max(0, from + step) * 4).arrayBuffer()); o.set(x, Math.max(0, -from) * 2); return o; };

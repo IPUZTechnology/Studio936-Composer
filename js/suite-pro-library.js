@@ -761,7 +761,10 @@
         catch(_) { s936CloudToast('No hay espacio en este equipo para guardar ese audio. Suena ahora, pero al cerrar se pierde.', false); return false; }
     }
     // La dirección para tocarlo: la de ahora, la guardada en el equipo o la de la carpeta que eligió la persona.
+    // Las sesiones largas de la aplicación viven en el disco de la persona y se leen de ahí, por Studio936Disco.
+    const Disco = () => window.Studio936Disco, inDisk = (id) => Disco() && store.audios.find((x) => x.id === id)?.disk;
     async function audioUrl(id){
+        const d = inDisk(id); if(d && await Disco().esta(d.id).catch(() => false)) return Disco().url(d.id);
         if(audioObjectURLs[id]) return audioObjectURLs[id];
         let blob = null; try { blob = await media('audio', 'readonly', (s) => s.get(id)); } catch(_) {}
         if(!blob) try {
@@ -799,7 +802,7 @@
         if(waves[id] || measuring.has(id)) return; measuring.add(id);
         try {
             let w = await media('waves', 'readonly', (s) => s.get(id)).catch(() => null);
-            if(!w){ const url = await audioUrl(id); if(!url) return; w = peaks(await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await (await fetch(url)).arrayBuffer())); media('waves', 'readwrite', (s) => s.put(w, id)).catch(() => {}); }
+            if(!w && inDisk(id)) return; if(!w){ const url = await audioUrl(id); if(!url) return; w = peaks(await new OfflineAudioContext(1, 1, 8000).decodeAudioData(await (await fetch(url)).arrayBuffer())); media('waves', 'readwrite', (s) => s.put(w, id)).catch(() => {}); }
             waves[id] = w; bump();
         } catch(_) {} finally { measuring.delete(id); }
     }
@@ -891,7 +894,7 @@
     function dur(){ if(!now) return 0; try { return now.kind === 'youtube' ? Number(ytPlayer?.getDuration?.() || 0) : now.kind === 'radio' ? 0 : now.kind === 'karaokes' ? find('karaokes', now.id)?.dur || 0 : isFinite(audioEl.duration) ? audioEl.duration : store.audios.find((a) => a.id === audioEl.dataset.id)?.dur || 0; } catch(_) { return 0; } }
     function seek(t){ const s = Math.max(0, Math.min(dur() || 0, t)); if(!now || now.kind === 'radio') return; if(now.kind === 'youtube') try { ytPlayer.seekTo(s, true); } catch(_) {} else if(now.kind === 'karaokes') stems.seek(s); else audioEl.currentTime = s; bump(); }
     // ¿Puede sonar sin preguntar nada? Para no detenerse a mitad de una lista.
-    const ready = (x) => { const item = find(x.kind, x.id); return !!item && (x.kind === 'compositions' ? !!originOf(item) || hasAudio.has(item.previewAudioId) || !!audioObjectURLs[item.previewAudioId] : x.kind === 'audios' ? hasAudio.has(x.id) || !!audioObjectURLs[x.id] : true); };
+    const ready = (x) => { const item = find(x.kind, x.id); return !!item && (x.kind === 'compositions' ? !!originOf(item) || hasAudio.has(item.previewAudioId) || !!audioObjectURLs[item.previewAudioId] : x.kind === 'audios' ? (Disco() && item.disk && !Disco().falta(item.disk.id)) || hasAudio.has(x.id) || !!audioObjectURLs[x.id] : true); };
     function step(d){
         if(d > 0 && queue.length){ const n = queue.shift(); return play(n.kind, n.id); }
         if(d < 0 && at() > 3 && now.kind !== 'radio') return seek(0);
@@ -963,9 +966,11 @@
         job = null; bump();
     }
     // Un audio hecho aquí mismo (la mezcla de la consola de DJ): queda en Audios.
-    async function addAudio({ title, author, blob, dur, bpm, mix }){
-        const id = uid('a'), item = { id, title, author:author || '', fileName:title + '.wav', genre:'', playlists:[], addedAt:Date.now(), dur, bpm, mix }; const kept = await keepAudio(id, blob); store.audios.unshift(item); saveStore(); bump(); return { id, kept };
+    async function addAudio({ title, author, blob, dur, bpm, mix, file }){
+        const id = uid('a'), item = { id, title, author:author || '', fileName:file || title + '.wav', genre:'', playlists:[], addedAt:Date.now(), dur, bpm, mix }; const kept = await keepAudio(id, blob); store.audios.unshift(item); saveStore(); bump(); return { id, kept };
     }
+    // Una sesión que ya está en el disco: solo su ficha y su dibujo.
+    function addSession(x, wave){ const item = { id:uid('a'), author:'', fileName:x.title + '.wav', genre:'', playlists:[], addedAt:Date.now(), mix:true, ...x }; store.audios.unshift(item); waves[item.id] = wave; media('waves', 'readwrite', (s) => s.put(wave, item.id)).catch(() => {}); saveStore(); bump(); return item; }
     // Ponerle a una composición un audio que ya se tiene.
     function linkAudio(id, audioId){ const item = store.compositions.find((x) => x.id === id); if(!item) return; item.previewAudioId = audioId; saveStore(); tryWriteCompositionJsonToConfiguredFolder(item); if(isNow('compositions', id)) now = null; play('compositions', id); }
     const audioLinkedComposition = (audioId) => store.compositions.find((c) => c.previewAudioId === audioId) || null;
@@ -1216,10 +1221,11 @@
 
     async function remove(kind, id){
         const item = find(kind, id); if(!item) return false;
-        const text = { compositions:'¿Borrar "' + item.title + '"? Esta acción no se puede deshacer.', audios:'¿Quitar "' + item.title + '" de tus audios?', youtube:'¿Quitar el video "' + item.title + '" de tu lista?', radio:'¿Quitar la radio "' + item.name + '" de tu lista?', karaokes:'¿Quitar el karaoke "' + item.title + '"? Lo que ya abriste en el DAW se queda.' }[kind] + (currentUser && kind !== 'compositions' ? '\n\nEn «Mi nube» lo puedes recuperar durante 30 días.' : '');
+        const text = { compositions:'¿Borrar "' + item.title + '"? Esta acción no se puede deshacer.', audios: item.disk && Disco() ? '¿Quitar "' + item.title + '"? El archivo pasa a la papelera de tu computador.' : '¿Quitar "' + item.title + '" de tus audios?', youtube:'¿Quitar el video "' + item.title + '" de tu lista?', radio:'¿Quitar la radio "' + item.name + '" de tu lista?', karaokes:'¿Quitar el karaoke "' + item.title + '"? Lo que ya abriste en el DAW se queda.' }[kind] + (currentUser && kind !== 'compositions' && !(item.disk && Disco()) ? '\n\nEn «Mi nube» lo puedes recuperar durante 30 días.' : '');
         if(!await s936Confirm(text)) return false;
         if(isNow(kind, id)){ silence(); if(kind === 'youtube') showYoutube(null); if(kind === 'karaokes') stems.unload(); now = null; status = 'idle'; }
         queue = queue.filter((x) => x.kind !== kind || x.id !== id);
+        if(item.disk && Disco()) try { await Disco().quita(item.disk.id); } catch(e) { console.warn('sesión', e); await s936Alert('No pude pasar el archivo a la papelera, así que no quité nada. Prueba otra vez.'); return false; }
         if(kind === 'karaokes'){ await window.Studio936KaraokeDaw.drop(id).catch(() => {}); Respaldo().gone('karaoke', id); dropFace(id); await loadKaraokes(); return true; }
         store[kind] = store[kind].filter((x) => x.id !== id);
         if(kind === 'compositions'){
@@ -1235,7 +1241,7 @@
     async function change(kind, id, x){
         const item = find(kind, id); if(!item) return;
         if(kind === 'karaokes'){ await window.Studio936KaraokeDaw.change(id, x); Respaldo().soon(); return loadKaraokes(); }
-        Object.assign(item, x);
+        Object.assign(item, x); if(item.disk && Disco() && 'title' in x) await Disco().renombra(item.disk.id, x.title).then((r) => { if(r.path) item.disk.path = r.path; }).catch(() => {});
         if(kind === 'compositions'){ item.updated = Date.now(); if('title' in x && item.project) item.project.title = item.title; if('author' in x && item.project) item.project.author = item.author; }
         saveStore(); bump();
     }
@@ -1437,6 +1443,7 @@
         const item = store.audios.find((x) => x.id === id), url = item && await audioUrl(id); if(karaokeBusy) return; const sung = item && karaokeOf(item); if(isSplit(sung)) return karaokeToDaw(sung.id); if(!url) return ask({ type:'lost', id });
         silence();
         try {
+            if(item.apart && item.disk && Disco()){ karaokeBusy = { id, text:'Preparando sus canales', part:0 }; bump(); await window.Studio936LibreriaApp.apart(item); await loadKaraokes(); karaokeBusy = null; const k = karaokeOf(item); if(isSplit(k)) return karaokeToDaw(k.id); }
             const blob = await (await fetch(url)).blob(), made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); }, { title:item.title, author:item.author, blob, bpm:item.bpm, key:item.key, sure:!!(item.mix && item.bpm) });
             if(made && !made.again) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal' + window.Studio936Oido.summary(made) + '', true);
         } catch(e) { if(!e?.says) console.warn('audioToDaw', e); await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.'); } finally { karaokeBusy = null; bump(); }
@@ -1548,7 +1555,7 @@
             face: (id) => faces[id] || null, setFace, dropFace, getAlbum, albumSongs, createAlbum, deleteAlbum, toAlbum, moveInAlbum, workAlbum,
             change, remove, duplicate: duplicateComposition, publish: publishComposition, openComposition,
             saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), makeSound, split, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
-            importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
+            importFiles: importAudioFiles, audioUrl, addAudio, addSession, measure, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
             cloud: cloudInfo, sync, fresh(){ dirtyAt = 0; bump(); }, binnedTakes, takeBack, takeErase, login: s936Login, register: s936Register, logout: s936Logout, askCode: s936AskCode, useCode: s936UseCode, askMine: s936AskMine, confirmMine: s936ConfirmMine, mailReady: s936MailReady, accept: acceptLegal, whenYes, askErase, erase: eraseAccount, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); }
         }

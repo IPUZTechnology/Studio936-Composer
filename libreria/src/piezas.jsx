@@ -7,7 +7,7 @@ export const M = window.Studio936Library.motor;
 const channels = (k) => { const p = plan(k.stems.map((s) => s.role)); return p.use.length + (p.rest >= 0); };
 export const useMotor = () => useSyncExternalStore(M.subscribe, M.version);
 export const useFrame = (f, deps) => useEffect(() => { let id = 0; const go = () => { id = requestAnimationFrame(go); f(); }; go(); return () => cancelAnimationFrame(id); }, deps);
-export const clock = (t) => { const s = Math.max(0, Math.floor(t || 0)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+export const clock = (t) => { const s = Math.max(0, Math.floor(t || 0)); return (s >= 3600 ? Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
 export const many = (n, one, more) => n + ' ' + (n === 1 ? one : more);
 export const sings = () => M.status === 'playing';
 export const isNow = (x) => !!M.now && M.now.kind === x.kind && M.now.id === x.id;
@@ -62,6 +62,7 @@ export function Sleeve({ x, live, arm, back, flip, className = '' }) {
 }
 
 const I = {
+  carpeta: 'M3 6h6l2 3h10v10H3zM3 9h8', disco: 'M4 5h16v14H4zM4 14h16M16 16.500h.01M12.500 16.500h.01',
   baja: 'M12 4v12m-5-5 5 5 5-5M4 16v4h16v-4',
   escudo: 'M12 3l7 3v5c0 4.500-3 8-7 10-4-2-7-5.500-7-10V6zM9 12l2.200 2.200L15.200 10',
   inicio: 'M4 11 12 4l8 7v9h-5v-6H9v6H4z', comp: 'M5 20c1-6 5-13 15-16-1 8-7 12-12 13M5 20l4-6', album: 'M4 4h13v16H4zM17 7a7 7 0 0 1 0 10M10.500 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4z', audio: 'M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4', kara: 'M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3zM6 11a6 6 0 0 0 12 0M12 17v4M8 21h8', rock: 'M5 21V10a7 7 0 0 1 14 0v11zM5 14h14M9 14v7M15 14v7M9 9a3 3 0 0 1 6 0', radio: 'M4 9h16v11H4zM8 9l9-5M8 14.500a2 2 0 1 0 0 .1M13 13h4M13 16h4', esc: 'M12 3l2.600 5.600 6 .700-4.500 4.100 1.300 6L12 16.300 6.600 19.400l1.300-6L3.400 9.300l6-.700z',
