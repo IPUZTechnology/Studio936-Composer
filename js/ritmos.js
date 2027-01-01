@@ -32,12 +32,14 @@
     bambuco: {
       siempre: { maracon: 'x.o.o.x.o.o.', tambora: ['....x...x...', '....x...x.o.'], tamboraPalo: 'o.....o.....' },
       coro: { tambora: ['....X...x...', '....X...x.x.'], tamboraPalo: 'x.o...x...o.', guacharaca: 'x.....x.....', guacharacaCorta: '..o.x...o.x.' }, remate: { tambora: '....X.x.X.xx' } },
-    // Pasillo, en 3/4: la tambora cae en el uno y el resto contesta en el «y» del dos y en el tres.
+    // Pasillo lento: apenas el chucho, con la tambora en el uno cuando llega el coro.
+    pasillolento: { siempre: { maracon: 'o...g.g.g...' }, coro: { maracon: 'x...o.g.o.g.', tambora: 'o...........' }, remate: {} },
+    // Pasillo fiestero, en 3/4: la tambora cae en el uno y el resto contesta en el «y» del dos y en el tres.
     pasillo: {
       siempre: { maracon: 'x...o.o.x...', tambora: 'x...........', tamboraPalo: '......o.x...' },
       coro: { tambora: ['X...........', 'X.........o.'], tamboraPalo: '....o.x.x...', guacharaca: 'x.......x...', guacharacaCorta: '..o.o.x...o.' }, remate: { tambora: 'X.....x.X.x.' } }
   };
-  const DOCE = { bambuco: 1, pasillo: 1 };
+  const DOCE = { bambuco: 1, pasillo: 1, pasillolento: 1 };
   const linea = (l, bar) => (Array.isArray(l) ? l[bar % l.length] : l), juntas = (id, big, bar) => ({ ...MANOS[id].siempre, ...(big ? MANOS[id].coro : MANOS[id].verso), ...(bar % 4 === 3 ? MANOS[id].remate : null) });
   // Lo que suena en un paso: [[pieza, fuerza]].
   const manos = (id, big, bar, s) => Object.entries(juntas(id, big, bar)).map(([lane, l]) => [lane, V[linea(l, bar)[s]]]).filter((x) => x[1]);
@@ -143,10 +145,14 @@
       Suave: { maracon: 'x.o.o.x.o.o.', tambora: '....o...o...' },
       Normal: listo('bambuco', false, 2),
       Fiesta: listo('bambuco', true, 4) }],
-    ['pasillo', 'Pasillo', { kit: 'soft', pasos: 12 }, {
+    ['pasillolento', 'Pasillo lento', { kit: 'soft', pasos: 12 }, {
+      Suave: { maracon: 'o...g...g...o.......g...', tambora: 'g...........g...........' },
+      Normal: listo('pasillolento', false, 2),
+      Fuerte: listo('pasillolento', true, 2) }],
+    ['pasillo', 'Pasillo fiestero', { kit: 'soft', pasos: 12 }, {
       Suave: { maracon: 'x...o.o.x...', tambora: 'o.......g...' },
       Normal: listo('pasillo', false, 1),
-      Fiestero: listo('pasillo', true, 4) }],
+      Fiesta: listo('pasillo', true, 4) }],
     ['trap', 'Trap', { kit: 'urban' }, {
       Suave: { kick: 'X.........x.....', snare: '........X.......', hatClosed: H8 },
       Normal: { kick: 'X.....x...X.....X..x......x.....', snare: '........X...............X.......', hatClosed: 'x.o.x.o.x.o.xooox.o.xoo.x.o.xoxo', clap: '........x...............x.......' } }],

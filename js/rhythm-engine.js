@@ -127,8 +127,12 @@ window.Studio936Rhythms = {
         label:'Bambuco', swing:0, bass:[4,8], chord:[2,6,10], ghost:[], arp:false,
         help:'Bambuco, en 6/8: el bajo calla el primer golpe y entra después, y los acordes contestan entre golpe y golpe. El tiple lleva el rasgueo.'
     },
+    pasillolento:{
+        label:'Pasillo lento', swing:0, bass:[0,8], chord:[4,8], ghost:[], arp:false,
+        help:'Pasillo lento, en 3/4: para cantar, cerca del vals. El bajo cae en el primer tiempo y los acordes responden largos en el segundo y en el tercero.'
+    },
     pasillo:{
-        label:'Pasillo', swing:0, bass:[0], chord:[6,8], ghost:[], arp:false,
-        help:'Pasillo, en 3/4: el bajo cae en el primer tiempo y los acordes contestan en la mitad del segundo y en el tercero.'
+        label:'Pasillo fiestero', swing:0, bass:[0], chord:[6,8], ghost:[], arp:false,
+        help:'Pasillo fiestero, en 3/4: rápido. El bajo cae en el primer tiempo y los acordes contestan en la mitad del segundo y en el tercero.'
     }
 };
