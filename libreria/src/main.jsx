@@ -17,6 +17,7 @@ function App() {
   useEffect(() => { if (shown && M.door) { setMenu(null); setBig(false); if (M.door.looper) { setDesk(false); setLoop(M.door.looper); } else { setLoop(null); setDesk('studio'); } } }, [shown, M.door]);
   useEffect(() => { if (!shown) { setBig(false); setMenu(null); setDesk(false); setLoop(null); free(); } }, [shown]);
   useEffect(() => { if (!shown) return; const key = (e) => {
+    if (document.querySelector('.t-legal[open]')) return; // encima está el texto de los términos: las teclas son suyas
     if (document.querySelector('#s936KaraokeMp3:not([style*="none"])')) return; const typing = e.target.closest?.('input:not([type=range]),textarea,select');
     if (loop && !M.dialog) { const r = loopKey(e); if (r) { e.preventDefault(); e.stopPropagation(); if (r === 'leave') app.leaveLoop(); } return; }
     if (desk && !menu && !M.dialog && (e.key === 'Escape' ? !busy() : !typing)) { if (e.key === 'Escape') { e.stopPropagation(); return app.dj(null); } if (!(e.key === ' ' && e.target.closest?.('button')) && deskKey(e)) { e.preventDefault(); e.stopPropagation(); } return; }
