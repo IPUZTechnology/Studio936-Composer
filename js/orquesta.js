@@ -10,7 +10,7 @@
   const GUITARS = { guitar: 1, guitarSteel: 1, guitarElectric: 1 }, same = (a, b) => a === b || (GUITARS[a] && GUITARS[b]) || (a === 'epiano' && b === 'rhodes') || (a === 'organ' && b === 'organo') || (a === 'synth' && b === 'sinteAncho');
 
   // Lo que tocan las manos en salsa, cumbia y bolero está escrito una sola vez, en js/ritmos.js: es lo mismo que sale en el panel de batería.
-  const RIT = typeof module !== 'undefined' && module.exports ? require('./ritmos.js') : root.Studio936Ritmos, MANOS = RIT.MANOS, TIPLE = typeof module !== 'undefined' && module.exports ? require('./tiple.js') : root.Studio936Tiple;
+  const RIT = typeof module !== 'undefined' && module.exports ? require('./ritmos.js') : root.Studio936Ritmos, MANOS = RIT.MANOS, TIPLE = typeof module !== 'undefined' && module.exports ? require('./tiple.js') : root.Studio936Tiple, SIN = typeof module !== 'undefined' && module.exports ? require('./sintetizador.js') : root.Studio936Sintetizador;
   // Cada ritmo. Los pasos son semicorcheas (0 a 15).
   // bajo: [paso, nota, duración, fuerza]; notas: R raíz, 8 octava, 3, 5, 7 del acorde, A nota de paso hacia el acorde que viene, N el acorde que viene.
   // corto: qué tanto se corta cada acorde (1 = ligado) y max su duración máxima. sw: atraso de los contratiempos (sw8 corcheas, sw16 semicorcheas).
@@ -235,11 +235,21 @@
     manos(en);
     return out;
   }
+  // Los músicos que llevan arpegiador dejan lo que tocan siempre y recorren el acorde (js/sintetizador.js). own: lo que la persona cambió, por músico.
+  const ARPEGIAN = { tu: 62, bajo: 40, acomp: 60, adorno: 67, colchon: 62 };
+  function arps(o, cast, own) {
+    const c = chordOf(o.chord), out = []; if (!c) return out; const mem = o.mem || {}, left = Math.max(1, o.left || 16 - o.step), six = 15 / (o.bpm || 95), en = energy(o.section); if (mem.arpOf !== o.chord) { mem.arpOf = o.chord; mem.arp = {}; }
+    for (const [role, at] of Object.entries(ARPEGIAN)) {
+      const a = cast[role] && own[role]?.arp; if (!a) continue; const R = bassNote(c.low), v = mem.arp[role] || (mem.arp[role] = role === 'bajo' ? [R, R + c.fifth, R + 12] : keysVoice({ ...c, tones: c.tones.slice(0, 4) }, at));
+      SIN.arpegio(a, v, (o.bar || 0) * (o.pasos || 16) + o.step, o.since || 0).forEach((n) => out.push({ role, inst: cast[role], midi: n.midi, dur: Math.max(.12, Math.min(n.dur, left - n.at - .06)), vel: clamp(n.vel * en, .06, 1), off: n.at * six }));
+    }
+    return out;
+  }
   const swing = (style, s, bpm) => { const S = B[style] || {}, six = 15 / (bpm || 95); return (S.sw8 && s % 4 === 2 ? S.sw8 : S.sw8 && s % 2 ? S.sw8 / 2 : S.sw16 && s % 2 ? S.sw16 : 0) * six; };
   // La banda se arma alrededor del instrumento de quien toca: nunca pone dos iguales.
   function castFor(style, mine, own) {
-    const S = B[style] || B.pop, o = own || {}, first = (l) => l.find((x) => !same(x, mine)) || l[0], pick = (r, d) => (o[r] && o[r].inst) || d;
-    const out = { tu: mine === 'drums' || BASSES.some((b) => b[0] === mine) ? null : mine, bajo: pick('bajo', BASSES.some((b) => b[0] === mine) ? mine : S.bajo[0]), acomp: S.acomp ? pick('acomp', S.solo && (mine === 'drums' || S.acomp[0].includes(mine) || S.adorno[0].includes(mine) || BASSES.some((b) => b[0] === mine)) && !same(S.solo, mine) ? S.solo : first(S.acomp[0])) : null, adorno: S.adorno ? pick('adorno', first([].concat(S.adorno[0]))) : null, colchon: pick('colchon', S.fondo ? first([].concat(S.fondo)) : null), perc: S.perc ? 1 : null };
+    const S = B[style] || B.pop, o = own || {}, first = (l) => l.find((x) => !same(x, mine)) || l[0], pick = (r, d) => { const i = o[r] && o[r].inst; return i && (!SIN?.esMio(i) || !SIN.has || SIN.has(i)) ? i : d; }; // un sonido propio que ya no está: vuelve el del estilo
+    const out = { tu: SIN?.esMio(o.tu?.inst) ? pick('tu', mine) : mine === 'drums' || BASSES.some((b) => b[0] === mine) ? null : mine, bajo: pick('bajo', BASSES.some((b) => b[0] === mine) ? mine : S.bajo[0]), acomp: S.acomp ? pick('acomp', S.solo && (mine === 'drums' || S.acomp[0].includes(mine) || S.adorno[0].includes(mine) || BASSES.some((b) => b[0] === mine)) && !same(S.solo, mine) ? S.solo : first(S.acomp[0])) : null, adorno: S.adorno ? pick('adorno', first([].concat(S.adorno[0]))) : null, colchon: pick('colchon', S.fondo ? first([].concat(S.fondo)) : null), perc: S.perc ? 1 : null };
     // El que se turna con el de los adornos, si nadie los cambió y no es el que toca quien practica.
     if (S.turno && !S.adorno[0].includes(mine) && out.adorno === [].concat(S.adorno[0])[0] && !same(S.turno, mine)) out.turno = S.turno; if (S.coro && S.coro !== mine && !(o.adorno && o.adorno.inst)) out.turno = S.coro; return out;
   }
@@ -253,14 +263,14 @@
     const i = c.createGain(), hp = c.createBiquadFilter(), sh = c.createWaveShaper(), mid = c.createBiquadFilter(), cab = c.createBiquadFilter(), cab2 = c.createBiquadFilter(), o = c.createGain(), w = new Float32Array(2049); for (let k = 0; k < w.length; k++) { const x = k / 1024 - 1; w[k] = Math.tanh(x * 3.2 + .12) - Math.tanh(.12); }
     i.gain.value = 9 * force; hp.type = 'highpass'; hp.frequency.value = 95; sh.curve = w; sh.oversample = '4x'; mid.type = 'peaking'; mid.frequency.value = 850; mid.gain.value = 3; mid.Q.value = .7; cab.type = cab2.type = 'lowpass'; cab.frequency.value = 4600; cab2.frequency.value = 5400; o.gain.value = .2; [i, hp, sh, mid, cab, cab2, o, to].reduce((a, b) => (a.connect(b), b)); return i;
   }
-  const API = { energy, pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, hire, roster, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
+  const API = { arps, ARPEGIAN, energy, pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, hire, roster, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ── Sonido ──
   const KEY = 's936_orquesta_v1', $ = (q) => document.querySelector(q);
   API.use((n) => root.Studio936Acordes.parse(n), (n, i) => (root.Studio936Mapas ? root.Studio936Mapas.find(n, i) : []));
   let state = null, strips = {}, pump = null, mem = {}, solo = null, panel = null;
-  function load() { try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { state = {}; } return state; }
+  function load() { try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { state = {}; } enlista(); return state; }
   const st = () => state || load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st())); } catch (_) {} };
   const bridge = () => root.Studio936AppBridge, ctx = () => root.__studio936AudioCtx, on = () => (full || st().off !== true) && !!(bridge() && bridge().connectOut && ctx());
@@ -335,7 +345,9 @@
     const style = B[o.style] ? o.style : 'pop', bpm = o.bpm || 95, six = 15 / bpm, late = swing(style, o.step, bpm), rhythm = (root.Studio936Rhythms || {})[style] || {}, cast = hired ? { ...hired } : castFor(style, mine(), full ? {} : own(style)), m = mov(), groove = bridge().getGrooveVol ? bridge().getGrooveVol() / 7 : 1;
     here = m ? place(o, m) : null; if (drops()) cast.efectos = 1; Object.keys(cast).forEach((r) => { if (cast[r] && gainOf(style, r, o.mix || (o.mix = bridge().getChannelMix())) === 0) cast[r] = null; }); if (o.step % 4 === 0) level(style);
     if (m) move(o, m, style, cast, six, bpm, late, groove);
-    events({ ...o, style, cast, mem, steps: rhythm.chord, ghost: rhythm.ghost }).forEach((e) => { if (!(m && e.lane && En().calla(here, e.lane, here.x))) note(e, o.when + late, six, style, groove, bpm); });
+    const own1 = hired || full ? {} : own(style), play = { ...cast }, arp = Object.keys(ARPEGIAN).filter((r) => cast[r] && own1[r]?.arp); arp.forEach((r) => { play[r] = null; });
+    if (arp.length) arps({ ...o, bpm, mem, pasos: root.Studio936Compas?.de?.(style)?.pasos || 16 }, cast, own1).forEach((e) => note(e, o.when + late, six, style, groove, bpm));
+    events({ ...o, style, cast: play, mem, steps: rhythm.chord, ghost: rhythm.ghost }).forEach((e) => { if (!(m && e.lane && En().calla(here, e.lane, here.x))) note(e, o.when + late, six, style, groove, bpm); });
     // En lo electrónico, el bombo empuja a los demás: ese «respirar» del género.
     if (!m?.bombeo && B[style].e && o.step % 4 === 0 && pump && !(m && En().calla(here, 'kick', here.x)) && !['dnb', 'dubstep', 'afrobeats', 'dembow'].includes(style) && !(o.mix.drums && o.mix.drums.mute)) { const g = pump.gain; g.setValueAtTime(.4, o.when); g.linearRampToValueAtTime(1, o.when + six * 3.3); }
     return late;
@@ -370,19 +382,34 @@
     ROLES.forEach(([role, title]) => {
       if (role === 'drums' ? !!B[style].sinKit : role === 'colchon' ? false : !cast[role]) return; const p = part(style, role), row = el('div', 's936oq-row'), who = el('div', 's936oq-who'), id = cast[role], k = role === 'tu' ? null : name(id); who.append(el('b', '', title));
       const icon = role === 'drums' ? '🥁' : role === 'perc' ? '🪘' : role === 'efectos' ? '🚀' : k ? k[1] : role === 'tu' ? '⭐' : '—';
-      if (role === 'tu') who.append(el('span', '', sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : id)); else if (role === 'perc') who.append(el('span', '', [...new Set((B[style].perc.siempre ? Object.values(B[style].perc).flatMap((x) => Object.keys(x)) : Object.keys(B[style].perc)).map((l) => ({ shaker: 'Maracas', conga: 'Congas', congaQuemado: 'Congas', congaTapada: 'Congas', tumba: 'Congas', bongo: 'Bongó', bongoBajo: 'Bongó', bongoTapado: 'Bongó', claves: 'Clave', cowbell: 'Campana', campana: 'Campana', guiro: 'Güiro', tambourine: 'Pandereta', cascara: 'Timbal', timbal: 'Timbal', timbalBajo: 'Timbal', llamador: 'Llamador', alegre: 'Alegre', alegreQuemado: 'Alegre', alegreTapado: 'Alegre', alegreBajo: 'Alegre', tambora: 'Tambora', tamboraPalo: 'Tambora', guacharaca: 'Guacharaca', guacharacaCorta: 'Guacharaca', maracon: 'Maracón' }[l])))].join(', '))); else if (role === 'drums') who.append(el('span', '', 'La del ritmo')); else if (role === 'efectos') who.append(el('span', '', 'De «Energía»')); else {
-        const s = el('select'); s.setAttribute('aria-label', 'Sonido de ' + title); if (role === 'colchon' && !B[style].fondo) s.append(new Option('Ninguno', '')); (role === 'bajo' ? BASSES : KEYS).forEach((o) => s.append(new Option(o[2], o[0]))); s.value = id || ''; s.onchange = () => { setPart(style, role, { inst: s.value || undefined }); mem = {}; draw(); warm(); }; who.append(s); }
+      if (role === 'tu') who.append(el('span', '', SIN.esMio(id) ? name(id)[2] : sel && sel.selectedOptions[0] ? sel.selectedOptions[0].textContent.trim() : id)); else if (role === 'perc') who.append(el('span', '', [...new Set((B[style].perc.siempre ? Object.values(B[style].perc).flatMap((x) => Object.keys(x)) : Object.keys(B[style].perc)).map((l) => ({ shaker: 'Maracas', conga: 'Congas', congaQuemado: 'Congas', congaTapada: 'Congas', tumba: 'Congas', bongo: 'Bongó', bongoBajo: 'Bongó', bongoTapado: 'Bongó', claves: 'Clave', cowbell: 'Campana', campana: 'Campana', guiro: 'Güiro', tambourine: 'Pandereta', cascara: 'Timbal', timbal: 'Timbal', timbalBajo: 'Timbal', llamador: 'Llamador', alegre: 'Alegre', alegreQuemado: 'Alegre', alegreTapado: 'Alegre', alegreBajo: 'Alegre', tambora: 'Tambora', tamboraPalo: 'Tambora', guacharaca: 'Guacharaca', guacharacaCorta: 'Guacharaca', maracon: 'Maracón' }[l])))].join(', '))); else if (role === 'drums') who.append(el('span', '', 'La del ritmo')); else if (role === 'efectos') who.append(el('span', '', 'De «Energía»')); else {
+        const s = el('select'); s.setAttribute('aria-label', 'Sonido de ' + title); if (role === 'colchon' && !B[style].fondo) s.append(new Option('Ninguno', '')); (role === 'bajo' ? BASSES : KEYS).forEach((o) => s.append(new Option(o[2], o[0]))); s.append(new Option('Crear un sonido…', '+')); s.value = id || ''; s.onchange = () => { if (s.value === '+') { s.value = id || ''; return SIN.open(role); } setPart(style, role, { inst: s.value || undefined }); mem = {}; draw(); warm(); }; who.append(s); }
       const mix = bridge()?.getChannelMix?.() || {}, mute = role === 'drums' ? !!mix.drums?.mute : !!p.mute, m = el('button', 's936oq-b' + (mute ? ' is-mute' : ''), mute ? '🔇' : '🔊'), so = el('button', 's936oq-b' + (solo === role ? ' is-on' : ''), '🎧'); m.setAttribute('aria-label', (mute ? 'Activar ' : 'Apagar ') + title); so.setAttribute('aria-label', 'Oír solo ' + title);
       m.onclick = () => { if (role === 'drums') bridge()?.setChannelMute?.('drums', !mute); else setPart(style, role, { mute: !mute }); draw(); }; so.onclick = () => { solo = solo === role ? null : role; level(style); draw(); }; if (mute) row.classList.add('is-off'); if (role === 'drums') so.classList.add('is-none'); m.title = m.getAttribute('aria-label'); so.title = so.getAttribute('aria-label');
       const v = el('input'); v.type = 'range'; v.min = 0; v.max = role === 'drums' ? 100 : 150; v.value = Math.round((role === 'drums' ? (mix.drums?.vol ?? 1) : p.vol == null ? 1 : p.vol) * 100); v.setAttribute('aria-label', 'Volumen de ' + title); v.oninput = () => (role === 'drums' ? bridge()?.setChannelVolume?.('drums', v.value / 100) : setPart(style, role, { vol: v.value / 100 })); row.append(el('span', 's936oq-ico', icon), who, v, so, m); list.append(row);
     });
     const foot = el('footer'), back = el('button', '', 'Volver a la banda de ' + label); back.disabled = !Object.keys(own(style)).length; back.style.opacity = back.disabled ? .45 : 1; back.onclick = () => { delete st().styles[style]; save(); level(style); draw(); }; foot.append(back); panel.append(list, foot); list.scrollTop = top;
   }
-  document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'styleSelect' || e.target.id === 'instrumentSelect')) { mem = {}; if (panel) draw(); } });
+  document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'styleSelect' || e.target.id === 'instrumentSelect')) { mem = {}; if (e.target.id === 'instrumentSelect') Object.values(st().styles || {}).forEach((s) => { if (s?.tu?.inst) { delete s.tu.inst; save(); } }); if (panel) draw(); } });
+  // Los sonidos que la persona creó para esta canción: entran a las listas de instrumentos como uno más.
+  function enlista() {
+    const l = st().sonidos = SIN.cleanAll(st().sonidos); [KEYS, BASSES].forEach((list) => { for (let i = list.length - 1; i >= 0; i--) if (SIN.esMio(list[i][0])) list.splice(i, 1); Object.entries(l).forEach(([id, x]) => list.push([id, '🎛️', x.nombre])); }); SIN.pon(l);
+    Object.values(st().styles || {}).forEach((s) => Object.values(s || {}).forEach((p) => { if (p?.arp) { const a = SIN.cleanArp(p.arp); if (a) p.arp = a; else delete p.arp; } }));
+  }
+  const vivos = () => { const used = new Set(Object.values(st().styles || {}).flatMap((s) => Object.values(s || {}).map((p) => p?.inst))); return Object.fromEntries(Object.entries(st().sonidos || {}).filter(([id]) => used.has(id))); };
+  const sintes = {
+    lista: () => JSON.parse(JSON.stringify(st().sonidos || {})), de: (role) => JSON.parse(JSON.stringify(part(styleNow(), role))),
+    // Cambia un sonido o lo crea. role: quién lo toca desde ya.
+    pon(id, x, role) { (st().sonidos || (state.sonidos = {}))[id] = x; if (role) { setPart(styleNow(), role, { inst: id }); state.sonidos = vivos(); } enlista(); save(); if (panel) draw(); },
+    solo(role) { solo = role || null; level(styleNow()); },
+    arp(role, a) { setPart(styleNow(), role, { arp: SIN.cleanArp(a) || undefined }); mem = {}; if (panel) draw(); },
+    foto: () => JSON.stringify([st().styles || {}, st().sonidos || {}]), vuelve(f) { const [styles, sonidos] = JSON.parse(f); st().styles = styles; state.sonidos = sonidos; enlista(); save(); mem = {}; warm(); if (panel) draw(); },
+    usa(role, inst) { setPart(styleNow(), role, { inst: inst || undefined }); mem = {}; warm(); if (panel) draw(); }
+  };
   // Viaja con la canción (js/song-voz.js).
-  const dump = () => { const s = st(), styles = {}; Object.entries(s.styles || {}).forEach(([k, v]) => { if (Object.keys(v).length) styles[k] = v; }); return { ...(s.off ? { off: true } : {}), ...(s.ritmo ? { ritmo: true } : {}), ...(En()?.alive(s.energia) ? { energia: s.energia } : {}), ...(Object.keys(styles).length ? { styles } : {}) }; };
+  const dump = () => { const s = st(), styles = {}; Object.entries(s.styles || {}).forEach(([k, v]) => { if (Object.keys(v).length) styles[k] = v; }); const son = vivos(); return { ...(Object.keys(son).length ? { sonidos: son } : {}), ...(s.off ? { off: true } : {}), ...(s.ritmo ? { ritmo: true } : {}), ...(En()?.alive(s.energia) ? { energia: s.energia } : {}), ...(Object.keys(styles).length ? { styles } : {}) }; };
   const castNow = () => ({ ...castFor(styleNow(), mine(), own(styleNow())), ...(drops() ? { efectos: 1 } : {}) });
   // Lo que usa la pantalla de Energía y la batería de la canción.
   const energia = { get: () => JSON.parse(JSON.stringify(st().energia || {})), set(v) { const m = En().clean(v); if (En().alive(m)) st().energia = m; else delete st().energia; save(); warm(); if (panel) draw(); }, antes(v) { if (v !== undefined && v !== plain) { plain = !!v; stop(); } return plain; }, calla: (lane) => !!(here && mov() && En().calla(here, lane, here.x)), kit: () => (mov()?.club ? 'club' : ''), drums: () => (here && mov() ? strip(styleNow(), 'drums') : null) };
-  root.Studio936Orquesta = Object.assign(API, { energia, side: (role) => PAN[role] || 0, on, ritmo: () => st().ritmo === true, aside, tocar: note, castNow, heard: (role) => gainOf(styleNow(), role, bridge().getChannelMix()) > 0, step, stop, warm, open, close, repaint: () => { if (panel) draw(); }, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; plain = false; if (state.energia) state.energia = En()?.clean(state.energia); save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
+  root.Studio936Orquesta = Object.assign(API, { energia, sintes, side: (role) => PAN[role] || 0, on, ritmo: () => st().ritmo === true, aside, tocar: note, castNow, heard: (role) => gainOf(styleNow(), role, bridge().getChannelMix()) > 0, step, stop, warm, open, close, repaint: () => { if (panel) draw(); }, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; plain = false; if (state.energia) state.energia = En()?.clean(state.energia); enlista(); save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
 })(typeof window !== 'undefined' ? window : globalThis);

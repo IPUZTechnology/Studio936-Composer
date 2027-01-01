@@ -47,7 +47,8 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Energía: bombeo, subidas y cambios dibujados** (1 ene): construida, sin publicar. Falta su oído y su sí. Después, el sintetizador, el arpegiador y los loops. Sección «Energía».
+- **Energía: bombeo, subidas y cambios dibujados** (1 ene): construida, sin publicar. Falta su oído y su sí. Sección «Energía».
+- **Sintetizador y arpegiador** (1 ene): construido, sin publicar, en el mismo pedido. Falta su oído y su sí. Después, los loops que se ajustan al tempo y al tono. Sección «Sintetizador».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
@@ -1716,3 +1717,25 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Orden al publicar:** primero el servidor, después el estudio.
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
+
+## Sintetizador y arpegiador (1 ene 2027, construido, sin publicar)
+
+**Pedido.** La segunda parte de la electrónica: poder crear sonidos con perillas, y arpegios. «Mejor que cualquiera», sencillo a la vista y lo avanzado aparte.
+
+**Qué hace**
+- Botón «Sintetizador» junto a «Energía», y «Crear un sonido…» en cada músico de la Orquesta.
+- Se escoge el músico (bajo, acompañante, adornos, fondo o tu instrumento) y salen sus sonidos: 16 de partida, hechos aquí, y «Sorpréndeme».
+- Ocho perillas a la vista. «Ajustar» abre todas: dos ondas, grave, metal, aire, filtro, volumen, movimiento a tiempo con la canción, resbalar y efectos.
+- El dibujo es la nota de verdad. Cada cambio se mide en silencio y se empareja el volumen con el de los sonidos de siempre (`parejo`).
+- Arpegiador por músico, con cualquier instrumento: hacia dónde, velocidad (con tresillos), octavas, largo y un dibujo de 16 notas.
+- «Guardar» lo deja en «Mis sonidos» para todas las canciones, y sube a la nube (clase `sinte`).
+
+**Dónde.** Cuentas y sonido en `js/sintetizador.js`; `js/sintes.js` le pasa los sonidos que no conoce; `arps`, `enlista` y `sintes` en `js/orquesta.js`; la pantalla en `sintetizador/`. Viaja con la canción en `orquesta.sonidos` y `orquesta.styles[estilo][músico].arp`. Solo viajan los sonidos que se usan.
+
+**Probado.** `pruebas/sintetizador.prueba.js` y `pruebas/pantalla/sintetizador.pantalla.js` (1864, 1194 y 390): perillas, deshacer, guardar, teclado, canción guardada y vuelta a abrir, y cada sonido en el audio exportado.
+
+**Hasta dónde llega.** La melodía y los invitados de la cabina no usan estos sonidos. Al mover una perilla cambia la nota que sigue, no la que está sonando. Calíope todavía no lo maneja.
+
+**Sin probar:** el oído del Owner, un teclado MIDI de verdad, un iPad o un celular físicos (muchas voces juntas pueden exigirle a un equipo viejo), y Safari.
+
+**Orden al publicar:** primero el servidor, que debe conocer la clase `sinte`; después el estudio.

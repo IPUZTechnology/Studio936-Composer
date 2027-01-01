@@ -86,6 +86,11 @@
       twice: ['pedals'], newId: () => newId('m'), async list() { return Object.entries(pedals()).flatMap(([board, l]) => (Array.isArray(l) ? l : []).filter((m) => m && typeof m.name === 'string').map((m) => ({ id: pedalId(board, m), title: m.name, doc: { title: m.name, board, pedals: m.pedals }, soft: {}, files: [] }))); },
       async fill(id, { title, board, pedals: p }) { const o = pedals(), l = (Array.isArray(o[board]) ? o[board] : []).filter((m) => m && m.name && pedalId(board, m) !== id); let name = title; for (let n = 2; l.some((m) => m.name === name); n++) name = title + ' ' + n; o[board] = [...l, { id, name, pedals: p }]; localStorage.setItem('s936_pedales_mios_v1', JSON.stringify(o)); }
     },
+    // Los sonidos que la persona hizo en el Sintetizador y guardó para todas sus canciones (js/sintetizador.js).
+    sinte: {
+      newId: () => root.Studio936Sintetizador.nuevoId(), async list() { return root.Studio936Sintetizador.libreria.lista().map(({ id, ...doc }) => ({ id, title: doc.nombre, doc, soft: {}, files: [] })); },
+      async fill(id, doc) { root.Studio936Sintetizador.libreria.guarda({ ...doc, id }); }
+    },
     // La Caja de ritmos: los sonidos grabados o traídos por la persona y las cajas armadas con ellos (la Caja de ritmos).
     sonido: {
       eager: true, newId: () => newId('s'), async list() { return (await all('caja', 'sonidos')).map((x) => ({ id: x.id, title: x.name, doc: { title: x.name, rate: x.rate }, soft: { at: x.at }, files: x.x?.length ? [{ n: '0', stamp: String(x.x.length) }] : [] })); },
