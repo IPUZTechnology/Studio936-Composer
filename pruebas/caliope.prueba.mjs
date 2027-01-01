@@ -1,6 +1,6 @@
 // node pruebas/caliope.prueba.mjs — lo que Calíope hace sin pantalla: contar la canción, mirarla sola, revisar los cambios de la IA y armar el antes y después. Letra inventada.
 import assert from 'node:assert'; import fs from 'node:fs';
-import { acorde, altura, con, escrita, miradas, palabras, pasos, pedido, resumen, revisar, sinAire, tramo } from '../caliope/src/cuentas.mjs'; import { EN, ES } from '../caliope/src/textos.mjs';
+import { acorde, altura, caminos, con, escrita, miradas, palabras, pasos, pedido, resumen, revisar, sinAire, tramo } from '../caliope/src/cuentas.mjs'; import { EN, ES, LLAMAN } from '../caliope/src/textos.mjs';
 const n = (bar, beat, midi, duration = 1, syllable = '') => ({ bar, beat, midi, duration, syllable }), ac = (l) => l.map((x) => (Array.isArray(x) ? x : [[0, x]]).map(([beat, name]) => ({ beat, name })));
 const C = { titulo: 'Faro de sal', bpm: 95, clave: 'G', estilo: 'funk', instrumento: 'guitar', estilos: [['funk', 'Funk'], ['cumbia', 'Cumbia']], instrumentos: [['guitar', 'Guitarra española'], ['piano', 'Piano']], partes: [
   { key: 'verse1', section: 'verse1', nombre: 'Verso 1', compases: 4, acordes: ac(['Am7', [[0, 'D7'], [2, 'D7b9']], 'Gmaj7', 'Gmaj7']), notas: [n(0, 0, 69, 2, 'Lu-'), n(0, 2, 72, 2, 'na'), n(1, 0, 74, 4, 'gris')] }, { key: 'chorus', section: 'chorus', nombre: 'Coro', compases: 4, acordes: ac(['Am7', 'D7', 'Gmaj7', 'Gmaj7']), notas: [n(0, 0, 72, 1, 'Can-'), n(0, 1, 74, 1, 'ta'), n(3, 0, 74, 3, 'hoy')] }, { key: 'chorus__occ1', section: 'chorus', nombre: 'Coro 2', compases: 4, acordes: ac(['Am7', 'D7', 'Gmaj7', 'Gmaj7']), notas: [] }],
@@ -34,4 +34,8 @@ assert.ok(Math.abs(sinAire({ notas: [n(0, 0, 60, 4), n(1, 0, 60, 4), n(2, 1, 60,
 const llaves = (o, p = '') => Object.entries(o).flatMap(([a, b]) => (b && typeof b === 'object' && !Array.isArray(b) ? llaves(b, p + a + '.') : [p + a])); assert.deepEqual(llaves(ES).sort(), llaves(EN).sort()); assert.equal(ES.camino.length, EN.camino.length); ES.camino.forEach((x, i) => assert.deepEqual(x[1].map((y) => y[0]), EN.camino[i][1].map((y) => y[0])));
 const lee = (f) => fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'), est = lee('caliope/src/estudio.mjs'), bot = [...est.match(/const BOTON = \{([^}]+)\}/)[1].matchAll(/(\w+): '/g)].map((x) => x[1]); assert.deepEqual(bot.sort(), Object.keys(ES.botones).sort());
 const V = lee('js/caliope.js').match(/V = '\?v=(\d+)'/)[1]; assert.ok(lee('index.html').includes(`js/caliope.js?v=${V}"`), 'la versión de js/caliope.js y la de la aplicación suben juntas'); assert.ok(!/Claude|Anthropic|OpenAI/i.test(lee('caliope/src/textos.mjs')));
+// Lo que ofrece tiene que ver con lo que le piden.
+for (const t of [ES, EN]) assert.equal(t.camino.length, LLAMAN.length);
+const va = (x, t = ES) => caminos(t.camino, LLAMAN, x).map((c) => c[0]);
+assert.equal(va('Ayúdame a componer esta estrofa')[0], 'Poner la letra sobre las notas'); assert.equal(va('quiero que suene más limpio')[0], 'Que suene lista para mostrar'); assert.equal(va('help me rhyme', EN)[0], 'Put the lyrics on the notes'); assert.equal(va('hola').length, ES.camino.length);
 console.log('TODO BIEN');
