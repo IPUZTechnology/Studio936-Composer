@@ -2,22 +2,23 @@
 // Aquí están el menú y las cuatro pantallas nuevas: Reportes, Conexiones, Gasto y Planes. Cifras de ejemplo.
 import { useEffect, useRef, useState } from 'react';
 import { M, Ico, Btn, Cover, see, many } from '../../libreria/src/piezas.jsx';
+import { Negocio } from './Negocio.jsx';
 import { waiting } from '../../libreria/src/Revision.jsx';
 
-const D = { reports: [
+export const D = { reports: [
   { id: 'x1', title: 'Calle encendida', by: 'Marina Duarte', escena: 'ciudad', colores: 'neon', n: 3, hidden: true, notes: ['Ese coro es de otra canción', 'Se parece mucho a una que ya salió'] },
   { id: 'x2', title: 'Último bus', by: 'Tomás Arce', escena: 'ruta', colores: 'atardecer', n: 1, hidden: false, notes: ['Tiene groserías y no lo dice'] }],
   on: { caliope: true, melodias: true, letra: true, master: false, separar: true }, cap: 10, warn: true }, put = (x) => { Object.assign(D, x); M.bump(); };
 const usd = (v) => (v < 0 ? '−' : '') + 'US$' + Math.abs(v).toFixed(2).replace('.', ','), SPENT = 4.2;
-export const OWN = ['review', 'accounts', 'reports', 'links', 'spend', 'plans'], FIND = ['review', 'accounts'];
-const P = { nueve: 'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01', reports: 'M6 21V4h11l-2 4 2 4H6', links: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4', spend: 'M4 20V11M10 20V4M16 20v-6M21 20H3', plans: 'M4 4h8l8 8-8 8-8-8zM8 8h.01' };
+export const OWN = ['review', 'accounts', 'reports', 'links', 'spend', 'biz'], FIND = ['review', 'accounts'];
+const P = { nueve: 'M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01', reports: 'M6 21V4h11l-2 4 2 4H6', links: 'M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0zM12 17v4', spend: 'M4 20V11M10 20V4M16 20v-6M21 20H3', plans: 'M4 4h8l8 8-8 8-8-8zM8 8h.01', biz: 'M3 17l6-6 4 4 8-9M15 6h6v6' };
 const Sym = ({ n }) => (P[n] ? <svg className="l-ico" viewBox="0 0 24 24" aria-hidden="true"><path d={P[n]} /></svg> : <Ico n={n} />);
 
 // ── Los nueve puntos ──
 export function Nine() {
   const [open, setOpen] = useState(location.hash === '#menu'), box = useRef(null), due = waiting() + D.reports.length, missing = LINKS.filter((l) => l.state === 'falta').length;
   useEffect(() => { if (!open) return; const out = (e) => { if (!box.current.contains(e.target)) setOpen(false); }, esc = (e) => { if (e.key === 'Escape') setOpen(false); }; document.addEventListener('pointerdown', out); document.addEventListener('keydown', esc); return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc); }; }, [open]);
-  const all = [['review', 'Revisión', 'listo', waiting() ? many(waiting(), 'canción espera', 'canciones esperan') : 'Al día', waiting()], ['accounts', 'Cuentas', 'escudo', 'Permisos y límites'], ['reports', 'Reportes', 'reports', D.reports.length ? many(D.reports.length, 'canción señalada', 'canciones señaladas') : 'Al día', D.reports.length], ['links', 'Conexiones', 'links', missing ? many(missing, 'clave por poner', 'claves por poner') : 'Todas listas'], ['spend', 'Gasto', 'spend', usd(SPENT) + ' de ' + usd(D.cap).replace(',00', '')], ['plans', 'Planes', 'plans', 'Gratis, Músico y Pro']];
+  const all = [['review', 'Revisión', 'listo', waiting() ? many(waiting(), 'canción espera', 'canciones esperan') : 'Al día', waiting()], ['accounts', 'Cuentas', 'escudo', 'Permisos y límites'], ['reports', 'Reportes', 'reports', D.reports.length ? many(D.reports.length, 'canción señalada', 'canciones señaladas') : 'Al día', D.reports.length], ['links', 'Conexiones', 'links', missing ? many(missing, 'clave por poner', 'claves por poner') : 'Todas listas'], ['spend', 'Gasto', 'spend', usd(SPENT) + ' de ' + usd(D.cap).replace(',00', '')], ['biz', 'Negocio', 'biz', 'Equilibrio y planes']];
   return <div className="d-nine" ref={box}><button type="button" className={'d-dots' + (open ? ' is-on' : '')} aria-label={'Dueños' + (due ? ', ' + due + ' por atender' : '')} data-tip={open ? undefined : 'Dueños'} aria-expanded={open} onClick={() => setOpen(!open)}><Sym n="nueve" />{due > 0 && <b>{due}</b>}</button>
     {open && <nav className="d-menu" aria-label="Dueños"><header><strong>Dueños</strong><small>Solo lo ven ustedes</small></header><div>{all.map(([k, t, i, d, n]) => <button type="button" key={k} aria-current={M.tab === k ? 'page' : undefined} className={M.tab === k ? 'is-on' : ''} onClick={() => { setOpen(false); M.go(k); }}><i><Sym n={i} />{n > 0 && <b>{n}</b>}</i><strong>{t}</strong><small>{d}</small></button>)}</div></nav>}</div>;
 }
@@ -72,15 +73,15 @@ function Spend() {
 }
 
 // ── Planes ── Precios y cantidades aprobados. El costo: 1 crédito, hasta 1 centavo; la letra, US$0,000513 el minuto; separar, 5 canales de 4 minutos a US$0,07.
-const PLANS = [{ id: 'gratis', t: 'Gratis', price: 0, credits: 0, minutes: 0, songs: 0 }, { id: 'musico', t: 'Músico', price: 12, credits: 300, minutes: 120, songs: 0 }, { id: 'pro', t: 'Pro', price: 24, credits: 1000, minutes: 600, songs: 0 }];
+export const PLANS = [{ id: 'gratis', t: 'Gratis', price: 0, credits: 0, minutes: 0, songs: 0 }, { id: 'musico', t: 'Músico', price: 12, credits: 300, minutes: 120, songs: 0 }, { id: 'pro', t: 'Pro', price: 24, credits: 1000, minutes: 600, songs: 0 }];
 const costOf = (p) => p.credits * .01 + p.minutes * .000513 + p.songs * 1.4, cents = (v) => Math.round(v * 100) / 100;
-function Plans() {
+export function Plans({ seg }) {
   const [all, set] = useState(D.plans || PLANS), [said, setSaid] = useState(''), dirty = JSON.stringify(all) !== JSON.stringify(D.plans || PLANS), up = (id, x) => { setSaid(''); set(all.map((p) => (p.id === id ? { ...p, ...x } : p))); };
-  return <><div className="d-top"><Head t="Planes">Qué trae cada plan al mes, y cuánto les queda si la persona lo usa todo.</Head><div className="l-go">{said && <small role="status">{said}</small>}{dirty && <Btn onClick={() => set(D.plans || PLANS)}>Deshacer</Btn>}<Btn main disabled={!dirty} onClick={() => { put({ plans: all }); setSaid('Guardado'); }}>Guardar planes</Btn></div></div>
+  return <><div className="d-top"><Head t="Planes">Qué trae cada plan al mes, y cuánto les queda si la persona lo usa todo.</Head><div className="l-go">{seg}{said && <small role="status">{said}</small>}{dirty && <Btn onClick={() => set(D.plans || PLANS)}>Deshacer</Btn>}<Btn main disabled={!dirty} onClick={() => { put({ plans: all }); setSaid('Guardado'); }}>Guardar planes</Btn></div></div>
     <div className="d-plans">{all.map((p) => { const cost = cents(costOf(p)), left = cents(p.price - cost), year = cents(p.price * .8); return <article className="d-plan" key={p.id} data-p={p.id}><header><h3>{p.t}</h3><p><strong>US${p.price}</strong>{p.price ? ' al mes' : ''}</p><small>{p.price ? usd(year) + ' al mes pagando el año' : 'Todo el estudio, sin IA'}</small></header>
       {p.price ? <><div className="d-lines"><div><span><strong>Créditos de IA</strong><small>Calíope, melodías y baterías</small></span><Step v={p.credits} by={50} top={5000} label={'créditos de ' + p.t} set={(credits) => up(p.id, { credits })} /></div><div><span><strong>Minutos de letra</strong><small>Letra automática</small></span><Step v={p.minutes} by={60} top={6000} label={'minutos de ' + p.t} set={(minutes) => up(p.id, { minutes })} /></div>
         {p.id === 'pro' ? <div><span><strong>Separar canales</strong><small>Canciones. Muy pronto: falta el motor</small></span><Step v={p.songs} by={1} top={50} label="canciones para separar" set={(songs) => up(p.id, { songs })} /></div> : <div className="is-no"><span><strong>Separar canales</strong><small>Solo en Pro</small></span></div>}</div>
         <footer className={left < 0 ? 'is-bad' : ''}><div className="d-split" aria-hidden="true"><i style={{ width: Math.min(100, cost / p.price * 100) + '%' }} /></div><p><span>Les cuesta hasta</span><b>{usd(cost)}</b></p><p className="is-left"><span>{left < 0 ? 'Pierden' : 'Les quedan'}</span><b>{usd(Math.abs(left))}</b></p><small>{cents(year - cost) < 0 ? 'Pagando el año pierden ' + usd(cost - year) : 'Pagando el año, les quedan ' + usd(year - cost)}</small></footer></> : <ul className="d-free">{['Componer, grabar y mezclar', 'Looper, consola y karaoke', 'Escenario y Librería'].map((t) => <li key={t}><Ico n="listo" />{t}</li>)}</ul>}</article>; })}</div>
     <p className="l-soft d-foot">Falta restar la comisión del cobro y los impuestos. El precio se cambia en Autopilot, que es quien cobra.</p></>;
 }
-export const Owners = ({ tab }) => <div className="d-page">{{ reports: <Reports />, links: <Links />, spend: <Spend />, plans: <Plans /> }[tab]}</div>;
+export const Owners = ({ tab }) => <div className="d-page">{{ reports: <Reports />, links: <Links />, spend: <Spend />, biz: <Negocio /> }[tab]}</div>;
