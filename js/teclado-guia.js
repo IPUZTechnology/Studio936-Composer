@@ -164,7 +164,8 @@
   function open(where) {
     const parts = P().parts(); if (!parts.length) { P().openBigEditor(null, 0, null); return; }
     close(); const lane = (where && where.lane) || '', R = root.Studio936Papeles; if (lane) { parts.forEach((p) => { p.key = R.keyOf(p.key, lane); }); where = { ...where, key: R.keyOf(where.key || '', lane) }; } // un músico (js/papeles.js): lo que se toca queda en sus propias notas, sin letra
-    S = Object.assign({ mode: 'paso', fig: 1, grid: .5 }, S || {}, { parts, at: 0, pick: null, syl: null, lane }); S.key = (where && where.key && parts.some((p) => p.key === where.key) && where.key) || (parts.some((p) => p.key === S.key) ? S.key : parts[0].key); undo = [];
+    // by: por dónde entran las notas, si se escogió en la ventana del instrumento (escoger/src/papel.jsx).
+    S = Object.assign({ mode: 'paso', fig: 1, grid: .5 }, S || {}, { parts, at: 0, pick: null, syl: null, lane }); const by = (where && where.by) || ''; if (by) { S.keys = by === 'pantalla' ? true : null; S.mode = by === 'oido' ? 'tiempo' : 'paso'; } S.key = (where && where.key && parts.some((p) => p.key === where.key) && where.key) || (parts.some((p) => p.key === S.key) ? S.key : parts[0].key); undo = [];
     // Empieza donde se acaba lo que ya está escrito, para seguir y no borrar.
     const n = P().getNotes(S.key), end = n.reduce((a, q) => Math.max(a, q.bar * N() + q.beat + q.duration), 0); S.at = end < total() ? end : 0;
     if (!document.getElementById('s936tk-css')) { const s = el('style'); s.id = 's936tk-css'; s.textContent = CSS; document.head.append(s); }
@@ -186,7 +187,7 @@
     // Deslizar el dedo por las teclas solo suena de corrido al grabar a tiempo; paso a paso escribiría notas sin querer.
     keys.addEventListener('pointermove', (e) => { const old = touch.get(e.pointerId); if (old == null || S.mode === 'paso') return; const m = at(e); if (m != null && m !== old) { up(old); touch.set(e.pointerId, m); down(m); } });
     ui.letra = el('div', 's936tk-letra'); box.append(top, ui.letra, low, keys); document.body.append(box); document.addEventListener('keydown', key, true); document.addEventListener('keyup', key, true); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); document.body.classList.add('s936tk-open');
-    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera el compás de conteo y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument(S.key)); paint(); status(); root.addEventListener('resize', showKeys); root.addEventListener('studio936:guide-changed', showKeys); root.addEventListener('studio936:musicos', lanes); document.getElementById('instrumentSelect')?.addEventListener('change', showKeys); inputs(); connect();
+    say(S.mode === 'paso' ? 'Elige la figura y toca: cada tecla escribe una nota. Sigue ' + where_() + '.' : 'Pulsa Grabar, espera el compás de conteo y toca.'); root.Studio936AppBridge?.warmInstrument?.(TR().guideInstrument(S.key)); paint(); status(); root.addEventListener('resize', showKeys); root.addEventListener('studio936:guide-changed', showKeys); root.addEventListener('studio936:musicos', lanes); document.getElementById('instrumentSelect')?.addEventListener('change', showKeys); if (by === 'oido') hear(''); else { inputs(); connect(); }
   }
   const where_ = where;
   function close() {

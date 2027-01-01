@@ -84,8 +84,17 @@
   }
   // Un canal en una parte, sin los compases en que se calla.
   const lane = (st, id, key) => { const { p, off } = at(st, key); return !p ? [] : part(p, st.inst || 'piano', key, id).filter((n) => !off.includes(n.bar)); };
+  // Para verlo y oírlo antes de escogerlo (escoger/src/papel.jsx). look: una parte entera, en negras. taste: los dos primeros compases con notas, de la primera parte que las tenga; con: la melodía, para la segunda voz.
+  const flat = (l) => l.map((n) => ({ at: n.bar * N() + n.beat, dur: n.duration, midi: n.midi, v: n.v, off: n.off || 0 }));
+  const look = (papel, inst, key, id) => flat(part(papel, inst, key, id));
+  function taste(papel, inst, keys, id) {
+    for (const key of keys) {
+      const l = part(papel, inst, key, id); if (!l.length) continue; const from = Math.min(...l.map((n) => n.bar)), cut = (x) => flat(x.filter((n) => n.bar >= from && n.bar < from + 2).map((n) => ({ ...n, bar: n.bar - from })));
+      return { notes: cut(l), con: papel === 'segunda' ? cut(part('melodia', 'piano', key)) : [], beats: 2 * N(), beat: 60 / song().bpm };
+    } return null;
+  }
   const hasTune = () => (P()?.parts() || []).some((p) => P().getNotes(p.key).some((n) => Number.isFinite(n.midi)));
   // Una parte que se mueve, se duplica o se quita se lleva sus notas propias (commitStructure en suite-pro-pentagram.js).
   const lanesIn = (store) => [...new Set(Object.keys(store).map((k) => split(k)[1].replace(/__quitada_.*/, '')).filter(Boolean))];
-  root.Studio936Papeles = Object.assign(API, { plain, plainNow: () => bare, song, part, lane, hasTune, lanesIn });
+  root.Studio936Papeles = Object.assign(API, { plain, plainNow: () => bare, song, part, lane, look, taste, hasTune, lanesIn });
 })(typeof window !== 'undefined' ? window : globalThis);

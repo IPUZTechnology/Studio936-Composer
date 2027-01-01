@@ -585,31 +585,31 @@
 
   // Lo que toca un músico en esta parte, para verlo: su papel arriba y sus notas debajo, más altas las más agudas. Un clic abre qué toca ahí.
   function drawPlayer(track, i, takes) {
-    track.classList.add('is-player'); track.querySelector('.s936tr-player')?.remove(); const st = getLaneState('', i.instrument), { p, off } = R().at(st, i.key), box = el('button', 's936tr-player' + (p ? '' : ' is-quiet')), w = i.max || 320, n = window.Studio936Compas?.n?.() || 4, notes = p ? R().lane(st, i.instrument, i.key) : [], why = !p ? '' : notes.length ? '' : p === 'mias' ? 'sin notas todavía' : p === 'acordes' ? 'sin acordes aquí' : 'no hay melodía escrita aquí';
+    track.classList.add('is-player'); track.querySelector('.s936tr-player')?.remove(); const st = getLaneState('', i.instrument), { p, off } = R().at(st, i.key), box = el('button', 's936tr-player' + (p ? ' is-' + p : ' is-quiet')), w = i.max || 320, n = window.Studio936Compas?.n?.() || 4, notes = p ? R().lane(st, i.instrument, i.key) : [], why = !p ? '' : notes.length ? '' : p === 'mias' ? 'sin notas todavía' : p === 'acordes' ? 'sin acordes aquí' : 'no hay melodía escrita aquí';
     box.type = 'button'; box.setAttribute('aria-label', infoOf(i.instrument).label + ': ' + (p ? R().NAMES[p] + (why ? ', ' + why : '') : 'callado') + '. Cambiar qué toca aquí'); box.title = 'Cambiar qué toca aquí'; box.style.opacity = laneOpacity(st, i.instrument);
     box.append(el('b', '', p ? R().NAMES[p] + (why ? ' · ' + why : '') : 'Callado')); box.onclick = (e) => { e.stopPropagation(); askRole(i.instrument, box, i.key); };
     if (notes.length || off.length) {
       const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1), h = 54, g = c.getContext('2d'), lo = Math.min(...notes.map(q => q.midi)) - 1, hi = Math.max(...notes.map(q => q.midi)) + 1; c.width = Math.min(16000, w * dpr); c.height = h * dpr; g.scale(c.width / w, dpr);
-      if (p) off.forEach(b => { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(b * 320, 0, 320, h); }); g.fillStyle = 'rgba(232,255,252,.95)'; notes.forEach(q => { const x = (q.bar * n + q.beat) * 320 / n, y = 22 + (1 - (q.midi - lo) / (hi - lo)) * 24; g.beginPath(); g.roundRect(x, y, Math.max(4, q.duration * 320 / n - 2), 4, 2); g.fill(); }); box.append(c);
+      if (p) off.forEach(b => { g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(b * 320, 0, 320, h); }); g.fillStyle = ({ melodia: '#ffc65c', segunda: '#b79bff', mias: '#ff8f7a' })[p] || '#26e8e0'; notes.forEach(q => { const x = (q.bar * n + q.beat) * 320 / n, y = 22 + (1 - (q.midi - lo) / (hi - lo)) * 24; g.beginPath(); g.roundRect(x, y, Math.max(4, q.duration * 320 / n - 2), 4, 2); g.fill(); }); box.append(c);
     }
     track.append(box); takes.forEach(take => visibleClips(take).forEach(clip => track.append(buildClipBox(track, i, take, clip))));
   }
   // Las ventanas son React (escoger/src/papel.jsx).
   const quietNow = () => (window.Studio936TrackRecorder.isRecordingActive() ? false : void (chartApi().mandos?.playing() && chartApi().mandos.stop()));
-  const partsNow = () => (window.Studio936Pentagram?.parts() || []).map(({ key, label, bars }) => ({ key, label, bars }));
+  const partsNow = () => (window.Studio936Pentagram?.parts() || []).map(({ key, label, bars }) => ({ key, label, bars, color: window.Studio936Secciones?.color?.(key) || '#8FB3AC' }));
   function askRole(id, from, key) {
     const st = () => getLaneState('', id), own = (k) => (window.Studio936Pentagram?.getNotes(R().keyOf(k, id)) || []).length;
     window.Studio936Escoger?.role(from, { name: () => infoOf(id).label, inst: () => st().inst, parts: partsNow, focus: key, get: (k) => R().at(st(), k), own, hasTune: R().hasTune, wrote: (k) => (window.Studio936Pentagram?.getNotes(k) || []).length > 0,
-      set: (en, papel) => setPlayer(id, papel === undefined ? { en: { ...st().en, ...en } } : { papel, en }), play: (k) => window.Studio936Teclado.open({ key: k, lane: id }),
+      set: (en, papel) => setPlayer(id, papel === undefined ? { en: { ...st().en, ...en } } : { papel, en }), play: (k, by) => window.Studio936Teclado.open({ key: k, lane: id, by }), look: (p, i, k) => R().look(p, i, k, id), taste: (p, i, l) => R().taste(p, i, l, id), beats: (b) => b * N(), neck: (i) => !!window.Studio936Tiple?.is(i), halt: quietNow,
       copy: (k, how) => { const s = R().song(), list = R().part(how, st().inst, k, id).map(({ v, off, ...q }) => ({ ...q, midi: q.midi - s.tone, syllable: '' })); window.Studio936Pentagram.setNotes(R().keyOf(k, id), list); }, tune: tuneWays() });
   }
   // Una canción sin melodía: las maneras de hacerla.
   const tuneWays = () => ({ play: () => window.Studio936Teclado?.open(), sing: () => { const p = partsNow(); if (p.length) window.Studio936Cantalo?.open({ lane: 'guia', key: p[0].key }); }, write: () => window.Studio936Pentagram?.openBigEditor(null, 0, null) });
   // El «+»: un instrumento que toca el estudio, con su papel y las partes donde entra.
   function askPlayer(from) {
-    window.Studio936Escoger?.player(from, { parts: partsNow, hasTune: R().hasTune, tune: tuneWays(), halt: quietNow, pick: (inst, papel, keys) => {
+    window.Studio936Escoger?.player(from, { parts: partsNow, hasTune: R().hasTune, look: R().look, taste: R().taste, beats: (b) => b * N(), neck: (i) => !!window.Studio936Tiple?.is(i), tune: tuneWays(), halt: quietNow, pick: (inst, papel, keys, by) => {
       const all = partsNow(), where = keys.length === all.length || !keys.length ? { papel, en: {} } : { papel: '', en: Object.fromEntries(keys.map(k => [k, { p: papel }])) }, id = addPlayer({ inst, ...where });
-      toast(infoOf(id).label + ' ya tiene su canal: ' + R().NAMES[papel].toLowerCase() + (where.papel ? ' en toda la canción.' : ' en ' + keys.map(k => all.find(p => p.key === k)?.label).join(', ') + '.')); if (papel === 'mias') window.Studio936Teclado.open({ key: keys[0] || all[0]?.key, lane: id });
+      toast(infoOf(id).label + ' ya tiene su canal: ' + R().NAMES[papel].toLowerCase() + (where.papel ? ' en toda la canción.' : ' en ' + keys.map(k => all.find(p => p.key === k)?.label).join(', ') + '.')); if (papel === 'mias') window.Studio936Teclado.open({ key: keys[0] || all[0]?.key, lane: id, by });
     } });
   }
   function buildClipBox(track, i, take, clip) {
@@ -1663,6 +1663,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-lanepicker .s936tr-addplayer{width:100%;height:34px;margin-bottom:3px;padding:0 8px;background:#26e8e0;color:#04211f;font:700 13px/1 Inter,system-ui,sans-serif;border-radius:7px}.s936tr-lanepicker .s936tr-addplayer:hover{background:#74f5ef}.s936tr-addlabel{display:flex;width:100%;padding:3px 4px;color:#a9bcb8;font:500 12px/1 Inter,system-ui,sans-serif}
       .s936tr-lanetrack.is-player{background:none!important}
       .s936tr-player{position:absolute;inset:0;display:flex;align-items:flex-start;width:100%;margin:0;padding:0;border:0;border-radius:6px;background:rgba(38,184,176,.34);box-shadow:inset 0 0 0 1px rgba(38,232,224,.5);overflow:hidden;cursor:pointer}.s936tr-player:hover{background:rgba(38,184,176,.48)}.s936tr-player:focus-visible{outline:2px solid #26e8e0;outline-offset:-2px}
+      .s936tr-player.is-acordes{--r:38,232,224}.s936tr-player.is-melodia{--r:255,198,92}.s936tr-player.is-segunda{--r:183,155,255}.s936tr-player.is-mias{--r:255,143,122}.s936tr-player:not(.is-quiet){background:rgba(var(--r),.2);box-shadow:inset 0 0 0 1px rgba(var(--r),.5)}.s936tr-player:not(.is-quiet):hover{background:rgba(var(--r),.3)}
       .s936tr-player b{position:relative;z-index:1;padding:5px 9px;color:#eafffc;font:650 12px/1 Inter,system-ui,sans-serif;white-space:nowrap}.s936tr-player canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
       .s936tr-player.is-quiet{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.s936tr-player.is-quiet b{color:#8b9a97;font-weight:500}.s936tr-player.is-quiet:hover{background:rgba(255,255,255,.06)}
       .s936tr-lanepicker button{width:24px;height:24px;padding:0;border:none;background:none;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:13px;}
