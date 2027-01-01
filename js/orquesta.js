@@ -240,13 +240,17 @@
     // El que se turna con el de los adornos, si nadie los cambió y no es el que toca quien practica.
     if (S.turno && !S.adorno[0].includes(mine) && out.adorno === [].concat(S.adorno[0])[0] && !same(S.turno, mine)) out.turno = S.turno; if (S.coro && S.coro !== mine && !(o.adorno && o.adorno.inst)) out.turno = S.coro; return out;
   }
+  // Los músicos que se pueden invitar en la cabina: los que tiene ese estilo. De a tres, solo los que saben llevar ese compás.
+  // Aquí tampoco hay dos invitados con el mismo instrumento.
+  const hire = (style, mine) => { const S = B[style] || B.pop, c = castFor(style, mine || '', {}); if (c.adorno && c.adorno === c.acomp) { const l = [].concat(S.adorno[0]).filter((x) => x !== c.acomp); c.adorno = l.find((x) => !same(x, mine)) || l[0] || 'violin'; } if (c.colchon && (c.colchon === c.acomp || c.colchon === c.adorno)) c.colchon = [].concat(S.fondo || [], 'cuerdas').find((x) => x !== c.acomp && x !== c.adorno); return c; };
+  const SEATS = ['drums', 'perc', 'bajo', 'acomp', 'adorno', 'colchon'], roster = (style, mine, meter = 4) => { const S = B[style] || B.pop, c = hire(style, mine); return SEATS.filter((r) => (r === 'drums' ? !S.sinKit || meter === 3 : c[r]) && (meter !== 3 || r !== 'perc' && r !== 'adorno')).map((r) => ({ role: r, inst: r === 'drums' || r === 'perc' ? '' : c[r], turno: r === 'adorno' && c.turno || '' })); };
   // El distorsionador de las guitarras de metal: todas las cuerdas entran juntas y la caja recorta el filo.
   // force: 1 es metal; un tercio, un amplificador de rock apretado.
   function dirty(c, to, force = 1) {
     const i = c.createGain(), hp = c.createBiquadFilter(), sh = c.createWaveShaper(), mid = c.createBiquadFilter(), cab = c.createBiquadFilter(), cab2 = c.createBiquadFilter(), o = c.createGain(), w = new Float32Array(2049); for (let k = 0; k < w.length; k++) { const x = k / 1024 - 1; w[k] = Math.tanh(x * 3.2 + .12) - Math.tanh(.12); }
     i.gain.value = 9 * force; hp.type = 'highpass'; hp.frequency.value = 95; sh.curve = w; sh.oversample = '4x'; mid.type = 'peaking'; mid.frequency.value = 850; mid.gain.value = 3; mid.Q.value = .7; cab.type = cab2.type = 'lowpass'; cab.frequency.value = 4600; cab2.frequency.value = 5400; o.gain.value = .2; [i, hp, sh, mid, cab, cab2, o, to].reduce((a, b) => (a.connect(b), b)); return i;
   }
-  const API = { pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
+  const API = { pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, hire, roster, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ── Sonido ──
@@ -274,10 +278,10 @@
   function level(style) { const c = ctx(); if (!c) return; const mix = bridge().getChannelMix(); Object.entries(strips).forEach(([r, s]) => s.g.gain.setTargetAtTime(gainOf(style, r, mix), c.currentTime, .02)); }
   function stop() { const old = Object.values(strips), p = pump, c = ctx(); strips = {}; pump = null; mem = {}; if (!c) return; old.forEach((s) => s.g.gain.setTargetAtTime(0, c.currentTime, .05)); setTimeout(() => { old.forEach((s) => { try { s.p.disconnect(); s.g.disconnect(); } catch (_) {} }); try { if (p) p.disconnect(); } catch (_) {} }, 500); }
   // Exportar: una banda aparte, con sus propias salidas. bag: { solo, note(músico, sonido, nota, dur, fuerza, cuándo), drum(pieza, fuerza, cuándo) }.
-  let paper = null, flat = false, full = false; // flat: todos al centro, para que la sala de producción ponga a cada uno en su lado; full: todos prendidos, aunque estén apagados en la banda
+  let paper = null, flat = false, full = false, hired = null; // flat: todos al centro, para que la sala de producción ponga a cada uno en su lado; full: todos prendidos, aunque estén apagados en la banda; hired: los invitados, con su instrumento
   function aside(bag, fn) {
-    const was = [strips, pump, mem, solo, quiet, paper, flat, full]; flat = !!bag.flat; full = !!bag.open; strips = bag.strips = bag.strips || {}; pump = bag.pump || null; mem = bag.mem = bag.mem || {}; solo = bag.solo || null; quiet = {}; paper = bag.note ? bag : null;
-    try { return fn(); } finally { bag.pump = pump; [strips, pump, mem, solo, quiet, paper, flat, full] = was; }
+    const was = [strips, pump, mem, solo, quiet, paper, flat, full, hired]; flat = !!bag.flat; full = !!bag.open; hired = bag.cast || null; strips = bag.strips = bag.strips || {}; pump = bag.pump || null; mem = bag.mem = bag.mem || {}; solo = bag.solo || null; quiet = {}; paper = bag.note ? bag : null;
+    try { return fn(); } finally { bag.pump = pump; [strips, pump, mem, solo, quiet, paper, flat, full, hired] = was; }
   }
   function note(e, when, sixteenth, style, groove, bpm) {
     if (paper) { if (e.lane) paper.drum(e.lane, e.vel, when + e.off); else paper.note(e.role, e.inst, e.midi, e.dur * sixteenth, e.vel, when + e.off); return; }
@@ -289,7 +293,7 @@
   }
   // Un paso del ritmo (lo llaman el Chart y «Canción completa»). Devuelve cuánto se atrasa el contratiempo, para que la batería vaya igual.
   function step(o) {
-    const style = B[o.style] ? o.style : 'pop', bpm = o.bpm || 95, six = 15 / bpm, late = swing(style, o.step, bpm), rhythm = (root.Studio936Rhythms || {})[style] || {}, cast = castFor(style, mine(), full ? {} : own(style)), groove = bridge().getGrooveVol ? bridge().getGrooveVol() / 7 : 1;
+    const style = B[o.style] ? o.style : 'pop', bpm = o.bpm || 95, six = 15 / bpm, late = swing(style, o.step, bpm), rhythm = (root.Studio936Rhythms || {})[style] || {}, cast = hired ? { ...hired } : castFor(style, mine(), full ? {} : own(style)), groove = bridge().getGrooveVol ? bridge().getGrooveVol() / 7 : 1;
     Object.keys(cast).forEach((r) => { if (cast[r] && gainOf(style, r, o.mix || (o.mix = bridge().getChannelMix())) === 0) cast[r] = null; }); if (o.step % 4 === 0) level(style);
     events({ ...o, style, cast, mem, steps: rhythm.chord, ghost: rhythm.ghost }).forEach((e) => note(e, o.when + late, six, style, groove, bpm));
     // En lo electrónico, el bombo empuja a los demás: ese «respirar» del género.
