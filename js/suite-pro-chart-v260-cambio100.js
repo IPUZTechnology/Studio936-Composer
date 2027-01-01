@@ -492,9 +492,9 @@ window.Studio936SuiteProChart = (() => {
     if (style === "blues") return step16 % 6 === 0 ? fifth : root;
     if (style === "bossa") return (step16 === 0 || step16 === 8) ? root : fifth;
     if (style === "funk") return (step16 === 6 || step16 === 14) ? fifth : root;
-    if (style === "bolero") return step16 === 8 ? fifth : root;
+    if (style === "bolero" || style === "despecho") return step16 === 8 ? fifth : root;
     if (style === "salsa") return (step16 === 7 || step16 === 14) ? fifth : (step16 === 10 ? octave : root);
-    if (style === "cumbia") return (step16 === 4 || step16 === 12) ? fifth : root;
+    if (style === "cumbia" || style === "nortena") return (step16 === 4 || step16 === 12) ? fifth : root;
     if (style === "reggae") return step16 === 8 ? fifth : root;
     return root;
   }
@@ -518,10 +518,10 @@ window.Studio936SuiteProChart = (() => {
 
   let _quiet = {};
   // Exportar (js/exportar.js): la canción completa y a su velocidad, sin importar qué se esté viendo o practicando.
-  let _exportAt = null;
+  let _exportAt = null, _exportStyle = "";
   function songAside(fn) {
     const was = [_practiceTone, _practiceRate, _practiceStyle, _quiet, _chartRhythmSteps, _chartRhythmLoop, _chartRhythmPulse, _exportAt];
-    _practiceTone = 0; _practiceRate = 1; _practiceStyle = ""; _quiet = {}; _chartRhythmLoop = _chartRhythmPulse = false;
+    _practiceTone = 0; _practiceRate = 1; _practiceStyle = _exportStyle; _quiet = {}; _chartRhythmLoop = _chartRhythmPulse = false;
     try { return fn(); } finally { [_practiceTone, _practiceRate, _practiceStyle, _quiet, _chartRhythmSteps, _chartRhythmLoop, _chartRhythmPulse, _exportAt] = was; }
   }
   const songExport = {
@@ -529,6 +529,8 @@ window.Studio936SuiteProChart = (() => {
     steps: () => songAside(() => expandSectionRepeatsInSteps(collectChartRhythmStepsFromData())),
     // Programa un tiempo (cuatro semicorcheas) de la canción en el segundo `at`.
     // bpm: el de ese tiempo, cuando la banda sigue a una grabación que se mueve.
+    // Los invitados de la cabina pueden tocar en otro estilo sin cambiarle el suyo a la canción. Ahí la batería que alguien escribió a mano no cuenta.
+    styled(style, fn) { const was = _exportStyle; _exportStyle = style; window.Studio936AppBridge?.setPracticeStyle?.(style, true); try { return fn(); } finally { _exportStyle = was; window.Studio936AppBridge?.setPracticeStyle?.(_practiceStyle); } },
     beat: (steps, i, at, bpm) => songAside(() => { _chartRhythmSteps = steps; _exportAt = at; scheduleChartPracticeGroove(steps[i], steps[i].rhythm, { bpm: bpm || getSongBpm(), style: getCurrentChartStyle() }); })
   };
   // «Solo el ritmo» (empezar/): la canción nació sin acordes y la batería y la percusión suenan igual. Un silencio puesto sobre un acorde sigue siendo silencio.

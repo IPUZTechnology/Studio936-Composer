@@ -267,7 +267,7 @@ async function bring(parts, layers) {
 }
 // Hasta seis canales de la canción: si hay más, los últimos van juntos.
 function few(list) { const order = ['bateria', 'bajo', 'guitarra', 'piano', 'rhodes', 'sinte', 'cuerdas', 'vientos', 'otro', 'voz'], l = [...list].sort((a, b) => order.indexOf(kindFor(a.sound)) - order.indexOf(kindFor(b.sound)) || (a.id === 'banda:perc') - (b.id === 'banda:perc')); if (l.length <= 6) return l; const last = l.filter((t) => kindFor(t.sound) !== 'voz').slice(-(l.length - 5)), x = new Float32Array(last[0].x.length); last.forEach((t) => { if (!t.mute) for (let i = 0; i < x.length; i++) x[i] += t.x[i] * t.vol; }); return [...l.filter((t) => !last.includes(t)), { id: 'juntos', name: 'Lo demás', sound: 'otro', x, vol: 1, mute: false }]; }
-export function leave() { open = false; if (job) { job.off = true; job.stop?.(); job = null; } S.load = ''; cancel(); if (S.on) stop(); letGo(); clearInterval(clock); S.undo?.end(); S.learn = ''; S.keys = false; ear2?.terminate(); ear2 = null; waits.clear(); if (access) { ports.forEach((p) => p.removeEventListener('midimessage', onMidi)); ports = []; } deaf(); flush(); }
+export function leave() { open = false; if (job) { job.off = true; job.stop?.(); job = null; } S.load = ''; cancel(); if (S.on) stop(); letGo(); clearInterval(clock); S.undo?.end(); S.learn = ''; S.keys = false; ear2?.terminate(); ear2 = null; waits.clear(); if (access) { ports.forEach((p) => p.removeEventListener('midimessage', onMidi)); ports = []; } deaf(); flush(); W.Studio936Respaldo?.soon(); }
 
 // ── Hacer la canción ──
 const loops = () => S.tracks.filter(has).map((t) => ({ t, id: t.id, x: lap(t) }));
@@ -286,3 +286,5 @@ export async function toPart() {
   const p = S.song; if (S.on) stop(); if (!sections2().some((x) => x.key === p.key)) throw { says: 'Esa parte ya no está en la canción abierta.' }; const job = T().beginImport(); try { for (const { t, x } of loops()) { if (t.mute || t.song) continue; const n = Math.round(p.bars * 240 / p.bpm * R()), y = new Float32Array(n), v = t.vol; for (let i = 0; i < n; i++) y[i] = x[i % x.length] * v; await job.add(INST[t.kind][4] === 'voz' ? T().nextVoice() : INST[t.kind][4], { key: p.key, from: p.from || 0, bars: p.bars }, buffer(y), 0, 'Looper: ' + t.name, true); } } catch (e) { job.end(); T().undoTracks(); throw e; } job.end();
 }
 W.addEventListener('pagehide', () => { if (open) flush(); });
+// Para js/respaldo.js: no tocar lo que está abierto, y leer otra vez lo que llegó de otro equipo.
+W.Studio936LooperAl = { busy: () => open, fresh() { if (!open) S.ready = false; } };

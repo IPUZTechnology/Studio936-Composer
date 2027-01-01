@@ -61,7 +61,7 @@ function desk(c, list, out, live, song) {
 
 // ── Lo que se ve ──
 export const M = {
-  phase: '', part: 0, what: '', bad: '', notes: [], song: null, st: null, solo: null, sel: null, step: 'mezclar', piece: '', view: '', reels: [], reel: null, home: null, old: null, landed: '', plan: null, rels: null, raw: null, desk: 'banda', win: -1, clip: null, note: null, hint: '', blind: null, pro: null, playing: false, pos: 0, past: [], ear: 'master', where: 'sala', mix: null, out: null, ref: null, making: 0, gone: false, out3: { inst: true, acap: false, corta: false }, pack: null
+  phase: '', part: 0, what: '', bad: '', notes: [], song: null, st: null, solo: null, sel: null, step: 'mezclar', piece: '', view: '', reels: [], reel: null, home: null, old: null, landed: '', plan: null, rels: null, raw: null, desk: 'banda', win: -1, clip: null, note: null, hint: '', blind: null, pro: null, playing: false, pos: 0, past: [], ear: 'master', where: 'sala', mix: null, out: null, ref: null, making: 0, gone: false, inv: false, style: '', out3: { inst: true, acap: false, corta: false }, pack: null
 };
 let job = null, table = null, exit = null, base = 0, hot = null, keep = 0, wait = 0, mixPrint = '', outPrint = '', lab = null, needles = null, busy = null, saveAt = 0, row = Promise.resolve();
 // La canción que está abierta en el DAW.
@@ -122,7 +122,7 @@ const newVer = () => 'v' + Date.now().toString(36) + Math.random().toString(36).
 // Los invitados de una copia que llegó de otro equipo vuelven a tocar lo mismo. Si uno no puede, los demás siguen.
 async function seat(m, song, me) {
   if (!m.guests?.length) return; M.reel = m; M.st = m.st || {}; M.song = { ...song, tracks: song.tracks.map((t) => ({ ...t, kind: t.sound, sound: t.lane && m.st?.voz?.[t.id] ? 'voz' : t.sound, dry: lone(t.sounds[0].rate, t.sounds[0].chans), takes: [] })) };
-  try { for (const [id, plays] of m.guests) { M.what = id === 'banda:drums' ? 'Batería' : 'Bajo'; M.part = .9; tell(); try { if (plays?.from === 'grabacion') await hearSong(me); if (job !== me) return; const { buffer, ...rest } = await learn(id.slice(6), plays || { ...PLAYS }); if (job !== me) return; if (song.tracks.some((t) => t.id === id)) continue; song.tracks.push({ ...rest, plays, sounds: [sound(buffer)] }); } catch (e) { console.warn('[Estudio] invitado', e); } } } finally { if (job === me) { M.song = M.st = M.reel = null; } }
+  try { for (const [id, plays] of m.guests) { M.what = 'Volviendo a llamar a los músicos'; M.part = .9; tell(); try { if (plays?.from === 'grabacion') await hearSong(me); if (job !== me) return; const { buffer, rest: idle, ...rest } = await learn(id.slice(6), plays || { ...PLAYS }); if (job !== me) return; if (song.tracks.some((t) => t.id === id)) continue; song.tracks.push({ ...rest, plays, sounds: [sound(buffer)] }); } catch (e) { console.warn('[Estudio] invitado', e); } } } finally { if (job === me) { M.song = M.st = M.reel = null; } }
 }
 // Una canción que se trabajó en otro equipo: llegaron su mezcla, sus cortes y sus vistos buenos. Su sonido se arma otra vez aquí, con sus grabaciones y la canción como era al pasarla.
 // Falso si la persona se arrepiente. El DAW se usa un momento, y vuelve a quedar en la canción de esta copia.
@@ -241,32 +241,55 @@ async function hearSong(me) {
   const O = W.Studio936Oido, tuned = use.filter((t) => family(t.sound, t.id) !== 'bateria'), parts = []; for (const t of use) parts.push({ x: await O.flat([{ buffer: t.dry, at: 0, from: 0, dur: t.dry.duration }], t.dry.duration, 11025), kind: family(t.sound, t.id) === 'bateria' ? 'mudo' : family(t.sound, t.id) === 'bajo' ? 'bajo' : tuned.length === 1 ? 'todo' : 'armonia' });
   const e = await O.follow(parts, null); if (job !== me) return; s.ear = e && e.sure >= .56 ? { ...e, name: use.length === 1 ? use[0].name : '' } : null; hold('pulso', w, { e: s.ear }, []);
 }
-async function learn(role, plays) { const g = await X().invite(role, {}, (f) => { M.part = f; tell(); }, plays, M.song.ear); return g; }
-const lost = (e, mine) => { console.warn('[Estudio]', e); M.bad = e.message === 'vacia' ? (mine ? 'No alcancé a oír los acordes en tu grabación. Prueba con «El Chart».' : 'Esta canción no tiene acordes en el Chart, y sin ellos la banda no sabe qué tocar.') : 'No pude traer a ese músico. Prueba otra vez.'; };
-export async function invite(role) {
-  if (M.inviting) return; const me = job; M.inviting = role; M.part = 0; M.bad = ''; tell(); let plays = null; try {
-    await hearSong(me); if (job !== me) return; const e = M.song.ear, mate = guests()[0], own = e && !W.Studio936Pulso.agrees(e, M.song.bpm);
-    plays = mate?.plays ? { ...mate.plays, force: mate.plays.from === 'chart' ? 'partes' : 'normal' } : own ? { ...PLAYS, from: 'grabacion', meter: e.meter, force: 'normal' } : { ...PLAYS };
-    const g = await learn(role, plays); if (job !== me) return; const { buffer, ...rest } = g, t = { ...rest, plays, kind: rest.sound, dry: buffer, takes: [], have: '' }; t.base = await measure(t, buffer); if (job !== me) return; const was = M.playing, at = now(); halt(); Object.assign(t, t.base); M.song.tracks.push(t);
+// El instrumento que grabó la persona: los invitados no lo repiten. Nulo si la banda del DAW ya vino con el suyo.
+const MINE = { guitarra: 'guitar', teclas: 'piano', bajo: 'bass' }, mine = () => (track('banda:tu') ? null : MINE[lanes().map((t) => family(t.sound, t.id)).find((f) => MINE[f])] || '');
+async function learn(role, plays) { const g = await X().invite(role, {}, (f) => { M.part = f; tell(); }, plays, M.song.ear, mine()); return g; }
+// El estilo es de toda la banda: el de la canción, mientras nadie escoja otro.
+export const styles = () => X().styles(), songStyle = () => M.reel?.style || 'pop', bandStyle = () => guests()[0]?.plays?.style || M.style || songStyle(), choices = (role) => X().choices(role);
+// Los músicos que tiene ese estilo. on: el canal del invitado que ya está; taken: ese puesto ya lo lleva una grabación o la banda que vino del DAW.
+const own = () => !!M.song.ear && !W.Studio936Pulso.agrees(M.song.ear, M.song.bpm); // la grabación va por su lado y no con el Chart
+export function roster(style = bandStyle()) { const g = guests()[0]?.plays, meter = g ? (g.from === 'grabacion' ? g.meter : 4) : own() ? M.song.ear.meter : 4, has = (f) => M.song.tracks.find((t) => !t.guest && family(t.sound, t.id) === f); return X().crew(style, mine(), meter).map((c) => { const t = track('banda:' + c.role), other = c.role === 'bajo' ? has('bajo') : c.role === 'drums' ? has('bateria') : null; return { ...c, id: 'banda:' + c.role, on: t?.guest ? t.id : '', taken: t && !t.guest ? t.name : !t && other ? other.name : '' }; }); }
+export const resting = (t) => !!t.guest && !roster().some((c) => c.on === t.id), openInvite = (v) => { M.inv = v; tell(); };
+const lost = (e, mine) => { console.warn('[Estudio]', e); M.bad = e.message === 'callado' ? 'Con esa fuerza, ese músico no alcanza a tocar en esta canción. Prueba una más alta o «Por partes».' : e.message === 'vacia' ? (mine ? 'No alcancé a oír los acordes en tu grabación. Prueba con «El Chart».' : 'Esta canción no tiene acordes en el Chart, y sin ellos la banda no sabe qué tocar.') : 'No pude traer a ese músico. Prueba otra vez.'; };
+// Con coro, cada músico sube y baja con las partes. Sin coro, una sola fuerza, y los adornos piden más para alcanzar a oírse.
+const forceOf = (role, from) => (from === 'chart' || M.song.spans.some((s) => /^(chorus|solo)/.test(s.key)) ? 'partes' : role === 'adorno' ? 'fuerte' : 'normal');
+// Devuelve si el músico quedó. o: { inst, style }, solo si alguien los escogió.
+export async function invite(role, o = {}) {
+  if (M.inviting || track('banda:' + role)) return false; const me = job; M.inviting = role; M.part = 0; M.bad = ''; tell(); let plays = null; try {
+    await hearSong(me); if (job !== me) return; const e = M.song.ear, mate = guests()[0];
+    plays = mate?.plays ? { ...mate.plays, force: forceOf(role, mate.plays.from) } : own() ? { ...PLAYS, from: 'grabacion', meter: e.meter, force: forceOf(role, 'grabacion') } : { ...PLAYS };
+    delete plays.inst; const style = mate ? plays.style : M.style; if (style && style !== songStyle()) plays.style = style; if (o.inst) plays.inst = o.inst;
+    const g = await learn(role, plays); if (job !== me) return false; if (g.rest) { M.bad = 'Ese músico no toca en este estilo o en este compás.'; M.inviting = ''; tell(); return false; } const { buffer, ...rest } = g, t = { ...rest, plays, kind: rest.sound, dry: buffer, takes: [], have: '' }; t.base = await measure(t, buffer); if (job !== me) return; const was = M.playing, at = now(); halt(); Object.assign(t, t.base); M.song.tracks.push(t);
     const place = firstMix(M.song.tracks)[t.id]; M.st = { ...M.st, tracks: { ...M.st.tracks, [t.id]: place } }; M.past = []; M.reel = { ...M.reel, n: M.song.tracks.length }; unwire(); wire(); M.sel = t.id; save(); await Sala.rewrite(M.reel, copyNow(), M.song.tracks.length - 1); if (was) play(at);
-  } catch (e) { if (job !== me) return; lost(e, plays?.from === 'grabacion'); } M.inviting = ''; tell();
+  } catch (e) { if (job !== me) return false; lost(e, plays?.from === 'grabacion'); } M.inviting = ''; tell(); return !!track('banda:' + role);
 }
+export async function inviteAll() { const me = job; await hearSong(me); if (job !== me) return false; for (const c of roster()) if (!c.on && !c.taken) { if (!await invite(c.role) || job !== me) return false; } return true; }
+// Todos cambian de estilo y cada uno vuelve a su instrumento de ese estilo. El que no tenga puesto ahí espera callado.
+export const setStyle = async (v) => { const style = v === songStyle() ? '' : v; M.style = style; if (!guests().length) { tell(); return true; } return replay(guests()[0].id, { style }); };
 // Cambia lo que tocan los invitados. Su mezcla no se toca. Si uno no puede, todos quedan como estaban.
 export async function replay(id, o) {
-  if (M.inviting) return; const me = job, one = Object.keys(o).join() === 'force', list = guests().filter((t) => !one || t.id === id); M.inviting = id; M.part = 0; M.bad = ''; tell(); const mine = (o.from || track(id).plays?.from) === 'grabacion'; try {
-    if (mine) { await hearSong(me); if (job !== me) return; if (!M.song.ear) { M.bad = 'No le encontré un pulso claro a tu grabación. La banda sigue con el Chart.'; M.inviting = ''; return tell(); } }
-    const fresh = []; for (const t of list) { const was = t.plays || PLAYS, turn = o.from && o.from !== was.from ? { speed: 1, shift: 0, meter: mine ? M.song.ear.meter : 4, force: mine ? 'normal' : 'partes' } : {}, plays = { ...was, ...turn, ...o }, g = await learn(t.id.slice(6), plays); if (job !== me) return; fresh.push([t, plays, g.buffer, await measure(t, g.buffer)]); if (job !== me) return; }
-    const on = M.playing, at = now(); halt(); fresh.forEach(([t, plays, dry, base]) => { Object.assign(t, { plays, dry, base, done: null, have: '', ears: null, cut: '', heard: null }); wear(t, base); holdBase(t); }); M.past = []; unwire(); wire(); save(); await Sala.rewrite(M.reel, copyNow(), Math.min(...list.map((t) => M.song.tracks.indexOf(t)))); if (on && job === me) play(at);
-  } catch (e) { if (job !== me) return; lost(e, mine); } M.inviting = ''; tell(); guests().forEach((t) => refit(t));
+  if (M.inviting) return false; const me = job, one = Object.keys(o).every((k) => k === 'force' || k === 'inst'), list = guests().filter((t) => !one || t.id === id); M.inviting = id; M.part = 0; M.bad = ''; tell(); let ok = true; const mine = (o.from || track(id).plays?.from) === 'grabacion'; try {
+    if (mine) { await hearSong(me); if (job !== me) return; if (!M.song.ear) { M.bad = 'No le encontré un pulso claro a tu grabación. La banda sigue con el Chart.'; M.inviting = ''; tell(); return false; } }
+    const fresh = []; for (const t of list) { const was = t.plays || PLAYS, turn = o.from && o.from !== was.from ? { speed: 1, shift: 0, meter: mine ? M.song.ear.meter : 4, force: mine ? 'normal' : 'partes' } : {}, plays = { ...was, ...turn, ...o }; if (turn.force) plays.force = o.force || forceOf(t.id.slice(6), o.from); if ('style' in o) delete plays.inst; for (const k of ['style', 'inst']) if (!plays[k]) delete plays[k]; const g = await learn(t.id.slice(6), plays); if (job !== me) return false; fresh.push([t, plays, g.buffer, await measure(t, g.buffer), g]); if (job !== me) return false; }
+    const on = M.playing, at = now(); halt(); fresh.forEach(([t, plays, dry, base, g]) => { if (!g.rest) Object.assign(t, { name: g.name, sound: g.sound, kind: g.sound }); Object.assign(t, { plays, dry, base, done: null, have: '', ears: null, cut: '', heard: null }); wear(t, base); holdBase(t); }); M.past = []; unwire(); wire(); save(); await Sala.rewrite(M.reel, copyNow(), Math.min(...list.map((t) => M.song.tracks.indexOf(t)))); if (on && job === me) play(at);
+  } catch (e) { if (job !== me) return false; lost(e, mine); ok = false; } M.inviting = ''; tell(); guests().forEach((t) => refit(t)); return ok;
 }
+// Devuelve lo que hace falta para que vuelva tal como estaba (comeBack).
 export async function dismiss(id) {
-  if (M.inviting) return; const i = M.song.tracks.findIndex((t) => t.id === id && t.guest); if (i < 0) return; const me = job, on = M.playing, at = now(); halt(); clearTimeout(M.song.tracks[i].timer); M.song.tracks.splice(i, 1); const out = (o) => { const c = { ...o }; delete c[id]; return c; };
+  if (M.inviting) return null; const i = M.song.tracks.findIndex((t) => t.id === id && t.guest); if (i < 0) return null; const gone = { t: M.song.tracks[i], ...Object.fromEntries(['tracks', 'fix', 'edit', 'ride'].map((k) => [k, M.st[k][id]])), parts: Object.entries(M.st.parts).filter(([, v]) => v[id]).map(([k, v]) => [k, v[id]]) }, me = job, on = M.playing, at = now(); halt(); clearTimeout(M.song.tracks[i].timer); M.song.tracks.splice(i, 1); const out = (o) => { const c = { ...o }; delete c[id]; return c; };
   M.st = { ...M.st, tracks: out(M.st.tracks), fix: out(M.st.fix), edit: out(M.st.edit), ride: out(M.st.ride), parts: Object.fromEntries(Object.entries(M.st.parts).map(([k, v]) => [k, out(v)]).filter(([, v]) => Object.keys(v).length)) }; M.past = []; M.solo = M.raw = null; M.sel = (leadOf(M.song.tracks) || M.song.tracks[0]).id; M.reel = { ...M.reel, n: M.song.tracks.length }; unwire(); wire(); save(); tell();
-  try { await Sala.rewrite(M.reel, copyNow(), i); } catch (e) { console.warn('[Estudio]', e); } if (on && job === me) play(at);
+  try { await Sala.rewrite(M.reel, copyNow(), i); } catch (e) { console.warn('[Estudio]', e); } if (on && job === me) play(at); return gone;
 }
+export async function comeBack(gone) {
+  const id = gone?.t.id; if (!id || M.inviting || track(id)) return false; const me = job, on = M.playing, at = now(); halt(); M.song.tracks.push(gone.t); const st = { ...M.st, parts: { ...M.st.parts } }; for (const k of ['tracks', 'fix', 'edit', 'ride']) if (gone[k]) st[k] = { ...st[k], [id]: gone[k] }; for (const [p, v] of gone.parts) st.parts[p] = { ...st.parts[p], [id]: v };
+  M.st = st; M.past = []; M.sel = id; M.reel = { ...M.reel, n: M.song.tracks.length }; unwire(); wire(); save(); tell(); try { await Sala.rewrite(M.reel, copyNow(), M.song.tracks.length - 1); } catch (e) { console.warn('[Estudio]', e); } if (on && job === me) play(at); return true;
+}
+// En qué partes suena un canal: [0, 2…]. Las demás quedan en silencio, y se pueden volver a prender ahí mismo.
+export const soundsIn = (id) => M.song.ids.map((_, i) => i).filter((i) => !heardIn(M.st, id, M.song.ids[i]).mute);
+export function onlyIn(id, list) { mark(); done(); let st = { ...M.st, tracks: { ...M.st.tracks, [id]: { ...M.st.tracks[id], mute: false } } }; M.song.ids.forEach((p, i) => { st = { ...st, ...moveIn(st, id, p, { mute: !list.includes(i) }) }; }); change({ tracks: st.tracks, parts: st.parts }); }
 function wire() { const c = ctx(); exit = c.createGain(); exit.gain.value = .6; const guard = c.createDynamicsCompressor(); guard.threshold.value = -3; guard.knee.value = 0; guard.ratio.value = 20; guard.attack.value = .002; guard.release.value = .12; exit.connect(guard); guard.connect(c.destination); const two = c.createChannelSplitter(2); exit.connect(two); needles = [0, 1].map((i) => { const a = c.createAnalyser(); a.fftSize = 1024; two.connect(a, i); return a; }); table = desk(c, M.song.tracks, exit, true, M.song); table.set(M.st, only()); }
 const unwire = () => { table?.off(); exit?.disconnect(); table = exit = null; };
-function drop() { flush(); wait++; busy = null; if (job) { job.off = true; job.stop?.(); } job = null; M.song?.tracks.forEach((t) => clearTimeout(t.timer)); prep.quit('cancelado'); row = Promise.resolve(); halt(); unwire(); lab?.off(); lab = null; Object.assign(M, { song: null, st: null, solo: null, mix: null, out: null, ref: null, making: 0, ear: 'master', past: [], phase: '', pro: null, blind: null, pack: null, raw: null, inviting: '' }); mixPrint = outPrint = ''; }
+function drop() { flush(); wait++; busy = null; if (job) { job.off = true; job.stop?.(); } job = null; M.song?.tracks.forEach((t) => clearTimeout(t.timer)); prep.quit('cancelado'); row = Promise.resolve(); halt(); unwire(); lab?.off(); lab = null; Object.assign(M, { song: null, st: null, solo: null, mix: null, out: null, ref: null, making: 0, ear: 'master', past: [], phase: '', pro: null, blind: null, pack: null, raw: null, inviting: '', inv: false, style: '' }); mixPrint = outPrint = ''; }
 const rest = () => { clearTimeout(keep); keep = setTimeout(() => { if (M.making || M.phase === 'arma') rest(); else drop(); }, 180000); };
 export function leave() { saveNow(); halt(); flush(); M.gone = true; if (M.phase !== 'lista' && M.phase !== 'arma') { drop(); hot = null; } else rest(); tell(); } // los canales esperan tres minutos por si se vuelve; después se suelta la memoria. Lo que estaba en camino (abrir, masterizar) termina y queda guardado
 
@@ -279,7 +302,7 @@ export function samePiece() { const parts = { ...M.st.parts }; delete parts[M.pi
 export function undo() { if (!M.past.length) return; const { oks, step, who } = M.st; M.raw = null; M.st = { ...M.past[M.past.length - 1], oks, step, who }; M.past = M.past.slice(0, -1); marked = ''; table?.set(M.st, only()); table?.rides(); save(); M.song.tracks.forEach((t) => refit(t)); voices(); if (M.playing && !final4()) play(now()); if (final4()) make(); tell(); }
 export function magic() { mark(); setRaw(null); M.fresh = false; M.piece = ''; change({ tracks: firstMix(M.song.tracks), parts: {}, open: true }); }
 export function setSolo(id) { M.solo = M.solo === id ? null : id; table?.set(M.st, only()); tell(); }
-export const pick = (id) => { if (M.sel === id) return; M.sel = id; setRaw(null); tell(); };
+export const pick = (id) => { if (M.sel === id && !M.inv) return; M.inv = false; M.sel = id; setRaw(null); tell(); };
 
 // ── Sonar ──
 const lead = .06; let ends = 0;

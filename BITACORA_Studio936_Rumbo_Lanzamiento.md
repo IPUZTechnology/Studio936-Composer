@@ -47,6 +47,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
@@ -85,12 +86,12 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 
 **Antes de vender**
 - Cambiar el motor de separar canales por uno con licencia comercial.
-- Términos y privacidad: en borrador; falta el abogado, los datos de la empresa, guardar la prueba del sí y poder borrar una cuenta. Sección «Términos y privacidad».
+- Términos y privacidad: puestos y apagados; falta el abogado y los datos de la empresa. Guardar el sí y borrar una cuenta: publicado el 1 ene 2027 con el sí del dueño; el sí se pide cuando se prendan los textos. Sección «Términos y privacidad».
 - Prender los correos de las cuentas (ya construidos), planes y pagos; dominio propio.
 - Karaokes, audios, álbumes y el trabajo del Estudio en la nube: publicado con su sí (1 ene 2027). Falta probarlo con sus canciones y en su iPad. Sección «Mi nube».
 
 **Más adelante**
-- Reguetón, afro, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
+- Corrido tumbado, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
 - Conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
 
 ---
@@ -772,7 +773,7 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 ## Empezar una canción (1 ene 2027, publicada)
 
 - Maqueta aprobada: `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?», una vez por pestaña: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se apaga con «Preguntarme cada vez que entro». En Librería → Composiciones, el botón principal es «Empezar una canción» y abre lo mismo; también el de «Nueva canción» de Componer (salió `openNewSongModal`).
-- **Con un ritmo:** los 22 estilos, para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
+- **Con un ritmo:** los 24 estilos (eran 22), para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
 - **Formas, acordes y tonos:** `empezar/src/plantillas.mjs`, estilo por estilo. Salsa en La menor con montuno; cumbia en Re menor con gaitas, de tónica y dominante; bolero en Do mayor con el cuarto grado menor en el coro. Los tempos salen de `libreria/src/banda.mjs`; el estudio no pasa de 160, así que el drum and bass llega hasta ahí. **Los juzga el Owner con su oído.**
 - **Nace en Composiciones:** `js/empezar.js` guarda primero la abierta, sin preguntar (`beforeNewSong(nombre, true)`; solo pregunta si no se pudo guardar), agrega la nueva y la abre. La canción de muestra sin tocar no se guarda ni cuenta como «Sigue donde ibas» (`isSample`).
 - **Cambiar el nombre no la duplica:** el proyecto lleva el número de su canción (`cancionId`) y `openItem` la reconoce por él. Una copia hecha con «Duplicar» recibe el suyo.
@@ -781,6 +782,18 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 - **Por dentro:** React en `empezar/`, puerta en `js/empezar.js`; se baja mientras corre el video.
 - **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular), y `empezar-safari.js` en el motor de Safari.
 - **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
+
+## Reguetón, norteña y despecho (1 ene 2027, publicada con el sí del Owner)
+
+- **Pedido del Owner:** sumar lo que más se vende: reguetón, norteña mexicana y despecho colombiano. Ahora son 24 estilos. Salen en «Empezar una canción», en Estilo, en la banda de la consola, en el panel de batería, en el Looper y en la Caja.
+- **El reguetón ya estaba, escondido:** se llamaba «Dembow». Ahora dice «Reguetón» en todas partes (por dentro sigue siendo `dembow`, para no dañar canciones guardadas). Además, la canción tocaba una batería vieja, distinta de la que se oía al escogerlo: bombo en tres golpes y caja en dos. Ya suena igual en los dos lados, con la batería Urbana. **Cambia también en las canciones de dembow ya guardadas**, menos donde la persona escribió su propia batería.
+- **Norteña** (Sol mayor, 112): contrabajo en cada tiempo, bajo sexto en medio, tarola y acordeón a dos voces que contesta al final de cada frase. El bajo sexto es la guitarra de acero: no hay uno grabado.
+- **Despecho** (La menor, 120): bajo y guitarra derechos, requinto a dos voces, cuerdas y trompetas que contestan en el coro (`coro` y `dos` en `js/orquesta.js`). El requinto es la guitarra española.
+- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 esperan a que el estudio cuente en tres.
+- `nivel` en `js/orquesta.js` sube a un músico que queda por debajo; se midió con la banda de la consola.
+- La batería que se baja al exportar es la que suena (`drumKit`), no la que decía el estilo viejo.
+- **Sin probar:** al oído. Acordes, tempos y melodías los juzga el Owner.
+- **Ideas sin construir:** corrido tumbado, vallenato, bachata y merengue (estos dos ya tienen ritmo de batería, falta la banda).
 
 ## Estudio final (31 dic 2026, publicado)
 
@@ -1055,17 +1068,25 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - **Probada** con el código real de Autopilot (importar, limpiar y publicar): no pierde nada y cabe en 1864, 1366, 834 y 390. Sin probar: subirla en la cuenta del Owner.
 - **No publicarla todavía:** «Escoger Músico» y «Escoger Pro» no cobran. Falta, en orden: activar el plan al pagar y que venza solo; verificar correos y recuperar la contraseña; dominio propio (GitHub Pages no es para vender un servicio); términos y privacidad; subir el tope de IA de todo el estudio (hoy 10 dólares al mes); una compra real de prueba.
 
-## Términos y privacidad (1 ene 2027, en borrador)
+## Términos y privacidad (1 ene 2027, publicados y apagados)
 
 - **Pedido del Owner:** dejarlos listos para vender. Salen de leer los dos repositorios, no de una plantilla. **Un abogado los tiene que revisar antes de vender.**
 - **Dónde:** `legal/` (React). Textos en `legal/src/textos.mjs`, datos de la empresa en `legal/src/datos.mjs`. Se abren encima del estudio (`js/legal.js`), sin perder lo que la persona escribe, y en su propia dirección, `legal/?ver=privacidad`, que se puede imprimir.
 - **En la cuenta:** enlaces a los dos textos, y al crearla dos casillas sin marcar: términos (con mayoría de edad) y datos. Sin las dos no se crea.
 - **Apagado:** mientras falte un dato o `revisado` no sea `true`, el estudio se ve igual que hoy y la página de afuera dice «Estamos preparando este texto». Para revisarlo: `?borrador` en la dirección del estudio. El Estatuto del Consumidor (art. 37) no deja tener espacios en blanco en un contrato así.
 - **Para prenderlo:** llenar `datos.mjs`, poner `revisado: true`, compilar `legal/` y `libreria/`, subir sus versiones, correr `sin-internet.js` y contarlo en el manual.
-- **Lo que la ley pide y el estudio todavía no hace:** guardar la prueba de quién aceptó, cuándo y qué versión (Decreto 1377 de 2013, arts. 7 y 8); pedirles el sí a las cuentas que ya existen; y borrar una cuenta completa. Hoy el borrado habría que hacerlo a mano en Cloudflare: no hay botón ni para la persona ni para los dueños. Sin esto no se debe prender.
+- **Publicado apagado** el 1 ene 2027 con el sí del Owner («Muy bien», PR 106): está puesto y no se ve. En la página real, entrar y crear cuenta siguen igual.
+- **Lo que la ley pide para cumplirlos (publicado el 1 ene 2027 con su sí; servidor `src/cuenta.js`):**
+  - **La constancia:** qué texto, qué versión, la huella del texto y la fecha, que la pone el servidor (`legal_yes`). Cada aceptación es un renglón y no se cambia. La persona ve la fecha en «Mi cuenta».
+  - **Las cuentas de antes:** cuando los textos se prendan, una cuenta que no ha dicho sí espera afuera: no sube ni baja nada, y el estudio lo avisa sin taparle el trabajo. Puede aceptar, decir «Ahora no» o borrar su cuenta. Si el servidor no contesta, entra como siempre y se pregunta después. Subir `VERSION` en `datos.mjs` lo pide otra vez a todos.
+  - **Borrar la cuenta completa:** botón en «Mi cuenta», con la contraseña. Este sí se ve apenas se publique, aunque los textos sigan apagados. Borra la cuenta, la música, los archivos, el Escenario y lo de revisión. No deja si es de un dueño, si hay canciones en las tiendas o dinero por cobrar. Quedan los pagos, las ganancias, la constancia y una huella del correo; si alguna canción estuvo en las tiendas, también nombre y correo, y los dueños los ven en «Ganancias» para pagar lo que llegue tarde.
+  - **En el equipo no se borra nada:** la música queda sin dueño y sube otra vez con la cuenta que entre después. Lo que solo está en la nube se avisa antes, con el camino para traerlo.
+  - **No cubre:** cancelar un cobro automático en Autopilot (se avisa, no se cancela solo), las copias que tengan las empresas de afuera (se vencen solas según cada una), y que un dueño borre la cuenta de otra persona, por ejemplo la de un menor: hoy no hay botón para eso.
+  - **Orden al publicar:** primero el servidor, después el estudio.
 - **Normas leídas (1 ene 2027):** Ley 1581 de 2012, Decreto 1377 de 2013, Decreto 090 de 2018, Circulares SIC 005 de 2017 y 002 de 2024; Ley 1480 de 2011 con la Ley 2439 de 2024 y la sentencia C-192 de 2026; Ley 2489 de 2025 y Decreto 769 de 2026 (menores en internet). Hay un proyecto que cambia la Ley 1581 (282 de 2026, Cámara): mirar en qué quedó antes de publicar.
 - **Solo en español**, también con el estudio en inglés. Falta traducirlo cuando el texto sea definitivo.
-- **Pruebas:** `pruebas/legal.prueba.mjs` (también falla si el servidor le habla a una empresa que la política no nombra) y `pruebas/pantalla/legal.pantalla.js`. **Sin probar:** iPad y celular de verdad, y Safari.
+- **Pruebas:** `pruebas/legal.prueba.mjs` (también falla si el servidor le habla a una empresa que la política no nombra) `pruebas/pantalla/legal.pantalla.js` y `pruebas/pantalla/borrar-cuenta.pantalla.js` (con el servidor y Better Auth de verdad). En el motor de Safari: `pruebas/pantalla/safari-cuenta.js`. El borrado, en el motor de Cloudflare con varias cuentas y apagones: `pruebas/cloudflare-local.mjs` del servidor. **Sin probar:** borrar una cuenta real en Cloudflare, y un iPad y un celular de verdad.
+- **Ojo con las cuentas en Safari:** el estudio y el servidor están en dominios distintos, y la sesión depende de una cookie «partitioned», que Safari acepta desde la versión 26.2 (notas de Apple). En un iPad más viejo la cuenta puede no quedarse abierta. Se arregla de fondo con un dominio propio para los dos.
 
 ## Confirmar el correo y recuperar la contraseña (1 ene 2027, publicada con el sí del Owner, apagada hasta tener la clave)
 
@@ -1558,13 +1579,13 @@ Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el 
 - Karaokes (letra, tiempos y canales), audios de la Librería, portadas propias, álbumes, listas de la Rockola y de la Radio, y el audio de los canales que nacieron de un karaoke o de un audio.
 - **Del Estudio, el trabajo y no el sonido:** mezcla, cortes, notas, arreglos, vistos buenos y una copia de cómo era la canción al pasarla (unos 11 KB en la prueba; el sonido de una de 4:30 ocupa unos 400 MB). El otro equipo lo arma de nuevo con las grabaciones, que ya están en la nube.
 
-**Qué no sube:** el sonido ya armado del Estudio, los sonidos y juegos propios de la Caja de ritmos, los pedales guardados y el máster pagado de RoEx. Una toma de más de 24 MB sigue subiendo en 16 bits; la de 24 queda en el equipo.
+**Qué no sube:** el sonido ya armado del Estudio y el máster pagado de RoEx. Lo que entonces tampoco subía (Caja, pedales, tomas largas completas) está en «Nada se pierde».
 
 **Para que nada se pierda**
 - Que algo falte en un equipo nunca lo borra de la nube. Solo se quita cuando la persona lo quita, y queda 30 días en la papelera.
 - Dos equipos cambian cosas distintas: se juntan. Cambian lo mismo: quedan las dos, y una dice «(versión de este equipo)».
 - Sin internet se sigue trabajando y sube solo al volver, desde donde iba. Mientras se graba, espera.
-- Lo pesado se baja al tocarlo, o con «Traer todo». «Dejar en la nube» libera el equipo, solo si la copia ya está completa.
+- Lo pesado se baja al tocarlo, o con «Traer todo». «Solo en la nube» (antes «Dejar en la nube») libera el equipo, solo si la copia ya está completa.
 - Con datos del celular, los audios grandes esperan wifi si el equipo lo deja saber (Safari no lo dice).
 - Cada cuenta ve solo lo suyo. Nada de aquí es público.
 
@@ -1592,8 +1613,62 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
 - **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
 
-### «Canción nueva» ya no borra lo de la persona — en borrador (1 ene 2027)
+### «Canción nueva» ya no borra lo de la persona — publicada con el sí del Owner (1 ene 2027)
 - **El daño:** al hacer una canción nueva se borraba todo lo que el estudio guardaba en el navegador, menos la Librería. Se iban los pedales guardados, la medida de la tarjeta (Flow 8), la entrada elegida, los loops del Looper, los ajustes de la consola y la lista que protege las tomas del Estudio. Las canciones y las grabaciones no se borraban.
 - **El arreglo:** solo se limpia lo de la canción, con una lista (`SONG_KEYS` en `js/song-voz.js`). Si alguien olvida anotar un dato nuevo, se queda; antes se perdía.
 - **Prueba:** `pruebas/cancion-nueva.prueba.js`. Un dato nuevo del navegador tiene que anotarse: de la canción o de la persona. Comprobado también en Chromium con el estudio abierto.
 - **Lo ya borrado no vuelve:** hay que medir la tarjeta otra vez y volver a guardar esos pedales.
+
+### Nada se pierde — publicada con el sí del Owner (1 ene 2027)
+**Por qué.** El Owner va a grabar en la aplicación de Windows y pidió que todo esté sincronizado: «tiene que ser perfecto, porque yo no puedo perder el trabajo». Se revisó y se encontraron cinco formas de perder algo. Están cerradas.
+
+| Qué pasaba | Cómo queda |
+|---|---|
+| La toma vivía en memoria: si el programa moría grabando, se perdía entera | `js/rescate.js` escribe cada dos segundos lo que entra. Al abrir, vuelve a su canal; si la canción ya no está, queda en Audios |
+| El navegador demora en pasar al disco lo de localStorage: al matarlo faltaban más de 7 segundos de trabajo | Un «diario» en IndexedDB, escrito de verdad. Al abrir, el estudio se pone al día con él |
+| Una grabación solo subía al darle Guardar | La canción se guarda sola después de cada grabación, y sube |
+| Dos equipos con la misma canción: el último pisaba al otro | El servidor responde `cambio` y quedan las dos versiones. Si aquí no se tocó, se actualiza sola |
+| Borrar una toma la quitaba de la nube | Papelera de 30 días, también para las tomas. Recuperarla la deja en Audios |
+
+**También**
+- **La original completa en la nube.** Una toma de más de 24 MB va en FLAC de 24 bits, idéntica muestra por muestra (`exact` en `js/grabar.js`). Si ni así cabe, sube la copia liviana para sonar enseguida y la original por pedazos.
+- **Ahora suben** los pedales guardados, los sonidos y juegos propios de la Caja, lo que hay en el Looper y las capas de la práctica.
+- **El aviso de arriba** (`libreria/src/Sincronia.jsx`), siempre a la vista junto al idioma: «Sincronizado», «Subiendo», «3 por subir», «Sin internet», «Sin guardar» (tocarlo guarda), «Escoge», «Nube llena» o «Solo aquí» si no hay cuenta.
+- **Lo que no cambió no se vuelve a subir**, y «Mi nube» lo dice.
+- **Lo muy grande (200 MB o más) pregunta:** «Solo en este computador» o «También en la nube», con su peso y el espacio que queda. La elección es de cada equipo (`s936_nube_solo_aqui`). Lo que se queda aquí dice que no tiene copia.
+
+**Cuánto pesa.** Un canal en calidad completa son unos 9 MB por minuto. Una canción de 4 minutos con 6 canales, unos 210 MB; en 50 GB caben unas 240.
+
+**Probado**
+- `pruebas/pantalla/rescate.pantalla.js`: programa muerto a los 7 segundos, vuelven 6,1.
+- `sincronizar.pantalla.js` y `nube-todo.pantalla.js`: dos equipos contra el servidor completo, en memoria; sin internet, con cortes a mitad de una subida y guardando en el mismo instante. Una toma de 3 minutos llega idéntica, byte por byte.
+- `safari-nube.js`: motor de Safari; abre el FLAC de 24 bits sin diferencia.
+- La aplicación de escritorio (PR 99 unido en una copia), en Linux, con una tarjeta simulada de 10 entradas: tres canales a la vez sin internet, cerrada, muerta a mitad de una toma; al volver la red suben las nueve y suenan en otro equipo, cada una con lo suyo.
+
+**Sin probar:** un Windows, un iPad y un Flow 8 de verdad, un corte de luz real, la nube real de Cloudflare y un internet lento. El Looper cambiado en dos equipos a la vez guarda los dos, pero el segundo queda aparte y todavía no tiene botón para abrirlo.
+
+**Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
+
+## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
+
+**Pedido.** Que Calíope, conversando, cree instrumentos que sigan la canción. Escogió hacerlo primero con los músicos del estudio; la IA de pago queda para cuando la oiga.
+
+**Qué cambió en la cabina**
+- Un solo puesto, «Invitar músicos», en vez de bajo y batería. Con más de cuatro canales ese botón pasa a la consola, y cuando ya están todos dice «Cambiar la banda».
+- El panel trae el estilo de la banda y los músicos de ese estilo: invitar, quitar o «Invitar a todos». Funciona sin Calíope y sin su clave.
+- El estilo es uno para todos los invitados y no cambia la canción. En él no cuenta la batería escrita a mano.
+- Cada invitado tiene «Qué toca», para darle otro instrumento. Nunca llegan dos iguales ni el mismo que ya grabó la persona (`hire` y `roster` en `js/orquesta.js`).
+- El que no tiene papel en un estilo, o de a tres, descansa callado y vuelve al cambiar. De a tres tocan batería, bajo, acompañante y fondo.
+- Con coro, cada uno crece y baja con las partes. Sin coro, los adornos entran fuertes: en suave casi no tocaban.
+
+**Qué hace Calíope.** Seis acciones nuevas, siempre con permiso y con «Deshacer todo»: `estilo`, `invitar`, `despedir`, `toca` (fuerza), `instrumento` y `entra` (en qué partes suena). El estudio revisa cada una contra lo que hay de verdad (`caliope/src/cabina.mjs`). En la cabina acepta hasta ocho cambios por respuesta. Si solo hay grabaciones, ella misma ofrece invitar músicos.
+
+**Dónde.** `invite`, `crew` y `three` en `js/exportar.js`; `invite`, `setStyle`, `replay`, `dismiss` y `comeBack` en `produccion/src/motor.js`; `Crew` en `Cabina.jsx`; `hacerBanda` en `caliope/src/consola.mjs`. En la nube viajan el estilo y el instrumento de cada invitado, dentro de `plays`.
+
+**Probado.** `pruebas/pantalla/banda-completa.pantalla.js` (`ES=salsa` o `nortena`, `ANCHO` y `ALTO` para iPad y celular), con una guitarra de prueba que se acelera y se frena, y la IA respondiendo de mentira.
+
+**Sin probar:** el oído del Owner, una grabación suya, las respuestas de la IA de verdad (falta `STUDIO_ANTHROPIC_API_KEY`) y un iPad o un celular físicos.
+
+**Orden al publicar:** primero el servidor, después el estudio.
+
+**IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.

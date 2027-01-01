@@ -11,7 +11,7 @@ export async function look(tell) {
   if (state.phase) return; put({ phase: 'mira', why: '' }, tell); try { const d = await call('GET', ''); put({ phase: '', ready: !!d.ready, pay: !!d.pay, why: d.ready ? '' : 'sin_motor' }, tell); } catch (e) { put({ phase: '', ready: false, why: e.code === 'no_esta' ? 'sin_motor' : e.code }, tell); }
 }
 // El género del proveedor más cercano al de la canción.
-export const styleOf = (s) => { s = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const l = [['METAL', /metal/], ['HIPHOP_GRIME', /hip.?hop|rap|trap|regg?a?eton|urban|dembow/], ['REGGAE_DUB', /reggae|dub|ska/], ['ELECTRONIC', /electr|house|techno|dance|edm/], ['ORCHESTRAL', /orques|clasic|sinfon/], ['ROCK_INDIE', /rock|indie|punk/], ['ACOUSTIC', /acust|balada|bolero|folk|bambuco|pasillo|trova|vals/], ['POP', /pop|salsa|cumbia|merengue|vallenato|bachata|tropical/]].find((x) => x[1].test(s)); return l ? l[0] : 'OTHER'; };
+export const styleOf = (s) => { s = String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); const l = [['METAL', /metal/], ['HIPHOP_GRIME', /hip.?hop|rap|trap|regg?a?eton|urban|dembow/], ['REGGAE_DUB', /reggae|dub|ska/], ['ELECTRONIC', /electr|house|techno|dance|edm/], ['ORCHESTRAL', /orques|clasic|sinfon/], ['ROCK_INDIE', /rock|indie|punk/], ['ACOUSTIC', /acust|balada|bolero|folk|bambuco|pasillo|trova|vals/], ['POP', /pop|salsa|cumbia|norten|despecho|corrido|ranchera|merengue|vallenato|bachata|tropical/]].find((x) => x[1].test(s)); return l ? l[0] : 'OTHER'; };
 const loudOf = (much) => (much < 34 ? 'LOW' : much < 75 ? 'MEDIUM' : 'HIGH');
 export async function sample(wav, { at, style, much }, tell) {
   if (state.phase) return null; put({ phase: 'arma', why: '', part: 0 }, tell);
