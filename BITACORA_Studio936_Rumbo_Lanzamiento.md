@@ -28,6 +28,15 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **`node_modules` fuera de git:** estaban subidas las carpetas de instalación de tres aplicaciones (291 archivos que la página no usa). Se sacaron, y `.gitignore` ya las deja por fuera en todas.
 - Sin probar: iPad y celular de verdad, y micrófono real.
 
+## La banda que no sonaba (1 ene 2027, publicada con el sí del Owner)
+Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silencio de los canales a veces no hacía nada. En su captura la Voz estaba en solo 🎧.
+- **Causa:** el solo de un canal calla a todos los demás, también a la banda, y nada lo decía. Además, silenciar un canal en solo no hacía nada, y el solo se guardaba con la canción.
+- **Silencio y solo, iguales en todos los canales:** la bocina dice si el canal se oye o no, por lo que sea, y tocarla siempre hace lo contrario. Callado por el solo de otro, sale en amarillo y punteado. Un solo código (`mixButtons`) para Chart, melodía y canales.
+- **El solo no se guarda** (`getMix` y `setMix` lo quitan): una canción siempre abre con todo sonando.
+- **La Orquesta** dice por qué no suena la banda, con un botón «Oír la banda». Dejó de ser una columna de arriba abajo: es una tarjeta abajo a la derecha, una línea por músico; en celular, desde abajo.
+- **Prueba:** `pruebas/pantalla/banda-suena.pantalla.js` mide el sonido que sale, no solo los botones.
+- Sin probar: el oído de Rafael, su computador y un iPad de verdad.
+
 ## Tres detalles más de pantalla (1 ene 2027, en borrador)
 - **Practicar:** con un instrumento de nombre largo, como «Guitarra española», los ajustes tapaban el nombre del artista en pantallas de 1230 a 1440. Ahora la fila nunca pasa a la izquierda de su columna.
 - **Cabina:** los puestos vacíos («Invitar un bajo») quedaban debajo de un músico. Ahora cada puesto busca lugar según lo que mide la sala. Si no caben los tres, se esconde el último hasta que se mueva un músico.
@@ -38,6 +47,7 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
@@ -58,7 +68,7 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
-- **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
+- **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. El logo 9:36 fijo y grande, el nombre a su tamaño y el icono «Perla» (1 ene), publicados con su sí (PR 110). Sección «Identidad del artista».
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
@@ -76,12 +86,12 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 
 **Antes de vender**
 - Cambiar el motor de separar canales por uno con licencia comercial.
-- Términos y privacidad: puestos y apagados; falta el abogado y los datos de la empresa. Guardar el sí y borrar una cuenta, construido en borrador. Sección «Términos y privacidad».
+- Términos y privacidad: puestos y apagados; falta el abogado y los datos de la empresa. Guardar el sí y borrar una cuenta: publicado el 1 ene 2027 con el sí del dueño; el sí se pide cuando se prendan los textos. Sección «Términos y privacidad».
 - Prender los correos de las cuentas (ya construidos), planes y pagos; dominio propio.
 - Karaokes, audios, álbumes y el trabajo del Estudio en la nube: publicado con su sí (1 ene 2027). Falta probarlo con sus canciones y en su iPad. Sección «Mi nube».
 
 **Más adelante**
-- Reguetón, afro, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
+- Corrido tumbado, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
 - Conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
 
 ---
@@ -755,7 +765,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 ## Empezar una canción (1 ene 2027, publicada)
 
 - Maqueta aprobada: `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?», una vez por pestaña: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se apaga con «Preguntarme cada vez que entro». En Librería → Composiciones, el botón principal es «Empezar una canción» y abre lo mismo; también el de «Nueva canción» de Componer (salió `openNewSongModal`).
-- **Con un ritmo:** los 22 estilos, para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
+- **Con un ritmo:** los 24 estilos (eran 22), para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
 - **Formas, acordes y tonos:** `empezar/src/plantillas.mjs`, estilo por estilo. Salsa en La menor con montuno; cumbia en Re menor con gaitas, de tónica y dominante; bolero en Do mayor con el cuarto grado menor en el coro. Los tempos salen de `libreria/src/banda.mjs`; el estudio no pasa de 160, así que el drum and bass llega hasta ahí. **Los juzga el Owner con su oído.**
 - **Nace en Composiciones:** `js/empezar.js` guarda primero la abierta, sin preguntar (`beforeNewSong(nombre, true)`; solo pregunta si no se pudo guardar), agrega la nueva y la abre. La canción de muestra sin tocar no se guarda ni cuenta como «Sigue donde ibas» (`isSample`).
 - **Cambiar el nombre no la duplica:** el proyecto lleva el número de su canción (`cancionId`) y `openItem` la reconoce por él. Una copia hecha con «Duplicar» recibe el suyo.
@@ -764,6 +774,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Por dentro:** React en `empezar/`, puerta en `js/empezar.js`; se baja mientras corre el video.
 - **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular), y `empezar-safari.js` en el motor de Safari.
 - **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
+
+## Reguetón, norteña y despecho (1 ene 2027, publicada con el sí del Owner)
+
+- **Pedido del Owner:** sumar lo que más se vende: reguetón, norteña mexicana y despecho colombiano. Ahora son 24 estilos. Salen en «Empezar una canción», en Estilo, en la banda de la consola, en el panel de batería, en el Looper y en la Caja.
+- **El reguetón ya estaba, escondido:** se llamaba «Dembow». Ahora dice «Reguetón» en todas partes (por dentro sigue siendo `dembow`, para no dañar canciones guardadas). Además, la canción tocaba una batería vieja, distinta de la que se oía al escogerlo: bombo en tres golpes y caja en dos. Ya suena igual en los dos lados, con la batería Urbana. **Cambia también en las canciones de dembow ya guardadas**, menos donde la persona escribió su propia batería.
+- **Norteña** (Sol mayor, 112): contrabajo en cada tiempo, bajo sexto en medio, tarola y acordeón a dos voces que contesta al final de cada frase. El bajo sexto es la guitarra de acero: no hay uno grabado.
+- **Despecho** (La menor, 120): bajo y guitarra derechos, requinto a dos voces, cuerdas y trompetas que contestan en el coro (`coro` y `dos` en `js/orquesta.js`). El requinto es la guitarra española.
+- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 esperan a que el estudio cuente en tres.
+- `nivel` en `js/orquesta.js` sube a un músico que queda por debajo; se midió con la banda de la consola.
+- La batería que se baja al exportar es la que suena (`drumKit`), no la que decía el estilo viejo.
+- **Sin probar:** al oído. Acordes, tempos y melodías los juzga el Owner.
+- **Ideas sin construir:** corrido tumbado, vallenato, bachata y merengue (estos dos ya tienen ritmo de batería, falta la banda).
 
 ## Estudio final (31 dic 2026, publicado)
 
@@ -871,6 +893,16 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad.
 - **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor. En el motor de Safari, `pruebas/pantalla/identidad-safari.js` (1376, 1194, 834 y 447 px): letras, logo y foto, guardar, la ventana, el Escenario y la hoja; no salió ninguna falla que corregir.
 - **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
+
+### El nombre a su tamaño y el logo entero (1 ene 2027, publicado con el sí del Owner: PR 110 y PR 16 del servidor)
+- **Lo que vio el Owner:** «el nombre salió grandísimo y achicaron el icono de 936»; «desproporcionado y blanco, antes era diferente». Tenía razón: el letrero se estiraba hasta llenar el espacio, así que entre más corto el nombre, más grande; para hacerle campo el logo había bajado de 84 a 58 px; y la letra iba de blanco al color.
+- **Ahora:** cada renglón del nombre mide a lo más 38 px de alto (30 al lado del título), con el tope `renglon` de `letrero()`. Un solo color, sin blanco; solo la Portada conserva la luz blanca, para leerse sobre la foto. Quien no ha escogido nada lo ve en cursiva turquesa, parecido a como era. Lo que cada uno ya escogió se respeta.
+- **De paso:** «Composer Station» ya no queda apagado detrás de la foto de la Portada, porque la decoración salió de ahí.
+- **El logo 9:36, fijo** (el Owner, 1 ene: «perdió protagonismo, debería ser inamovible»; «se ve oscuro»): es igual para todos y tiene la izquierda para él. Mide hasta 256 px de ancho; antes el dibujo medía unos 75. Ahora sale también en iPad parado y celular, donde no salía. Se volvió a trazar encima del original, con plata y cobre más claros: `docs/Studio_936_logo.svg` y, sin la palabra, `docs/Studio_936_marca_logo.svg` (celular). El nombre del archivo lleva `_logo` porque `visuales.js` lo busca así en los visuales claros. La palabra está trazada con Liberation Serif (licencia SIL Open Font).
+- **La identidad del artista pasa a la derecha, debajo del tempo.** Ahí tiene su sitio en todos los tamaños y no toca el logo. Le gustó mucho la decoración, y esa se conserva igual.
+- **En Safari** la fila de la canción era más ancha que su columna en iPad acostado, en Practicar, y se montaba en la identidad. La columna del centro ahora dice su ancho (`js/mandos.js`).
+- **El icono de la aplicación:** el Owner escogió «Perla» (fondo claro, 9:36 oscuro y cobre). Lo arma `node herramientas/icono.js` en `docs/app`: página, iPad, Android, `icono.ico` para Windows e `icono-mac-1024.png` para Mac. Por debajo de 27 px va sin las cuerdas, para que se lea en la barra de tareas.
+- **Prueba:** `identidad.pantalla.js` mide un nombre corto en las cinco letras: alto del logo, tamaño y color.
 
 ## Trabajar sin internet (1 ene 2027, publicada con el sí del Owner)
 
@@ -1036,7 +1068,7 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
 - **Apagado:** mientras falte un dato o `revisado` no sea `true`, el estudio se ve igual que hoy y la página de afuera dice «Estamos preparando este texto». Para revisarlo: `?borrador` en la dirección del estudio. El Estatuto del Consumidor (art. 37) no deja tener espacios en blanco en un contrato así.
 - **Para prenderlo:** llenar `datos.mjs`, poner `revisado: true`, compilar `legal/` y `libreria/`, subir sus versiones, correr `sin-internet.js` y contarlo en el manual.
 - **Publicado apagado** el 1 ene 2027 con el sí del Owner («Muy bien», PR 106): está puesto y no se ve. En la página real, entrar y crear cuenta siguen igual.
-- **Lo que la ley pide para cumplirlos (en borrador, espera su sí; servidor `src/cuenta.js`):**
+- **Lo que la ley pide para cumplirlos (publicado el 1 ene 2027 con su sí; servidor `src/cuenta.js`):**
   - **La constancia:** qué texto, qué versión, la huella del texto y la fecha, que la pone el servidor (`legal_yes`). Cada aceptación es un renglón y no se cambia. La persona ve la fecha en «Mi cuenta».
   - **Las cuentas de antes:** cuando los textos se prendan, una cuenta que no ha dicho sí espera afuera: no sube ni baja nada, y el estudio lo avisa sin taparle el trabajo. Puede aceptar, decir «Ahora no» o borrar su cuenta. Si el servidor no contesta, entra como siempre y se pregunta después. Subir `VERSION` en `datos.mjs` lo pide otra vez a todos.
   - **Borrar la cuenta completa:** botón en «Mi cuenta», con la contraseña. Este sí se ve apenas se publique, aunque los textos sigan apagados. Borra la cuenta, la música, los archivos, el Escenario y lo de revisión. No deja si es de un dueño, si hay canciones en las tiendas o dinero por cobrar. Quedan los pagos, las ganancias, la constancia y una huella del correo; si alguna canción estuvo en las tiendas, también nombre y correo, y los dueños los ven en «Ganancias» para pagar lo que llegue tarde.
@@ -1572,3 +1604,9 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Lo que ya sonó se sigue pagando**, y la canción queda en el catálogo. Una vez fuera se puede borrar o enviar otra vez a revisión.
 - Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
 - **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
+
+### «Canción nueva» ya no borra lo de la persona — en borrador (1 ene 2027)
+- **El daño:** al hacer una canción nueva se borraba todo lo que el estudio guardaba en el navegador, menos la Librería. Se iban los pedales guardados, la medida de la tarjeta (Flow 8), la entrada elegida, los loops del Looper, los ajustes de la consola y la lista que protege las tomas del Estudio. Las canciones y las grabaciones no se borraban.
+- **El arreglo:** solo se limpia lo de la canción, con una lista (`SONG_KEYS` en `js/song-voz.js`). Si alguien olvida anotar un dato nuevo, se queda; antes se perdía.
+- **Prueba:** `pruebas/cancion-nueva.prueba.js`. Un dato nuevo del navegador tiene que anotarse: de la canción o de la persona. Comprobado también en Chromium con el estudio abierto.
+- **Lo ya borrado no vuelve:** hay que medir la tarjeta otra vez y volver a guardar esos pedales.

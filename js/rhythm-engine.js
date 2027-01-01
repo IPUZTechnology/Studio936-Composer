@@ -111,7 +111,15 @@ window.Studio936Rhythms = {
         help:'Afrobeats: bajo tipo "log drum" con rebote sincopado (no four-on-the-floor), acordes escasos y en llamada-respuesta. Base moderna afro/amapiano-influenciada, no una imitación de house con otro nombre.'
     },
     dembow:{
-        label:'Dembow', swing:0, bass:[0,6,10], chord:[3,11], ghost:[], arp:false, pad:false,
+        label:'Reguetón', swing:0, bass:[0,6,10], chord:[3,11], ghost:[], arp:false, pad:false,
         help:'Dembow/reggaetón: el patrón "boom-ch-boom-chick" clásico del género — bombo pegado exacto al bajo, acorde sincopado marcando el "ch". Muy cuantizado, sin swing, así es el dembow real.'
+    },
+    nortena:{
+        label:'Norteña', swing:0, bass:[0,4,8,12], chord:[2,6,10,14], ghost:[], arp:false,
+        help:'Norteña: el bajo cae en cada tiempo y el bajo sexto contesta en medio, como en la polca y el corrido. El acordeón adorna entre frase y frase.'
+    },
+    despecho:{
+        label:'Despecho', swing:0, bass:[0,8], chord:[4,12], ghost:[6,14], arp:false,
+        help:'Despecho: música popular colombiana. Bajo y guitarra derechos, requinto que contesta a dos voces y trompetas en el coro.'
     }
 };

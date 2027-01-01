@@ -63,7 +63,7 @@ html.s936-rolling .s936lcd .reel{animation-play-state:running}
 @media (prefers-reduced-motion:reduce){.s936lcd .reel,.s936deck .halo{animation:none!important}}
 /* La grabadora en todo el centro, con la canción debajo; el logo y el tempo a los lados. */
 @media (min-width:1051px){
-  body:is(#s936deck,*) header{display:grid!important;grid-template-columns:minmax(150px,1fr) auto minmax(max-content,1fr)!important;grid-template-rows:auto auto!important;grid-template-areas:none!important}
+  body:is(#s936deck,*) header{display:grid!important;grid-template-columns:minmax(150px,1fr) minmax(min(620px,calc(100vw - 610px)),auto) minmax(max-content,1fr)!important;grid-template-rows:auto auto!important;grid-template-areas:none!important}
   body:is(#s936deck,*) header .brand{grid-area:1/1/3/2!important}
   body:is(#s936deck,*) header .transport{grid-area:1/2/2/3!important}
   body:is(#s936deck,*) header .tempo-zone{grid-area:1/3/2/4!important}

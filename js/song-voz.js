@@ -113,5 +113,12 @@
     if (pending.voz || pending.estructura || pending.canales || pending.chart || pending.orquesta || pending.bloques || pending.capas || pending.produccion) localStorage.setItem(PROJECT_KEY, JSON.stringify(open(pending)));
   } catch (_) {}
 
-  window.Studio936SongVoz = { attach, open, hasUnsaved };
+  // «Canción nueva»: se limpia solo lo de la canción. Lo de la persona y su equipo (pedales guardados, la medida de su tarjeta, sus loops, la consola)
+  // se queda. Es una lista de lo que se borra, y no de lo que se salva: si alguien olvida anotar algo aquí, no se pierde nada.
+  // pruebas/cancion-nueva.prueba.js exige que todo nombre nuevo esté anotado de un lado o del otro.
+  const SONG_KEYS = [NOTES_KEY, STRUCTURE_KEY, TAKES_KEY, LANES_KEY, MIX_KEY, ...Object.values(CHART_KEYS), CHART_SAFE, CHART_BACKUP, ROOM, 's936_orquesta_v1', 's936_bloques_v1', 's936_capas_v1',
+    's936_section_lyrics_v1', 's936_suitepro_compose_v1', 's936_chart_inst_v1', 's936_chart_focus_section_v1', 's936_chart_navigation_v1', 's936_acordes_revisados_v1', 's936_secciones_ocultas_v1', 's936_tambores_v1', 's936_caja_v1'];
+  const clear = () => SONG_KEYS.forEach((k) => localStorage.removeItem(k));
+
+  window.Studio936SongVoz = { attach, open, hasUnsaved, clear, SONG_KEYS };
 })();

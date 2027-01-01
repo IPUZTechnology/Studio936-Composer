@@ -992,7 +992,7 @@ function playSongDrumLane(laneId,velocity,pattern,when){
 }
 // La batería que pone el estudio cuando nadie escribió una: los ritmos de js/ritmos.js, más suaves o más fuertes según la parte, con redoble cada cuatro compases.
 // En salsa, cumbia y bolero no hay batería: la percusión la lleva la orquesta, y si está apagada suena aquí. null: sigue la de siempre.
-const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae'];
+const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae','dembow','nortena','despecho'];
 function autoDrums(sectionKey,step,bar){
     const style = practiceStyle || project.style, R = window.Studio936Ritmos, orq = window.Studio936Orquesta;
     if(Object.values(project.drumPatterns?.[sectionKey]?.lanes || {}).some(lane=>Object.keys(lane?.hits || {}).length)) return null;
@@ -1001,7 +1001,7 @@ function autoDrums(sectionKey,step,bar){
     if(!R || !AUTO_DRUMS.includes(style)) return null;
     const force = /intro|outro/.test(key) ? 0 : /chorus|solo/.test(key) && !/prechorus/.test(key) ? 2 : 1, all = R.GENRES.find(g=>g.id===style).variants, p = R.preset(style,all[Math.min(force,all.length-1)]);
     const list = R.at({...p, fill:force ? (at%8===7 ? 2 : 1) : 0, crash:force===2 && at%8===0}, at%4*16+s, 4), late = orq?.on() ? 0 : 15/(project.bpm||95);
-    return {kit:p.kit === 'soft' || style === 'metal' ? p.kit : 'studio', hits:list.map(h=>({laneId:h.id,velocity:h.vel*(style === 'jazz' ? 1 : .72),late:h.late*late}))};
+    return {kit:['soft','urban'].includes(p.kit) || style === 'metal' ? p.kit : 'studio', hits:list.map(h=>({laneId:h.id,velocity:h.vel*(style === 'jazz' ? 1 : .72),late:h.late*late}))};
 }
 function scheduleSongDrums(sectionKey,step,when,bar){
     if(channelMix.drums.mute) return [];
@@ -1729,9 +1729,9 @@ function bassPatternNote(bass,chordNotes,step,style){
     if(style==='blues') return whileInRange(step%6===0?bass+7:bass,31,55);
     if(style==='bossa') return whileInRange((step===0||step===8)?bass:bass+7,31,55);
     if(style==='funk') return whileInRange((step===6||step===14)?bass+7:bass,31,55);
-    if(style==='bolero') return whileInRange((step===8)?bass+7:bass,31,55);
+    if(style==='bolero' || style==='despecho') return whileInRange((step===8)?bass+7:bass,31,55);
     if(style==='salsa') return whileInRange((step===7||step===14)?bass+7:(step===10?bass+12:bass),31,55);
-    if(style==='cumbia') return whileInRange((step===4||step===12)?bass+7:bass,31,55);
+    if(style==='cumbia' || style==='nortena') return whileInRange((step===4||step===12)?bass+7:bass,31,55);
     if(style==='reggae') return whileInRange((step===8)?bass+7:bass,31,55);
     return whileInRange(bass,31,55);
 }
@@ -3476,7 +3476,7 @@ function installStudio936AppBridge(){
         getSongPositionSeconds,
         getChannelMix,
         onOtherAudio,
-        drumKit: (section) => String(defaultDrumPattern(section)?.kit || 'studio'),
+        drumKit: (section) => String(autoDrums(section || currentSectionKey() || 'intro',0,0)?.kit || defaultDrumPattern(section)?.kit || 'studio'),
         setChannelMute,
         setChannelVolume,
         setChannelPan,
@@ -3584,11 +3584,8 @@ function installStudio936AppBridge(){
                 if(titleOverride) sessionStorage.setItem('s936_new_title', titleOverride);
                 if(authorOverride) sessionStorage.setItem('s936_new_author', authorOverride);
                 localStorage.setItem('studio936ComposerV25SongStructure', JSON.stringify(blank));
-                // Limpiar TODOS los cachés s936_ del Chart y Structure,
-                // pero NUNCA la librería del usuario (s936_library_v2)
-                Object.keys(localStorage)
-                    .filter(k => k.startsWith('s936_') && !k.startsWith('s936_library'))
-                    .forEach(k => localStorage.removeItem(k));
+                // Solo lo de la canción: los pedales guardados y la medida de la tarjeta son de la persona (js/song-voz.js).
+                window.Studio936SongVoz.clear();
                 setTimeout(() => location.reload(), 80);
                 return true;
             } catch(e) { console.warn('newSong error:', e); return false; }
