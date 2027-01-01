@@ -1,0 +1,10 @@
+{
+  "name": "s936-registrar",
+  "private": true,
+  "description": "«Registrar la canción», en React. El sitio no compila: app.js y registrar.css son el resultado de `npm run build` y se suben a git.",
+  "scripts": {
+    "build": "esbuild src/main.jsx --bundle --minify --jsx=automatic --charset=utf8 --target=es2020 --define:process.env.NODE_ENV='\"production\"' --legal-comments=inline --outfile=app.js && esbuild src/registrar.css --bundle --minify --target=chrome111,safari16 --charset=utf8 --outfile=registrar.css"
+  },
+  "dependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
