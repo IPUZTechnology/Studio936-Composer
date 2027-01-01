@@ -20,7 +20,7 @@ async function packSoft(x) { const g = packing(x); let r = g.next(), t = perform
 export function unpack({ n, top, parts }) { const x = new Float32Array(n), g = top / FULL; for (const [a, o] of parts) for (let k = 0, i = a; k < o.length; k += 3) x[i++] = ((o[k] | (o[k + 1] << 8) | (o[k + 2] << 16)) << 8 >> 8) * g; return x; }
 
 export async function list() { let l = []; try { l = await run('canciones', 'readonly', (s) => s.getAll()) || []; } catch (_) {} for (const v of spare.values()) l = [...l.filter((x) => x.id !== v.meta.id), v.meta]; return l.sort((a, b) => b.at - a.at); }
-const sheet = ({ tracks, ...head }) => ({ ...head, tracks: tracks.map(({ id, name, sound, gain, pan, lane, fx, guest, h, sounds }) => ({ id, name, sound, gain, pan, lane, fx, guest, h, sounds: sounds.map((x) => ({ rate: x.rate, chans: x.chans.length })) })) });
+const sheet = ({ tracks, ...head }) => ({ ...head, tracks: tracks.map(({ id, name, sound, gain, pan, lane, fx, guest, plays, h, sounds }) => ({ id, name, sound, gain, pan, lane, fx, guest, plays, h, sounds: sounds.map((x) => ({ rate: x.rate, chans: x.chans.length })) })) });
 // song.tracks[].sounds: [{ rate, chans: [Float32Array…] }], primero como sonó y después cada toma por separado. Falso: no cupo, y queda solo mientras la página siga abierta.
 export async function put(meta, song) { const m = await copyIn(meta, song); if (!m.loose) return m; spare.delete(m.id); await clean(); return copyIn(meta, song); } // si no cupo, se suelta lo ya hecho (se puede rehacer) y se prueba otra vez
 async function copyIn(meta, song) {
@@ -57,8 +57,12 @@ async function inherit(m, was, song) {
   const same = (t) => !!t.h && head.tracks.find((x) => x.id === t.id)?.h === t.h, voice = (t) => t.sound === 'voz' || !!m.st?.voz?.[t.id], lanes = song.tracks.filter((t) => t.lane), all = lanes.length === head.tracks.filter((t) => t.lane).length && lanes.every(same), voices = all || (head.tracks.filter((t) => t.lane && voice(t)).length === lanes.filter(voice).length && lanes.filter(voice).every(same));
   for (const t of song.tracks) { const o = t.h && head.tracks.find((x) => x.id === t.id); if (!o || o.h !== t.h) continue; for (const x of ['b:', ...((m.st?.edit?.[t.id]?.clips ? all : !voice(t) || voices) ? ['f:', 'd:'] : [])]) { const k = '~' + x + t.id, l = [k, ...(await run('audio', 'readonly', (s) => s.getAllKeys(IDBKeyRange.bound(from + k + '.', from + k + '.\uffff')))).map((q) => q.slice(from.length))]; for (const q of l) { const r = await run('audio', 'readonly', (s) => s.get(from + q)); if (r) await run('audio', 'readwrite', (s) => s.put({ ...r, k: m.id + '|' + m.rev + '|' + q })); } } }
 }
-// Un músico invitado desde la cabina se suma a la copia.
-export async function addTrack(meta, song) { const s = spare.get(meta.id); if (s) { s.song = song; return; } const i = song.tracks.length - 1, key = meta.id + '|' + meta.rev + '|', t = song.tracks[i]; for (let c = 0; c < t.sounds[0].chans.length; c++) { const p = pack(t.sounds[0].chans[c]); await run('audio', 'readwrite', (a) => a.put({ k: key + [i, 0, c].join('.'), ...p })); } await run('audio', 'readwrite', (a) => a.put({ k: key, head: sheet(song) })); }
+// Un músico invitado se suma, cambia lo que toca o se va: se vuelven a guardar los canales desde el suyo. Todo de una vez: si algo falla, queda la copia de antes.
+export async function rewrite(meta, song, from) {
+  const s = spare.get(meta.id); if (s) { s.song = song; return; } const key = meta.id + '|' + meta.rev + '|', l = [];
+  for (let i = from; i < song.tracks.length; i++) for (let j = 0; j < song.tracks[i].sounds.length; j++) for (let c = 0; c < song.tracks[i].sounds[j].chans.length; c++) l.push({ k: key + [i, j, c].join('.'), ...await packSoft(song.tracks[i].sounds[j].chans[c]) });
+  await run('audio', 'readwrite', (a) => { l.forEach((r) => a.put(r)); for (let c = 0; c < 2; c++) a.delete(key + [song.tracks.length, 0, c].join('.')); a.put({ k: key, head: sheet(song) }); });
+}
 export async function drop(id) { spare.delete(id); try { await run('canciones', 'readwrite', (s) => s.delete(id)); await run('audio', 'readwrite', (s) => s.delete(all(id))); } catch (e) { console.warn('[Estudio] quitar', e); } }
 
 // En qué va cada canción y qué le falta, en palabras. rel: lo que dice la revisión, si ya se envió.
