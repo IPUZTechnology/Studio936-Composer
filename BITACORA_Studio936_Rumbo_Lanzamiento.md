@@ -14,6 +14,19 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 2. **«Empezar una canción»**: publicada (1 ene 2027, con el sí del Owner), con la guía al día. Falta su oído, sobre todo salsa, cumbia y bolero. Está en su sección.
 3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
 
+## Todo el estudio, probado junto (1 ene 2027)
+Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un cliente nuevo, sin cuenta, del video de entrada a «Enviar a revisión», en portátil (1366), iPad acostado y parado, y celular. Todo abre sin errores. Se corrigieron siete detalles de pantalla; el sonido no se tocó:
+- **Encabezado en iPad acostado:** el tempo se salía del borde.
+- **Practicar en iPad acostado:** el botón de ajustes tapaba el logo.
+- **Mi voz en portátil:** la barra se montaba. Ahora baja a dos filas.
+- **Cántalo:** los nombres largos de los instrumentos se pisaban.
+- **Caja de ritmos en portátil:** las perillas tapaban «Repetir solo»; el nombre va al lado de cada una. En iPad, los botones del lado ya no se salen.
+- **Librería en celular:** «Empezar una canción» tapaba «Volver».
+- **Cabina:** con más de cuatro músicos los nombres se montaban, y en celular las partes salían cortadas.
+- **Prueba nueva:** `pruebas/pantalla/recorrido.pantalla.js` hace ese recorrido en los cuatro tamaños y avisa si algo se sale, se corta o se monta. Correrla antes de publicar cualquier pantalla. En Safari: `QUE=detalles node pruebas/pantalla/safari.js`.
+- **Clases de la Librería:** todas las áreas comparten una sola hoja de estilo; cada área nueva usa su propio prefijo. Negocio y Mi nube chocaron por usar los dos `n-`.
+- Sin probar: iPad y celular de verdad, y micrófono real.
+
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**

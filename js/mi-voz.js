@@ -35,7 +35,7 @@
 
   function styles() {
     if ($('s936mv-css')) return; const s = el('style'); s.id = 's936mv-css'; s.textContent = `
-.s936mv{display:flex;align-items:center;gap:14px;min-height:62px;padding:8px 14px;border-radius:15px;background:#0f191b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);font:600 14px/1.3 Inter,system-ui,sans-serif;color:#dbe9e6}.s936mv *{box-sizing:border-box}
+.s936mv{display:flex;flex-wrap:wrap;align-items:center;gap:14px;min-height:62px;padding:8px 14px;border-radius:15px;background:#0f191b;box-shadow:inset 0 0 0 1px rgba(255,255,255,.09);font:600 14px/1.3 Inter,system-ui,sans-serif;color:#dbe9e6}.s936mv *{box-sizing:border-box}
 .s936mv.is-rec{background:#241214;box-shadow:inset 0 0 0 1.500px #ff5148}
 .s936mv>*{flex:none}.s936mv button{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 15px;border:0;border-radius:11px;background:rgba(255,255,255,.075);color:#e8f4f2;font:700 14px/1 Inter,system-ui,sans-serif;white-space:nowrap;cursor:pointer}
 .s936mv button:hover{background:rgba(255,255,255,.14)}.s936mv button:disabled{opacity:.45;cursor:default}.s936mv button.is-go{background:#26e8e0;color:#04211f;font-weight:800}.s936mv button.is-go:hover{background:#5ff1eb}
@@ -46,11 +46,11 @@
 .s936mv-tone>span{display:flex;flex-direction:column;gap:6px;width:150px;color:var(--c);font-size:13px;line-height:1}
 .s936mv-line{display:flex;align-items:center;height:8px;border-radius:9px;background:linear-gradient(90deg,rgba(255,200,87,.28) 38%,rgba(38,232,224,.6) 38% 62%,rgba(255,200,87,.28) 62%)}.s936mv-line i{flex:none;width:14px;height:14px;margin-left:-7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px #0b1214;transform:translateX(var(--x,75px));transition:transform .09s linear;opacity:var(--o,0)}
 .s936mv canvas{width:190px;height:44px;border-radius:8px;background:rgba(38,232,224,.08)}
-.s936mv-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}.s936mv label{display:flex;align-items:center;gap:9px;height:44px;color:#b9cbc8;white-space:nowrap;cursor:pointer}.s936mv input[type=range]{width:88px;height:34px;margin:0;accent-color:#26e8e0;cursor:pointer}.s936mv input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#26e8e0}
+.s936mv-end{display:flex;flex:0 1 auto;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:8px;margin-left:auto}.s936mv label{display:flex;align-items:center;gap:9px;height:44px;color:#b9cbc8;white-space:nowrap;cursor:pointer}.s936mv input[type=range]{width:88px;height:34px;margin:0;accent-color:#26e8e0;cursor:pointer}.s936mv input[type=checkbox]{width:19px;height:19px;margin:0;accent-color:#26e8e0}
 .s936mv-time{display:flex;align-items:center;border-radius:11px;background:rgba(255,255,255,.045);font-size:13px;color:#b9cbc8}.s936mv-time button{width:38px;padding:0;background:none;font-size:18px}
 .s936mv-pts{display:flex;flex-direction:column;gap:3px;font-size:12.500px;line-height:1;color:#a9beba}.s936mv-pts b{font-size:20px;color:#26e8e0}.s936mv button.is-tune{background:rgba(38,232,224,.16);box-shadow:inset 0 0 0 1.500px rgba(38,232,224,.6)}
 .s936mv :is(button,input):focus-visible{outline:2px solid #00ffcc;outline-offset:2px}.s936-ch-sheetline{position:relative}.s936mv-ink{position:absolute;left:0;top:0;pointer-events:none}
-@media (max-width:1240px){.s936mv{flex-wrap:wrap}.s936mv-end{flex:1 1 auto}}@media (max-width:760px){.s936mv{gap:10px;padding:10px}.s936mv-say{flex:1 1 100%}.s936mv-end{margin-left:0;justify-content:flex-start}.s936mv-mic{flex:1 1 auto!important}.s936mv-bar{flex:1 1 100px!important}}`; document.head.append(s);
+@media (max-width:760px){.s936mv{gap:10px;padding:10px}.s936mv-say{flex:1 1 100%}.s936mv-end{margin-left:0;justify-content:flex-start}.s936mv-mic{flex:1 1 auto!important}.s936mv-bar{flex:1 1 100px!important}}`; document.head.append(s);
   }
 
   // h: lo que sabe la entrada: { on() si está escogida la voz, beat() en segundos, plain() a su tempo y en su tono, toPlain(), start() cuenta y arranca, go() arranca ya, to(key, bar), halt(), playing(),
