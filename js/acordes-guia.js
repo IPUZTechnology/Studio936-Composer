@@ -94,7 +94,7 @@
       // Una sección que se repite comparte acordes: cuentan las melodías de todas sus vueltas.
       const turns = b.keys.map((k) => guide().getNotes(k).filter((n) => n.bar === b.bar)), segs = b.chords.length ? b.chords : [{ beat: 0, name: '' }], used = new Set();
       segs.forEach((s, i) => {
-        const to = segs[i + 1] ? segs[i + 1].beat : 4, from = i ? s.beat : 0, cut = (list) => list.filter((n) => n.beat >= from && n.beat < to).map((n) => ({ ...n, beat: n.beat - from }));
+        const to = segs[i + 1] ? segs[i + 1].beat : root.Studio936Compas?.n?.() || 4, from = i ? s.beat : 0, cut = (list) => list.filter((n) => n.beat >= from && n.beat < to).map((n) => ({ ...n, beat: n.beat - from }));
         bars.push({ section: b.section, label: b.label, bar: b.bar, filler: b.filler, repeats: b.keys.length, beat: s.beat, chord: s.name, from, to, mine: cut(turns.find((t) => t.length) || []), notes: cut(turns.flat()).filter((n) => { const id = n.beat + from + ':' + n.midi + ':' + n.duration; return !used.has(id) && used.add(id); }) });
       });
     });

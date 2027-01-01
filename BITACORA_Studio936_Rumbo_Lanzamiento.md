@@ -47,6 +47,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Bambuco y pasillo** (1 ene): construidos, con el estudio contando en 6/8 y 3/4. Faltan su oído y su sí para publicar. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
@@ -64,7 +65,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA. Too Lost (30 dic, leído por buscador; su portal no deja entrar a programas): OAuth 2.0 con autorización de la persona, base `api.toolost.com/v1`, permisos `read:catalog`, `read:earnings` y `write:releases`, audio WAV, FLAC o MP3. **Decidido por el Owner (30 dic): una sola cuenta de Studio 9:36** publica por todos los artistas; el estudio revisa, recibe, descuenta su comisión y le paga a cada uno. Falta que el distribuidor lo confirme por escrito. No se publica nada de verdad hasta tener ese acuerdo. **Precio de la API (documentación, 30 dic):** gratis hasta 5.000 llamadas al mes (60 por minuto; al llegar al tope se bloquea), 99 USD con 250.000 y 999 USD con 3.000.000. Ambiente de pruebas gratis y sin medir en `api-sandbox.toolost.com/v1`, con sus propias credenciales. Falta la lista de operaciones y leer el «API Agreement».
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
-- Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
+- Bandola colombiana. (El tiple, el bambuco en 6/8 y el pasillo en 3/4 ya están construidos.)
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
@@ -792,7 +793,7 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 - **El reguetón ya estaba, escondido:** se llamaba «Dembow». Ahora dice «Reguetón» en todas partes (por dentro sigue siendo `dembow`, para no dañar canciones guardadas). Además, la canción tocaba una batería vieja, distinta de la que se oía al escogerlo: bombo en tres golpes y caja en dos. Ya suena igual en los dos lados, con la batería Urbana. **Cambia también en las canciones de dembow ya guardadas**, menos donde la persona escribió su propia batería.
 - **Norteña** (Sol mayor, 112): contrabajo en cada tiempo, bajo sexto en medio, tarola y acordeón a dos voces que contesta al final de cada frase. El bajo sexto es la guitarra de acero: no hay uno grabado.
 - **Despecho** (La menor, 120): bajo y guitarra derechos, requinto a dos voces, cuerdas y trompetas que contestan en el coro (`coro` y `dos` en `js/orquesta.js`). El requinto es la guitarra española.
-- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 esperan a que el estudio cuente en tres.
+- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 no están. El estudio ya cuenta en tres (sección «Bambuco y pasillo»): para agregarlos falta su banda y su ritmo.
 - `nivel` en `js/orquesta.js` sube a un músico que queda por debajo; se midió con la banda de la consola.
 - La batería que se baja al exportar es la que suena (`drumKit`), no la que decía el estilo viejo.
 - **Sin probar:** al oído. Acordes, tempos y melodías los juzga el Owner.
@@ -965,7 +966,7 @@ Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para pub
 - **Cómo toca** (`js/tiple.js`): arma el acorde en sus cuatro órdenes, cerca de la cejuela y sin notas de fuera. El solista pica las tres de arriba.
 - **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
 - **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
-- **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
+- **Falta:** su oído; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
@@ -1676,6 +1677,19 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Sin probar:** un Windows, un iPad y un Flow 8 de verdad, un corte de luz real, la nube real de Cloudflare y un internet lento. El Looper cambiado en dos equipos a la vez guarda los dos, pero el segundo queda aparte y todavía no tiene botón para abrirlo.
 
 **Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
+
+## Bambuco y pasillo: el estudio cuenta en 6/8 y 3/4 (1 ene 2027, construido; espera el sí del Owner)
+
+**Pedido del Owner:** los dos ritmos, con el tiple, y a varios tempos (bambuco 90, 100 y 120; pasillo hasta 130 o 140). También que se vean junto a la cumbia: van en «Latinos», en Estilo y en «Empezar una canción». Se propuso un grupo «Colombianos» y el Owner prefirió dejarlos todos en «Latinos» (1 ene 2027).
+
+- **El compás lo manda el estilo** (`js/compas.js`): bambuco en 6/8, pasillo en 3/4 y los demás en 4/4. No se guarda nada nuevo en la canción. Por dentro todo sigue en negras: los dos duran tres (doce semicorcheas) y solo cambia dónde cae el pulso. Quien necesite el compás pregunta ahí; nadie vuelve a escribir un 4 o un 16 a mano.
+- **El tempo:** `project.bpm` siempre va en negras. En 6/8 se muestra la negra con puntillo, como la cuenta el músico: 100 en pantalla son 150 por dentro. Topes: 60 a 160 pulsos en el bambuco y 60 a 220 en el pasillo.
+- **Lo que separa a los dos es el bajo.** En el bambuco calla el primer golpe y entra en la tercera y la quinta corchea; en el pasillo cae en el uno. Fuentes: el estudio de ACMUS en ISMIR 2020 (program.ismir2020.net, artículo 156), el método de bambuco de la Universidad del Valle y el trabajo sobre el pasillo de la UIS. El Owner recuerda un mismo patrón a distinto tempo: se le mandó el audio comparado para que decida.
+- **La banda:** contrabajo, tiple de golpe, guitarra, tiple solista que contesta, y chucho, tambora y guacharaca, suaves. El golpe del bambuco es el de «Bambuco 2», que él aprobó, con el cuarto golpe apagado; el del pasillo es el que se midió en su video. El rasgueo está en `golpe`, dentro de cada estilo en `js/orquesta.js`.
+- **Cuentan de a tres** los canales, la partitura, la tablatura, la letra, la práctica, el karaoke, la cuadrícula de tambores, la Caja, Cántalo, Calíope, el Estudio, la hoja y el MIDI. Un ritmo de cuatro que se ponga en una canción de tres se pasa a doce pasos (`medida` en `js/ritmos.js`).
+- **No se mezclan compases:** el estilo de práctica, la banda invitada y el MIDI solo ofrecen estilos que cuentan igual. En Estilo los otros se ven y se oyen, y ofrecen empezar una canción nueva. Los bateristas reales y el Looper en grande se esconden en las canciones de tres, y la consola DJ no trae estas dos bandas, porque todo eso va en 4/4.
+- **Límites:** en 6/8 un acorde solo puede entrar en una negra, no en la mitad exacta del compás. Si una canción de cuatro se pasa a bambuco, el cuarto tiempo se esconde: no se borra, y vuelve al volver a un estilo de cuatro.
+- **Probado:** los golpes que tocan la banda y los ritmos en los estilos de cuatro son idénticos a los de antes, uno por uno; `pruebas/compas.prueba.js` y `pruebas/pantalla/compas.pantalla.js`. **Sin probar:** cómo suena (es el oído del Owner) y un iPad o un celular de verdad.
 
 ## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
 

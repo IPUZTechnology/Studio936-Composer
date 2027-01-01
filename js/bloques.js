@@ -4,6 +4,7 @@
 // vista lineal (suite-pro-track-recorder.js); aquí solo se guarda lo puesto y aún sin grabar.
 (function (root) {
   'use strict';
+  const N = () => root.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   const KEY = 's936_bloques_v1', COUNT = 4;
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { return {}; } };
   const write = (all) => { try { localStorage.setItem(KEY, JSON.stringify(all)); } catch (_) {} };
@@ -167,7 +168,7 @@
       run.src = ctx.createMediaStreamSource(run.stream); run.off = await listen(ctx, run.src, (c) => { if (rec === run) run.chunks.push(c); });
       if (rec !== run) { run.off(); run.stream.getTracks().forEach((t) => t.stop()); return; }
     } catch (e) { release(run); rec = null; redraw(); alertBox(o, 'No se pudo abrir el micrófono. Dale permiso al navegador y prueba otra vez.'); return; }
-    const beat = 60 / chart().getCurrentChartBpm(), t0 = ctx.currentTime + .1; run.beat = beat; run.seconds = o.bars * 4 * beat;
+    const beat = 60 / chart().getCurrentChartBpm(), t0 = ctx.currentTime + .1; run.beat = beat; run.seconds = o.bars * N() * beat;
     for (let i = 0; i < COUNT; i++) { tick(ctx, t0 + i * beat, !i); run.timers.push(setTimeout(() => say('Prepárate: ' + (i + 1)), (i * beat + .1) * 1000)); }
     run.timers.push(setTimeout(() => {
       T().skipLane(inst); // lo que se va a reemplazar no suena mientras se graba
@@ -176,7 +177,7 @@
       if (!ok || !run.at) run.at = ctx.currentTime + .03;
       // Lo que se oye sale un poco tarde, y uno toca con lo que oye: se corre lo mismo para que caiga en su tiempo.
       run.late = root.Studio936Grabar.late(ctx, run.stream); run.state = 'graba';
-      run.meter = setInterval(() => { const t = ctx.currentTime - run.at; say('Grabando: compás ' + Math.min(o.bars, Math.floor(Math.max(0, t) / beat / 4) + 1) + ' de ' + o.bars); if (run.live) run.live.style.width = Math.min(1, Math.max(0, t) / run.seconds) * o.bars / o.cols * 100 + '%'; if (t >= run.seconds + run.late + .06) finish(); }, 60);
+      run.meter = setInterval(() => { const t = ctx.currentTime - run.at; say('Grabando: compás ' + Math.min(o.bars, Math.floor(Math.max(0, t) / beat / N()) + 1) + ' de ' + o.bars); if (run.live) run.live.style.width = Math.min(1, Math.max(0, t) / run.seconds) * o.bars / o.cols * 100 + '%'; if (t >= run.seconds + run.late + .06) finish(); }, 60);
     }, (COUNT * beat + .1 - .03) * 1000));
   }
   function release(run) { run.timers.forEach(clearTimeout); clearInterval(run.meter); T().skipLane(null); run.off?.(); try { run.src?.disconnect(); } catch (_) {} run.stream?.getTracks().forEach((t) => t.stop()); }

@@ -58,6 +58,7 @@
     try { window.dispatchEvent(new CustomEvent('studio936:guide-changed', { detail: { key: sectionKey } })); } catch (_) {}
   }
 
+  const tiempos = () => window.Studio936Compas?.n?.() || 4; // negras por compás: cuatro, o tres en el bambuco y el pasillo
   let selectedDuration = 1; // negra, igual que el prototipo (empieza en ♩)
 
   // Pasos desde el Do 4, que va en la rayita debajo del pentagrama en clave de sol.
@@ -279,7 +280,7 @@
       .s936pg-big-lyriclist{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px;}
       .s936pg-lyricrow{display:flex;align-items:center;gap:8px;}
       .s936pg-lyricrow-label{font-size:9px;width:24px;flex-shrink:0;text-align:right;opacity:.6;font-weight:700;}
-      .s936pg-lyricrow-grid{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;min-width:0;}
+      .s936pg-lyricrow-grid{flex:1;display:grid;grid-template-columns:repeat(var(--tiempos,4),1fr);gap:4px;min-width:0;}
       .s936pg-lyric-input{width:100%;box-sizing:border-box;text-align:center;border-radius:4px;font-size:10px;padding:5px 2px;background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.12);color:#c5c6c7;}
       .s936pg-lyric-input::placeholder{color:rgba(255,255,255,.25);}
       .s936pg-lyric-input.has-syllable{font-weight:700;border-color:rgba(59,130,246,.45);background:rgba(59,130,246,.12);color:#93c5fd;}
@@ -402,14 +403,14 @@
   // Cada sílaba debajo de su nota. Si las notas van muy juntas, la letra se aprieta para no montarse en la siguiente.
   function drawSyllable(g, note, x, y, geo) {
     if (!note.syllable) return; const s = geo.scale; g.textAlign = 'center'; g.fillStyle = '#93c5fd'; g.font = 'bold ' + Math.round(11 * s) + 'px Inter, sans-serif';
-    g.fillText(note.syllable, x, y, Math.max(16 * s, note.duration * (geo.beatPx || geo.pxPerBar / 4) - 2 * s));
+    g.fillText(note.syllable, x, y, Math.max(16 * s, note.duration * (geo.beatPx || geo.pxPerBar / tiempos()) - 2 * s));
   }
 
   function drawIndividualNotes(g, group, barStartX, c4Y, bottomLineY, staffTop, geo) {
     const s = geo.scale;
     group.forEach((note) => {
       const stepOffset = noteStep(note, geo);
-      const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / 4) + 18 * s;
+      const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / tiempos()) + 18 * s;
       const ny = c4Y - stepOffset * (geo.lineGap / 2);
       drawLedgerLines(g, stepOffset, nx, c4Y, geo);
       drawAccidental(g, note, nx, ny, geo);
@@ -449,7 +450,7 @@
     const beamPoints = [];
     group.forEach((note) => {
       const stepOffset = noteStep(note, geo);
-      const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / 4) + 18 * s;
+      const nx = barStartX + note.beat * (geo.beatPx || geo.pxPerBar / tiempos()) + 18 * s;
       const ny = c4Y - stepOffset * (geo.lineGap / 2);
       drawLedgerLines(g, stepOffset, nx, c4Y, geo);
       drawAccidental(g, note, nx, ny, geo);
@@ -493,7 +494,7 @@
     let last = false;
     const run = (e) => {
       if (!canvas.isConnected) { window.removeEventListener('studio936:guide-changed', run); window.removeEventListener('studio936:guide-cursor', run); return; }
-      const T = window.Studio936Teclado, at = T && T.cursor(sectionKey), here = !!at && (!bars || (at.at >= from * 4 && at.at < (from + bars) * 4)), mine = e.detail && e.detail.key === sectionKey && T && T.isOpen();
+      const T = window.Studio936Teclado, at = T && T.cursor(sectionKey), here = !!at && (!bars || (at.at >= from * tiempos() && at.at < (from + bars) * tiempos())), mine = e.detail && e.detail.key === sectionKey && T && T.isOpen();
       if (here || last || mine) redraw();
       if (here && !last) canvas.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'smooth' });
       last = here;
@@ -503,7 +504,7 @@
 
   function drawPentagram(canvas, notes, totalBars, geo, opts) {
     geo = geo || DEFAULT_GEO;
-    opts = opts || {};
+    opts = opts || {}; const N = tiempos();
     // Voz muy grave (por debajo del Do 3): clave de sol con un 8 debajo, como en
     // las partituras de tenor; se escribe una octava más arriba y se lee cómoda.
     const octave = notes.some((n) => n.midi < 48) ? 12 : 0;
@@ -524,9 +525,9 @@
     const c4Y = bottomLineY + geo.lineGap;
 
     // Dónde va a caer la próxima nota cuando se toca con el teclado (js/teclado-guia.js).
-    const cur = opts.sectionKey && window.Studio936Teclado?.cursor(opts.sectionKey), curBar = cur ? Math.floor(cur.at / 4) - barOffset : -1;
+    const cur = opts.sectionKey && window.Studio936Teclado?.cursor(opts.sectionKey), curBar = cur ? Math.floor(cur.at / N) - barOffset : -1;
     if (cur && curBar >= 0 && curBar < totalBars) {
-      const lead = curBar === 0 && drawClef ? (opts.drawTimeSig ? 34 : 16) * geo.scale : 0, unit = (geo.pxPerBar - lead) / 4, x = curBar * geo.pxPerBar + lead + (cur.at % 4) * unit;
+      const lead = curBar === 0 && drawClef ? (opts.drawTimeSig ? 34 : 16) * geo.scale : 0, unit = (geo.pxPerBar - lead) / N, x = curBar * geo.pxPerBar + lead + (cur.at % N) * unit;
       g.fillStyle = 'rgba(0,255,204,.16)'; g.fillRect(x, staffTop - 14, Math.max(8, cur.dur * unit - 2), 4 * geo.lineGap + 28); g.fillStyle = '#00ffcc'; g.fillRect(x, staffTop - 14, 2, 4 * geo.lineGap + 28);
     }
 
@@ -552,8 +553,9 @@
     // compás 4/4 pegado a la clave, en cada sistema/fila.
     if (opts.drawTimeSig) {
       g.fillStyle = 'rgba(255,255,255,.8)'; g.font = 'bold ' + Math.round(15 * geo.scale) + 'px serif'; g.textAlign = 'left';
-      g.fillText('4', leftMargin + 2, staffTop + geo.lineGap * 1.6);
-      g.fillText('4', leftMargin + 2, staffTop + geo.lineGap * 3.6);
+      const [up, down] = (window.Studio936Compas?.ahora().id || '4/4').split('/');
+      g.fillText(up, leftMargin + 2, staffTop + geo.lineGap * 1.6);
+      g.fillText(down, leftMargin + 2, staffTop + geo.lineGap * 3.6);
       leftMargin += 16 * geo.scale;
     }
 
@@ -579,15 +581,16 @@
     // mismo corrimiento (canvas._leadPx) para poner la nota donde se ve.
     const leadPx = drawClef ? (opts.drawTimeSig ? 34 : 16) * geo.scale : 0;
     canvas._leadPx = leadPx;
-    const firstBarBeatPx = (geo.pxPerBar - leadPx) / 4;
+    const firstBarBeatPx = (geo.pxPerBar - leadPx) / N;
 
     for (let bar = 0; bar < totalBars; bar++) {
       const barNotes = notes.filter(n => n.bar === barOffset + bar);
-      const beats = { 0: [], 1: [], 2: [], 3: [] };
-      barNotes.forEach(n => { const bi = Math.floor(n.beat); if (bi >= 0 && bi <= 3) beats[bi].push(n); });
+      // Las corcheas se unen por pulso: de a dos, o de a tres en 6/8.
+      const pulso = (window.Studio936Compas?.ahora().pulso || 4) / 4, groups = Math.round(N / pulso), beats = Array.from({ length: groups }, () => []);
+      barNotes.forEach(n => { const bi = Math.floor((n.beat + 1e-6) / pulso); if (bi >= 0 && bi < groups) beats[bi].push(n); });
       const barStartX = bar * geo.pxPerBar + (bar === 0 ? leadPx : 0);
       const barGeo = Object.assign({}, geo, { octave, accidentals: accidentalsForBar(barNotes) }, bar === 0 ? { beatPx: firstBarBeatPx } : null);
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < groups; b++) {
         const group = beats[b].sort((a, c) => a.beat - c.beat);
         if (!group.length) continue;
         const needsBeaming = group.length > 1 && group.every(n => n.duration < 1);
@@ -609,7 +612,7 @@
     const bar = Math.floor(x / geo.pxPerBar);
     const xInBar = x - bar * geo.pxPerBar;
     const lead = bar === 0 ? (canvas._leadPx || 0) : 0;
-    const exactBeat = Math.max(0, xInBar - lead) / ((geo.pxPerBar - lead) / 4);
+    const exactBeat = Math.max(0, xInBar - lead) / ((geo.pxPerBar - lead) / tiempos());
     const staffTop = geo.topPad, bottomLineY = staffTop + 4 * geo.lineGap, c4Y = bottomLineY + geo.lineGap;
     const spaceOffset = (c4Y - y) / (geo.lineGap / 2);
     const step = Math.max(LOW_STEP, Math.min(HIGH_STEP, Math.round(spaceOffset)));
@@ -627,7 +630,7 @@
       const bar = local.bar + barOffset;
       const snap = selectedDuration;
       const beat = Math.floor(exactBeat / snap) * snap;
-      if (beat + snap > 4) return;
+      if (beat + snap > tiempos()) return;
 
       let notes = getNotes(sectionKey).slice();
       const clickedIdx = hitTestNote(notes, bar, exactBeat, midi);
@@ -640,7 +643,7 @@
         if (matched) preservedSyllable = matched.syllable || '';
         notes = notes.filter(n => !(n.bar === bar && beat < n.beat + n.duration && beat + snap > n.beat));
         const totalD = notes.filter(n => n.bar === bar).reduce((s, n) => s + n.duration, 0);
-        if (totalD + snap <= 4) {
+        if (totalD + snap <= tiempos()) {
           notes.push({ bar, beat, duration: snap, midi, syllable: preservedSyllable });
           playPreviewNote(midi, Math.min(snap * 0.4, 1));
         }
@@ -903,7 +906,7 @@ Return strictly valid JSON and nothing else.`;
       const base64Data = await blobToBase64(blob);
       const mimeType = blob.type || 'audio/webm';
       const payload = {
-        contents: [{ role: 'user', parts: [{ text: GEMINI_PROMPT }, { inlineData: { mimeType, data: base64Data } }] }],
+        contents: [{ role: 'user', parts: [{ text: tiempos() === 3 ? GEMINI_PROMPT.replace('4/4: Each measure has 4 beats (0.0 to 3.0)', window.Studio936Compas.ahora().id + ': Each measure lasts 3 quarter notes; "beat" counts quarter notes (0.0 to 2.5)') : GEMINI_PROMPT }, { inlineData: { mimeType, data: base64Data } }] }],
         generationConfig: { responseMimeType: 'application/json' }
       };
       const apiUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + encodeURIComponent(apiKey);
@@ -966,7 +969,7 @@ Return strictly valid JSON and nothing else.`;
   function commitStructure(before, parts, opts) {
     const { copies = new Map(), restore = new Map() } = opts || {};
     const after = snapshotStructure(parts), old = new Map(before.map((x) => [x.ref, x]));
-    const secPerBar = 240 / (Number(window.Studio936AppBridge?.getBpm?.()) || 95);
+    const secPerBar = tiempos() * 60 / (Number(window.Studio936AppBridge?.getBpm?.()) || 95);
     const moves = [], shifts = {}, stamp = Date.now().toString(36);
     const targets = new Set(after.filter((x) => !(old.get(x.ref) && old.get(x.ref).key === x.key)).map((x) => x.key));
     after.forEach((x) => {
@@ -1012,9 +1015,9 @@ Return strictly valid JSON and nothing else.`;
     // Si la cuadrícula ya está armada solo se actualiza, sin tocar la casilla
     // donde se está escribiendo: así la letra se escribe de corrido.
     const existing = listEl.querySelectorAll('.s936pg-lyric-input');
-    if (listEl.dataset.key === sectionKey && existing.length === totalBars * 4) {
+    if (listEl.dataset.key === sectionKey && existing.length === totalBars * tiempos()) {
       const current = getNotes(sectionKey);
-      existing.forEach((input, i) => { if (input !== document.activeElement) paint(input, beatNotesOf(current, Math.floor(i / 4), i % 4), i % 4); });
+      existing.forEach((input, i) => { if (input !== document.activeElement) paint(input, beatNotesOf(current, Math.floor(i / tiempos()), i % tiempos()), i % tiempos()); });
       return;
     }
     listEl.dataset.key = sectionKey;
@@ -1028,7 +1031,7 @@ Return strictly valid JSON and nothing else.`;
       label.textContent = 'C ' + (bar + 1);
       const grid = document.createElement('div');
       grid.className = 's936pg-lyricrow-grid';
-      for (let b = 0; b < 4; b++) {
+      for (let b = 0; b < tiempos(); b++) {
         const input = document.createElement('input');
         input.type = 'text';
         input.className = 's936pg-lyric-input';
@@ -1151,8 +1154,8 @@ Return strictly valid JSON and nothing else.`;
     bpmInput.type = 'number';
     bpmInput.className = 's936pg-meta-bpm-input';
     bpmInput.min = '40'; bpmInput.max = '240';
-    bpmInput.value = bridge?.getBpm?.() || 95;
-    bpmInput.addEventListener('change', () => bridge?.setBPM?.(bpmInput.value));
+    const C = window.Studio936Compas, shown = (b) => Math.round(C.vista(b) * 10) / 10; bpmInput.value = shown(bridge?.getBpm?.() || 95);
+    bpmInput.addEventListener('change', () => bridge?.setBPM?.(C.real(Number(bpmInput.value) || 95)));
     bpmField.append(bpmLabel, bpmInput);
     metaBar.append(titleField, authorField, bpmField);
 
@@ -1359,7 +1362,7 @@ Return strictly valid JSON and nothing else.`;
       // guardan en vivo apenas cambian, pero al cerrar se fuerza un último
       // refresco completo de Vista Continua, sin depender de que el campo
       // enfocado haya disparado su "change" todavía.
-      try { bridge?.setTitle?.(titleInput.value); bridge?.setAuthor?.(authorInput.value); bridge?.setBPM?.(bpmInput.value); } catch (_) {}
+      try { bridge?.setTitle?.(titleInput.value); bridge?.setAuthor?.(authorInput.value); bridge?.setBPM?.(C.real(Number(bpmInput.value) || 95)); } catch (_) {}
       try { window.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } })); } catch (_) {}
       if (backdrop.classList.contains('is-docked')) {
         card.style.transition = 'transform .22s ease-in';
@@ -1478,7 +1481,7 @@ Return strictly valid JSON and nothing else.`;
       parts.forEach((part, idx) => {
         const key = computeInstanceKeyForPart(parts, idx);
         const bars = Math.max(1, Number(part.bars) || 4);
-        getNotes(key).forEach((n) => allNotes.push({ midi: n.midi, duration: n.duration, globalBeat: (n.bar + barOffset) * 4 + n.beat }));
+        getNotes(key).forEach((n) => allNotes.push({ midi: n.midi, duration: n.duration, globalBeat: (n.bar + barOffset) * tiempos() + n.beat }));
         barOffset += bars;
       });
       allNotes.sort((a, b) => a.globalBeat - b.globalBeat);
@@ -1871,7 +1874,7 @@ Return strictly valid JSON and nothing else.`;
   // Dónde cae en la hoja un momento de la canción, a la altura de esa nota. Lo usa la voz que se graba (js/mi-voz.js).
   function spot(canvas, key, bar, beat, midi) {
     const p = canvas._place, b = p ? bar - p.from : -1; if (!p || p.key !== key || b < 0 || b >= p.bars) return null; const { geo } = p, lead = b === 0 ? canvas._leadPx || 0 : 0;
-    return { x: b * geo.pxPerBar + lead + beat * (geo.pxPerBar - lead) / 4 + 18 * geo.scale, y: geo.topPad + 5 * geo.lineGap - noteStep({ midi }, { octave: canvas._octave }) * geo.lineGap / 2 };
+    return { x: b * geo.pxPerBar + lead + beat * (geo.pxPerBar - lead) / tiempos() + 18 * geo.scale, y: geo.topPad + 5 * geo.lineGap - noteStep({ midi }, { octave: canvas._octave }) * geo.lineGap / 2 };
   }
 
   // Para papel (js/hoja.js): el mismo pentagrama, en tinta negra y nítido al imprimir.

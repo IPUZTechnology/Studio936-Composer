@@ -5560,7 +5560,8 @@ html, body{
     const bpmInput = document.createElement("input");
     bpmInput.className = "s936-modal-input bpm";
     bpmInput.type = "number"; bpmInput.min = "40"; bpmInput.max = "220";
-    bpmInput.value = String(part.bpm || "");
+    const enPulsos = window.Studio936Compas; // en 6/8 se escribe como se ve: negras con puntillo
+    bpmInput.value = String(part.bpm ? Math.round((enPulsos?.vista(part.bpm) ?? part.bpm) * 10) / 10 : "");
     bpmInput.placeholder = "Global";
     bpmF.appendChild(bpmInput);
 
@@ -5648,7 +5649,7 @@ html, body{
       part.bars    = bars;
       part.type    = typeSelect.value;
       part.timeSig = timeSigSelect.value;
-      part.bpm     = bpmInput.value ? Number(bpmInput.value) : undefined;
+      part.bpm     = bpmInput.value ? (enPulsos?.real(Number(bpmInput.value)) ?? Number(bpmInput.value)) : undefined;
       part.repeat  = Math.max(1, Number(repsInput.value) || 1);
       part.navMark = marksWrap._active || "";
       part.note    = noteArea.value.trim();
