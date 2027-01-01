@@ -16,23 +16,23 @@
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,650;0,9..144,500&display=swap" rel="stylesheet" />
-<link rel="stylesheet" href="libreria/libreria.css?v=23">
+<link rel="stylesheet" href="libreria/libreria.css?v=24">
 <link rel="stylesheet" href="escoger/escoger.css?v=2">
-<link rel="stylesheet" href="identidad/identidad.css?v=2">
+<link rel="stylesheet" href="identidad/identidad.css?v=3">
 <link rel="stylesheet" href="conectar/conectar.css?v=1">
 </head>
 <body>
 <script src="js/bienvenida.js?v=4"></script>
 <header>
     <div class="brand id-brand">
-        <img src="docs/Studio_936_logo.png" alt="Studio 936" style="height:84px;width:auto;display:inline-block;" onerror="this.style.display='none'; this.closest('.brand').querySelector('h1').style.display='block';" />
+        <img src="docs/Studio_936_logo.svg" alt="Studio 9:36" onerror="this.style.display='none'; this.closest('.brand').querySelector('h1').style.display='block';" />
         <h1 style="display:none;">Studio 936</h1>
         <div class="id-estacion" style="font-size:.75rem;color:#5be8c9;font-weight:800;text-transform:uppercase;text-align:center;">Composer Station</div>
-        <div id="s936Identidad"></div>
         <input id="songAuthor" class="author-input" value="" aria-label="Autor de la canción" />
     </div>
+    <div id="s936Identidad"></div>
     <div class="song-center">
-        <div class="id-fila"><div id="s936IdentidadFila"></div>
+        <div class="id-fila"><picture class="id-logo"><source media="(max-width:600px)" srcset="docs/Studio_936_marca_logo.svg" /><img src="docs/Studio_936_logo.svg" alt="Studio 9:36" /></picture><div id="s936IdentidadFila"></div>
         <input id="songTitle" class="song-title-input" value="Despertar de un Sueño" aria-label="Nombre de la canción" /></div>
         <div class="song-row">
             <select id="styleSelect" class="select style-select" title="Tipo de música">
@@ -381,7 +381,7 @@
 <script src="js/suite-pro-drum-patterns.js?v=cambio-471-mas-generos"></script>
 <script src="js/suite-pro-compose-v66-cambio50.js?v=empezar-2"></script>
 <script src="js/suite-pro.js?v=limpia-1"></script>
-<script src="js/mandos.js?v=acordes-2"></script>
+<script src="js/mandos.js?v=acordes-2b"></script>
 <script src="js/nube.js?v=4"></script>
 <script src="js/respaldo.js?v=1"></script>
 <script src="js/suite-pro-library.js?v=nube-3"></script>
@@ -392,7 +392,7 @@
 <script src="js/visuales.js?v=entrada-1"></script>
 <script defer src="escoger/app.js?v=4"></script>
 <script defer src="libreria/app.js?v=36"></script>
-<script defer src="identidad/app.js?v=2"></script>
+<script defer src="identidad/app.js?v=3"></script>
 <script defer src="conectar/app.js?v=1"></script>
 <!-- Studio 936 v0.7.0.3: persistent Editor instrument tabs hotfix -->
 <!-- Studio 936 v0.7.2.15: Piano Editor Reopen Final -->

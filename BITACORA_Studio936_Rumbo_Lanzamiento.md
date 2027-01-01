@@ -874,8 +874,12 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 ### El nombre a su tamaño y el logo entero (1 ene 2027, sin publicar: espera el sí del Owner)
 - **Lo que vio el Owner:** «el nombre salió grandísimo y achicaron el icono de 936»; «desproporcionado y blanco, antes era diferente». Tenía razón: el letrero se estiraba hasta llenar el espacio, así que entre más corto el nombre, más grande; para hacerle campo el logo había bajado de 84 a 58 px; y la letra iba de blanco al color.
-- **Ahora:** el logo vuelve a 84 px, como antes. Cada renglón del nombre mide a lo más 38 px de alto (30 al lado del título), con el tope `renglon` de `letrero()`. Un solo color, sin blanco; solo la Portada conserva la luz blanca, para leerse sobre la foto. Quien no ha escogido nada lo ve en cursiva turquesa, parecido a como era. Lo que cada uno ya escogió se respeta.
-- **De paso:** «Composer Station» ya no queda apagado detrás de la foto de la Portada, y el nombre bajo el Sello es un poco más pequeño para que el redondel no se encoja.
+- **Ahora:** cada renglón del nombre mide a lo más 38 px de alto (30 al lado del título), con el tope `renglon` de `letrero()`. Un solo color, sin blanco; solo la Portada conserva la luz blanca, para leerse sobre la foto. Quien no ha escogido nada lo ve en cursiva turquesa, parecido a como era. Lo que cada uno ya escogió se respeta.
+- **De paso:** «Composer Station» ya no queda apagado detrás de la foto de la Portada, porque la decoración salió de ahí.
+- **El logo 9:36, fijo** (el Owner, 1 ene: «perdió protagonismo, debería ser inamovible»; «se ve oscuro»): es igual para todos y tiene la izquierda para él. Mide hasta 256 px de ancho; antes el dibujo medía unos 75. Ahora sale también en iPad parado y celular, donde no salía. Se volvió a trazar encima del original, con plata y cobre más claros: `docs/Studio_936_logo.svg` y, sin la palabra, `docs/Studio_936_marca_logo.svg` (celular). El nombre del archivo lleva `_logo` porque `visuales.js` lo busca así en los visuales claros. La palabra está trazada con Liberation Serif (licencia SIL Open Font).
+- **La identidad del artista pasa a la derecha, debajo del tempo.** Ahí tiene su sitio en todos los tamaños y no toca el logo. Le gustó mucho la decoración, y esa se conserva igual.
+- **En Safari** la fila de la canción era más ancha que su columna en iPad acostado, en Practicar, y se montaba en la identidad. La columna del centro ahora dice su ancho (`js/mandos.js`).
+- **Por decidir:** el Owner escoge el icono de la aplicación (turquesa, perla o cobre). Con su respuesta se toman otra vez las fotos del manual.
 - **Prueba:** `identidad.pantalla.js` mide un nombre corto en las cinco letras: alto del logo, tamaño y color.
 
 ## Trabajar sin internet (1 ene 2027, publicada con el sí del Owner)
