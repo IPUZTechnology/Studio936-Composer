@@ -6,6 +6,7 @@
   // Nombre corto y qué esperar de cada entrada, según lo que dice el equipo.
   function about(label) {
     const t = String(label || '').trim(), is = (r) => r.test(t);
+    if (is(/ · Todas las entradas$/)) return { name: t.replace(/^.*flow ?8.*? · /i, 'Flow 8 · ').replace(/ las entradas$/, ''), text: 'Cada entrada en su canal, como lo dejaste en «Conectar»', order: 0, whole: true };
     if (is(/ · Entradas? \d+( y \d+)?$/)) return { name: t.replace(/^.*flow ?8.*? · /i, 'Flow 8 · '), text: / y /.test(t) ? 'Las dos juntas, en estéreo' : 'Solo lo que está conectado ahí', order: 0 }; // la aplicación de Windows y Mac las da por separado
     if (is(/flow ?8/i)) return { name: 'Flow 8', text: 'Por USB: lo que tengas conectado a la consola, con tus pedales', order: 0 };
     if (is(/stereo mix|mezcla est|what u hear|loopback|blackhole|cable output/i)) return { name: t, text: 'Lo que suena en el computador, no tu voz', order: 4 };
@@ -20,12 +21,20 @@
   }
   // La que se eligió antes. El navegador puede cambiarle el código; entonces se reconoce por el nombre.
   const find = (list, saved) => (saved && (list.find((d) => d.id === saved.id) || list.find((d) => d.label && d.label === saved.label))) || null;
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { about, choices, find }; return; }
+  // A dónde va cada entrada al grabar en `lane`. null: todo junto, como siempre. [{ lane, side }]: una o las dos entradas, cada una en su canal.
+  function split(g, lane) {
+    const into = g?.in || [], at = into.indexOf(lane), kind = (x) => String(x || '').replace(/\d+$/, ''), used = into.map((l, side) => ({ lane: l, side })).filter((x) => x.lane); if (!used.length || into.includes('estereo')) return null;
+    if (at >= 0) return used; if (used.length === 1) return [{ lane, side: used[0].side }]; const near = used.filter((x) => kind(x.lane) === kind(lane)); return near.length === 1 ? [{ lane, side: near[0].side }] : null;
+  }
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { about, choices, find, split }; return; }
 
   const media = () => navigator.mediaDevices, stop = (s) => s && s.getTracks().forEach((t) => t.stop());
   const list = async () => { try { return choices(await media().enumerateDevices()); } catch (_) { return []; } };
   const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch (_) { return null; } };
-  const hear = (id) => media().getUserMedia({ audio: { ...CLEAN, ...(id ? { deviceId: { exact: id } } : {}) } });
+  // Lo que se dejó puesto en «Conectar mi equipo» (conectar/): { name, id, label, in: [canal de la entrada 1, canal de la 2], pedal }.
+  const GEAR = 's936_equipo_v1', gear = () => { try { return JSON.parse(localStorage.getItem(GEAR)); } catch (_) { return null; } };
+  const hear = (id, two = gear()?.id === id && !!id) => media().getUserMedia({ audio: { ...CLEAN, ...(two ? { channelCount: { ideal: 2 } } : {}), ...(id ? { deviceId: { exact: id } } : {}) } });
+  const keep = (d, more) => { try { localStorage.setItem(KEY, JSON.stringify({ id: d?.id || '', label: d?.label || '' })); if (more) localStorage.setItem(GEAR, JSON.stringify({ ...gear(), name: d.name, id: d.id, label: d.label, ...more })); } catch (_) {} asked = true; };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   const button = (text, fn, cls) => { const b = el('button', cls || '', text); b.type = 'button'; b.onclick = fn; return b; };
   let asked = false, box = null;
@@ -60,7 +69,7 @@
       let stream = null, now = null, src = null, look = 0, turn = 0, out = null, all = [], top = 0, since = 0; const ctx = root.__studio936AudioCtx;
       me.setAttribute('aria-label', what.title); say.setAttribute('role', 'status'); rows.setAttribute('role', 'radiogroup'); rows.setAttribute('aria-label', what.title); bar.append(...cells); bar.setAttribute('aria-hidden', 'true'); ear.append(say, bar);
       const deaf = () => { cancelAnimationFrame(look); try { src?.disconnect(); } catch (_) {} src = null; cells.forEach((c) => { c.className = ''; }); };
-      const go = button(what.go || '● Grabar', () => { const d = all.find((x) => x.id === now); try { localStorage.setItem(KEY, JSON.stringify({ id: d?.id || '', label: d?.label || '' })); } catch (_) {} asked = true; out = stream; me.close(); }, 'rec');
+      const go = button(what.go || '● Grabar', () => { const d = all.find((x) => x.id === now); keep(d); out = stream; me.close(); }, 'rec');
       const tell = (t, bad) => { if (say.textContent !== t) say.textContent = t; say.classList.toggle('is-bad', !!bad); };
       function meter() {
         if (!ctx) return; ctx.resume?.(); const a = ctx.createAnalyser(), x = new Float32Array(a.fftSize = 2048); src = ctx.createMediaStreamSource(stream); src.connect(a); top = 0; since = performance.now();
@@ -74,7 +83,7 @@
         if (mine !== turn || !me.open) { stop(s); return; } stream = s; const real = s.getAudioTracks()[0]?.getSettings?.().deviceId; if (real && real !== 'default') now = real; go.disabled = false; await draw(); if (mine === turn && me.open) meter();
       }
       async function draw() {
-        all = await list(); const named = all.filter((d) => d.label); rows.replaceChildren(); if (named.length && !all.some((d) => d.id === now)) { const t = stream?.getAudioTracks()[0], group = t?.getSettings?.().groupId; now = (all.find((d) => d.label === t?.label.replace(/^[^-]*- /, '')) || all.find((d) => group && d.group === group) || {}).id || now; }
+        all = await list(); const mine = gear()?.label, named = all.filter((d) => d.label && (!d.whole || d.label === mine)); rows.replaceChildren(); if (named.length && !all.some((d) => d.id === now)) { const t = stream?.getAudioTracks()[0], group = t?.getSettings?.().groupId; now = (all.find((d) => d.label === t?.label.replace(/^[^-]*- /, '')) || all.find((d) => group && d.group === group) || {}).id || now; }
         named.forEach((d) => { const l = el('label'), r = el('input'), t = el('span'); r.type = 'radio'; r.name = 's936en'; r.checked = d.id === now; r.onchange = () => use(d.id); t.append(el('b', '', d.name), el('span', '', d.text)); l.append(r, t); rows.append(l); });
         if (!named.some((d) => /^Flow 8/.test(d.name))) rows.append(el('p', '', '¿Falta el Flow 8? Conéctalo por USB y préndelo: aparece aquí solo.'));
       }
@@ -84,15 +93,15 @@
       end.append(button('Cancelar', () => me.close()), go); inn.append(el('h2', '', what.title), rows, ear); if (more.childElementCount) inn.append(more); inn.append(end); me.append(inn);
       me.addEventListener('keydown', (e) => e.stopPropagation()); media().addEventListener?.('devicechange', plugged);
       me.addEventListener('close', () => { turn++; deaf(); media().removeEventListener?.('devicechange', plugged); if (stream && stream !== out) stop(stream); me.remove(); if (box === me) box = null; ok(out); });
-      document.body.append(me); me.showModal(); go.disabled = true; list().then((l) => { all = l; const s = find(l, saved()); use(s ? s.id : l.find((d) => d.label && d.order === 0)?.id || ''); });
+      document.body.append(me); me.showModal(); go.disabled = true; list().then((l) => { all = l; const s = find(l, saved()); use(s ? s.id : l.find((d) => d.label && d.order === 0 && !d.whole)?.id || ''); });
     });
   }
   // Para grabar: pregunta si hace falta y entrega el micrófono abierto. null: la persona canceló.
   // Una guardada sin código es la que el equipo use por defecto.
   async function open(what) {
-    if (!media()?.getUserMedia) throw new Error('sin entrada'); const s = saved(), d = asked && (s && !s.id ? s : find(await list(), s)); if (!d) return ask(what || { title: '¿Por dónde entra el sonido?' });
+    if (!media()?.getUserMedia) throw new Error('sin entrada'); const s = saved(), d = (asked || !!gear()) && (s && !s.id ? s : find(await list(), s)); if (!d) return ask(what || { title: '¿Por dónde entra el sonido?' });
     try { return await hear(d.id); } catch (_) { return ask(what || { title: '¿Por dónde entra el sonido?' }); }
   }
   const name = (stream) => about(stream?.getAudioTracks?.()[0]?.label.replace(/^(default|predeterminado|communications|comunicaciones) - /i, '')).name;
-  root.Studio936Entrada = { open, ask, name, forget: () => { asked = false; } };
+  root.Studio936Entrada = { open, ask, name, list, hear, keep, gear, saved, expect: (lane) => { const g = gear(); return g && saved()?.label === g.label ? split(g, lane) : null; }, plan: (stream, lane) => { const g = gear(); return g && g.name === name(stream) ? split(g, lane) : null; }, forget: () => { asked = false; } };
 })(typeof window !== 'undefined' ? window : globalThis);

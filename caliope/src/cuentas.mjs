@@ -1,5 +1,6 @@
 // Lo que Calíope sabe hacer sin pantalla: contar la canción en palabras, mirarla por su cuenta, y revisar cada cambio antes de proponerlo.
 // Nada de aquí toca el estudio: eso vive en estudio.mjs. Prueba: pruebas/caliope.prueba.mjs.
+import { miradasCabina, resumenCabina, revisarCabina } from './cabina.mjs';
 const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 }, mod = (n) => ((n % 12) + 12) % 12, copia = (x) => JSON.parse(JSON.stringify(x));
 export const CALIDADES = ['', 'm', '7', 'm7', 'maj7', '6', 'm6', '69', '9', 'm9', 'maj9', '11', 'm11', '13', 'maj13', 'add9', 'sus2', 'sus4', '7sus4', 'dim', 'dim7', 'm7b5', 'aug', '7b9', '7#9', '7b5', '7#5'];
 /** Un acorde escrito de cualquier manera: { raiz, calidad, nombre }, o null si el estudio no lo conoce. */
@@ -23,6 +24,7 @@ export const palabras = (notas) => { const out = []; let w = ''; for (const n of
 
 /** La canción en palabras, para la IA. Sin el nombre del autor: no hace falta. */
 export function resumen(c) {
+  if (c.cabina) return resumenCabina(c);
   const largo = (s, n) => { const x = String(s || '').replace(/\s+/g, ' ').trim(); return x.length > n ? x.slice(0, n) + '…' : x; }, L = [`Título: ${largo(c.titulo, 80)}`, `Estilo: ${c.estilo}. Velocidad: ${c.bpm}. Clave: ${c.clave}. Acompaña: ${c.instrumento}. Dura ${reloj(segundos(c))}.`, `Partes en orden: ${c.partes.map((p) => `${p.nombre} (${p.compases} compases)`).join(', ') || 'ninguna'}.`], visto = new Map();
   let cabe = 9000; for (const p of c.partes) {
     const t = [`[${p.nombre}]`]; if (visto.has(p.section)) t.push(`Acordes: los mismos de ${visto.get(p.section)}.`); else if (p.acordes.some((x) => x.length)) { visto.set(p.section, p.nombre); t.push('Acordes: ' + p.acordes.map((x, i) => `${i + 1} ${x.map((a) => a.name + (a.beat ? `(tiempo ${a.beat + 1})` : '')).join(' ') || '-'}`).join(' | ')); } else t.push('Acordes: ninguno todavía.');
@@ -34,7 +36,7 @@ export function resumen(c) {
 }
 export function pedido(c, historia, texto, en) {
   const antes = historia.slice(-8).map((m) => `${m.w === 'yo' ? 'Persona' : 'Calíope'}: ${m.t.slice(0, 600)}${m.plan ? ` [propuso: ${m.plan.map((x) => x.linea).join('; ')}. ${m.estado === 'hecho' ? 'La persona dijo que sí y ya está hecho' : m.estado === 'deshecho' ? 'La persona lo deshizo' : 'Todavía no está hecho'}]` : ''}`).join('\n');
-  return `Idioma en que respondes: ${en ? 'inglés' : 'español'}.\n\n<cancion>\n${resumen(c).replace(/<\/?cancion>/g, '')}\n</cancion>\n\n${antes ? `Lo que ya hablaron:\n${antes}\n\n` : ''}Ahora la persona dice:\n${String(texto).slice(0, 2000)}`;
+  return `Idioma en que respondes: ${en ? 'inglés' : 'español'}.\n\n${c.cabina ? resumen({ ...c, titulo: String(c.titulo).replace(/[<>]/g, '') }) : `<cancion>\n${resumen(c).replace(/<\/?cancion>/g, '')}\n</cancion>`}\n\n${antes ? `Lo que ya hablaron:\n${antes}\n\n` : ''}Ahora la persona dice:\n${String(texto).slice(0, 2000)}`;
 }
 
 /** La canción con un cambio ya puesto. No toca la que recibe. */
@@ -51,6 +53,7 @@ export const pasos = (de, a) => { const n = mod(raiz(a) - raiz(de)); return n > 
 
 /** Revisa lo que propuso la IA contra la canción de verdad. Deja solo lo que se puede hacer y cambia algo, con su línea ya escrita. */
 export function revisar(lista, c, t) {
+  if (c.cabina) return revisarCabina(lista, c, t);
   let d = c; const plan = []; let malos = 0;
   for (const y of (Array.isArray(lista) ? lista : []).slice(0, 6)) {
     const x = uno(y, d, t); if (!x) { malos++; continue; } if (x === 'igual') continue; x.linea = t.linea[x.accion](x); plan.push(x); d = con(d, x);
@@ -71,6 +74,7 @@ function uno(y, c, t) {
 
 /** Los cuatro compases donde se oye el cambio, antes y después, para la lira. null si con la lira no se nota (volúmenes, estilos). */
 export function tramo(c, plan, midis) {
+  if (c.cabina) return null;
   const x = plan.find((y) => /acorde|nota/.test(y.accion)) || plan.find((y) => /velocidad|clave/.test(y.accion)); if (!x) return null;
   const queda = plan.reduce(con, c), i = x.parte ? c.partes.findIndex((p) => p.nombre === x.parte) : Math.max(0, c.partes.findIndex((p) => p.notas.length && p.acordes.some((a) => a.length))), p = c.partes[i]; if (!p) return null; const de = Math.max(0, Math.min((x.compas || 1) - 1, p.compases - 4)), hasta = Math.min(p.compases, de + 4);
   const saca = (d) => { const q = d.partes[i], up = d.tono || 0; let last = ''; return { bpm: d.bpm, tiempos: (hasta - de) * 4, acordes: q.acordes.slice(de, hasta).flatMap((l, k) => l.map((a) => ({ b: k * 4 + a.beat, name: a.name }))).filter((a) => { const no = a.name === last && a.b % 4; last = a.name; return !no; }).map((a) => ({ b: a.b, midis: (midis(a.name) || []).map((m) => m + up) })), notas: q.notas.filter((n) => n.bar >= de && n.bar < hasta).map((n) => ({ b: puesto(n) - de * 4, midi: n.midi })) }; };
@@ -79,6 +83,7 @@ export function tramo(c, plan, midis) {
 
 /** Lo que nota sola, sin IA: una observación cierta por oficio, con dos preguntas para seguir. fuerte: vale la pena asomarse a decirla. */
 export function miradas(c, t) {
+  if (c.cabina) return miradasCabina(c, t);
   const m = t.mira, r = (x, fuerte) => ({ t: x[0], q: x[1], fuerte: !!fuerte }), notas = c.partes.flatMap((p) => p.notas), hay = c.partes.flatMap((p) => p.acordes.flat()), coro = c.partes.find((p) => /^chorus|coro/i.test(p.section + ' ' + p.nombre) && !/pre/i.test(p.section + p.nombre)), verso = c.partes.find((p) => /^verse/i.test(p.section)), top = (p) => Math.max(...p.notas.map((n) => n.midi)), out = {};
   const dos = coro && verso, a1 = dos && coro.acordes[0]?.[0]?.name, distintos = new Set(hay.map((a) => a.name)).size;
   out.musica = !hay.length ? r(m.sinAcordes) : dos && a1 && a1 === verso.acordes[0]?.[0]?.name ? r(m.mismo(coro.nombre, verso.nombre, a1), true) : !notas.length ? r(m.sinMelodia) : dos && coro.notas.length && verso.notas.length ? (top(coro) <= top(verso) ? r(m.techo(coro.nombre, verso.nombre, t.nota[mod(top(coro))]), true) : r(m.sube(coro.nombre, t.nota[mod(top(coro))]))) : distintos <= 3 ? r(m.tres(distintos)) : r(m.musica);

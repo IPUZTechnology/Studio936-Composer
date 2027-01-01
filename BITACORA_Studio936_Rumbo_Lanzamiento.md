@@ -39,9 +39,9 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 
 - **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
-- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
+- **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
-- **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
+- **«Conectar mi equipo»** (1 ene): publicada con el sí del Owner (PR 97). Falta que la pruebe con su Flow 8. Sección «Conectar mi equipo».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -808,6 +808,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Primera prueba del Owner (31 dic, arreglo publicado el 1 de enero de 2027 con su sí):** pidió ayuda con una estrofa y contestó «Todavía no estoy encendida para tu cuenta». Ese aviso salía igual si faltaba la clave en Cloudflare (`STUDIO_ANTHROPIC_API_KEY`) o el permiso de la cuenta (`STUDIO_OWNERS`). Ahora dice cuál de las dos es, y los caminos que ofrece tienen que ver con lo pedido: para letra, poner la letra sobre las notas.
 - **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
 
+### Su voz y la cabina (1 ene 2027, publicada con el sí del Owner)
+
+- **Hablarle:** el botón del micrófono está donde va «Enviar» cuando no hay nada escrito. Ella nota cuándo la persona terminó de hablar, aunque haya ruido en el cuarto. Graba con `js/grabar.js`, el mismo de los canales; el audio se vuelve texto y no se guarda. Con ella escuchando basta decir «sí», «no», «guíame» o «deshazlo».
+- **Que conteste con voz:** si le hablan, contesta hablando; si le escriben, contesta por escrito y queda el botón «Oírla». Tres voces (Clara, Serena, Cálida) y Callada. Los acordes se dicen con su nombre: «La menor siete». Si la voz del servidor falla, usa la del equipo.
+- **En la cabina** mira lo que ya midió el Estudio y habla de limpiar, voz, mezclar y máster. Señala los controles de verdad con la luz, o los mueve despacio y sonando después del sí. «Como estaba» y «Como queda» comparan con las grabaciones de la persona. Deshace lo suyo y respeta lo que la persona movió después. Dos canales con el mismo nombre no se confunden.
+- **Dónde está:** `caliope/src/cabina.mjs` (las cuentas), `consola.mjs` (los controles), `voz.js` (oír y hablar). El servidor va en la rama `claude/caliope-voz` de `studio936-composer-api`.
+- **Cuánto cuesta:** hablar suma 1 o 2 créditos por respuesta, y oír gasta minutos de letra. No necesita otra clave: usa la IA de Cloudflare. Se prende y se apaga con Calíope en el menú de los dueños; la voz sale aparte en el gasto.
+- **Fallas encontradas y arregladas:** en Safari y en el iPad su cara no aparecía al llegar (esta ya estaba publicada). En la cabina, el nombre largo de un músico tapaba al vecino y no se dejaba arrastrar.
+- **Pruebas:** `pruebas/caliope-cabina.prueba.mjs`; `pruebas/pantalla/caliope-cabina.pantalla.js` en 1864, 1194 y 390; `QUE=caliope node pruebas/pantalla/safari.js` en WebKit.
+- **Sin probar:** cómo suenan las voces (las juzga el Owner), las respuestas de la IA real, y el micrófono en un iPad y un celular de verdad. La IA, el oído y la voz de las pruebas son de mentira.
+- **Orden al publicar:** primero el servidor, después el estudio.
+
 ## Identidad del artista (31 dic 2026, publicada con el sí del Owner)
 
 - **Pedido:** el nombre del artista se ve muy simple, y muchos ponen el de la banda, no el de una persona. El Owner vio la maqueta (`maquetas/identidad/`) y escogió: las tres formas, y cada artista escoge.
@@ -1414,6 +1426,20 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 
 **Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.
 
+### Conectar mi equipo — publicada con el sí del Owner (1 ene 2027)
+Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el equipo puesto, dice su nombre en verde.
+- **Enchufar:** reconoce la tarjeta apenas aparece. Si no la ve, lo dice; si hay varias, pregunta cuál; también sirve solo el micrófono del aparato.
+- **Probar:** una barra por entrada y qué hay en cada una (voz, guitarra, bajo…, «Estéreo: 1 y 2 juntas» o nada). Dice «Te oigo», «Esperando» o «Muy fuerte».
+- **Medir:** ocho golpes cortos que vuelven por el micrófono. Es la cuenta de la Consola y se guarda en el mismo sitio. Si no los oye, explica qué hacer. Se puede dejar para después.
+- **Listo:** el equipo y la medida sirven en los canales, los bloques, Mi voz, Tus capas, el Looper, la Consola y Cántalo. Lo que la persona ajuste a mano después de medir se suma.
+- **Voz y guitarra a la vez:** un solo ● graba dos canales, cada uno con su entrada y a tiempo. La pantalla dice «Voz y Guitarra» y se ven crecer las dos ondas. Con otro canal escogido graba como siempre. Si a una entrada no le llega sonido, no crea una toma vacía y lo dice.
+- **Se suelta el cable:** avisa y guarda lo que alcanzó a entrar; al volver sigue con las mismas entradas y la misma medida.
+- **Teclado y pedal MIDI:** dice si el teclado entra (muestra la nota) y aprende el pedal pisándolo una vez; después graba y para en el DAW. Con otra ventana encima, el pedal no toca el ●. Safari no recibe MIDI y la pantalla lo dice.
+- **Aplicación de computador:** si las entradas vienen sueltas (`s936:`), usa la pareja 1 y 2.
+- **Archivos:** `conectar/` (React), `js/entrada.js`, `js/grabar.js`, `js/suite-pro-track-recorder.js`, `cantalo/motor.js`, `libreria/src/looper.js`. **Pruebas:** `pruebas/conectar.prueba.mjs`; `pruebas/pantalla/conectar.pantalla.js`, `conectar-medidas.pantalla.js` y `conectar-safari.js`, con un Flow 8 de mentira.
+- **Por mejorar:** al dar ▶, cada parte del estudio lee el reloj por su cuenta. Con el computador muy cargado, una prueba salió una vez 8,7 ms corrida (`grabar.pantalla.js`, ● y después ▶); sola da 0 ms. Se arregla mandando el mismo instante a todos en `chart-practice-start`.
+- **Sin probar:** ningún aparato real: que el Flow 8 entregue voz y guitarra separadas en las entradas 1 y 2, la medida con audífonos de verdad, un teclado, un pedal y un iPad.
+
 ### La aplicación para Windows y Mac — en borrador (1 ene 2027)
 Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, en `escritorio/` (Electron). Nada está publicado ni repartido.
 - **Sin internet desde la primera vez:** trae adentro el programa, los sonidos y las letras. Solo banjo, piano eléctrico y órgano se bajan la primera vez que hay internet.
@@ -1421,9 +1447,10 @@ Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, e
 - **Las canciones también en el disco:** cada vez que se guarda en la Librería queda una copia `.s936`, con sus grabaciones, en `Documentos/Studio 9-36`. La de antes pasa a «Versiones anteriores». Con doble clic se abre.
 - **La cuenta es la misma.** El servidor no cambió.
 - **Lo que todavía no gana:** oírse mientras se canta sigue saliendo por el motor de Chrome, con su mismo retraso. Entrar por ASIO suma unos 25 ms de colchón, que la grabación descuenta. No se actualiza sola.
-- **Huecos al grabar, por vigilar:** si llega a faltar sonido, agranda el colchón y lo recuerda. En las máquinas de GitHub, lentas y sin tarjeta real, todavía hubo huecos cortos: 1 en Windows y 4 en Mac en una toma de 6 segundos. Si se oyen clics en un equipo real, lo que sigue es grabar directo desde el lector de la tarjeta, sin pasar por el reloj de Chrome.
+- **Sin huecos al grabar:** el sonido pasaba por dos relojes y con muy poca reserva; en las máquinas de GitHub faltaban pedacitos. Ahora llega directo de la tarjeta al reloj que graba, con un tercio de segundo de reserva que se descuenta al guardar. Si aun así falta sonido, el ● lo dice al guardar, también en la página.
+- **«Conectar mi equipo» con la tarjeta completa:** muestra todas las entradas, se escoge qué hay en cada una y un solo ● graba todas a la vez, cada una en su canal y alineadas. En la página siguen siendo dos, porque el navegador no entrega más. Mi voz, los bloques, las capas y el Looper graban un solo sonido: la mezcla de las entradas en uso.
 - **Probado** en Linux con una tarjeta simulada de 10 entradas: cada una trae solo lo suyo, la pareja queda en estéreo y el ● graba la entrada escogida; cuenta con un servidor de mentira; guardar, renombrar, doble clic y reabrir.
 - **Probado en un Windows y un Mac de verdad** (máquinas de GitHub, `.github/workflows/escritorio.yml`): se instala con doble clic, abre, separa las entradas de un aparato simulado, graba en un canal y deja la canción en el disco. El paquete se arma allá con la misma configuración; los instaladores no se suben, porque el repositorio es público.
 - **Sin probar:** los avisos de «sin firma», el Flow 8 (ni con su controlador ASIO), un Mac con Intel y el oído del Owner.
 - **Antes de vender:** firma de Apple y de Windows, y el acuerdo gratuito de Steinberg por ASIO. Lista en `escritorio/LEEME.md`, créditos en `escritorio/CREDITOS.md`.
-- En el estudio solo cambió `js/entrada.js`, para decir bien el nombre de cada entrada.
+- En el estudio cambiaron `js/entrada.js`, `js/grabar.js`, `js/suite-pro-track-recorder.js` y `conectar/`.

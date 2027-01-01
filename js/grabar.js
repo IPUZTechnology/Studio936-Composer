@@ -26,8 +26,8 @@
 
   // ── El tiempo ──
   // Uno toca con lo que oye: lo que se oye sale tarde, y lo que se toca entra tarde. Cuánto hay que correr la grabación, en segundos.
-  // out: lo que dice el navegador que tarda la salida; into: la entrada; gauge: lo medido en este equipo con esa entrada { late, out }; nudge: lo que la persona ajustó, en ms.
-  const lateness = ({ out, into, gauge, nudge }) => Math.max(0, Math.min(.5, gauge ? gauge.late + (out - gauge.out) : Math.min(.25, (out || 0) + (into || 0)) + (Number(nudge) || 0) / 1000));
+  // out: lo que dice el navegador que tarda la salida; into: la entrada; gauge: lo medido en este equipo con esa entrada { late, out }; nudge: lo que la persona ajustó, en ms. Con medida, solo cuenta lo que ajustó después de medir (gauge.nudge).
+  const lateness = ({ out, into, gauge, nudge }) => Math.max(0, Math.min(.5, gauge ? gauge.late + (out - gauge.out) + (gauge.nudge == null ? 0 : ((Number(nudge) || 0) - gauge.nudge) / 1000) : Math.min(.25, (out || 0) + (into || 0)) + (Number(nudge) || 0) / 1000));
   // Reparte la grabación en las partes de la canción. marks: [{ key, label, from, to }]; song: dónde empieza a contar; skip: lo que se oyó antes de ese punto; dur: todo lo grabado.
   // Devuelve [{ key, label, song, from, to, skip }]: from y to, qué parte de la grabación; skip, lo que queda escondido al comienzo.
   function share(marks, song, skip, dur) {
@@ -50,32 +50,34 @@
   // ── El micrófono ──
   // Si el equipo se atora, el navegador se salta pedacitos sin avisar: se dejan en silencio, para que todo lo que sigue no quede corrido.
   const TAP = `registerProcessor('s936-grabar',class extends AudioWorkletProcessor{
-constructor(){super();this.n=0;this.hueco=0;this.a=new Float32Array(4096);this.b=new Float32Array(4096);this.port.onmessage=()=>{this.send();this.port.postMessage({end:true,gaps:this.hueco});this.off=true}}
-send(){if(this.n){const a=this.a.slice(0,this.n),b=this.b.slice(0,this.n);this.port.postMessage({t:this.t,a,b},[a.buffer,b.buffer]);this.n=0}}
-one(x,y){if(!this.n)this.t=this.at/sampleRate;if(x){this.a.set(x,this.n);this.b.set(y,this.n)}else{this.a.fill(0,this.n,this.n+128);this.b.fill(0,this.n,this.n+128)}this.n+=128;this.at+=128;if(this.n===4096)this.send()}
-process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;if(this.at<currentFrame)this.hueco++;while(this.at<currentFrame)this.one();this.one(i[0][0],i[0][1]||i[0][0]);return true}})`;
+constructor(o){super();this.n=0;this.hueco=0;this.c=Array.from({length:o.processorOptions.n},()=>new Float32Array(4096));this.port.onmessage=()=>{this.send();this.port.postMessage({end:true,gaps:this.hueco});this.off=true}}
+send(){if(this.n){const c=this.c.map(x=>x.slice(0,this.n));this.port.postMessage({t:this.t,c},c.map(x=>x.buffer));this.n=0}}
+one(i){if(!this.n)this.t=this.at/sampleRate;this.c.forEach((c,k)=>{const x=i&&(i[k]||(this.c.length===2&&i[0]));if(x)c.set(x,this.n);else c.fill(0,this.n,this.n+128)});this.n+=128;this.at+=128;if(this.n===4096)this.send()}
+process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;if(this.at<currentFrame)this.hueco++;while(this.at<currentFrame)this.one();this.one(i[0]);return true}})`;
   let ready = null;
   function load(ctx) { if (!ready) { const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })); ready = ctx.audioWorklet.addModule(url).catch((e) => { ready = null; throw e; }); } return ready; }
-  // Empieza a grabar. Devuelve { end() }, que entrega { t0, rate, chans, frames, dur, peak, pcm }.
-  async function start(ctx, stream) {
+  // Empieza a grabar. Devuelve { end(pick) }, que entrega { t0, rate, chans, frames, dur, peak, pcm }.
+  // pick: nada, todo lo que entró; un número, solo esa entrada; 'dos', además tapes: [{ pcm, peak, chans: 1 }], una por entrada.
+  // plan: [{ lane, side }], si cada entrada va a su canal. Con la tarjeta completa (aplicación de Windows y Mac) pueden ser más de dos.
+  async function start(ctx, stream, plan) {
     await load(ctx); if (ctx.state !== 'running') await ctx.resume();
     // En la aplicación de Windows y Mac, la tarjeta entrega con una reserva para que nunca falte sonido: ese comienzo no cuenta y al final se espera lo mismo.
-    const safe = await root.Studio936Entradas?.segura?.(ctx, stream).catch(() => null), spare = safe ? safe.reserva : 0;
-    const src = safe ? safe.nodo : ctx.createMediaStreamSource(stream), tap = new AudioWorkletNode(ctx, 's936-grabar', { numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }), hush = ctx.createGain(), rate = ctx.sampleRate;
-    const L = [], R = [], energy = [0, 0]; let t0 = null, a = [], b = [], n = 0, frames = 0, peak = 0, same = true, done = null, gaps = 0, skip = Math.round(spare * rate);
+    const safe = await root.Studio936Entradas?.segura?.(ctx, stream, plan).catch(() => null), spare = safe ? safe.reserva : 0, from = safe?.lados || [0, 1], N = from.length;
+    const src = safe ? safe.nodo : ctx.createMediaStreamSource(stream), tap = new AudioWorkletNode(ctx, 's936-grabar', { numberOfOutputs: 1, channelCount: N, channelCountMode: 'explicit', channelInterpretation: safe?.lados ? 'discrete' : 'speakers', processorOptions: { n: N } }), hush = ctx.createGain(), rate = ctx.sampleRate;
+    const B = from.map(() => []), energy = from.map(() => 0), tops = from.map(() => 0); let t0 = null, near = from.map(() => []), n = 0, frames = 0, peak = 0, same = N > 1, done = null, gaps = 0, skip = Math.round(spare * rate);
     const join = (l) => { const x = new Float32Array(n); let p = 0; l.forEach((c) => { x.set(c, p); p += c.length; }); return x; };
-    const flush = () => { if (!n) return; L.push(new Blob([pack(join(a))])); R.push(new Blob([pack(join(b))])); frames += n; a = []; b = []; n = 0; };
+    const flush = () => { if (!n) return; near.forEach((l, k) => B[k].push(new Blob([pack(join(l))]))); frames += n; near = from.map(() => []); n = 0; };
     tap.port.onmessage = ({ data: d }) => {
       if (d.end) { gaps = d.gaps; done?.(); return; } if (t0 === null) t0 = d.t;
-      if (skip) { const k = Math.min(skip, d.a.length); skip -= k; d.a = d.a.subarray(k); d.b = d.b.subarray(k); if (!d.a.length) return; }
-      for (let i = 0; i < d.a.length; i++) { const x = d.a[i], y = d.b[i], m = Math.max(Math.abs(x), Math.abs(y)); if (m > peak) peak = m; energy[0] += x * x; energy[1] += y * y; if (same && Math.abs(x - y) > 1e-6) same = false; }
-      a.push(d.a); b.push(d.b); n += d.a.length; if (n >= BLOCK * rate) flush();
+      if (skip) { const k = Math.min(skip, d.c[0].length); skip -= k; d.c = d.c.map((x) => x.subarray(k)); if (!d.c[0].length) return; }
+      d.c.forEach((c, k) => { let top = tops[k], e = 0; for (let i = 0; i < c.length; i++) { const x = c[i], p = Math.abs(x); if (p > top) top = p; e += x * x; } tops[k] = top; energy[k] += e; if (k && same) for (let i = 0; i < c.length; i++) if (Math.abs(c[i] - d.c[0][i]) > 1e-6) { same = false; break; } near[k].push(c); });
+      n += d.c[0].length; if (n >= BLOCK * rate) flush();
     };
     hush.gain.value = 0; src.connect(tap); tap.connect(hush); hush.connect(ctx.destination);
-    return { async end() {
+    return { async end(pick) {
       if (spare) await new Promise((ok) => setTimeout(ok, spare * 1000 + 30)); await new Promise((ok) => { done = ok; tap.port.postMessage(0); setTimeout(ok, 600); }); tap.port.onmessage = null; [src, tap, hush].forEach((x) => { try { x.disconnect(); } catch (_) {} }); gaps += safe?.faltas() || 0; safe?.fin(); flush();
-      const way = sides(energy, same), parts = way === 'r' ? R : L; if (way === 'lr') for (let i = 0; i < L.length; i++) { const [l, r] = await Promise.all([L[i].arrayBuffer(), R[i].arrayBuffer()]); parts[i] = new Blob([weave(new Uint8Array(l), new Uint8Array(r))]); }
-      return { t0: t0 ?? ctx.currentTime, rate, chans: way === 'lr' ? 2 : 1, frames, dur: frames / rate, peak, gaps, pcm: new Blob(parts) };
+      peak = Math.max(...tops); const one = from.indexOf(pick) >= 0, way = one || N < 2 ? 'l' : sides(energy, same), tapes = []; from.forEach((s, k) => { tapes[s] = { pcm: new Blob(B[k]), peak: tops[k], chans: 1 }; }); const [L, R] = B, parts = one ? B[from.indexOf(pick)] : way === 'r' ? R : L; if (pick !== 'dos' && way === 'lr') for (let i = 0; i < L.length; i++) { const [l, r] = await Promise.all([L[i].arrayBuffer(), R[i].arrayBuffer()]); parts[i] = new Blob([weave(new Uint8Array(l), new Uint8Array(r))]); }
+      return { t0: t0 ?? ctx.currentTime, rate, chans: way === 'lr' && pick !== 'dos' ? 2 : 1, frames, dur: frames / rate, peak: one ? tops[from.indexOf(pick)] : peak, gaps, pcm: new Blob(parts), same, tapes: pick === 'dos' ? tapes : null };
     } };
   }
   // El retraso de este equipo. Si se midió en la Consola con esta entrada, se usa esa medida.
@@ -83,6 +85,8 @@ process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;
     const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } }, name = root.Studio936Entrada?.name(stream) || '', gauge = read('s936_consola_retraso_v1')[name];
     return lateness({ gauge, out: gauge ? (ctx.outputLatency || 0) + (ctx.baseLatency || 0) : ctx.outputLatency || ctx.baseLatency || 0, into: Number(stream.getAudioTracks()[0]?.getSettings?.().latency) || 0, nudge: read('s936_capas_gusto_v1').late });
   }
+  // Lo mismo sin el ajuste de la persona, para quien lo suma aparte (Mi voz, Tus capas, Looper).
+  const base = (ctx, stream) => late(ctx, stream) - (Number((() => { try { return JSON.parse(localStorage.getItem('s936_capas_gusto_v1')).late; } catch (_) { return 0; } })()) || 0) / 1000;
   // La nube recibe hasta 25 MB por toma. Una más grande viaja en FLAC, que pesa menos y tampoco pierde al comprimir; en el equipo queda la de 24 bits.
   async function light(blob) {
     const v = new DataView(await blob.slice(0, 44).arrayBuffer()); if (v.getUint32(0) !== 0x52494646 || v.getUint16(34, true) !== 24) return blob;
@@ -93,5 +97,5 @@ process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;
     }
     return file.end();
   }
-  root.Studio936Grabar = { start, late, wav, share, laps, minus, light };
+  root.Studio936Grabar = { start, late, base, wav, share, laps, minus, light };
 })(typeof window !== 'undefined' ? window : globalThis);
