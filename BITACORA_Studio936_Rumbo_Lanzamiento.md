@@ -50,7 +50,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
 - **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
 - **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
-- **Pasillo lento y fiestero** (1 ene): construidos; esperan el sí del Owner y su oído. Sección con ese nombre.
+- **Pasillo lento y fiestero** (1 ene): publicados con el sí del Owner. Falta su oído. Sección con ese nombre.
 - **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
@@ -1734,7 +1734,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Límites:** en 6/8 un acorde solo puede entrar en una negra, no en la mitad exacta del compás. Si una canción de cuatro se pasa a bambuco, el cuarto tiempo se esconde: no se borra, y vuelve al volver a un estilo de cuatro.
 - **Probado:** los golpes que tocan la banda y los ritmos en los estilos de cuatro son idénticos a los de antes, uno por uno; `pruebas/compas.prueba.js` y `pruebas/pantalla/compas.pantalla.js`. **Sin probar:** cómo suena (es el oído del Owner) y un iPad o un celular de verdad.
 
-## Pasillo lento y pasillo fiestero (1 ene 2027, construidos; esperan el sí del Owner)
+## Pasillo lento y pasillo fiestero (1 ene 2027, publicados con el sí del Owner)
 
 **Pedido del Owner:** el bambuco le pareció más despacio que el pasillo, y pidió los dos pasillos, que se puedan acelerar y sigan sonando bien.
 
