@@ -1611,7 +1611,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Prueba:** `pruebas/cancion-nueva.prueba.js`. Un dato nuevo del navegador tiene que anotarse: de la canción o de la persona. Comprobado también en Chromium con el estudio abierto.
 - **Lo ya borrado no vuelve:** hay que medir la tarjeta otra vez y volver a guardar esos pedales.
 
-### Nada se pierde — en borrador (1 ene 2027)
+### Nada se pierde — publicada con el sí del Owner (1 ene 2027)
 **Por qué.** El Owner va a grabar en la aplicación de Windows y pidió que todo esté sincronizado: «tiene que ser perfecto, porque yo no puedo perder el trabajo». Se revisó y se encontraron cinco formas de perder algo. Están cerradas.
 
 | Qué pasaba | Cómo queda |
