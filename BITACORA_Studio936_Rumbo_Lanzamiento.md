@@ -1540,6 +1540,11 @@ Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, e
 - **Antes de vender:** firma de Apple y de Windows, y el acuerdo gratuito de Steinberg por ASIO. Lista en `escritorio/LEEME.md`, créditos en `escritorio/CREDITOS.md`.
 - En el estudio cambiaron `js/entrada.js`, `js/grabar.js`, `js/suite-pro-track-recorder.js` y `conectar/`.
 
+**Bajarla desde el estudio (pedido del Owner, 1 ene 2027).** En Librería, «Para tu computador»: reconoce Windows o Mac y muestra, antes de bajarla, cada aviso que va a salir y qué tocar. En el iPad y el celular explica cómo ponerlo en la pantalla de inicio. Dentro de la aplicación no sale.
+- **Dónde quedarían los archivos:** en los Releases del repositorio en GitHub. Es gratis, admite archivos de hasta 2 GB y no limita cuánto se baja (leído en docs.github.com el 1 ene 2027). Todavía no hay nada subido: el botón no sirve hasta entonces. Los pasos, en `escritorio/LEEME.md`.
+- **Límite por no tener firma:** algunos Windows 11 traen prendido el Control Inteligente de Aplicaciones, que bloquea todo programa sin firma y no deja permitir uno solo (support.microsoft.com). La pantalla lo dice y ofrece instalar la página desde Chrome o Edge. Solo la firma lo arregla.
+- **Pruebas:** `pruebas/bajar.prueba.mjs`, `pruebas/pantalla/bajar.pantalla.js` y `QUE=bajar` en `safari.js`. Sin probar: los avisos en un Windows y un Mac reales; sus textos pueden variar un poco según la versión.
+
 ### Mi nube — publicada con el sí del Owner (1 ene 2027)
 **Por qué.** Solo subían las composiciones y las grabaciones de los canales. Karaokes, audios, álbumes, listas y el trabajo del Estudio se perdían si el equipo borraba sus datos.
 

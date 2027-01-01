@@ -21,4 +21,8 @@ El mismo estudio de la página, en una ventana propia. `herramientas/armar.js` c
 - ASIO: el lector lo trae; para venderlo hay que firmar el acuerdo gratuito de Steinberg.
 - Actualizaciones: todavía no se actualiza sola. Cada versión se instala encima y conserva las canciones.
 
-Al publicarla, agregar su tema al manual (`guia/src/temas.mjs`) y anotarlo en `pruebas/guia.prueba.mjs`.
+## Repartirla (solo con el sí del dueño)
+La gente la baja en Librería, «Para tu computador» (`libreria/src/Bajar.jsx`; versión y enlaces en `libreria/src/instaladores.mjs`). Orden, para que el botón nunca lleve a un archivo que no está:
+1. Empacar con lo último publicado. Si cambia la versión, subirla en `package.json` y en `instaladores.mjs` a la vez (`pruebas/bajar.prueba.mjs` lo exige).
+2. En GitHub, Releases, «Draft a new release», con la marca `escritorio-v<versión>`: arrastrar los tres archivos de `salida/` sin cambiarles el nombre, y publicar.
+3. Abrir los tres enlaces. Solo entonces, publicar el estudio.
