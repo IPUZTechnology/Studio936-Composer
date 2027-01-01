@@ -931,7 +931,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Maqueta:** `maquetas/mi-instrumento/` (`sh armar.sh <carpeta>`). Grabar guiado por el mástil, Revisar, Tocar y Guardar; y «Forma de tocar», para los MIDI. Al guardar pregunta de dónde salió el sonido: lo de un programa o una canción queda solo para esa persona.
 - **Ensayo del corte:** `node ensayo.mjs bajo` y `electrica`. Arma una grabación larga con nuestras propias notas, con ruido, chirridos, una nota equivocada y una ahogada, y la corta sola. En seis ensayos de cada uno encontró todas (28 y 42), apartó la equivocada y avisó la ahogada. La afinación se fue, como mucho, 5 centésimas en el bajo y 11 en la guitarra. **Es un ensayo con notas nuestras: falta con una grabación real.**
 - **Colecciones para lo que él no puede grabar** (leídas el 1 ene 2027): VCSL y la percusión de FreePats son dominio público. Biblocascante tiene tiple y bandola en CC BY-ND (no deja modificar): pedir permiso. Tribe Instruments (Colombia) vende caja vallenata, guacharaca, tambores y gaitas: haría falta una licencia para incluirlos. La base ACMUS de música andina es CC BY, pero no dice que traiga notas sueltas.
-- **Falta:** el sí del Owner para construir, y su primera pasada de bajo. Sus grabaciones no van a este repositorio sin preguntarle.
+- **Decidido por el Owner (1 ene):** primero su bajo; la pantalla se construye después. Falta su primera pasada. Sus grabaciones no van a este repositorio sin preguntarle.
 
 ## Tiple: qué falta (31 dic 2026)
 
@@ -941,6 +941,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
   2. Los armónicos del traste 12, y del 7 y el 5 si salen limpios.
   3. Tres rasgueos lentos hacia abajo y tres hacia arriba con las cuerdas al aire, y el golpe apagado («aplatillado»).
   4. Todo en WAV, sin efectos, y al comienzo decir con qué afinación está.
+- **Tres videos de referencia del Owner** (1 ene 2027, solo para estudiar; no se suben ni se usa su sonido): se ve el tiple solo, pero tocan unos cuatro golpes por segundo y casi nunca queda una nota sola sonando; no sirven para recortar notas. Los tres repiten en grupos de tres (tipo 6/8 o 3/4): para que el tiple suene a bambuco y pasillo, el estudio tiene que contar en tres. Lo que más suena son rasgueos: conviene grabarlos, no armarlos nota por nota.
 - Con eso se hace en `herramientas/` igual que los demás instrumentos grabados, y se quita el «Pronto» de `escoger/src/catalogo.mjs`.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
