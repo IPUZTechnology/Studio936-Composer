@@ -711,6 +711,19 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
 - Tema nuevo, «Empezar una canción» (31 dic), con dos fotos; van dieciocho.
 
+### El manual al día (1 ene 2027, publicado con el sí del Owner)
+
+- **Pedido del Owner:** «Importante que el manual se vaya actualizando, ¿no?». El manual es esta guía.
+- **Cinco temas nuevos**, van veintitrés: «Tu nombre de artista», «Calíope, tu ayudante», «Una banda que te sigue», «Mi nube» y «Conectar mi equipo». Tres respuestas rápidas nuevas: cambio de computador, contraseña olvidada y grabación atrasada.
+- **Corregido lo que ya no era cierto:** decía que los audios quedan solo en el equipo (ya suben a Mi nube) y nombraba mal el aviso de «Listo para usar sin internet». «En el iPad y sin internet» dice ahora qué funciona sin conexión. «Enviar a revisión» muestra en qué va la canción y «Mis ganancias».
+- **Fotos:** todas tomadas de nuevo, con el encabezado del artista, Calíope y «Conectar».
+- **Lo apagado no se promete:** conversar con Calíope depende de que esté encendida y del permiso de la cuenta; «Mis ganancias» está vacía por ahora; «Olvidé mi contraseña» solo si aparece; las tiendas todavía no. El menú de los dueños no sale.
+- **Para que siga al día:** la regla está en `CLAUDE.md`, y `pruebas/guia.prueba.mjs` falla si una aplicación nueva no tiene tema o si la guía nombra un botón que ya no existe con ese texto. No detecta un paso que cambió de orden ni una foto vieja: eso lo mira quien hace el cambio.
+- **Calíope** aprende de la guía: su cuaderno del servidor se armó otra vez. Se publica primero el estudio y después el servidor, para que no mande a un tema que todavía no existe.
+- **Al prender algo** (Calíope, correos, tiendas, separar canales), corregir su texto en la guía.
+- **Visto al tomar las fotos, y corregido en el PR 104:** en Practicar, a 1366 px de ancho y con un instrumento de nombre largo («Guitarra española»), su botón tapa el nombre del artista. En la cabina, con una sola guitarra, su dibujo tapa el letrero «Invitar un bajo».
+- **Pruebas:** `guia.prueba.mjs` y `guia.pantalla.js` (los veintitrés temas y a dónde lleva cada uno; computador, iPad y celular, en Chromium). **Sin probar:** iPad y celular de verdad.
+
 ## La pantalla de acordes (31 dic 2026, publicada el 1 ene 2027)
 
 - **Pedido del Owner:** «¿cómo mejorarías esa pantalla de donde hacemos los acordes de guitarra, de piano o de ukelele? Tienes lo que necesitamos todo, pero podrías mejorar el diseño, que quede guau». La de hoy es `showBeatPop` en `js/suite-pro-chart-v260-cambio100.js`.
@@ -854,7 +867,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Al público no le llegan** el logo, la foto ni los integrantes: nadie los ha revisado. Para mostrarlos hay que pasarlos por la revisión.
 - **Ya no sale «Rafael Ipuz»** a quien llega nuevo: la canción de muestra nace sin autor y el encabezado invita a poner el nombre.
 - **Orden:** se publicó primero el servidor y después el estudio. Si el estudio sale antes, la identidad queda en el equipo y sube sola cuando el servidor la reciba.
-- **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad; las fotos de la guía de usuario muestran el encabezado viejo.
+- **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad.
 - **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor. En el motor de Safari, `pruebas/pantalla/identidad-safari.js` (1376, 1194, 834 y 447 px): letras, logo y foto, guardar, la ventana, el Escenario y la hoja; no salió ninguna falla que corregir.
 - **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
 

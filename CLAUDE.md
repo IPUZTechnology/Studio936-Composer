@@ -30,7 +30,12 @@ Un estudio para componer en el navegador: se canta o se toca una idea y queda en
 3. Pruebas: `for f in pruebas/*.prueba.*js cantalo/pruebas/*.js; do node "$f" || echo "FALLA $f"; done`. `publicado.prueba.js` exige que los archivos nuevos ya estén en git.
 4. Pruebas de pantalla: `node pruebas/pantalla/<nombre>.pantalla.js`. Abren el estudio en Chromium con una voz falsa que canta. Necesitan Playwright y el servidor clonado al lado (o `API=/ruta/studio936-composer-api`). Las fotos quedan en `pruebas/pantalla/fotos/` y no van en git.
 5. Cada cambio: su prueba, su sección en la bitácora y capturas para el dueño.
-6. Publicar, solo con su sí: la rama ya probada se sube a `refactor/js-modules` sin forzar, y se espera a que GitHub Actions diga que terminó bien.
+6. **El manual va en el mismo cambio** (regla del dueño, 1 ene 2027: «importante que el manual se vaya actualizando»). El manual es la guía del botón «Ayuda». Si cambia algo que la persona ve o usa:
+   - Textos en español e inglés: `guia/src/temas.mjs`. Lo que esté apagado o sin clave no se promete: se dice. Lo de los dueños no va.
+   - Fotos: `node herramientas/guia-fotos.js <escena>`, y mirarlas. Después `npm run build` en `guia/` y subir la versión en `js/guia.js`, `guia/src/main.jsx` e `index.html`.
+   - Calíope lee el manual: `node herramientas/caliope-cuaderno.mjs` y llevar ese archivo al servidor.
+   - `node pruebas/guia.prueba.mjs` falla si una aplicación nueva no tiene tema, o si el manual nombra un botón que ya no dice eso.
+7. Publicar, solo con su sí: la rama ya probada se sube a `refactor/js-modules` sin forzar, y se espera a que GitHub Actions diga que terminó bien.
 
 ## Lo que nunca va en el repositorio
 - Claves y secretos: el dueño los carga en Cloudflare.
