@@ -40,7 +40,7 @@ export const Items = ({ all, now, on, icons, pick, listen }) => all.map(([id, la
 
 // Los estilos que cuentan distinto que la canción (js/compas.js) se ven y se oyen, pero no se le pueden poner encima: se ofrece empezar una canción con ellos.
 const Co = () => window.Studio936Compas, suyo = (id) => Co()?.de(id).id;
-export const otro = (id) => !!Co() && suyo(id) !== Co().ahora().id, estilos = () => STYLES.map(([g, l]) => [g, l.map(([id, n]) => (Co()?.de(id).n === 3 ? [id, n, tr('Cuenta en') + ' ' + suyo(id)] : [id, n]))]);
+export const otro = (id) => !!Co() && suyo(id) !== Co().ahora().id, estilos = () => STYLES;
 const aviso = (id) => { const n = tr(styleName(id)), a = suyo(id), b = Co().ahora().id; return english() ? `${n} counts in ${a} and this song is in ${b}. To play it, start a song with that rhythm; this one stays saved.` : `${n} cuenta en ${a} y esta canción en ${b}. Para tocarlo, empieza una canción con ese ritmo; esta queda guardada.`; };
 // La ventana sale de su botón y se acomoda a la pantalla. Con `children` lleva su propio contenido. En el teléfono ocupa todo el ancho, abajo.
 export function Window({ from, title, groups, now, icons, pick, close, halt, otro, children, kind = '' }) {

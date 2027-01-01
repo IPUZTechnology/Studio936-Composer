@@ -6,7 +6,7 @@ export const GROUPS = [
   ['Electrónica', 185, [['house', 'House', 124], ['deephouse', 'Deep house', 120], ['techno', 'Techno', 130], ['trance', 'Trance', 138], ['eurotrance', 'Eurotrance', 142], ['electro', 'Electro', 128], ['dnb', 'Drum & bass', 170], ['dubstep', 'Dubstep', 140]]],
 ];
 // Los que cuentan de a tres no van en la consola, que mezcla de a cuatro: aquí solo está su tempo, en negras. El bambuco se cuenta a 100 (negra con puntillo).
-const DE_TRES = [['bambuco', 'Bambuco', 150], ['pasillo', 'Pasillo', 130]];
+const DE_TRES = [['bambuco', 'Bambuco', 150], ['pasillolento', 'Pasillo lento', 86], ['pasillo', 'Pasillo fiestero', 150]];
 const ALL = Object.fromEntries([...GROUPS.flatMap((g) => g[2]), ...DE_TRES].map((s) => [s[0], s]));
 export const nameOf = (id) => ALL[id]?.[1] || id, bpmFor = (id) => ALL[id]?.[2] || 110;
 export const FORCE = ['Suave', 'Normal', 'Fuerte'], ACTS = ['Redoble', 'Corte', 'Subida', 'Final'];
