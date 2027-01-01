@@ -67,7 +67,7 @@ html.s936-rolling .s936lcd .reel{animation-play-state:running}
   body:is(#s936deck,*) header .brand{grid-area:1/1/3/2!important}
   body:is(#s936deck,*) header .transport{grid-area:1/2/2/3!important}
   body:is(#s936deck,*) header .tempo-zone{grid-area:1/3/2/4!important}
-  body:is(#s936deck,*) header .song-center{grid-area:2/2/3/3!important;width:0;min-width:max(100%,min(620px,calc(100vw - 510px)));align-items:center}
+  body:is(#s936deck,*) header .song-center{grid-area:2/2/3/3!important;width:0;min-width:max(100%,min(620px,calc(100vw - 610px)));align-items:center}
   body:is(#s936deck,*) header .song-row{width:100%;justify-content:center;flex-wrap:nowrap!important}
   body:is(#s936deck,*) header .song-row select{flex:1 1 0;min-width:0!important;width:auto!important}
   body:is(#s936deck,*) header .tempo-zone{justify-self:end}

@@ -94,24 +94,55 @@ const measure = async (t, buffer) => { const x = copy(buffer), r = await ask({ o
 const hushAll = async () => { M.gone = false; clearTimeout(keep); W.Studio936SuiteProChart?.stopChartRhythmConsole?.({}); W.Studio936AppBridge?.stopPlayback?.(); lib()?.hush?.(); try { await ctx()?.resume(); } catch (_) {} };
 const list = async () => { M.reels = await Sala.list(); if (M.reel) M.reels = M.reels.map((m) => (m.id === M.reel.id ? M.reel : m)); };
 // Sin copia o con la canción cambiada, pregunta; si no cambió nada, entra derecho a su cabina.
-export async function open() { await hushAll(); M.bad = ''; M.home = homeNow(); await list(); const m = M.reels.find((x) => matches(x, M.home)); if (m && !m.song && M.home.id) { m.song = M.home.id; Sala.note(m); } if (m && fits(m, M.home)) { if (m.print !== M.home.print) { m.print = M.home.print; Sala.note(m); } return enter(m); } askPass(m); }
+export async function open() { await hushAll(); M.bad = ''; M.home = homeNow(); await list(); const m = M.reels.find((x) => matches(x, M.home)); if (m && !m.song && M.home.id) { m.song = M.home.id; Sala.note(m); } if (m && fits(m, M.home)) { if (m.print !== M.home.print) { m.print = M.home.print; Sala.note(m); } return m.far ? rebuild(m, true) : enter(m); } askPass(m); }
 function askPass(m) { halt(); M.old = m || null; M.plan = null; try { M.plan = X().channels(); } catch (e) { M.bad = BAD[e.message] || BAD.vacia; } M.view = 'pasar'; if (M.phase !== 'lista') drop(); tell(); }
 export async function lobby() { halt(); saveNow(); M.bad = ''; M.home = homeNow(); M.view = 'sala'; tell(); await list(); tell(); try { M.rels = await lib()?.releases?.() || null; tell(); } catch (_) {} }
 export const relOf = (m) => (m.song && M.rels ? M.rels.find((r) => r.source === 'compositions:' + m.song) : null), changed = (m) => isHome(m) && !fits(m, M.home), atHome = () => isHome(M.reel);
 export async function removeReel(id) { if (M.reel?.id === id) { drop(); M.reel = null; } if (hot?.id === id) hot = null; await Sala.drop(id); await list(); tell(); }
+export const relist = async () => { await list(); tell(); }, release = () => { if (!M.gone) return; saveNow(); drop(); M.reel = hot = null; };
 export const repass = () => askPass(M.reels.find((m) => matches(m, M.home)));
+const homeProject = () => { try { const { produccion, ...p } = W.Studio936AppBridge.getProjectSnapshot(); return p; } catch (_) { return null; } };
+// Cada canal de la canción que está abierta en el DAW, listo para guardarse como copia.
+async function tracksNow(me) {
+  let last = 0; const s = await X().stems(me, (f, name) => { M.part = f * .9; M.what = name; if (performance.now() - last > 90) { last = performance.now(); tell(); } }); if (job !== me) return null;
+  const key = document.getElementById('s936KeySelect'), at = key?.selectedIndex ?? -1; return { spans: s.spans, tune: s.tune, notes: s.notes, bpm: s.bpm, dur: s.dur, key: at >= 0 ? { root: at, minor: /m$/.test(key.selectedOptions[0].textContent), name: key.selectedOptions[0].textContent.trim() } : null, tracks: s.tracks.map(({ buffer, dry, takes, ...t }) => ({ ...t, sounds: [dry || buffer, ...(takes || [])].map(sound) })) };
+}
 // Pasar: se arma cada canal, se guarda la copia y queda en la sala. Si ya había una, cambia el sonido y se conserva lo hecho.
 export async function pass() {
-  saveNow(); drop(); M.reel = null; const me = job = {}, old = M.old, h = M.home; Object.assign(M, { phase: 'pasa', part: 0, what: 'Preparando los sonidos', bad: '' }); tell(); await new Promise((r) => setTimeout(r, 40));
+  saveNow(); drop(); M.reel = null; const me = job = {}, old = M.old, h = M.home, recipe = homeProject(); Object.assign(M, { phase: 'pasa', part: 0, what: 'Preparando los sonidos', bad: '' }); tell(); await new Promise((r) => setTimeout(r, 40));
   try {
-    let last = 0, st = old?.st; const s = await X().stems(me, (f, name) => { M.part = f * .9; M.what = name; if (performance.now() - last > 90) { last = performance.now(); tell(); } }); if (job !== me) return; if (!st) try { st = JSON.parse(localStorage.getItem(KEY)); } catch (_) {} if (!st?.tracks) st = null;
-    const key = document.getElementById('s936KeySelect'), at = key?.selectedIndex ?? -1, song = { spans: s.spans, tune: s.tune, notes: s.notes, bpm: s.bpm, dur: s.dur, key: at >= 0 ? { root: at, minor: /m$/.test(key.selectedOptions[0].textContent), name: key.selectedOptions[0].textContent.trim() } : null, tracks: s.tracks.map(({ buffer, dry, takes, ...t }) => ({ ...t, sounds: [dry || buffer, ...(takes || [])].map(sound) })) };
-    M.what = 'Guardando la copia'; M.part = .92; tell(); if (old) try { const was = await Sala.load(old); was.tracks.filter((t) => t.guest && !song.tracks.some((x) => x.id === t.id)).forEach((t) => song.tracks.push(t)); } catch (_) {}
-    if (old && st) st = { ...st, oks: {} }; const m = await Sala.put({ sent: 0, todo: [], ...old, id: old?.id || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), song: h.id || old?.song || null, title: s.title, author: h.author, style: h.style, print: h.print, at: Date.now(), fresh: true, again: !!old, st, n: song.tracks.length, len: s.dur }, song); if (job !== me) return;
+    let st = old?.st; const song = await tracksNow(me); if (job !== me) return; if (!st) try { st = JSON.parse(localStorage.getItem(KEY)); } catch (_) {} if (!st?.tracks) st = null;
+    if (old?.far) { await seat(old, song, me); if (job !== me) return; } M.what = 'Guardando la copia'; M.part = .92; tell(); if (old && !old.far) try { const was = await Sala.load(old); was.tracks.filter((t) => t.guest && !song.tracks.some((x) => x.id === t.id)).forEach((t) => song.tracks.push(t)); } catch (_) {}
+    if (old && st) st = { ...st, oks: {} }; const m = await Sala.put({ sent: 0, todo: [], ...old, id: old?.id || 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), song: h.id || old?.song || null, title: h.title, author: h.author, style: h.style, print: h.print, at: Date.now(), fresh: true, again: !!old, st, n: song.tracks.length, len: song.dur, ver: newVer(), far: false, marks: {} }, song); await Sala.recipe(m, recipe); if (job !== me) return;
     hot = { id: m.id, song }; job = null; M.phase = ''; M.landed = m.id; if (m.loose) M.bad = 'Este equipo no tiene espacio para guardar la copia. Puedes trabajarla ahora, pero se pierde al cerrar la página.'; M.view = 'sala'; await list(); tell(); lib()?.releases?.().then((r) => { M.rels = r || null; tell(); }).catch(() => {});
   } catch (e) { if (job !== me || e.message === 'cancelado') return; console.warn('[Estudio]', e); job = null; M.phase = ''; M.bad = BAD[e.message] || 'No pude pasar la canción. ' + NOROOM; tell(); }
 }
-export const stopPass = () => { if (M.phase !== 'pasa') return; drop(); askPass(M.old); };
+export const stopPass = () => { if (M.phase !== 'pasa') return; drop(); if (M.bringing) { M.view = 'sala'; return tell(); } askPass(M.old); };
+const newVer = () => 'v' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+// Los invitados de una copia que llegó de otro equipo vuelven a tocar lo mismo. Si uno no puede, los demás siguen.
+async function seat(m, song, me) {
+  if (!m.guests?.length) return; M.reel = m; M.st = m.st || {}; M.song = { ...song, tracks: song.tracks.map((t) => ({ ...t, kind: t.sound, sound: t.lane && m.st?.voz?.[t.id] ? 'voz' : t.sound, dry: lone(t.sounds[0].rate, t.sounds[0].chans), takes: [] })) };
+  try { for (const [id, plays] of m.guests) { M.what = id === 'banda:drums' ? 'Batería' : 'Bajo'; M.part = .9; tell(); try { if (plays?.from === 'grabacion') await hearSong(me); if (job !== me) return; const { buffer, ...rest } = await learn(id.slice(6), plays || { ...PLAYS }); if (job !== me) return; if (song.tracks.some((t) => t.id === id)) continue; song.tracks.push({ ...rest, plays, sounds: [sound(buffer)] }); } catch (e) { console.warn('[Estudio] invitado', e); } } } finally { if (job === me) { M.song = M.st = M.reel = null; } }
+}
+// Una canción que se trabajó en otro equipo: llegaron su mezcla, sus cortes y sus vistos buenos. Su sonido se arma otra vez aquí, con sus grabaciones y la canción como era al pasarla.
+// Falso si la persona se arrepiente. El DAW se usa un momento, y vuelve a quedar en la canción de esta copia.
+let ready2 = null;
+export async function prepare(m) {
+  halt(); M.bad = ''; M.view = 'sala'; const L = lib(); let p = null, why = ''; try { p = await W.Studio936Respaldo.recipe(m.id); } catch (_) { why = 'red'; } const own = L.getCompositions().find((c) => c.id === m.song), fit = own && L.printOf(own.project) === m.print;
+  if (!p && !fit) { M.bad = why || navigator.onLine === false ? 'Para traer esta canción hace falta internet. Tu mezcla está a salvo: prueba cuando vuelva.' : 'De esta copia llegó la mezcla, pero no la canción como era al pasarla. Ábrela en el DAW y pásala otra vez: tu mezcla se conserva.'; M.view = 'sala'; tell(); return true; }
+  if (!await L.beforeNewSong(m.title)) return false; const same = fit && L.isOpenSong(m.song); if (!same) { if (fit) { if (!await L.openComposition(own.id, true)) return false; } else { L.setCurrentOpenCompositionId(null); if (W.Studio936AppBridge.loadProject(p) === false) { M.bad = BAD.perdida; tell(); return true; } } }
+  ready2 = { id: m.id, p: p || own.project, own, fit }; await new Promise((r) => setTimeout(r, same ? 0 : 900)); return true;
+}
+export async function rebuild(m, here) {
+  if (here) { await prepare(m); } if (ready2?.id !== m.id) return; const { p, own, fit } = ready2; ready2 = null; saveNow(); drop(); M.reel = null; const me = job = {}; M.old = m; M.home = { title: m.title, print: m.print }; Object.assign(M, { view: 'pasar', bringing: true, phase: 'pasa', part: 0, what: 'Trayendo sus grabaciones', bad: '' }); tell(); let done = null;
+  try {
+    const gone = (await W.Studio936TrackRecorder.songAudio(p.canales?.takes)).filter((a) => !a.blob); if (job !== me) return; if (gone.length) throw { says: 'No pude traer ' + (gone.length === 1 ? 'una grabación' : gone.length + ' grabaciones') + ' de esta canción' + (navigator.onLine === false ? ': no hay internet.' : '.') + ' Tu mezcla está a salvo. Prueba otra vez en un momento.' };
+    const song = await tracksNow(me); if (job !== me) return; await seat(m, song, me); if (job !== me) return; M.what = 'Guardando la copia'; M.part = .92; tell();
+    const now = (await Sala.list()).find((x) => x.id === m.id) || m; done = await Sala.put({ ...now, far: false, fresh: false, n: song.tracks.length, len: song.dur }, song); await Sala.recipe(done, p); if (job !== me) return; hot = { id: done.id, song };
+  } catch (e) { if (job === me && e.message !== 'cancelado') { console.warn('[Estudio]', e); M.bad = e.says || BAD[e.message] || 'No pude armar el sonido. ' + NOROOM; } }
+  finally { if (!fit && own) await lib().openComposition(own.id, true); M.bringing = false; }
+  if (job !== me) return; job = null; M.phase = ''; M.home = homeNow(); await list(); if (done) return enter(done); M.view = 'sala'; tell();
+}
 // Entrar a la cabina de una canción.
 export async function enter(m) {
   await hushAll(); M.view = 'cabina'; M.home = homeNow(); if (M.reel?.id === m.id && M.reel.rev === m.rev && (M.phase === 'arma' || (M.song && M.phase === 'lista'))) { if (M.phase === 'arma') return tell(); tell(); if (final4()) make(); return; }

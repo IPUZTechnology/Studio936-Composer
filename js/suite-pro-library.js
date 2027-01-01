@@ -115,7 +115,7 @@
         try {
             await fetch(S936_API_BASE + '/api/auth/sign-out', { method: 'POST', credentials: 'include' });
         } catch(_) { /* si falla la petición, igual cerramos sesión localmente */ }
-        currentUser = null; owner = false; lastSync = 0; cloudFailed = false;
+        currentUser = null; owner = false; lastSync = 0; cloudFailed = false; Object.assign(Respaldo().state, { things: [], space: null, marks: {}, far: {}, why: '', at: 0 });
         bump();
     }
 
@@ -127,7 +127,7 @@
 
     // Qué sube, qué baja y qué se conserva lo decide js/nube.js. Aquí se habla con la nube,
     // siempre de a una cosa a la vez (cloudQueue), y se avisa solo cuando pasa algo.
-    const Nube = window.Studio936Nube;
+    const Nube = window.Studio936Nube, Respaldo = () => window.Studio936Respaldo; // Respaldo (js/respaldo.js): los karaokes, los audios y el Estudio
     const SYNC_EVERY = 2 * 60 * 1000;
     const SAVE_CHECK = 5000;     // antes de subir un guardado se mira si otro equipo la cambió
     let cloudQueue = Promise.resolve();
@@ -232,6 +232,7 @@
         // Las que se quedaron a medias otra vez (se cortó el internet mientras subían).
         const state = cloudStates();
         for(const item of store.compositions.slice()) if(!(sent || []).includes(item) && state(item) === 'nube' && halfUp(item)) await s936SyncTakes(item, null, true);
+        Respaldo().now();
     }
 
     // Guardar: si hace rato no se mira la nube, primero se revisa que otro equipo no la haya cambiado.
@@ -277,7 +278,7 @@
         cloudTimer = setTimeout(() => {
             if(!currentUser || navigator.onLine === false) return;
             const state = cloudStates();
-            if(cloudFailed || takesFailed || store.compositions.some(x => state(x) === 'nube' && halfUp(x)) || Nube.open(currentUser.id).gone.length || store.compositions.some(x => state(x) === 'aqui')) s936SyncCompositionsOnLogin();
+            if(cloudFailed || takesFailed || store.compositions.some(x => state(x) === 'nube' && halfUp(x)) || Nube.open(currentUser.id).gone.length || store.compositions.some(x => state(x) === 'aqui')) s936SyncCompositionsOnLogin(); else Respaldo().soon();
         }, ms || 1500);
     }
 
@@ -289,12 +290,13 @@
     // Una sola línea: qué está a salvo y qué falta.
     function cloudInfo(){
         const state = cloudStates(), n = store.compositions.filter((x) => state(x) === 'aqui' || (currentUser && state(x) === 'nube' && halfUp(x))).length, songs = (k) => k === 1 ? '1 canción' : k + ' canciones';
-        const kind = cloudBusy ? 'sube' : n ? 'aqui' : 'nube', count = store.compositions.length;
+        const kind = cloudBusy || Respaldo().state.phase === 'sube' ? 'sube' : n ? 'aqui' : 'nube', count = store.compositions.length;
+        const S = Respaldo().state, more = Object.values(S.marks).filter((m) => ['aqui', 'sube', 'lleno', 'falla'].includes(m)).length;   // karaokes, audios y Estudio
         const text = navigator.onLine === false ? 'Sin internet. Todo se guarda en este equipo; con tu cuenta, sube solo al volver.'
             : !count ? (currentUser ? 'Tus canciones se guardan en este equipo y en la nube.' : 'Tus canciones se guardan en este equipo.')
             : cloudBusy ? 'Poniendo al día la nube…'
             : !currentUser ? (n ? songs(n) + ' solo en este equipo.' : 'Entra para seguir guardando en la nube.')
-            : n ? songs(n) + ' sin subir. Se intenta solo.' : 'Todo está en la nube.';
+            : n ? songs(n) + ' sin subir. Se intenta solo.' : S.phase === 'sube' ? 'Subiendo tus audios…' : S.why === 'lleno' ? 'Tu nube está llena.' : more ? (more === 1 ? '1 cosa' : more + ' cosas') + ' sin subir. Mira «Mi nube».' : 'Todo está en la nube.';
         return { kind, text, state, user: currentUser, todo: n };
     }
 
@@ -614,7 +616,7 @@
         store.albums = store.albums.filter(x => x.id !== id);
         [...store.compositions, ...store.audios].forEach((c) => { if(c.albumId === id) c.albumId = null; });
         if(store.activeAlbumId === id) store.activeAlbumId = null;
-        dropFace(id); saveStore(); bump(); return true;
+        dropFace(id); Respaldo().gone('album', id); saveStore(); bump(); return true;
     }
     function toAlbum(kind, id, albumId){
         const item = find(kind, id); if(!item) return;
@@ -687,6 +689,8 @@
             const song = store.audios.find((x) => x.id === id), dir = song && song.diskFileName && await window.Studio936SuiteProStructure?.getLibraryAudioDirHandle?.();
             if(dir){ blob = await (await dir.getFileHandle(song.diskFileName)).getFile(); media('audio', 'readwrite', (s) => s.put(blob, id)).catch(() => {}); }
         } catch(_) {}
+        // Está en la nube y no en este equipo: se trae ahora, y queda.
+        if(!blob && Respaldo().isFar('audio', id)){ const t = store.audios.find((x) => x.id === id)?.title || 'el audio'; s936CloudToast('Trayendo «' + t + '» de tu nube…', true); blob = await Respaldo().file('audio', id); if(!blob) s936CloudToast('No pude traer «' + t + '». ' + (navigator.onLine === false ? 'Vuelve a tocarlo cuando haya internet.' : 'Prueba otra vez.'), false); }
         if(!blob) return null;
         hasAudio.add(id); return audioObjectURLs[id] = audioObjectURLs[id] || URL.createObjectURL(blob);
     }
@@ -695,7 +699,7 @@
         delete audioObjectURLs[id]; delete waves[id]; hasAudio.delete(id);
         media('audio', 'readwrite', (s) => s.delete(id)).catch(() => {}); media('waves', 'readwrite', (s) => s.delete(id)).catch(() => {});
     }
-    function dropFace(id){ if(faces[id]) URL.revokeObjectURL(faces[id].url); delete faces[id]; media('faces', 'readwrite', (s) => s.delete(id)).catch(() => {}); bump(); }
+    function dropFace(id){ if(faces[id]){ URL.revokeObjectURL(faces[id].url); Respaldo().gone('portada', id); } delete faces[id]; media('faces', 'readwrite', (s) => s.delete(id)).catch(() => {}); bump(); }
     // La foto se guarda en un tamaño que se ve nítido en grande sin ocupar de más. El video corto, tal cual.
     async function setFace(id, file){
         let blob = file;
@@ -706,7 +710,7 @@
         } catch(_) { await s936Alert('No pude abrir esa imagen. Prueba con una foto JPG o PNG.'); return false; }
         if(faces[id]) URL.revokeObjectURL(faces[id].url);
         faces[id] = { url: URL.createObjectURL(blob), video: /^video\//.test(blob.type) }; bump();
-        try { await media('faces', 'readwrite', (s) => s.put(blob, id)); } catch(_) { s936CloudToast('No hay espacio en este equipo para guardar esa portada.', false); }
+        try { await media('faces', 'readwrite', (s) => s.put(blob, id)); Respaldo().soon(); } catch(_) { s936CloudToast('No hay espacio en este equipo para guardar esa portada.', false); }
         return true;
     }
     // La canción dibujada: 400 alturas de 0 a 1. Se mide una vez y queda guardada.
@@ -1120,11 +1124,11 @@
 
     async function remove(kind, id){
         const item = find(kind, id); if(!item) return false;
-        const text = { compositions:'¿Borrar "' + item.title + '"? Esta acción no se puede deshacer.', audios:'¿Quitar "' + item.title + '" de tus audios?', youtube:'¿Quitar el video "' + item.title + '" de tu lista?', radio:'¿Quitar la radio "' + item.name + '" de tu lista?', karaokes:'¿Quitar el karaoke "' + item.title + '" de este equipo? Lo que ya abriste en el DAW se queda.' }[kind];
+        const text = { compositions:'¿Borrar "' + item.title + '"? Esta acción no se puede deshacer.', audios:'¿Quitar "' + item.title + '" de tus audios?', youtube:'¿Quitar el video "' + item.title + '" de tu lista?', radio:'¿Quitar la radio "' + item.name + '" de tu lista?', karaokes:'¿Quitar el karaoke "' + item.title + '"? Lo que ya abriste en el DAW se queda.' }[kind] + (currentUser && kind !== 'compositions' ? '\n\nEn «Mi nube» lo puedes recuperar durante 30 días.' : '');
         if(!await s936Confirm(text)) return false;
         if(isNow(kind, id)){ silence(); if(kind === 'youtube') showYoutube(null); if(kind === 'karaokes') stems.unload(); now = null; status = 'idle'; }
         queue = queue.filter((x) => x.kind !== kind || x.id !== id);
-        if(kind === 'karaokes'){ await window.Studio936KaraokeDaw.drop(id).catch(() => {}); await loadKaraokes(); return true; }
+        if(kind === 'karaokes'){ await window.Studio936KaraokeDaw.drop(id).catch(() => {}); Respaldo().gone('karaoke', id); dropFace(id); await loadKaraokes(); return true; }
         store[kind] = store[kind].filter((x) => x.id !== id);
         if(kind === 'compositions'){
             if(getCurrentOpenCompositionId() === id) setCurrentOpenCompositionId(null);
@@ -1132,12 +1136,13 @@
             if(made && !audioLinkedComposition(made.id)){ store.audios = store.audios.filter((x) => x !== made); dropAudio(made.id); }
         }
         if(kind === 'audios') dropAudio(id);
+        if(kind !== 'compositions') Respaldo().gone({ audios:'audio' }[kind] || kind, id);
         dropFace(id); saveStore(); if(kind === 'compositions') s936DeleteCloudComposition(id); bump(); return true;
     }
     // Nombre, artista, género, listas… x: solo lo que cambia.
     async function change(kind, id, x){
         const item = find(kind, id); if(!item) return;
-        if(kind === 'karaokes'){ await window.Studio936KaraokeDaw.change(id, x); return loadKaraokes(); }
+        if(kind === 'karaokes'){ await window.Studio936KaraokeDaw.change(id, x); Respaldo().soon(); return loadKaraokes(); }
         Object.assign(item, x);
         if(kind === 'compositions'){ item.updated = Date.now(); if('title' in x && item.project) item.project.title = item.title; if('author' in x && item.project) item.project.author = item.author; }
         saveStore(); bump();
@@ -1218,7 +1223,7 @@
         return got;
     }
     // El mismo archivo otra vez, para un audio viejo que solo tenía el nombre.
-    async function giveFile(id, file){ const from = file.name; file = await soundOnly(file); if(!file){ s936CloudToast('No pude leer «' + from + '». Guárdalo como MP3, WAV, M4A o MP4.', false); return; } await keepAudio(id, file); bump(); play('audios', id); }
+    async function giveFile(id, file){ const from = file.name; file = await soundOnly(file); if(!file){ s936CloudToast('No pude leer «' + from + '». Guárdalo como MP3, WAV, M4A o MP4.', false); return; } await keepAudio(id, file); const a = store.audios.find((x) => x.id === id); if(a){ a.fileAt = Date.now(); saveStore(); } bump(); play('audios', id); }
 
     // ---------------------------------------------------------------
     // Radio
@@ -1329,7 +1334,7 @@
         silence(); if(stems) stems.unload(); // se le deja la memoria al DAW
         try {
             const made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); });
-            if(made && !made.again) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal' : ' canales') + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
+            if(made && !made.again) s936CloudToast('«' + made.title + '» quedó en el DAW con ' + made.canales + (made.canales === 1 ? ' canal' : ' canales') + window.Studio936Oido.summary(made) + '', true);
         } catch(e) {
             if(!e?.says) console.warn('karaokeToDaw', e);
             await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.');
@@ -1341,7 +1346,7 @@
         silence();
         try {
             const blob = await (await fetch(url)).blob(), made = await window.Studio936KaraokeDaw.open(id, (text, part) => { karaokeBusy = { id, text, part }; bump(); }, { title:item.title, author:item.author, blob, bpm:item.bpm, key:item.key, sure:!!(item.mix && item.bpm) });
-            if(made && !made.again) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal' + window.Studio936Oido.summary(made) + ' El audio se queda en este equipo.', true);
+            if(made && !made.again) s936CloudToast('«' + made.title + '» quedó en el DAW, completa en su canal' + window.Studio936Oido.summary(made) + '', true);
         } catch(e) { if(!e?.says) console.warn('audioToDaw', e); await s936Alert(e?.says || 'No la pude abrir en el DAW. Prueba otra vez.'); } finally { karaokeBusy = null; bump(); }
     }
     // De un audio a un karaoke: es la misma pantalla de traer, con el archivo ya puesto.
@@ -1429,7 +1434,12 @@
 
     window.Studio936Library = {
         sendMaster(m){ master = { song: getCurrentOpenCompositionId(), ...m }; open({ tab: 'releases' }); },
-        open, close, toggle: toggleWindow, hush, isSaved, isSample, isOpenSong, printNow, openSong: () => openItem()?.id || null, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
+        open, close, toggle: toggleWindow, hush, isSaved, isSample, isOpenSong, printNow, openSong: () => openItem()?.id || null, beforeNewSong, bornFrom, karaokesChanged: (quiet) => { if(isOpen) loadKaraokes(); if(!quiet) Respaldo().soon(); }, compositionsReady: () => storeReady.then(() => cloudQueue),
+        // La misma huella de printNow, para una canción guardada que no está abierta.
+        printOf: (x) => { try { const { produccion, ...p } = window.Studio936AppBridge.fillProject(x); return Nube.printSong(music(plain(p))); } catch(_) { return ''; } },
+        // Para js/respaldo.js: lo que se guarda aquí, y lo que llega de la nube.
+        respaldo: { ready: storeReady, store: () => store, save(){ saveStore(); bump(); }, gotAudio(id){ if(audioObjectURLs[id]) URL.revokeObjectURL(audioObjectURLs[id]); delete audioObjectURLs[id]; hasAudio.add(id); bump(); }, lostAudio(id){ if(audioObjectURLs[id]) URL.revokeObjectURL(audioObjectURLs[id]); delete audioObjectURLs[id]; hasAudio.delete(id); bump(); },
+            async putFace(id, blob){ await media('faces', 'readwrite', (s) => s.put(blob, id)); if(faces[id]) URL.revokeObjectURL(faces[id].url); faces[id] = { url: URL.createObjectURL(blob), video: /^video\//.test(blob.type) }; bump(); } },
         importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
         getCurrentOpenCompositionId, setCurrentOpenCompositionId,
