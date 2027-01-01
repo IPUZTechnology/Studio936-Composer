@@ -78,6 +78,7 @@ export const PRIVACIDAD = { id: 'privacidad', n: 'Política de privacidad', d: '
       ['Nombre, correo y contraseña. La contraseña se guarda transformada: nadie la puede leer', 'Abrir tu cuenta, reconocerte y ayudarte a recuperarla'],
       ['Sesiones: dirección de internet, navegador y hora en que entraste', 'Mantenerte adentro y cuidar tu cuenta'],
       ['Tus canciones, letras, grabaciones, karaokes, audios y proyectos', 'Guardarlos y que los abras en otro equipo'],
+      ['Si preparas el registro de una canción: nombre de cada autor, qué hizo, su parte, si usaste IA, y el número y la fecha del registro. La cédula no la pedimos', 'Armar los papeles para la oficina de derecho de autor. Quedan con la canción'],
       ['Nombre artístico, foto, logo, integrantes y canal de YouTube, si los pones', 'Mostrar tu identidad en el estudio y en tu página'],
       ['Canciones que envías a revisión: autores, músicos, letra, si hay IA y si participa un menor', 'Oírlas, responderte y mandarlas a las tiendas si lo pides'],
       ['Uso de la IA: qué función, cuánto y cuándo. No guardamos lo que escribiste ni el audio', 'Contar tus créditos y controlar el gasto'],

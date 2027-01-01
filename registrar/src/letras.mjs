@@ -1,0 +1,15 @@
+// Cuánto mide un texto en Helvetica, la letra que todo PDF ya trae: así la hoja se ve igual en la pantalla y en el archivo, sin llevar la letra adentro.
+const N = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584];
+const B = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584];
+const MAS = { '«': 556, '»': 556, '¿': 611, '¡': 333, '·': 278, '–': 556, '—': 1000, '“': 333, '”': 333, '‘': 222, '’': 222, '…': 1000, '•': 350, '°': 400, 'º': 365, 'ª': 370, 'ø': 611, 'Ø': 778, 'æ': 889, 'Æ': 1000, 'ß': 611, '€': 556 };
+// Lo que el PDF puede escribir: el alfabeto de Europa occidental. Lo demás se cambia por lo más parecido, o no sale.
+const WIN = { '€': 128, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 150, '—': 151 }, CAMBIO = { '♯': '#', '♭': 'b', '♮': '', 'Δ': 'maj', '△': 'maj', '−': '-', '\u00a0': ' ', '\t': ' ', '‑': '-' };
+export const limpio = (t) => [...String(t ?? '').normalize('NFC')].map((c) => { if (c in CAMBIO) return CAMBIO[c]; const n = c.codePointAt(0); if (c in WIN || n >= 32 && n < 127 || n > 160 && n < 256) return c; const p = c.normalize('NFD')[0]; return p !== c && p >= ' ' && p < '\x7f' ? p : ''; }).join('');
+/** Las letras que la hoja no puede escribir, para avisar antes. */
+export const raras = (t) => [...new Set([...String(t ?? '').normalize('NFC')].filter((c) => /\p{L}/u.test(c) && !limpio(c)))];
+export const bytes = (t) => [...limpio(t)].map((c) => WIN[c] ?? c.charCodeAt(0));
+export const mide = (t, size, bold) => { const W = bold ? B : N; let s = 0; for (const c of limpio(t)) { const n = (c in MAS ? c : c.normalize('NFD')[0]).charCodeAt(0); s += MAS[c] ?? W[n - 32] ?? 556; } return s * size / 1000; };
+/** Parte un texto en renglones que caben. Una palabra más larga que el renglón se corta. */
+export function renglones(t, size, w, bold) {
+  const out = []; for (const p of limpio(t).split('\n')) { let now = ''; for (let word of p.split(/ +/)) { if (now && mide(now + ' ' + word, size, bold) <= w) { now += ' ' + word; continue; } if (now) out.push(now); while (mide(word, size, bold) > w) { let n = word.length - 1; while (n > 1 && mide(word.slice(0, n), size, bold) > w) n--; out.push(word.slice(0, n)); word = word.slice(n); } now = word; } out.push(now); } return out;
+}
