@@ -6,4 +6,4 @@
 *.th
 
 pruebas/pantalla/fotos/
-libreria/node_modules
+node_modules/

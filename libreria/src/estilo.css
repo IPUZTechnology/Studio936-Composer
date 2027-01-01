@@ -396,7 +396,7 @@
 @keyframes l-onda{from{scale:.72;opacity:.9}to{scale:1.6;opacity:0}}
 @keyframes l-mece{from{rotate:-1.400deg}to{rotate:1.400deg}}
 @keyframes l-bano{from{transform:rotate(-8deg) scale(1)}50%{transform:rotate(10deg) scale(1.15) translateX(4%)}to{transform:rotate(26deg) scale(1.05) translateY(-4%)}}
-@media(max-width:600px){#s936LibraryPanel{& .l-player .l-go .l-btn{padding:0 12px}& .l-player .l-go .l-btn span{display:none}& .l-hero .l-go{flex-wrap:wrap}& .l-hero .l-go .l-btn{flex:1 0 auto;padding:0 12px}& .l-player .l-keys{gap:0}& .l-player .l-key{scale:.92}}}
+@media(max-width:600px){#s936LibraryPanel{& .l-body>.l-top .l-back{padding-inline:0;gap:3px}& .l-body>.l-top .l-add{padding-inline:12px;gap:6px}& .l-player .l-go .l-btn{padding:0 12px}& .l-player .l-go .l-btn span{display:none}& .l-hero .l-go{flex-wrap:wrap}& .l-hero .l-go .l-btn{flex:1 0 auto;padding:0 12px}& .l-player .l-keys{gap:0}& .l-player .l-key{scale:.92}}}
 /* Vertical: la portada, la letra y los mandos caben juntos; si falta alto, cede la portada. */
 @media(max-width:900px){#s936LibraryPanel{& .l-player{overflow:hidden}& .l-scene{flex:1;min-height:0;gap:10px}& .l-info{flex:0 1 auto;width:100%;min-height:0}
   & .l-scene:has(.l-tabs) .l-info{flex:1 1 0}& .l-scene:has(.l-tabs) .l-round{height:clamp(190px,31vh,380px)}& .l-scene:has(.l-tabs) .l-round .l-sleeve{width:min(38vw,19vh,230px)}
