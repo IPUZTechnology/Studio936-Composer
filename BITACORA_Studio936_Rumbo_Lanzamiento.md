@@ -1045,7 +1045,8 @@ Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra,
   - **Orden al publicar:** primero el servidor, después el estudio.
 - **Normas leídas (1 ene 2027):** Ley 1581 de 2012, Decreto 1377 de 2013, Decreto 090 de 2018, Circulares SIC 005 de 2017 y 002 de 2024; Ley 1480 de 2011 con la Ley 2439 de 2024 y la sentencia C-192 de 2026; Ley 2489 de 2025 y Decreto 769 de 2026 (menores en internet). Hay un proyecto que cambia la Ley 1581 (282 de 2026, Cámara): mirar en qué quedó antes de publicar.
 - **Solo en español**, también con el estudio en inglés. Falta traducirlo cuando el texto sea definitivo.
-- **Pruebas:** `pruebas/legal.prueba.mjs` (también falla si el servidor le habla a una empresa que la política no nombra) `pruebas/pantalla/legal.pantalla.js` y `pruebas/pantalla/borrar-cuenta.pantalla.js` (con el servidor y Better Auth de verdad). **Sin probar:** borrar una cuenta real en Cloudflare, iPad y celular de verdad, y Safari.
+- **Pruebas:** `pruebas/legal.prueba.mjs` (también falla si el servidor le habla a una empresa que la política no nombra) `pruebas/pantalla/legal.pantalla.js` y `pruebas/pantalla/borrar-cuenta.pantalla.js` (con el servidor y Better Auth de verdad). En el motor de Safari: `pruebas/pantalla/safari-cuenta.js`. El borrado, en el motor de Cloudflare con varias cuentas y apagones: `pruebas/cloudflare-local.mjs` del servidor. **Sin probar:** borrar una cuenta real en Cloudflare, y un iPad y un celular de verdad.
+- **Ojo con las cuentas en Safari:** el estudio y el servidor están en dominios distintos, y la sesión depende de una cookie «partitioned», que Safari acepta desde la versión 26.2 (notas de Apple). En un iPad más viejo la cuenta puede no quedarse abierta. Se arregla de fondo con un dominio propio para los dos.
 
 ## Confirmar el correo y recuperar la contraseña (1 ene 2027, publicada con el sí del Owner, apagada hasta tener la clave)
 

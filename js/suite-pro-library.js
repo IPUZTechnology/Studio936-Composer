@@ -64,6 +64,7 @@
                 box.style.transform = 'translateY(6px)';
                 setTimeout(() => box.remove(), 300);
             }, act ? 12000 : 3500);
+            return box;
         } catch(_) { /* nunca romper el flujo por un aviso */ }
     }
 
@@ -83,17 +84,17 @@
     // Los términos y la privacidad (legal/). Cuando rigen, una cuenta que no ha dicho sí a la versión de hoy espera afuera: no sube, no baja
     // y no usa la IA hasta que acepte. Lo de este equipo sigue igual. Si el servidor no contesta, entra como siempre y se pregunta la próxima vez.
     const LEGAL_KEY = 's936_legal_v1';
-    let legal = null, atDoor = null, told = '';                  // legal: lo que trae libreria/ al montarse, { versions, proof() }, o null si están apagados
+    let legal = null, atDoor = null, told = '', call = null;                  // legal: lo que trae libreria/ al montarse, { versions, proof() }, o null si están apagados
     let knowLegal; const legalKnown = new Promise((ok) => { knowLegal = ok; }); if(document.readyState === 'complete') knowLegal(); else window.addEventListener('load', () => knowLegal());
     const saidYes = () => { try { return JSON.parse(localStorage.getItem(LEGAL_KEY) || '{}'); } catch(_) { return {}; } }, versionNow = () => Object.values(legal.versions).join('.');
     const keepYes = (id, v) => { const all = saidYes(); if(v) all[id] = v; else delete all[id]; try { localStorage.setItem(LEGAL_KEY, JSON.stringify(all)); } catch(_) {} };
-    function inside(user){ currentUser = user; atDoor = null; bump(); lookOwner(); s936SyncCompositionsOnLogin(); }
+    function inside(user){ call?.remove(); currentUser = user; atDoor = null; bump(); lookOwner(); s936SyncCompositionsOnLogin(); }
     async function permit(user){
         await legalKnown; if(!legal || saidYes()[user.id] === versionNow()) return inside(user);
         const r = await cloudCall('/api/cuenta'); if(!r.ok) return inside(user);
         if(Object.entries(legal.versions).every(([k, v]) => r.data?.yes?.[k]?.version >= v)){ keepYes(user.id, versionNow()); return inside(user); }
         currentUser = null; atDoor = { ...user, before:!!r.data?.yes?.terminos }; bump();
-        if(told !== user.id && !isOpen){ told = user.id; s936CloudToast(atDoor.before ? 'Cambiaron los términos del estudio. Léelos para seguir guardando en la nube.' : 'Falta tu sí a los términos del estudio para seguir guardando en la nube.', false, { label:'Ver', run(){ open(); ask({ type:'account' }); } }); }
+        if(told !== user.id && !isOpen){ told = user.id; call = s936CloudToast(atDoor.before ? 'Cambiaron los términos del estudio. Léelos para seguir guardando en la nube.' : 'Falta tu sí a los términos del estudio para seguir guardando en la nube.', false, { label:'Ver', run(){ open(); ask({ type:'account' }); } }); }
     }
     async function acceptLegal(){
         const user = atDoor || currentUser; if(!user || !legal) return false;
@@ -106,7 +107,7 @@
     const askErase = () => cloudCall('/api/cuenta/borrar');
     async function eraseAccount(clave){
         const user = atDoor || currentUser, r = await cloudCall('/api/cuenta/borrar', 'POST', JSON.stringify({ clave })); if(!r.ok) return r;
-        currentUser = null; atDoor = null; owner = false; lastSync = 0; cloudFailed = false; keepYes(user.id, '');
+        call?.remove(); currentUser = null; atDoor = null; owner = false; lastSync = 0; cloudFailed = false; keepYes(user.id, '');
         await inQueue(async () => {
             Nube.forget(user.id); store.compositions.forEach((x) => Nube.unmark(x.project)); saveStore(); window.Studio936TrackRecorder?.forgetCloud?.(); await Respaldo().forget(user.id).catch((e) => console.warn('[Mi nube]', e));
         });
@@ -145,7 +146,7 @@
         try {
             await fetch(S936_API_BASE + '/api/auth/sign-out', { method: 'POST', credentials: 'include' });
         } catch(_) { /* si falla la petición, igual cerramos sesión localmente */ }
-        currentUser = null; atDoor = null; owner = false; lastSync = 0; cloudFailed = false; Object.assign(Respaldo().state, { things: [], space: null, marks: {}, far: {}, why: '', at: 0 });
+        call?.remove(); currentUser = null; atDoor = null; owner = false; lastSync = 0; cloudFailed = false; Object.assign(Respaldo().state, { things: [], space: null, marks: {}, far: {}, why: '', at: 0 });
         bump();
     }
 
