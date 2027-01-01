@@ -41,7 +41,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
-- **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): hecho y probado, sin publicar; espera su sí y su oído. Sección «El ● de los canales».
+- **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
 - **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
 
 **Lo prueba el Owner**
@@ -1347,7 +1347,7 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Tus capas:** ya no sale al repetir. Sale al prender ● y pregunta con qué se va a tocar («Con mi teclado MIDI», «Con mi guitarra o micrófono»). Si ya hay capas en esa parte, queda a la vista para callarlas, quitarlas o pasarlas a los canales.
 - Archivos: `js/practica.js`, `js/capas.js`.
 
-### El ● de los canales — hecho, sin publicar (1 ene 2027)
+### El ● de los canales — publicado con el sí del Owner (1 ene 2027)
 **Qué estaba mal.** El ● de los canales del DAW grababa comprimido (Opus, 128 kbps) y no corregía el retraso del equipo: lo grabado podía quedar tarde. Bloques, Mi voz, Looper y Consola ya lo hacían bien.
 - **Sonido completo:** WAV de 24 bits, a la velocidad del equipo, muestra por muestra (`js/grabar.js`). Un micrófono en la entrada 1 o en la 2 queda al centro; un teclado estéreo queda estéreo.
 - **A tiempo:** usa el retraso medido en la Consola con esa entrada; si no se ha medido, lo que dice el navegador más el ajuste de la persona.
