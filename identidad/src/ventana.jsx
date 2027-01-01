@@ -8,7 +8,7 @@ const NOM = { cartel: 'Poster', elegante: 'Elegant', firma: 'Signature', pesada:
 const Uno = ({ on, toca, children, ...r }) => <button type="button" role="radio" aria-checked={on} className={on ? 'is-on' : ''} onClick={toca} {...r}>{children}</button>;
 export function Ventana({ de, T, en, todas, conCuenta, imagen, cerrar, guardar }) {
   const [a, set] = useState(() => { const { de: _, ...x } = de; return x; }), [en2, setEn] = useState(todas), [mal, setMal] = useState(''), [va, setVa] = useState(false), [nuevo, setNuevo] = useState({ name: '', plays: '' }), caja = useRef(null), archivo = useRef(null), pon = (x) => { setMal(''); set((v) => ({ ...v, ...x })); }, logo = a.form === 'sello', lleva = logo ? a.logo : a.photo;
-  const FORMAS = [['letrero', T('Letrero', 'Lettering'), T('Solo tu nombre, en grande', 'Just your name, big')], ['sello', T('Sello', 'Seal'), T('Tu logo o tus iniciales', 'Your logo or initials')], ['portada', T('Portada', 'Cover'), T('Tu foto de fondo', 'Your photo behind')]], b = { ...a, name: a.name.trim() || T('Tu nombre', 'Your name') };
+  const FORMAS = [['letrero', T('Letrero', 'Lettering'), T('Solo tu nombre', 'Just your name')], ['sello', T('Sello', 'Seal'), T('Tu logo o tus iniciales', 'Your logo or initials')], ['portada', T('Portada', 'Cover'), T('Tu foto de fondo', 'Your photo behind')]], b = { ...a, name: a.name.trim() || T('Tu nombre', 'Your name') };
   // Las flechas mueven entre opciones, y Tab no se sale de la ventana. Ninguna tecla llega al estudio.
   const tecla = (e) => {
     e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); return cerrar(); } const t = e.target;
