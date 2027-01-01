@@ -1952,6 +1952,7 @@ function renderSectionOptions(){ Object.keys(project.sections || {}).forEach(k=>
 function renderAll(){
     els.songTitle.value = project.title;
     els.songAuthor.value = project.author || 'Autor no definido';
+    window.dispatchEvent(new Event('studio936:song-identity'));
     els.styleSelect.value = project.style;
     els.instrumentSelect.value = project.instrument || 'piano';
     if(els.routingSelect) els.routingSelect.value = project.routingMode || 'normal';
@@ -2549,8 +2550,14 @@ function installStudio936AppBridge(){
             project.author = val;
             if (els.songAuthor) els.songAuthor.value = val;
             saveProject(false);
+            window.dispatchEvent(new Event('studio936:song-identity'));
             return true;
         }, false);
+    }
+    // La identidad propia de esta canción (identidad/). Sin ella, manda la de la cuenta.
+    function getIdentity(){ return safe(() => project.identidad || null, null); }
+    function setIdentity(value){
+        return safe(() => { if (value) project.identidad = safeClone(value); else delete project.identidad; saveProject(false); window.dispatchEvent(new Event('studio936:song-identity')); return true; }, false);
     }
     function getStyle(){
         return safe(() => String(project.style || ''), '');
@@ -3459,6 +3466,8 @@ function installStudio936AppBridge(){
         setTitle,
         getAuthor,
         setAuthor,
+        getIdentity,
+        setIdentity,
         getStyle,
         setStyle,
         isMainPlaying,
@@ -3552,7 +3561,7 @@ function installStudio936AppBridge(){
                 const blank = {
                     isNewSong: true,
                     title: titleOverride || 'Nueva canción',
-                    author: authorOverride || '',
+                    author: authorOverride || window.Studio936Identidad?.fresh?.() || '',
                     bpm: 95,
                     style: 'pop',
                     instrument: 'piano',

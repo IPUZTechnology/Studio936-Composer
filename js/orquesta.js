@@ -246,7 +246,7 @@
   function load() { try { state = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) { state = {}; } return state; }
   const st = () => state || load();
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st())); } catch (_) {} };
-  const bridge = () => root.Studio936AppBridge, ctx = () => root.__studio936AudioCtx, on = () => st().off !== true && !!(bridge() && bridge().connectOut && ctx());
+  const bridge = () => root.Studio936AppBridge, ctx = () => root.__studio936AudioCtx, on = () => (full || st().off !== true) && !!(bridge() && bridge().connectOut && ctx());
   const own = (style) => (st().styles || {})[style] || {}, part = (style, role) => own(style)[role] || {};
   function setPart(style, role, patch) { const all = st().styles || (state.styles = {}), s = all[style] || (all[style] = {}); s[role] = Object.assign({}, s[role], patch); save(); level(style); }
   const mine = () => { const s = document.getElementById('instrumentSelect'); return (s && s.value) || 'piano'; };
@@ -255,7 +255,7 @@
   const channel = { bajo: 'bass', perc: 'drums', drums: 'drums' };
   // Practicar: qué se calla sin tocar la mezcla de la canción.
   let quiet = {}; const who = (role) => role === 'tu' ? 'tu' : role === 'drums' || role === 'perc' ? 'bateria' : 'banda', hushed = (role) => !!quiet[who(role)];
-  function gainOf(style, role, mix) { if (hushed(role)) return 0; const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : (quiet.vol?.[who(role)] ?? 1) * LEVEL[role] * (role === 'perc' && (B[style] || {}).percVol || 1) * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
+  function gainOf(style, role, mix) { if (full) return solo && solo !== role ? 0 : LEVEL[role] * (role === 'perc' && (B[style] || {}).percVol || 1); if (hushed(role)) return 0; const p = part(style, role), m = mix[channel[role] || 'chord'] || {}; return p.mute || m.mute || (solo && solo !== role) ? 0 : (quiet.vol?.[who(role)] ?? 1) * LEVEL[role] * (role === 'perc' && (B[style] || {}).percVol || 1) * (p.vol == null ? 1 : p.vol) * (m.vol == null ? 1 : m.vol); }
   function strip(style, role) {
     const dirt = (B[style] || {}).sucio?.[role] || 0; if (strips[role] && strips[role].dirt === dirt) return strips[role].in; const c = ctx(), g = c.createGain(), p = c.createStereoPanner(); p.pan.value = flat ? 0 : PAN[role] || 0; g.gain.value = gainOf(style, role, bridge().getChannelMix()); g.connect(p);
     if (!pump) { pump = c.createGain(); bridge().connectOut(pump, 'music'); } if (role === 'perc' || role === 'bajo') bridge().connectOut(p, 'music'); else p.connect(pump);
@@ -264,10 +264,10 @@
   function level(style) { const c = ctx(); if (!c) return; const mix = bridge().getChannelMix(); Object.entries(strips).forEach(([r, s]) => s.g.gain.setTargetAtTime(gainOf(style, r, mix), c.currentTime, .02)); }
   function stop() { const old = Object.values(strips), p = pump, c = ctx(); strips = {}; pump = null; mem = {}; if (!c) return; old.forEach((s) => s.g.gain.setTargetAtTime(0, c.currentTime, .05)); setTimeout(() => { old.forEach((s) => { try { s.p.disconnect(); s.g.disconnect(); } catch (_) {} }); try { if (p) p.disconnect(); } catch (_) {} }, 500); }
   // Exportar: una banda aparte, con sus propias salidas. bag: { solo, note(músico, sonido, nota, dur, fuerza, cuándo), drum(pieza, fuerza, cuándo) }.
-  let paper = null, flat = false; // flat: todos al centro, para que la sala de producción ponga a cada uno en su lado
+  let paper = null, flat = false, full = false; // flat: todos al centro, para que la sala de producción ponga a cada uno en su lado; full: todos prendidos, aunque estén apagados en la banda
   function aside(bag, fn) {
-    const was = [strips, pump, mem, solo, quiet, paper, flat]; flat = !!bag.flat; strips = bag.strips = bag.strips || {}; pump = bag.pump || null; mem = bag.mem = bag.mem || {}; solo = bag.solo || null; quiet = {}; paper = bag.note ? bag : null;
-    try { return fn(); } finally { bag.pump = pump; [strips, pump, mem, solo, quiet, paper, flat] = was; }
+    const was = [strips, pump, mem, solo, quiet, paper, flat, full]; flat = !!bag.flat; full = !!bag.open; strips = bag.strips = bag.strips || {}; pump = bag.pump || null; mem = bag.mem = bag.mem || {}; solo = bag.solo || null; quiet = {}; paper = bag.note ? bag : null;
+    try { return fn(); } finally { bag.pump = pump; [strips, pump, mem, solo, quiet, paper, flat, full] = was; }
   }
   function note(e, when, sixteenth, style, groove, bpm) {
     if (paper) { if (e.lane) paper.drum(e.lane, e.vel, when + e.off); else paper.note(e.role, e.inst, e.midi, e.dur * sixteenth, e.vel, when + e.off); return; }
@@ -279,7 +279,7 @@
   }
   // Un paso del ritmo (lo llaman el Chart y «Canción completa»). Devuelve cuánto se atrasa el contratiempo, para que la batería vaya igual.
   function step(o) {
-    const style = B[o.style] ? o.style : 'pop', bpm = o.bpm || 95, six = 15 / bpm, late = swing(style, o.step, bpm), rhythm = (root.Studio936Rhythms || {})[style] || {}, cast = castFor(style, mine(), own(style)), groove = bridge().getGrooveVol ? bridge().getGrooveVol() / 7 : 1;
+    const style = B[o.style] ? o.style : 'pop', bpm = o.bpm || 95, six = 15 / bpm, late = swing(style, o.step, bpm), rhythm = (root.Studio936Rhythms || {})[style] || {}, cast = castFor(style, mine(), full ? {} : own(style)), groove = bridge().getGrooveVol ? bridge().getGrooveVol() / 7 : 1;
     Object.keys(cast).forEach((r) => { if (cast[r] && gainOf(style, r, o.mix || (o.mix = bridge().getChannelMix())) === 0) cast[r] = null; }); if (o.step % 4 === 0) level(style);
     events({ ...o, style, cast, mem, steps: rhythm.chord, ghost: rhythm.ghost }).forEach((e) => note(e, o.when + late, six, style, groove, bpm));
     // En lo electrónico, el bombo empuja a los demás: ese «respirar» del género.
@@ -323,5 +323,5 @@
   document.addEventListener('change', (e) => { if (e.target && (e.target.id === 'styleSelect' || e.target.id === 'instrumentSelect')) { mem = {}; if (panel) draw(); } });
   // Viaja con la canción (js/song-voz.js).
   const dump = () => { const s = st(), styles = {}; Object.entries(s.styles || {}).forEach(([k, v]) => { if (Object.keys(v).length) styles[k] = v; }); return { ...(s.off ? { off: true } : {}), ...(s.ritmo ? { ritmo: true } : {}), ...(Object.keys(styles).length ? { styles } : {}) }; };
-  root.Studio936Orquesta = Object.assign(API, { side: (role) => PAN[role] || 0, on, ritmo: () => st().ritmo === true, aside, castNow: () => castFor(styleNow(), mine(), own(styleNow())), heard: (role) => gainOf(styleNow(), role, bridge().getChannelMix()) > 0, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
+  root.Studio936Orquesta = Object.assign(API, { side: (role) => PAN[role] || 0, on, ritmo: () => st().ritmo === true, aside, tocar: note, castNow: () => castFor(styleNow(), mine(), own(styleNow())), heard: (role) => gainOf(styleNow(), role, bridge().getChannelMix()) > 0, step, stop, warm, open, close, dump, put(v) { state = v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : {}; save(); stop(); draw(); }, hush(v) { quiet = v || {}; level(styleNow()); }, silent: (role) => !!(solo && solo !== role) });
 })(typeof window !== 'undefined' ? window : globalThis);

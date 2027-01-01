@@ -27,7 +27,7 @@
   async function make(build, o) {
     free(); quiet(); const title = o.title || 'Nueva canción', now = B().getProjectSnapshot() || {};
     if (!await L().beforeNewSong(title, true)) return false;
-    const author = L().getCurrentUser?.()?.name || '', project = build({ ...o, title, author, now }), made = await L().addFromFile({ title, author, genre: project.style, project, nueva: true });
+    const author = root.Studio936Identidad?.fresh?.() || L().getCurrentUser?.()?.name || '', project = build({ ...o, title, author, now }), made = await L().addFromFile({ title, author, genre: project.style, project, nueva: true });
     leaveRooms(); if (!await L().openComposition(made.id, true)) throw { says: 'Quedó guardada en Composiciones, pero no se pudo abrir. Ábrela desde ahí.' }; close(); return made;
   }
   // Antes de oír un ritmo se calla todo lo demás. Falso si se está grabando.

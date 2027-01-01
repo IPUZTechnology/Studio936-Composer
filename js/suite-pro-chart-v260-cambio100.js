@@ -528,7 +528,8 @@ window.Studio936SuiteProChart = (() => {
     bpm: () => getSongBpm(),
     steps: () => songAside(() => expandSectionRepeatsInSteps(collectChartRhythmStepsFromData())),
     // Programa un tiempo (cuatro semicorcheas) de la canción en el segundo `at`.
-    beat: (steps, i, at) => songAside(() => { _chartRhythmSteps = steps; _exportAt = at; scheduleChartPracticeGroove(steps[i], steps[i].rhythm, { bpm: getSongBpm(), style: getCurrentChartStyle() }); })
+    // bpm: el de ese tiempo, cuando la banda sigue a una grabación que se mueve.
+    beat: (steps, i, at, bpm) => songAside(() => { _chartRhythmSteps = steps; _exportAt = at; scheduleChartPracticeGroove(steps[i], steps[i].rhythm, { bpm: bpm || getSongBpm(), style: getCurrentChartStyle() }); })
   };
   // «Solo el ritmo» (empezar/): la canción nació sin acordes y la batería y la percusión suenan igual. Un silencio puesto sobre un acorde sigue siendo silencio.
   function scheduleBareRhythm(step, bridgeState) {

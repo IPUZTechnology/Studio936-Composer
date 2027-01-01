@@ -27,13 +27,14 @@
   function curve(midi, notes, robot) {
     const n = midi.length, raw = new Float32Array(n), on = new Uint8Array(n), drift = Math.min(1, .35 + robot * 1.1), shake = Math.max(0, Math.min(1, (robot - .4) / .5));
     notes.forEach((q) => {
-      if (q.to == null) return; const slow = new Float32Array(q.b - q.a), at = (k) => midi[Math.max(q.a, Math.min(q.b - 1, k))] || q.pitch;
+      // own: puesta a mano, va exacta. hold: cuánto vibrato conserva (1, el suyo; 0, ninguno; 2, el doble).
+      const free = q.to == null; if (free && q.hold == null) return; const go = free ? 0 : q.own ? Math.max(.7, drift) : drift, still = q.hold != null ? 1 - q.hold : q.own ? 0 : shake, slow = new Float32Array(q.b - q.a), at = (k) => midi[Math.max(q.a, Math.min(q.b - 1, k))] || q.pitch;
       for (let k = q.a; k < q.b; k++) { let s = 0, w = 0; for (let j = -9; j <= 9; j++) { const g = 10 - Math.abs(j); s += (at(k + j) - q.pitch) * g; w += g; } slow[k - q.a] = s / w; }
-      for (let k = q.a; k < q.b; k++) { const s = slow[k - q.a], f = at(k) - q.pitch - s; on[k] = 1; raw[k] = q.to - q.pitch - s * drift - f * shake; }
+      for (let k = q.a; k < q.b; k++) { const s = slow[k - q.a], f = at(k) - q.pitch - s; on[k] = 1; raw[k] = (free ? 0 : q.to - q.pitch) - s * go - f * still; }
     });
     // Entre nota y nota pasa suave: más despacio en natural, casi de golpe en robot.
     const w = Math.round((1 - robot) * 4), out = new Float32Array(n);
-    for (let k = 0; k < n; k++) { if (!on[k]) { let l = k, r = k; while (l > k - 6 && l > 0 && !on[l]) l--; while (r < k + 6 && r < n - 1 && !on[r]) r++; const free = notes.some((q) => q.to == null && k >= q.a && k < q.b); raw[k] = free || !midi[k] ? 0 : on[l] ? raw[l] : on[r] ? raw[r] : 0; } }
+    for (let k = 0; k < n; k++) { if (!on[k]) { let l = k, r = k; while (l > k - 6 && l > 0 && !on[l]) l--; while (r < k + 6 && r < n - 1 && !on[r]) r++; const free = notes.some((q) => q.to == null && q.hold == null && k >= q.a && k < q.b); raw[k] = free || !midi[k] ? 0 : on[l] ? raw[l] : on[r] ? raw[r] : 0; } }
     for (let k = 0; k < n; k++) { let s = 0, c = 0; for (let j = Math.max(0, k - w); j <= Math.min(n - 1, k + w); j++) if (midi[j]) { const g = w + 1 - Math.abs(j - k); s += raw[j] * g; c += g; } out[k] = c ? s / c : 0; } return out;
   }
 
