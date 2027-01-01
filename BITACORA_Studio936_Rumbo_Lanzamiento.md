@@ -60,7 +60,10 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Bambuco y pasillo** (1 ene): construidos, con el estudio contando en 6/8 y 3/4. Faltan su oído y su sí para publicar. Sección «Bambuco y pasillo».
+- **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
+- **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
+- **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
+- **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
@@ -1005,6 +1008,21 @@ El Owner lo probó publicado: en Rock a 95 le sonó «como una cantidad de plato
 - **Límite del Owner:** no agregar más patrones de golpe; con el instrumento, cada quien los construye.
 - **Prueba:** `pruebas/tiple.prueba.js`, en todos los estilos. **Falta:** su oído, estilo por estilo.
 
+## Energía: bombeo, subidas y cambios dibujados (1 ene 2027, publicada con el sí del Owner)
+Pedido del Owner: que la música electrónica sea «mejor que cualquiera», con los cinco puntos que faltaban. Dijo que sí a construirlos por partes. Esta es la primera: el bombeo, dibujar cambios en el tiempo y las subidas. **Publicar necesita su sí, después de oírla.**
+
+- **Qué había:** en lo electrónico los acordes ya se empujaban en cada tiempo, siempre igual y sin el bajo. Las canciones que no usen «Energía» siguen sonando como antes.
+- **Pantalla «Energía»** (`energia/`, React), en el botón de arriba de los canales: la canción entera dibujada, con «Antes» y «Ahora», y deshacer.
+  - **Subida y caída:** se toca la parte donde pega y se escoge Club, Festival, Oscuro o Suave. En un ritmo electrónico, la primera vez también pone bombeo fuerte y batería de club, y lo dice.
+  - **Bombeo:** sigue al bombo de verdad (o a cada tiempo), con el bajo, y se escoge quién se agacha. La batería puede ser «De club», con platillos y palma más adelante.
+  - **Dibujar:** filtro, volumen, eco y espacio, de todos o de un músico, parte por parte.
+- **Por dentro:** las cuentas y los sonidos están en `js/energia.js`; `js/orquesta.js` los aplica paso a paso (`move`), con una cadena por músico (`rich`). `drumsAt` en `app.js` dice qué piezas tocan sin que suenen. Se guarda en `orquesta.energia` y viaja con la canción. Todos los sonidos son fabricados por nosotros.
+- **Sale en todo:** en vivo, al exportar, en el Estudio como el canal «Subidas y golpes» y, en el MIDI, el redoble.
+- **Pruebas:** `pruebas/energia.prueba.js`; de pantalla, `energia` (1864, 1194 y 390) y `energia-sonido`, que mide el audio: el colchón baja unos 10 dB con cada bombo y en el silencio la batería desaparece.
+- **Límites:** no mueve las grabaciones de la persona; una batería grabada sigue sonando en la subida. Los invitados de la cabina no la usan. Calíope todavía no la maneja.
+- **Sin probar:** el oído del Owner, y un iPad o un celular de verdad.
+- **Lo que sigue:** el sintetizador con perillas, el arpegiador y, al final, los loops que se ajustan al tempo y al tono.
+
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
 - **Pedido del Owner:** revisar cómo está ensamblado el motor y quitar lo duplicado. Aprobó empezar.
@@ -1751,6 +1769,54 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Orden al publicar:** primero el servidor, después el estudio.
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
+
+## Loops que se ajustan solos (1 ene 2027, publicados con el sí del Owner)
+
+**Pedido.** El punto 4 de la electrónica: loops que se ajusten solos al tempo y al tono de la canción.
+
+**Qué hace**
+- Botón «Loops», entre «Sintetizador» y «Energía».
+- 41 loops propios: 16 de ritmo, 8 bajos, 7 de acordes, 6 melodías y 4 de ambiente. No son audio: son golpes y notas que tocan nuestra batería y nuestro sintetizador. Por eso siguen la velocidad y cada acorde, no pesan y no tienen problema de licencia.
+- Se oyen con ▶ (solos, o encima de la canción si va sonando), se ponen con + y se escoge en qué partes suenan. Un bajo hace descansar al bajo de la banda; se puede cambiar.
+- «Traer mi loop», o arrastrarlo: el estudio le mide la velocidad, dónde empieza, si es ritmo o lleva notas, y el tono. Después lo estira y lo sube o lo baja por el camino más corto. Si duda, lo dice. Todo se corrige a mano.
+- El archivo de la persona no cambia nunca: lo ajustado se calcula al tocar. Queda en «Mis loops» para otras canciones, y sube a la nube (clase `loop`).
+- Energía los mueve: los de notas bombean, los de ritmo se callan en la subida.
+
+**Cómo reconoce.** Si el nombre del archivo dice la velocidad o el tono, se lee de ahí. Si no, mira primero si los golpes caen en la cuadrícula del largo (`cierra`): si caen, está bien cortado y la velocidad sale exacta del largo. Si no, se oye de corrido. Los ritmos se estiran sin tocar el ataque de cada golpe (`corre`); los de notas, con las cuentas de la mesa de edición.
+
+**Dónde.** `js/loops.js` (cuentas, los 41 y su sonido), los papeles `loops` y `loopsRitmo` en `js/orquesta.js`, la pantalla en `loops/`. `herramientas/loops-parejos.js` empareja el volumen: correrlo al agregar uno. Viajan en `orquesta.loops`, y el audio va dentro del proyecto `.s936`.
+
+**Era un error:** los sonidos guardados del Sintetizador no subían a la nube, porque la clase `sinte` faltaba en el orden de subida de `js/respaldo.js`. Corregido antes de publicar.
+
+**Probado.** `pruebas/loops.prueba.js` y `pruebas/pantalla/loops.pantalla.js` (1864, 1194 y 390). También se volvieron a traer los 41 propios como si fueran archivos ajenos: la velocidad salió bien en 40, y si era ritmo o notas, en 38. El tono falla más, sobre todo en bajos sin tercera: por eso está a la vista para cambiarlo.
+
+**Hasta dónde llega.** 12 por canción, de 0,4 a 90 segundos, solo en canciones de a cuatro (en bambuco y pasillo no suenan, y la pantalla lo dice) y con la banda prendida. Un loop de audio no va en el MIDI. Calíope todavía no los maneja.
+
+**Sin probar:** el oído del Owner, loops de verdad grabados por otros, iPad y celular físicos, Safari y Firefox.
+
+**Orden al publicar:** primero el servidor, que debe conocer la clase `loop`; después el estudio.
+
+## Sintetizador y arpegiador (1 ene 2027, publicado con el sí del Owner)
+
+**Pedido.** La segunda parte de la electrónica: poder crear sonidos con perillas, y arpegios. «Mejor que cualquiera», sencillo a la vista y lo avanzado aparte.
+
+**Qué hace**
+- Botón «Sintetizador» junto a «Energía», y «Crear un sonido…» en cada músico de la Orquesta.
+- Se escoge el músico (bajo, acompañante, adornos, fondo o tu instrumento) y salen sus sonidos: 16 de partida, hechos aquí, y «Sorpréndeme».
+- Ocho perillas a la vista. «Ajustar» abre todas: dos ondas, grave, metal, aire, filtro, volumen, movimiento a tiempo con la canción, resbalar y efectos.
+- El dibujo es la nota de verdad. Cada cambio se mide en silencio y se empareja el volumen con el de los sonidos de siempre (`parejo`).
+- Arpegiador por músico, con cualquier instrumento: hacia dónde, velocidad (con tresillos), octavas, largo y un dibujo de 16 notas.
+- «Guardar» lo deja en «Mis sonidos» para todas las canciones, y sube a la nube (clase `sinte`).
+
+**Dónde.** Cuentas y sonido en `js/sintetizador.js`; `js/sintes.js` le pasa los sonidos que no conoce; `arps`, `enlista` y `sintes` en `js/orquesta.js`; la pantalla en `sintetizador/`. Viaja con la canción en `orquesta.sonidos` y `orquesta.styles[estilo][músico].arp`. Solo viajan los sonidos que se usan.
+
+**Probado.** `pruebas/sintetizador.prueba.js` y `pruebas/pantalla/sintetizador.pantalla.js` (1864, 1194 y 390): perillas, deshacer, guardar, teclado, canción guardada y vuelta a abrir, y cada sonido en el audio exportado.
+
+**Hasta dónde llega.** La melodía y los invitados de la cabina no usan estos sonidos. Al mover una perilla cambia la nota que sigue, no la que está sonando. Calíope todavía no lo maneja.
+
+**Sin probar:** el oído del Owner, un teclado MIDI de verdad, un iPad o un celular físicos (muchas voces juntas pueden exigirle a un equipo viejo), y Safari.
+
+**Orden al publicar:** primero el servidor, que debe conocer la clase `sinte`; después el estudio.
 
 ## La fila de arriba del Composer, como en Practicar (1 ene 2027, publicada con el sí del Owner)
 

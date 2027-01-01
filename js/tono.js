@@ -123,5 +123,6 @@
       () => { quiet(); if (now() === print) { put(before); paint(); close(); } else { close(); change(from.root); } });
   }
   function start() { const sel = el('s936KeySelect'); if (!sel) return; sel.addEventListener('change', () => change(sel.selectedIndex)); ['studio936:section-chords-updated', 'studio936:chart-mounted', 'studio936:guide-changed', 'studio936:chart-drawn'].forEach((n) => root.addEventListener(n, () => { clearTimeout(paint.t); paint.t = setTimeout(paint, 60); })); new MutationObserver(paint).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] }); paint(); }
-  root.Studio936Tono = { ...API, change, paint, say, close }; if (document.readyState === 'complete') setTimeout(start, 0); else root.addEventListener('load', () => setTimeout(start, 0));
+  const now = () => { let k = null; bridge()?.changeSong?.((p) => { k = current(p); }, true); return k; };
+  root.Studio936Tono = { ...API, now, change, paint, say, close }; if (document.readyState === 'complete') setTimeout(start, 0); else root.addEventListener('load', () => setTimeout(start, 0));
 })(typeof window !== 'undefined' ? window : globalThis);

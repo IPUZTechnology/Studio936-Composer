@@ -78,13 +78,23 @@
     // El audio que la canción solo nombra: los canales que nacieron de un karaoke, de un audio o del Looper, las capas de la práctica y las vueltas del Looper.
     // Y la original completa de una toma que no cupo entera en las grabaciones (más de 24 MB, ver exact en js/grabar.js).
     canal: {
-      heavy: true, bare: true, newId: () => newId('n'), async list() { const have = new Set((await keys('pistas', 'audio')).map(String)), use = new Set(); [...L().getCompositions().map((c) => c.project), ...await recipes()].forEach((p) => (takesIn(p).forEach((t) => t.audio && use.add(t.audio)), (p?.capas || []).forEach((l) => l?.id && use.add(l.id)))); [...loops()].forEach(([, d]) => layersOf(d).forEach((k) => use.add(k))); for (const t of L().getCompositions().flatMap((c) => takesIn(c.project))) if (!t.audio && !t.exact && (t.durationSec || 0) > 75 && have.has(t.id) && !use.has(t.id) && ((await get('pistas', 'audio', t.id))?.size || 0) > 24e6) use.add(t.id); return [...use].filter((k) => have.has(k)).map((id) => ({ id, title: '', doc: {}, soft: {}, files: [{ n: '0', stamp: '1' }] })); },
+      heavy: true, bare: true, newId: () => newId('n'), async list() { const have = new Set((await keys('pistas', 'audio')).map(String)), use = new Set(); [...L().getCompositions().map((c) => c.project), ...await recipes()].forEach((p) => (takesIn(p).forEach((t) => t.audio && use.add(t.audio)), (p?.capas || []).forEach((l) => l?.id && use.add(l.id)), (root.Studio936Loops?.audiosDe(p) || []).forEach((k) => use.add(k)))); (root.Studio936Loops?.libreria.lista() || []).forEach((l) => use.add(l.audio)); [...loops()].forEach(([, d]) => layersOf(d).forEach((k) => use.add(k))); for (const t of L().getCompositions().flatMap((c) => takesIn(c.project))) if (!t.audio && !t.exact && (t.durationSec || 0) > 75 && have.has(t.id) && !use.has(t.id) && ((await get('pistas', 'audio', t.id))?.size || 0) > 24e6) use.add(t.id); return [...use].filter((k) => have.has(k)).map((id) => ({ id, title: '', doc: {}, soft: {}, files: [{ n: '0', stamp: '1' }] })); },
       async fill() {}, blob: async (id) => asBlob(await get('pistas', 'audio', id)), async set(id, n, blob) { if (!await T().keepAudio(id, blob)) throw new Error('guardar'); return '1'; }
     },
     // Los sonidos de pedales que la persona guardó con su nombre (js/pedales.js).
     pedal: {
       twice: ['pedals'], newId: () => newId('m'), async list() { return Object.entries(pedals()).flatMap(([board, l]) => (Array.isArray(l) ? l : []).filter((m) => m && typeof m.name === 'string').map((m) => ({ id: pedalId(board, m), title: m.name, doc: { title: m.name, board, pedals: m.pedals }, soft: {}, files: [] }))); },
       async fill(id, { title, board, pedals: p }) { const o = pedals(), l = (Array.isArray(o[board]) ? o[board] : []).filter((m) => m && m.name && pedalId(board, m) !== id); let name = title; for (let n = 2; l.some((m) => m.name === name); n++) name = title + ' ' + n; o[board] = [...l, { id, name, pedals: p }]; localStorage.setItem('s936_pedales_mios_v1', JSON.stringify(o)); }
+    },
+    // Los sonidos que la persona hizo en el Sintetizador y guardó para todas sus canciones (js/sintetizador.js).
+    sinte: {
+      newId: () => root.Studio936Sintetizador.nuevoId(), async list() { return root.Studio936Sintetizador.libreria.lista().map(({ id, ...doc }) => ({ id, title: doc.nombre, doc, soft: {}, files: [] })); },
+      async fill(id, doc) { root.Studio936Sintetizador.libreria.guarda({ ...doc, id }); }
+    },
+    // Los loops que la persona trajo (js/loops.js): aquí va cómo se cortan; su audio sube como «canal».
+    loop: {
+      newId: () => newId('loop'), async list() { return root.Studio936Loops.libreria.lista().map(({ id, partes, vol, ...doc }) => ({ id, title: doc.nombre, doc, soft: {}, files: [] })); },
+      async fill(id, doc) { root.Studio936Loops.libreria.guarda(doc); }
     },
     // La Caja de ritmos: los sonidos grabados o traídos por la persona y las cajas armadas con ellos (la Caja de ritmos).
     sonido: {
@@ -124,7 +134,7 @@
       async set(id, n, blob) { if (n !== 'proyecto') { await T().keepAudio(n.slice(5), blob); return '1'; } const m = await get('estudio', 'canciones', id); if (m.rev) return m.ver; await put('estudio', 'audio', { k: id + '||proyecto', text: await blob.text() }); return m.ver; }
     }
   };
-  const ORDER = ['album', 'portada', 'youtube', 'radio', 'pedal', 'sonido', 'caja', 'looper', 'estudio', 'audio', 'karaoke', 'canal'];
+  const ORDER = ['album', 'portada', 'youtube', 'radio', 'pedal', 'sinte', 'loop', 'sonido', 'caja', 'looper', 'estudio', 'audio', 'karaoke', 'canal'];
   async function recipeOf(m, have) { const k = m.id + '|' + m.rev + '|proyecto'; if (have && !have.has(k)) return null; const r = await get('estudio', 'audio', k); try { return r ? JSON.parse(r.text) : null; } catch (_) { return null; } }
   async function recipes() { const have = new Set((await keys('estudio', 'audio')).map(String)), out = []; for (const m of await all('estudio', 'canciones')) { const p = await recipeOf(m, have); if (p) out.push(p); } return out; }
 

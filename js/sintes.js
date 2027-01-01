@@ -60,9 +60,10 @@
   // Para que todos queden a la altura de los instrumentos grabados (medido con pruebas de nivel).
   const EVEN = { bajoSub: .42, bajoAcido: .66, bajoReese: .55, bajoWobble: .45, rhodes: .34, pluck: .75, stab: .72, metales: .85, cuerdas: 1.2, cuerdas70: .78, metales80: 1.12, cristal80: .24, campanas80: .6 };
   const LAST = { rhodes70: .3, rhodesFase: .34, clavi: .3, lider80: .54, bajo70: .38, bajo80: .4 }; // los que se calientan se nivelan después, para no perder el calor
+  const own = (id) => { const S = window.Studio936Sintetizador; return S && S.has(id) ? S : null; }; // los que hizo la persona (js/sintetizador.js)
   // o: { midi, dur, vel (0 a 1), volume, when, roomOut, bpm }
   function play(ctx, dest, id, o) {
-    const p = V[id]; if (!p) return null;
+    const p = V[id]; if (!p) return own(id) ? own(id).play(ctx, dest, id, o) : null;
     const t = Math.max(o.when || 0, ctx.currentTime), dur = Math.max(.04, o.dur), v = Math.max(.05, Math.min(1, o.vel)), f = hz(o.midi), g = p.g * (EVEN[id] || 1) * (o.volume == null ? v : o.volume), end = t + dur, off = end + p.r * 6, src = [], env = ctx.createGain();
     const osc = (type, freq, cents, to) => { const s = ctx.createOscillator(); s.type = type; s.frequency.value = freq; if (cents) s.detune.value = cents; if (to) s.connect(to); src.push(s); return s; }, gain = (x, to) => { const k = ctx.createGain(); k.gain.value = x; if (to) k.connect(to); return k; };
     if (p.ops) {
@@ -117,5 +118,5 @@
     if (last) last.onended = () => { try { out.disconnect(); } catch (_) {} };
     return { stop(at) { out.gain.setTargetAtTime(0, at, .02); } };
   }
-  window.Studio936Sintes = { has: (id) => !!V[id], play, drum, ids: Object.keys(V) };
+  window.Studio936Sintes = { has: (id) => !!V[id] || !!own(id), play, drum, room, tempo, ids: Object.keys(V) };
 })();
