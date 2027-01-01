@@ -58,7 +58,7 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
-- **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
+- **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. El arreglo del tamaño del nombre y del logo (1 ene) espera su sí. Sección «Identidad del artista».
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
@@ -871,6 +871,12 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad.
 - **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor. En el motor de Safari, `pruebas/pantalla/identidad-safari.js` (1376, 1194, 834 y 447 px): letras, logo y foto, guardar, la ventana, el Escenario y la hoja; no salió ninguna falla que corregir.
 - **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
+
+### El nombre a su tamaño y el logo entero (1 ene 2027, sin publicar: espera el sí del Owner)
+- **Lo que vio el Owner:** «el nombre salió grandísimo y achicaron el icono de 936»; «desproporcionado y blanco, antes era diferente». Tenía razón: el letrero se estiraba hasta llenar el espacio, así que entre más corto el nombre, más grande; para hacerle campo el logo había bajado de 84 a 58 px; y la letra iba de blanco al color.
+- **Ahora:** el logo vuelve a 84 px, como antes. Cada renglón del nombre mide a lo más 38 px de alto (30 al lado del título), con el tope `renglon` de `letrero()`. Un solo color, sin blanco; solo la Portada conserva la luz blanca, para leerse sobre la foto. Quien no ha escogido nada lo ve en cursiva turquesa, parecido a como era. Lo que cada uno ya escogió se respeta.
+- **De paso:** «Composer Station» ya no queda apagado detrás de la foto de la Portada, y el nombre bajo el Sello es un poco más pequeño para que el redondel no se encoja.
+- **Prueba:** `identidad.pantalla.js` mide un nombre corto en las cinco letras: alto del logo, tamaño y color.
 
 ## Trabajar sin internet (1 ene 2027, publicada con el sí del Owner)
 
