@@ -1,0 +1,10 @@
+{
+  "name": "s936-empezar",
+  "private": true,
+  "description": "«Empezar una canción», en React. El sitio no compila: app.js y empezar.css son el resultado de `npm run build` y se suben a git.",
+  "scripts": {
+    "build": "esbuild src/main.jsx --bundle --minify --jsx=automatic --charset=utf8 --target=es2020 --define:process.env.NODE_ENV='\"production\"' --legal-comments=inline --outfile=app.js && esbuild src/empezar.css --bundle --external:../img/* --minify --target=chrome111,safari16 --charset=utf8 --outfile=empezar.css"
+  },
+  "dependencies": { "react": "^19.3.1", "react-dom": "^19.3.1" },
+  "devDependencies": { "esbuild": "^0.28.2" }
+}
