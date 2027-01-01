@@ -5,10 +5,15 @@ import { createPortal, flushSync } from 'react-dom';
 import { FAMILIES, STYLES, familyOf, inFamily, styleName } from './catalogo.mjs';
 import { hear, hush } from './oir.js';
 
-const FACES = [['bateria', 'Batería'], ['voz', 'Voz']], DRAW = { tiple: 'guitar', tres: 'guitarSteel' };
+const FACES = [['bateria', 'Batería'], ['voz', 'Voz']], DRAW = { tres: 'guitarSteel' };
 const Art = ({ id }) => { const r = useRef(null); useLayoutEffect(() => { r.current.replaceChildren(window.Studio936Iconos.art(id)); }, [id]); return <span className="es-art" aria-hidden="true" ref={r} />; };
 const Svg = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /></svg>, PLAY = 'M8 5v14l11-7z', STOP = 'M7 7h10v10H7z';
 
+// Los tiples se afinan de dos maneras. Cambia las notas de los acordes, no la canción.
+function Tuning({ all }) {
+  const T = window.Studio936Tiple, [now, set] = useState(T.tuning()); if (!all.some(([id]) => T.is(id))) return null;
+  return <div className="es-tune" role="group" aria-label="Afinación del tiple"><span>Afinación del tiple</span><div>{Object.entries(T.TUNINGS).map(([id, t]) => <button type="button" key={id} aria-pressed={now === id} onClick={() => { T.tune(id); set(id); }}>{t.name}</button>)}</div></div>;
+}
 // Con qué suena un canal: las familias a la izquierda y sus instrumentos a la derecha. Sale al lado de su botón.
 function Sound({ from, title, now, pick, close, halt }) {
   const box = useRef(null), [at, setAt] = useState(null), [fam, setFam] = useState((familyOf(now) || FAMILIES[0])[0]), [on, setOn] = useState([null]), [bad, setBad] = useState(''), show = FAMILIES.find((f) => f[0] === fam);
@@ -24,7 +29,7 @@ function Sound({ from, title, now, pick, close, halt }) {
   const listen = (id) => { setBad(''); if (halt?.() === false) return setBad('Termina de grabar y después oyes los sonidos.'); hear('instrumento', id, (...x) => setOn(x), setBad); };
   return <div className="es-win es-sound" role="dialog" aria-label={title} ref={box} style={at || { visibility: 'hidden' }}>
     <div className="es-fams" role="group" aria-label="Familias">{FAMILIES.map(([id, name, art]) => <button type="button" key={id} className="es-fam" aria-pressed={fam === id} onClick={() => { hush(); setFam(id); }}><Art id={art} /><span>{name}</span></button>)}</div>
-    <div className="es-side" key={fam}><h3>{title}</h3>{show[3].map(([name, all]) => <section key={name}><h4>{name}</h4><div className="es-list"><Items all={all} now={now} on={on} icons pick={(id) => { pick(id); close(); }} listen={listen} /></div></section>)}{bad && <p role="alert">{bad}</p>}</div></div>;
+    <div className="es-side" key={fam}><h3>{title}</h3>{show[3].map(([name, all]) => <section key={name}><h4>{name}</h4><div className="es-list"><Items all={all} now={now} on={on} icons pick={(id) => { pick(id); close(); }} listen={listen} /></div><Tuning all={all} /></section>)}{bad && <p role="alert">{bad}</p>}</div></div>;
 }
 const Items = ({ all, now, on, icons, pick, listen }) => all.map(([id, label, say, soon]) => {
   const mine = now === id, plays = on[0] === id && on[1]; return <div key={id} className={'es-it' + (mine ? ' is-on' : '') + (soon ? ' is-soon' : '')}>
@@ -44,7 +49,7 @@ function Window({ from, title, groups, now, icons, pick, close, halt }) {
   }, [title]);
   const listen = (id) => { setBad(''); if (halt() === false) return setBad('Termina de grabar y después oyes los sonidos.'); hear(icons ? 'instrumento' : 'estilo', id, (...x) => setOn(x), setBad); };
   return createPortal(<div className={'es-win' + (at?.phone ? ' is-phone' : '') + (icons ? '' : ' is-text')} role="dialog" aria-label={title} ref={box} style={at && !at.phone ? at : at ? undefined : { visibility: 'hidden' }}>
-    <div className="es-groups">{groups.map(([name, all]) => <section key={name}><h4>{name}</h4><div className="es-list"><Items all={all} now={now} on={on} icons={icons} pick={(id) => { pick(id); close(); }} listen={listen} /></div></section>)}</div>
+    <div className="es-groups">{groups.map(([name, all]) => <section key={name}><h4>{name}</h4><div className="es-list"><Items all={all} now={now} on={on} icons={icons} pick={(id) => { pick(id); close(); }} listen={listen} /></div>{icons && <Tuning all={all} />}</section>)}</div>
     {bad && <p role="alert">{bad}</p>}</div>, document.body);
 }
 
