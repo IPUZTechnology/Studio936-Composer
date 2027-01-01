@@ -328,6 +328,12 @@
   & .l-code input{height:64px;text-align:center;font-size:30px;font-weight:700;letter-spacing:.36em;text-indent:.36em;font-variant-numeric:tabular-nums}
   & .l-code input::placeholder{color:rgba(255,255,255,.2)}
   & .l-forgot{align-self:flex-start;min-height:44px;margin:-8px 0;font-size:15px;font-weight:650;color:var(--luz);text-decoration:underline;text-underline-offset:4px}
+  & .l-legales{display:flex;justify-content:center;gap:22px;margin:0}
+  & .l-lee{display:inline;padding:0;border:0;background:none;font:inherit;font-weight:650;color:var(--luz);text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+  & .l-legales .l-lee{min-height:44px;font-size:14px}
+  & .l-casillas{display:flex;flex-direction:column;gap:2px}
+  & .l-casilla{display:flex;flex-direction:row;align-items:center;gap:12px;min-height:48px;font-size:15px;line-height:1.35;color:var(--tinta);cursor:pointer}
+  & .l-casilla input{flex:none;width:24px;height:24px;margin:0;accent-color:var(--luz);cursor:pointer}
   & .l-again,& .l-sure{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--suave)}
   & .l-again span,& .l-sure span{flex:1 1 180px;display:flex;flex-direction:column;gap:2px}
   & .l-sure{padding:14px 16px;border-radius:16px;background:rgba(255,255,255,.06)}
