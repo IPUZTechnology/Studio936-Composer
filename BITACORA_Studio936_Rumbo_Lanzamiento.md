@@ -64,6 +64,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
 - **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
 - **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
+- **Pasillo lento y fiestero** (1 ene): publicados con el sí del Owner. Falta su oído. Sección con ese nombre.
 - **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
@@ -1734,7 +1735,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
 
-## Bambuco y pasillo: el estudio cuenta en 6/8 y 3/4 (1 ene 2027, construido; espera el sí del Owner)
+## Bambuco y pasillo: el estudio cuenta en 6/8 y 3/4 (1 ene 2027, publicado con el sí del Owner)
 
 **Pedido del Owner:** los dos ritmos, con el tiple, y a varios tempos (bambuco 90, 100 y 120; pasillo hasta 130 o 140). También que se vean junto a la cumbia: van en «Latinos», en Estilo y en «Empezar una canción». Se propuso un grupo «Colombianos» y el Owner prefirió dejarlos todos en «Latinos» (1 ene 2027).
 
@@ -1746,6 +1747,19 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **No se mezclan compases:** el estilo de práctica, la banda invitada y el MIDI solo ofrecen estilos que cuentan igual. En Estilo los otros se ven y se oyen, y ofrecen empezar una canción nueva. Los bateristas reales y el Looper en grande se esconden en las canciones de tres, y la consola DJ no trae estas dos bandas, porque todo eso va en 4/4.
 - **Límites:** en 6/8 un acorde solo puede entrar en una negra, no en la mitad exacta del compás. Si una canción de cuatro se pasa a bambuco, el cuarto tiempo se esconde: no se borra, y vuelve al volver a un estilo de cuatro.
 - **Probado:** los golpes que tocan la banda y los ritmos en los estilos de cuatro son idénticos a los de antes, uno por uno; `pruebas/compas.prueba.js` y `pruebas/pantalla/compas.pantalla.js`. **Sin probar:** cómo suena (es el oído del Owner) y un iPad o un celular de verdad.
+
+## Pasillo lento y pasillo fiestero (1 ene 2027, publicados con el sí del Owner)
+
+**Pedido del Owner:** el bambuco le pareció más despacio que el pasillo, y pidió los dos pasillos, que se puedan acelerar y sigan sonando bien.
+
+- **Qué pasaba:** el pasillo nacía a 130 y cada compás duraba 1,38 s; el bambuco, a 100, dura 1,2 s. Por eso el pasillo se sentía más lento.
+- **Pasillo lento** (`pasillolento`, 86): para cantar. Bajo en el uno y otra vez en el tres, tiple y guitarra que responden largo en el dos y en el tres, melodía de notas largas y casi sin percusión.
+- **Pasillo fiestero** (`pasillo`, el mismo de antes): ahora nace a 150. Las canciones que ya lo usaban conservan su tempo. Llega a 220; los topes salen de `js/compas.js` en todas las pantallas.
+- **El bambuco no se tocó.** El Owner lo oyó publicado, con el tiple: «suena muy bien». Queda una idea, solo en audio: ligar la última corchea de la melodía con el compás que llega (síncopa caudal).
+- **El tempo del bambuco:** los diez bambucos medidos por ACMUS (program.ismir2020.net, artículo 156) van de 89 a 142 en negras con puntillo. El de aquí nace a 100. La comparación que mandó el Owner dice 95 a 125.
+- **El letrero «Cuenta en…»** salió de la lista de Estilo porque confundía. Queda solo en el aviso cuando la canción cuenta distinto, y en «Empezar una canción».
+- **Ojo:** el nombre interno de un estilo va en minúsculas; el Chart lo busca así y con una mayúscula toca la banda de pop, sin avisar. Lo cuida `pruebas/compas.prueba.js`.
+- **Probado:** a 130, 150 y 180 el tiple da sus cinco golpes y el bajo cae en el uno; los estilos de cuatro siguen idénticos. **Sin probar:** cómo suena, que es el oído del Owner, y un iPad o un celular de verdad.
 
 ## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
 
