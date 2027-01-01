@@ -1,5 +1,5 @@
 // La cabina: la ventana a los músicos, la consola y las máquinas del canal escogido. La mesa de edición (Mesa.jsx) se abre en la misma ventana.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import * as E from './motor.js';
 import { PLACES, TONES, VOICES } from './mezcla.mjs';
 import { needs, tell as say } from './preparar.mjs';
@@ -44,10 +44,14 @@ function Leds({ id }) { const r = useRef(null), v = useRef(0), was = useRef(0); 
 
 // ── La ventana ──
 const POS = (k) => ({ left: 50 + k.p * 40 + '%', bottom: 11 + k.d * 50 + '%' }), where = (k) => k.name + ', ' + (Math.abs(k.p) < .05 ? 'al centro' : Math.round(Math.abs(k.p) * 100) + ' % a la ' + (k.p < 0 ? 'izquierda' : 'derecha')) + ', ' + (k.d < .3 ? 'cerca' : k.d < .65 ? 'a media distancia' : 'lejos') + '. Muévelo con las flechas.';
-// Un puesto vacío nunca queda encima de un músico: si el suyo está ocupado, toma el libre más cercano.
-function seatsFor(free, band) {
-  const put = band.map((k) => [k.p, k.d]), spots = [0, -.72, .72, -.36, .36].flatMap((p) => [.76, .3, .04].map((d) => [p, d]));
-  return free.map(([id, n, c, p]) => { const ok = (q) => put.every(([a, b]) => Math.abs(a - q[0]) > .28 || Math.abs(b - q[1]) > .4), at = [[p, .76], ...spots.sort((a, b) => Math.abs(a[0] - p) + Math.abs(a[1] - .76) - Math.abs(b[0] - p) - Math.abs(b[1] - .76))].find(ok); if (!at) return null; put.push(at); return [id, n, c, ...at]; }).filter(Boolean);
+// Un puesto vacío nunca queda encima de un músico ni de otro puesto: cada uno busca el lugar libre más cercano al suyo. w y h: lo que mide la sala.
+function seatsFor(free, band, w, h) {
+  const spots = [0, -.72, .72, -.36, .36].flatMap((p) => [.76, .52, .3, .04, ...(h > 500 ? [.98] : [])].map((d) => [p, d])), room = (q, put) => Math.min(9, ...put.map(([a, b]) => Math.max(Math.abs(a - q[0]) * w * .4 / 122, Math.abs(b - q[1]) * h * .5 / 104)));
+  const near = free.map(([, , , p]) => { const far = (q) => Math.abs(q[0] - p) + Math.abs(q[1] - .76); return [[p, .76], ...spots].sort((a, b) => far(a) - far(b)); }), put = band.map((k) => [k.p, k.d]);
+  // n: cuántos puestos caben. Si no caben los tres, se esconde el último hasta que la persona mueva un músico.
+  const fit = (i, put, n) => { if (i === n) return []; for (const q of near[i]) if (room(q, put) >= 1) { const rest = fit(i + 1, [...put, q], n); if (rest) return [q, ...rest]; } return null; };
+  let at = null; for (let n = free.length; !at; n--) at = fit(0, put, n);
+  return at.map((q, i) => [...free[i].slice(0, 3), ...q]);
 }
 const list = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1]);
 function talk(band) {
@@ -59,7 +63,8 @@ function talk(band) {
 }
 const SEATS = [['voz', 'Grabar una voz', '#26e8e0', 0], ['bajo', 'Invitar un bajo', '#e27dff', -.72], ['drums', 'Invitar una batería', '#ff8a5c', .72]];
 function Glass({ band, toDaw, hide }) {
-  const room = useRef(null), drag = useRef(null), [say2, what, act] = talk(band), many = band.length > 8 ? .68 : band.length > 4 ? .76 : .88, behind = (k) => band.some((o) => o !== k && Math.abs(o.p - k.p) < .4 && k.d - o.d > .1 && k.d - o.d < .65), free = band.length > 4 ? [] : SEATS.filter(([id]) => !band.some((k) => (id === 'voz' ? k.voice : id === 'bajo' ? k.f === 'bajo' : k.f === 'bateria')));
+  const room = useRef(null), [size, setSize] = useState([700, 400]), drag = useRef(null), [say2, what, act] = talk(band), many = band.length > 8 ? .68 : band.length > 4 ? .76 : .88, behind = (k) => band.some((o) => o !== k && Math.abs(o.p - k.p) < .4 && k.d - o.d > .1 && k.d - o.d < .65), free = band.length > 4 ? [] : SEATS.filter(([id]) => !band.some((k) => (id === 'voz' ? k.voice : id === 'bajo' ? k.f === 'bajo' : k.f === 'bateria')));
+  useLayoutEffect(() => { const o = new ResizeObserver(([x]) => setSize([x.contentRect.width, x.contentRect.height])); o.observe(room.current); return () => o.disconnect(); }, []);
   const at = (e) => { const b = room.current.getBoundingClientRect(), d = drag.current; let p = clamp(((e.clientX - d.dx - b.left) / b.width - .5) / .4, -1, 1); if (Math.abs(p) < .03) p = 0; return { p: +p.toFixed(3), d: +clamp((.89 - (e.clientY - d.dy - b.top) / b.height) / .5, 0, 1).toFixed(3) }; };
   const down = (e, k) => { const b = room.current.getBoundingClientRect(); room.current.setPointerCapture(e.pointerId); drag.current = { id: k.id, x: e.clientX, y: e.clientY, dx: e.clientX - (b.left + (.5 + k.p * .4) * b.width), dy: e.clientY - (b.top + (.89 - k.d * .5) * b.height) }; E.pick(k.id); }, go = (e) => { const d = drag.current; if (!d) return; if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 4) return; d.on = true; E.mark(); } E.move(d.id, at(e)); }, up = () => { drag.current = null; };
   const key = (e, k) => { const v = { ArrowLeft: { p: k.p - .05 }, ArrowRight: { p: k.p + .05 }, ArrowUp: { d: k.d + .05 }, ArrowDown: { d: k.d - .05 } }[e.key]; if (!v) return; e.preventDefault(); E.mark('sala' + k.id); E.move(k.id, { p: clamp(v.p ?? k.p, -1, 1), d: clamp(v.d ?? k.d, 0, 1) }); };
@@ -67,7 +72,7 @@ function Glass({ band, toDaw, hide }) {
   return <div className="cb-glass" ref={room} onPointerMove={go} onPointerUp={up} onPointerCancel={up}><Scene place={M.st.place} />
     <div className="cb-corner"><Views /><div className="cb-talk"><p role="status">{say2}</p>{what && <Btn main={act === E.fixAll} soft={act !== E.fixAll} n="magia" onClick={act}>{what}</Btn>}</div></div>
     <Seg className="cb-place" label="El lugar donde suena la banda" on={M.st.place} set={(place) => { E.mark(); E.change({ place }); }} list={PLACES} />
-    {seatsFor(free, band).map(([id, n, c, p, d]) => <button type="button" key={id} className="cb-who is-seat" disabled={!!M.inviting} style={{ left: 50 + p * 40 + '%', bottom: 11 + d * 50 + '%', '--s': .82, '--k': c }} onClick={() => seat(id)}><span className="cb-pic"><I n={id === 'voz' ? 'mic' : 'mas'} /></span><b>{n}</b></button>)}
+    {seatsFor(free, band, ...size).map(([id, n, c, p, d]) => <button type="button" key={id} className="cb-who is-seat" disabled={!!M.inviting} style={{ left: 50 + p * 40 + '%', bottom: 11 + d * 50 + '%', '--s': .82, '--k': c }} onClick={() => seat(id)}><span className="cb-pic"><I n={id === 'voz' ? 'mic' : 'mas'} /></span><b>{n}</b></button>)}
     {[...band].sort((a, b) => b.d - a.d).map((k) => <button type="button" key={k.id} className={'cb-who' + (band.length > 4 ? ' is-many' : '') + (behind(k) ? ' is-up' : '') + (k.mute || (M.solo && M.solo !== k.id) ? ' is-off' : '')} aria-pressed={k.id === M.sel} aria-label={where(k)} style={{ ...POS(k), '--s': (1.12 - k.d * .36) * many, '--k': k.c }} onPointerDown={(e) => down(e, k)} onFocus={() => E.pick(k.id)} onKeyDown={(e) => key(e, k)} onKeyUp={E.done}><span className="cb-pic"><Art id={k.art} /></span><b>{k.name}</b></button>)}</div>;
 }
 export const Views = () => <Seg className="cb-views" label="Qué veo" on={M.desk} set={E.setDesk} list={[['banda', 'Músicos'], ['tomas', 'Tomas y cortes'], ['notas', 'Nota por nota']]} />;
