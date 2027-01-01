@@ -17,7 +17,7 @@ jobs:
         with: { node-version: 22 }
       - run: npm ci --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1
         env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
-      - run: node pruebas/piezas.prueba.js && npm run web
+      - run: node pruebas/piezas.prueba.js && node pruebas/huecos.prueba.js && npm run web
       - name: Sonido simulado (Windows)
         if: runner.os == 'Windows'
         uses: LABSN/sound-ci-helpers@v1

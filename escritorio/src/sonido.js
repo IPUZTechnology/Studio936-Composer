@@ -2,7 +2,7 @@
 const path = require('path'), { escoge } = require('./aparatos.js'), EMPACADO = path.join(process.resourcesPath || '', 'sonido/audify.node');
 const { RtAudio } = require('fs').existsSync(EMPACADO) ? require(EMPACADO) : require('audify'), A = { MACOSX_CORE: 1, LINUX_PULSE: 4, WINDOWS_ASIO: 6, WINDOWS_WASAPI: 7 }, F = { RTAUDIO_FLOAT32: 16 };
 const MIO = process.parentPort, APIS = { win32: [A.WINDOWS_ASIO, A.WINDOWS_WASAPI], darwin: [A.MACOSX_CORE], linux: [A.LINUX_PULSE] }[process.platform] || [], BLOQUE = 256;
-// Sin RTAUDIO_MINIMIZE_LATENCY: en Mac y en ASIO cambia BLOQUE por el mínimo del aparato (15 muestras en BlackHole) y se pierde sonido.
+// Sin RTAUDIO_MINIMIZE_LATENCY: en Mac cambia BLOQUE por el mínimo del aparato (15 muestras en BlackHole) y se pierde sonido.
 // La tarjeta va primero que los demás programas.
 try { const os = require('os'); os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch (_) {}
 const motores = new Map(), abiertas = new Map(); let turno = 0;
