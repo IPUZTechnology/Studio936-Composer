@@ -12,7 +12,7 @@ const zona = (W, H) => (W < 700 ? [W / 2, H * .19, Math.min(W * .34, H * .152), 
 /** Su cara en pequeño. */
 export const Sello = ({ clase = 'sello' }) => <img className={clase} src={CARA} alt="" draggable={false} />;
 
-export function Llegada({ t, titulo, mira, abre, pregunta, cerrar, envia }) {
+export function Llegada({ t, titulo, mira, abre, pregunta, cerrar, envia, hablar, micro }) {
   const [on, setOn] = useState(-1), [txt, setTxt] = useState(''), [sale, setSale] = useState(false), caja = useRef(null), lienzo = useRef(null), S = useRef(null), W = useRef(0);
   useEffect(() => { caja.current.focus({ preventScroll: true }); calla(); const q = quieta(), t0 = performance.now(), T = []; let id; S.current = escena(lienzo.current, zona, q);
     const f = () => { if (!document.hidden) S.current.pinta((performance.now() - t0) / 1000); if (!q) id = requestAnimationFrame(f); }; f(); const re = () => { if (q) f(); }; addEventListener('resize', re); S.current.lista.then(re);
@@ -21,6 +21,6 @@ export function Llegada({ t, titulo, mira, abre, pregunta, cerrar, envia }) {
   return <section ref={caja} tabIndex={-1} role="dialog" aria-modal="true" className={'llega' + (sale ? ' sale' : '')} aria-label="Calíope" onKeyDown={(e) => { if (e.key === 'Escape') cerrar(); if (e.key === 'Tab') { const l = [...caja.current.querySelectorAll('button:not(:disabled),input')], i = l.indexOf(document.activeElement); if (e.shiftKey ? i <= 0 : i === l.length - 1) { e.preventDefault(); l[e.shiftKey ? l.length - 1 : 0].focus(); } } }}>
     <canvas ref={lienzo} aria-hidden="true" /><div className="dicho"><div className="cab"><b className="firma">{t.teDice}</b><h1>{t.hola(new Date().getHours())}.</h1><p>{t.estuve(titulo)}</p></div>
       <div className="cuerdas">{OFICIOS.map((k, i) => <button type="button" key={k} className={'cuerda' + (on === i ? ' on' : '')} onPointerEnter={(e) => { if (e.pointerType === 'mouse') S.current.pulsa(i); }} onClick={() => toca(i)}><strong>{t.oficios[k]}</strong><span>{mira[k].t}</span></button>)}</div>
-      <form onSubmit={(e) => { e.preventDefault(); if (txt.trim() && !sale) pregunta(txt.trim()); }}><input value={txt} onChange={(e) => setTxt(e.target.value)} aria-label={t.escribe} placeholder={t.busca} maxLength={2000} enterKeyHint="send" /><button type="submit" className="round prin" disabled={!txt.trim()} aria-label={t.enviar}>{envia}</button></form>
+      <form onSubmit={(e) => { e.preventDefault(); if (txt.trim() && !sale) pregunta(txt.trim()); }}><input value={txt} onChange={(e) => setTxt(e.target.value)} aria-label={t.escribe} placeholder={t.busca} maxLength={2000} enterKeyHint="send" />{txt.trim() ? <button type="submit" className="round prin" aria-label={t.enviar}>{envia}</button> : <button type="button" className="round prin" aria-label={t.hablar} title={t.hablar} onClick={hablar}>{micro}</button>}</form>
       <button type="button" className="solo" onClick={cerrar}>{t.seguir}</button></div></section>;
 }
