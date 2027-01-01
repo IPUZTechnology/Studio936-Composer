@@ -7,6 +7,8 @@ const baja = async (u) => { const r = await fetch(u, { headers: { 'user-agent': 
   const todo = A.cuales(app(), make(), paginas, fs.readdirSync(path.join(raiz, 'img/entrada')).map((f) => 'img/entrada/' + f));
   for (const f of todo) { const d = lee(f); archivos[f] = A.huella(d); pone(f, A.cambia(f) ? A.arregla(f, d.toString('utf8'), letras) : d); }
   // De qué día es lo que va adentro: la aplicación solo cambia por algo más nuevo (src/novedades.js).
-  const git = (...a) => execFileSync('git', ['-C', raiz, ...a], { encoding: 'utf8' }).trim(); pone('_dentro.json', JSON.stringify({ commit: git('rev-parse', 'HEAD'), fecha: new Date(git('log', '-1', '--format=%cI')).toISOString(), archivos, letras }));
+  // BORRADORES=commit,commit — para una de prueba: espera a que la página publicada los tenga todos.
+  const espera = (process.env.BORRADORES || '').split(',').filter(Boolean); if (espera.some((x) => !/^[0-9a-f]{40}$/.test(x))) throw new Error('BORRADORES lleva commits completos');
+  const git = (...a) => execFileSync('git', ['-C', raiz, ...a], { encoding: 'utf8' }).trim(); pone('_dentro.json', JSON.stringify({ commit: git('rev-parse', 'HEAD'), fecha: new Date(git('log', '-1', '--format=%cI')).toISOString(), archivos, letras, ...(espera.length ? { espera } : {}) }));
   const peso = (d) => fs.readdirSync(d, { withFileTypes: true }).reduce((s, e) => s + (e.isDirectory() ? peso(path.join(d, e.name)) : fs.statSync(path.join(d, e.name)).size), 0); console.log('web/: ' + todo.length + ' archivos, ' + (peso(web) / 1e6).toFixed(0) + ' MB');
 })().catch((e) => { console.error(e.message); process.exit(1); });
