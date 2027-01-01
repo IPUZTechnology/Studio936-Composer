@@ -10,13 +10,13 @@ const V=(m,id)=>g.locator('[data-mix='+m+'][data-lane='+(id||r)+']:visible').fir
 let m=await mide();ok('la banda y la voz se oyen juntas',hay(m)&&banda(m),m);
 await V('mute').click();m=await mide();ok('silenciar la voz deja la banda',!hay(m)&&banda(m),m);await V('mute').click();m=await mide();ok('y vuelve',hay(m)&&banda(m),m);
 await V('solo').click();m=await mide();ok('solo la voz',hay(m)&&!m.notas,m);ok('el Chart se ve callado, y por qué',await V('mute','chart').innerText()==='🔇'&&/Voz está en solo/.test(await V('mute','chart').getAttribute('title')),await V('mute','chart').getAttribute('title'));await foto('solo');
-await g.evaluate(()=>Studio936Orquesta.open());await wait(300);const Q=g.locator('.s936oq');ok('la Orquesta dice por qué no suena',/Voz.*está en solo/.test(await Q.locator('.s936oq-why').innerText()));await foto('aviso');
-await Q.getByRole('button',{name:'Oír la banda'}).click();m=await mide();ok('un toque y vuelve la banda',banda(m)&&hay(m)&&!await Q.locator('.s936oq-why').count(),m);await foto('orquesta');
-const caja=await Q.boundingBox();ok('la Orquesta ya no tapa toda la derecha',caja.height<600&&caja.y>300,caja);ok('sin barra de correr por dentro',await Q.locator('.s936oq-list').evaluate(n=>n.scrollHeight<=n.clientHeight));
+await g.evaluate(()=>Studio936Orquesta.open());await wait(300);const Q=g.locator('.es-banda');ok('la Orquesta dice por qué no suena',/Voz.*está en solo/.test(await Q.locator('.es-calla').innerText()));await foto('aviso');
+await Q.getByRole('button',{name:'Oír la banda'}).click();m=await mide();ok('un toque y vuelve la banda',banda(m)&&hay(m)&&!await Q.locator('.es-calla').count(),m);await foto('orquesta');
+const caja=await Q.boundingBox();ok('la Orquesta sale junto a su botón',caja.height<600&&caja.x<400,caja);ok('sin barra de correr por dentro',await Q.locator('.es-musicos').evaluate(n=>n.scrollHeight<=n.clientHeight));
 await Q.getByRole('button',{name:'Apagar Bajo'}).click();ok('apagar un músico',await g.evaluate(()=>!Studio936Orquesta.heard('bajo')&&Studio936Orquesta.heard('acomp')));await Q.getByRole('button',{name:'Activar Bajo'}).click();
-await V('mute','chart').click();ok('con el Chart en silencio también lo dice',/Chart está en silencio/.test(await Q.locator('.s936oq-why').innerText()));m=await mide();ok('silenciar el Chart deja la voz',!m.notas&&hay(m),m);await V('mute','chart').click();
+await V('mute','chart').click();await g.evaluate(()=>Studio936Orquesta.open());ok('con el Chart en silencio también lo dice',/Chart está en silencio/.test(await Q.locator('.es-calla').innerText()));m=await mide();ok('silenciar el Chart deja la voz',!m.notas&&hay(m),m);await V('mute','chart').click();await g.evaluate(()=>Studio936Orquesta.open());
 for(const [w,h] of [[1194,834],[390,844]]){await g.setViewportSize({width:w,height:h});await wait(400);const b=await Q.boundingBox();ok(w+' cabe',b.x>=0&&b.y>=0&&b.x+b.width<=w&&b.y+b.height<=h&&await Q.evaluate(n=>n.scrollWidth<=n.clientWidth),b);await foto(w+'')}
-await g.setViewportSize({width:1864,height:984});await wait(300);await Q.getByRole('button',{name:'Cerrar'}).click();
+await g.setViewportSize({width:1864,height:984});await wait(300);await g.keyboard.press('Escape');await wait(200);ok('Esc la cierra',!await Q.count());
 // Lo que fallaba: silenciar un canal que estaba en solo no hacía nada.
 await V('solo').click();await V('mute').click();m=await mide();ok('silenciar la voz que estaba en solo la calla y vuelve la banda',!hay(m)&&banda(m),m);await V('solo').click();m=await mide();ok('el solo la hace sonar aunque estuviera callada',hay(m)&&!m.notas,m);await V('mute','chart').click();m=await mide();ok('tocar el silencio de la banda callada la devuelve',banda(m),m);
 // Y el solo no viaja con la canción.

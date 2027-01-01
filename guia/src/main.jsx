@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { GRUPOS, TEMAS, DUDAS } from './temas.mjs';
 import MARCAS from './marcas.json';
-const V = '?v=22', foto = (n) => 'guia/fotos/' + n + '.webp' + V;
+const V = '?v=23', foto = (n) => 'guia/fotos/' + n + '.webp' + V;
 const D = { x: 'M6 6l12 12M18 6L6 18', lupa: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM16 16l5 5', flecha: 'M5 12h14M13 6l6 6-6 6', abajo: 'M6 9l6 6 6-6', casa: 'M4 11l8-7 8 7v9h-5v-6H9v6H4z', temas: 'M4 7h16M4 12h16M4 17h10', empieza: 'M5 12h14M13 6l6 6-6 6', crea: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', toca: 'M7 4l13 8-13 8z', termina: 'M12 3v12M7 8l5-5 5 5M4 15v5h16v-5', conecta: 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3' };
 const Ico = ({ n }) => <svg className="g-ico" viewBox="0 0 24 24" aria-hidden="true"><path d={D[n]} /></svg>;
 const T = {

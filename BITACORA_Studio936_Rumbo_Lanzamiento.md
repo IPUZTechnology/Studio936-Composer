@@ -64,6 +64,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
 - **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
 - **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
+- **Afro house y tambores africanos** (1 ene): publicados con su sí. Sección «Afro house».
 - **Pasillo lento y fiestero** (1 ene): publicados con el sí del Owner. Falta su oído. Sección con ese nombre.
 - **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
@@ -1785,6 +1786,26 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
 
+## Afro house y tambores africanos (1 ene 2027, publicados con su sí)
+
+**Pedido.** «Me hiciste acordar de ritmos africanos de tambores, ojalá uno en electrónicos» (dictado; así se leyó).
+
+**Qué hace**
+- Estilo nuevo, **Afro house**, en «Electrónicos», a 120: también en Empezar, en la consola de DJ y en la Caja de ritmos.
+- Once sonidos de tambor: yembé (grave, abierto y palmada), dundún, sangbán, kenkení, campana de hierro, shékere, agogó alto y bajo, y tambor que habla. Los fabrica `herramientas/africa.py`, sin grabaciones de nadie, con tres fuerzas y dos tomas.
+- En la Batería, botón «Tambores africanos» y el ritmo listo «Afro house». El ritmo «Yembé», que sonaba con congas, ahora usa estos tambores.
+- Cuatro loops: Yembé en rueda, Los tres dundunes, Campana y shékere, y Agogó de a tres. Quedan 45.
+
+**De dónde sale el ritmo.** Del acompañamiento del Djolé (transcripción en bobmiller.yolasite.com): yembé «grave, tono tono, palmada palmada», kenkení a contratiempo, sangbán en el dos y el cuatro. La campana es el patrón de 16 pulsos de «Bell pattern» (Wikipedia). El bombo a cada tiempo, el shékere entre bombos y los grupos de a tres contra el cuatro, de Native Instruments y Samplesound. El dundún se movió para dejarle el uno al bombo: es una adaptación de pista, no el ritmo tradicional tal cual.
+
+**Dónde.** `MANOS.afrohouse` en `js/ritmos.js`, la banda en `js/orquesta.js`, `AFRICA` y `trae` en `js/bateria-real.js` (el archivo pesa 0,5 MB y solo se baja cuando algo lo toca).
+
+**Era un error:** el maracón salía con el cajón en la Batería, por una lista corrida en un puesto. Ya sale con los latinos.
+
+**Probado.** `pruebas/pantalla/africa.pantalla.js` (1864, 1194 y 390): en vivo, en el audio exportado, en la Batería y en los loops.
+
+**Sin probar:** el oído del Owner, y el de alguien que toque yembé; iPad y celular físicos; Safari.
+
 ## Loops que se ajustan solos (1 ene 2027, publicados con el sí del Owner)
 
 **Pedido.** El punto 4 de la electrónica: loops que se ajusten solos al tempo y al tono de la canción.
@@ -1851,4 +1872,18 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Probado.** `pruebas/pantalla/arriba.pantalla.js` en cinco tamaños (`VP=ancho,alto` corre uno).
 
-**Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), la orquesta, traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
+**Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
+
+## La Orquesta sale de su botón (1 ene 2027, publicada con el sí del Owner)
+
+**Pedido.** La Orquesta salía abajo a la derecha, lejos del botón. «Debería de salir como arriba, porque eso es momentáneo».
+
+**Qué cambió**
+- Sale del botón que se tocó, con su puntita, y se cierra al tocar afuera, con Esc o con otro toque en el botón. Debajo del botón si cabe; si no, al lado de los mandos del canal. En el celular, abajo y a todo el ancho. Igual desde «Elegir músicos…» en Practicar.
+- Las listas del navegador de adentro son ahora la ventana de instrumentos, con ▶. Cada músico muestra solo lo que sabe tocar. «Tus sonidos» guarda los creados y abre el sintetizador.
+- **Con la canción sonando, ▶ prueba el sonido dentro de ella,** en el puesto de ese músico; al parar vuelve el de antes y nada se guarda. Si la canción está quieta, o a ese músico no se le oye, suena una frase sola. Exportar nunca usa lo que se está probando.
+- «Volver a la banda de…» sale solo cuando hay algo cambiado.
+
+**Dónde.** `escoger/src/banda.jsx` (la ventana) y `musicos` en `js/orquesta.js` (lo que muestra y lo que hace). `Sound`, en `piezas.jsx`, recibe `listen`, `head` y `extra`.
+
+**Probado.** `pruebas/pantalla/orquesta.pantalla.js` en cinco tamaños. Sin probar: iPad y celular de verdad, y el oído del Owner.

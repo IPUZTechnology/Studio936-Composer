@@ -454,7 +454,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
       if (rows.length) { h.append(el('span', 's936pr-sw')); h.onclick = () => { prefs.off[id] = on; refresh(id + '!'); }; } else b.disabled = true; d.append(h, ...rows, ...more); return d;
     };
     const band = list.filter(([k]) => side(k) === 'banda'), rec = list.filter(([k]) => side(k) === 'canales'), cols = el('div', 's936pr-cols'), note = (t) => el('p', '', t);
-    cols.append(group('banda', 'La banda del estudio', 'La toca Studio 936', 'banda', band.map(line), [button('Elegir músicos…', 'Los músicos de la orquesta', () => root.Studio936Orquesta?.open(), 's936pr-more')]),
+    cols.append(group('banda', 'La banda del estudio', 'La toca Studio 936', 'banda', band.map(line), [button('Elegir músicos…', 'Los músicos de la orquesta', (e) => root.Studio936Orquesta?.open(e?.currentTarget), 's936pr-more')]),
       group('canales', 'La grabación', 'Los canales de la canción', 'onda', rec.map(line), !rec.length ? [note('Esta canción todavía no tiene canales grabados. Cuando grabes o traigas un MP3, salen aquí.')] : prefs.rate < 1 ? [note('Lo que grabaste solo suena a su tempo (100%).')] : tone ? [note('En otro tono, de lo grabado solo suena la batería.')] : []));
     const now = heard(), two = now.some(([k, , v]) => k === 'bateria' && v) && now.some(([k, , v]) => /^canal:bateria/.test(k) && v); if (!two) return [cols];
     const p = el('div', 's936pr-note'), b = button('Dejar la grabada', 'Apagar la batería del estudio', () => { prefs.hear.bateria = false; refresh('bateria'); }, 's936pr-more'); p.append(el('span', '', 'Suenan las dos baterías a la vez: la del estudio y la de la grabación.'), b); return [cols, p];
@@ -463,7 +463,7 @@ body.s936-en{overflow:hidden!important}body:is(#s936deck,.s936-en).s936-en heade
   root.addEventListener?.('studio936:notas', () => { if (!ui || !song) return; if (song.line) song.line.seen = -1e9; if (line().all && plays() !== 'acordes') { board = null; hear(); } paint(); });
   const onStep = (e) => { if (!playing) return; const d = e.detail; let i = Number(d.index) || 0; const s = song.steps[i]; if (!s || s.instance !== d.instance || s.bar !== d.bar || s.beat !== d.beat) { i = song.steps.findIndex((x) => x.instance === d.instance && x.bar === d.bar && x.beat === d.beat); if (i < 0) return; } at = i; stamp = performance.now(); capas?.step(i); voz?.step(song.steps[i], i === song.steps.length - 1); paint(); };
   const onStart = () => { playing = true; barOpen = false; bar(); }, onStop = () => { if (!playing) return; capas?.stop(); playing = false; voz?.stop(); at = -1; still = here(); paint(); };
-  const onKey = (e) => { if (e.key === 'Escape' && win && !document.querySelector('.s936oq,[role=dialog]:not([hidden])')?.offsetWidth) { const b = ui.bts[win]; show(''); b.focus(); } };
+  const onKey = (e) => { if (e.key === 'Escape' && win && !document.querySelector('[role=dialog]:not([hidden])')?.offsetWidth) { const b = ui.bts[win]; show(''); b.focus(); } };
   const onDown = (e) => { if (win && (ui.box.contains(e.target) || ui.cfg.contains(e.target)) && !ui.win?.contains(e.target) && !Object.values(ui.bts).some((b) => b.contains(e.target))) show(''); };
   // El ▶ de arriba manda aquí. Grabando, manda la grabadora.
   const onClick = (e) => { const n = e.target.closest?.('.s936pr button,header button'); if (n && e.detail) setTimeout(() => { if (document.activeElement === n) n.blur(); }, 0); // tras un clic, el espacio vuelve a ser ▶

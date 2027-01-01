@@ -81,7 +81,7 @@ function Player({ from, parts, hasTune, look, taste, beats, neck, halt, pick, cl
       <Step n="3" more={<button type="button" className="es-toda" aria-pressed={!keys.length} onClick={() => setKeys([])}>{tr('Toda la canción')}</button>}>{tr('¿Dónde entra?')}</Step>
       <Song parts={all} state={(k) => ({ p: here.includes(k) ? papel : '' })} inst={inst} look={look} beats={beats} picked={(k) => keys.includes(k)} pick={flip} label="Dónde entra" />
       {papel === 'mias' && <><Step n="4">{tr('¿Cómo le metes las notas?')}</Step><Inputs inst={inst} neck={neck} now={by} go={setBy} /></>}</div>
-      <div className="es-fin"><span className={'es-quien is-' + papel}>{inst ? <Art id={inst} /> : null}<span><strong>{name || tr('Escoge un instrumento')}</strong><small>{tr(INFO[papel][0])} · {keys.length ? all.filter((p) => keys.includes(p.key)).map((p) => p.label).join(', ') : tr('Toda la canción')}</small></span></span><button type="button" className="es-go" disabled={!inst} onClick={add}>{tr('Agregar')}</button></div></div></Card>;
+      <div className="es-fin"><span className={'es-elegido is-' + papel}>{inst ? <Art id={inst} /> : null}<span><strong>{name || tr('Escoge un instrumento')}</strong><small>{tr(INFO[papel][0])} · {keys.length ? all.filter((p) => keys.includes(p.key)).map((p) => p.label).join(', ') : tr('Toda la canción')}</small></span></span><button type="button" className="es-go" disabled={!inst} onClick={add}>{tr('Agregar')}</button></div></div></Card>;
 }
 
 // Qué toca en cada parte: la misma cara. Arriba la canción, se toca una parte; abajo, su papel. Se oye al momento, aunque la canción esté sonando.

@@ -9,6 +9,7 @@ import { hush } from './oir.js';
 import { Art, DRAW, Sound, Window, estilos, otro } from './piezas.jsx';
 import { Top } from './arriba.jsx';
 import { openPlayer, openRole, openTune } from './papel.jsx';
+import { openBand } from './banda.jsx';
 
 const FACES = [['bateria', 'Batería'], ['voz', 'Voz']];
 function App({ host, side, s, api }) {
@@ -30,7 +31,7 @@ const shutSound = () => { if (!sound) return; const { root, from } = sound; soun
 function openSound(from, s) {
   const again = sound?.from === from; shutSound(); if (again) return; const box = document.createElement('div'), root = createRoot(box); root.box = box; document.body.append(box); sound = { root, from }; from.setAttribute('aria-haspopup', 'dialog'); from.setAttribute('aria-expanded', 'true'); root.render(<Sound from={from} {...s} close={shutSound} />);
 }
-window.Studio936Escoger = { sound: openSound, player: openPlayer, role: openRole, tune: openTune, mount(host, side) { const root = createRoot(document.createElement('div')), api = {}; return { set: (s) => root.render(<App host={host} side={side} s={s} api={api} />), shut: () => api.close?.(), close() { hush(); flushSync(() => root.unmount()); } }; } };
+window.Studio936Escoger = { sound: openSound, banda: openBand, player: openPlayer, role: openRole, tune: openTune, mount(host, side) { const root = createRoot(document.createElement('div')), api = {}; return { set: (s) => root.render(<App host={host} side={side} s={s} api={api} />), shut: () => api.close?.(), close() { hush(); flushSync(() => root.unmount()); } }; } };
 
 // La fila de arriba del Composer. Si esto no llega a cargar, quedan las listas de siempre.
 const row = document.querySelector('header .song-row');
