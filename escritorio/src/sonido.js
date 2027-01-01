@@ -2,6 +2,8 @@
 const path = require('path'), { escoge } = require('./aparatos.js'), EMPACADO = path.join(process.resourcesPath || '', 'sonido/audify.node');
 const { RtAudio } = require('fs').existsSync(EMPACADO) ? require(EMPACADO) : require('audify'), A = { MACOSX_CORE: 1, LINUX_PULSE: 4, WINDOWS_ASIO: 6, WINDOWS_WASAPI: 7 }, F = { RTAUDIO_FLOAT32: 16 }, G = { RTAUDIO_MINIMIZE_LATENCY: 2 };
 const MIO = process.parentPort, APIS = { win32: [A.WINDOWS_ASIO, A.WINDOWS_WASAPI], darwin: [A.MACOSX_CORE], linux: [A.LINUX_PULSE] }[process.platform] || [], BLOQUE = 256;
+// La tarjeta va primero que los demás programas.
+try { const os = require('os'); os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch (_) {}
 const motores = new Map(), abiertas = new Map(); let turno = 0;
 const motor = (api) => { if (!motores.has(api)) motores.set(api, new RtAudio(api)); return motores.get(api); };
 function aparatos() {

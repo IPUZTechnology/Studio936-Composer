@@ -5,7 +5,7 @@
   const media = navigator.mediaDevices; if (!media) return;
   if (root !== root.parent) { try { const de = root.parent.navigator.mediaDevices; if (root.parent.Studio936Escritorio) { media.getUserMedia = (c) => de.getUserMedia(c); media.enumerateDevices = () => de.enumerateDevices(); } } catch (_) {} return; }
   const E = root.Studio936Escritorio; if (!E) return;
-  const pide = media.getUserMedia.bind(media), lista = media.enumerateDevices.bind(media), MIO = 's936:', abiertos = new Map(), esperan = new Map(); let sabe = null, ctx = null, toma = 0, listo = null;
+  const pide = media.getUserMedia.bind(media), lista = media.enumerateDevices.bind(media), MIO = 's936:', abiertos = new Map(), esperan = new Map(); let sabe = null, ctx = null, toma = 0;
   const aparatos = () => sabe && (abiertos.size || Date.now() - sabe.at < 5000) ? sabe.l : (sabe = { at: Date.now(), l: E.sonido.lista().then((r) => r.aparatos || []).catch(() => []) }).l;
   media.addEventListener('devicechange', () => { if (!abiertos.size) sabe = null; });
   function puertos(d) {
@@ -18,27 +18,50 @@
   // Cuánto colchón necesita este equipo con esta tarjeta para que no haya huecos. Se aprende una vez; si sobra, se va bajando.
   const CLAVE = 's936_escritorio_colchon_v1', sabido = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (_) { return {}; } }, aprende = (id, v) => { try { localStorage.setItem(CLAVE, JSON.stringify({ ...sabido(), [id]: Math.round(v * 1e4) / 1e4 })); } catch (_) {} };
   const falla = (n, t) => { throw new DOMException(t, n); };
+  // Una lectura de la tarjeta dentro del reloj de audio que la pide. Cada una recibe sus propios bloques, directo del lector: la ventana puede trabarse y no se pierde nada.
+  const SEGURO = .35, cargas = new WeakMap(), rutas = new WeakMap(), carga = (c) => { if (!cargas.has(c)) cargas.set(c, c.audioWorklet.addModule('/_escritorio/reloj-worklet.js')); return cargas.get(c); };
+  async function lectura(c, id, seguro) {
+    await carga(c); const n = ++toma, puerto = new Promise((ok) => esperan.set(n, ok)), r = await E.sonido.abre({ id, tasa: c.sampleRate, toma: n }); if (r.mal) { esperan.delete(n); falla(r.mal === 'permiso' ? 'NotAllowedError' : r.mal === 'no-esta' ? 'NotFoundError' : 'NotReadableError', String(r.mal)); }
+    const nodo = new AudioWorkletNode(c, 's936-reloj', { numberOfInputs: 0, outputChannelCount: [r.canales], processorOptions: { ...r, aprendido: sabido()[id] || 0, seguro } }), parte = c.createChannelSplitter(r.canales), x = { ...r, nodo, parte, faltas: 0 };
+    nodo.port.onmessage = (e) => { Object.assign(x, e.data); if (e.data.aprende) aprende(id, e.data.aprende); }; nodo.connect(parte); nodo.port.postMessage({ puerto: true }, [await puerto]); x.fin = () => { nodo.port.postMessage({ fin: true }); nodo.disconnect(); parte.disconnect(); }; return x;
+  }
+  // Todo lo que se pide de un mismo aparato en un mismo reloj sale de una sola lectura: voz y guitarra quedan alineadas a la muestra.
+  const juntas = new WeakMap(); async function comparte(c, id, seguro) {
+    if (!juntas.has(c)) juntas.set(c, new Map()); const m = juntas.get(c), k = id + (seguro ? '|s' : ''); if (!m.has(k)) { const v = { usos: 0, p: lectura(c, id, seguro) }; m.set(k, v); v.p.catch(() => { if (m.get(k) === v) m.delete(k); }); }
+    const v = m.get(k); v.usos++; let ya = false; const x = await v.p; return { x, suelta() { if (ya) return; ya = true; if (--v.usos) return; if (m.get(k) === v) m.delete(k); x.fin(); } };
+  }
   async function aparato(id) {
     if (abiertos.has(id)) return abiertos.get(id);
     const p = (async () => {
-      ctx = ctx || new AudioContext({ latencyHint: 'interactive' }); await ctx.resume(); await (listo = listo || ctx.audioWorklet.addModule('/_escritorio/reloj-worklet.js'));
-      const n = ++toma, puerto = new Promise((ok) => esperan.set(n, ok)), r = await E.sonido.abre({ id, tasa: ctx.sampleRate, toma: n }); if (r.mal) { esperan.delete(n); falla(r.mal === 'permiso' ? 'NotAllowedError' : r.mal === 'no-esta' ? 'NotFoundError' : 'NotReadableError', String(r.mal)); }
-      const nodo = new AudioWorkletNode(ctx, 's936-reloj', { numberOfInputs: 0, outputChannelCount: [r.canales], processorOptions: { ...r, aprendido: sabido()[id] || 0 } }), parte = ctx.createChannelSplitter(r.canales), a = { id, ...r, nodo, parte, usos: new Set(), colchon: Math.max((r.bloque * 1.5 + 128) / r.tasa + .008, Math.min(.12, sabido()[id] || 0)), faltas: 0, desde: Date.now() };
-      nodo.port.onmessage = (e) => { Object.assign(a, e.data); if (e.data.aprende) aprende(id, e.data.aprende); }; nodo.connect(parte); const q = await puerto; nodo.port.postMessage({ puerto: true }, [q]); return a;
+      ctx = ctx || new AudioContext({ latencyHint: 'interactive' }); await ctx.resume();
+      const x = await lectura(ctx, id); return Object.assign(x, { id, usos: new Set(), desde: Date.now(), colchon: Math.max((x.bloque * 1.5 + 128) / x.tasa + .008, Math.min(.12, sabido()[id] || 0)) });
     })();
     abiertos.set(id, p); p.catch(() => abiertos.delete(id)); return p;
   }
-  function suelta(a, u) { if (!a.usos.delete(u)) return; clearInterval(u.mira); u.sale.disconnect(); if (a.usos.size) return; if (!a.faltas && Date.now() - a.desde > 60000) aprende(a.id, (sabido()[a.id] || 0) * .9); abiertos.delete(a.id); a.nodo.port.postMessage({ fin: true }); a.nodo.disconnect(); E.sonido.cierra(a.toma); }
+  function suelta(a, u) { if (!a.usos.delete(u)) return; clearInterval(u.mira); u.sale.disconnect(); if (a.usos.size) return; if (!a.faltas && Date.now() - a.desde > 60000) aprende(a.id, (sabido()[a.id] || 0) * .9); abiertos.delete(a.id); a.fin(); } // el lector cierra el aparato cuando ya nadie lo escucha
   async function abre(codigo) {
     const m = /^s936:(.+)\|(\d+)\+(\d+)$/.exec(codigo), d = m && (await aparatos()).find((x) => x.id === m[1]); if (!d || +m[2] + +m[3] > d.canales) falla('NotFoundError', 'Esa entrada no está conectada');
     const a = await aparato(d.id), desde = +m[2], n = +m[3], junta = ctx.createChannelMerger(n), sale = ctx.createMediaStreamDestination(); sale.channelCount = n; sale.channelCountMode = 'explicit'; sale.channelInterpretation = 'discrete';
     for (let c = 0; c < n; c++) a.parte.connect(junta, desde + c, c); junta.connect(sale); const t = sale.stream.getAudioTracks()[0], u = { t, sale: { disconnect() { for (let c = 0; c < n; c++) a.parte.disconnect(junta, desde + c, c); junta.disconnect(); } } }, info = puertos(d).find((x) => x.deviceId === codigo), para = t.stop.bind(t); a.usos.add(u);
     Object.defineProperty(t, 'label', { value: info.label }); t.getSettings = () => ({ deviceId: codigo, groupId: info.groupId, channelCount: n, sampleRate: ctx.sampleRate, latency: a.retraso + a.colchon, echoCancellation: false, noiseSuppression: false, autoGainControl: false });
-    t.stop = () => { para(); suelta(a, u); }; u.mira = setInterval(() => { if (t.readyState === 'ended') suelta(a, u); }, 1000); return sale.stream;
+    t.stop = () => { para(); suelta(a, u); }; u.mira = setInterval(() => { if (t.readyState === 'ended') suelta(a, u); }, 1000); rutas.set(t, { id: d.id, desde, n, usos: u }); return sale.stream;
+  }
+  // El resto del estudio escucha con createMediaStreamSource. Con una entrada nuestra, el sonido llega directo a ese reloj, sin pasar por otro.
+  const fuente = AudioContext.prototype.createMediaStreamSource, ruta = (s) => { const t = s?.getAudioTracks?.()[0]; return t && rutas.get(t); };
+  function junta(c, x, m, sale) { const j = c.createChannelMerger(m.n); for (let k = 0; k < m.n; k++) x.parte.connect(j, m.desde + k, k); j.connect(sale); }
+  function alFinal(s, f) { const t = s.getAudioTracks()[0], i = setInterval(() => { if (t.readyState === 'ended') { clearInterval(i); f(); } }, 500); return () => clearInterval(i); }
+  AudioContext.prototype.createMediaStreamSource = function (s) {
+    const m = ruta(s); if (!m) return fuente.call(this, s); const sale = this.createGain(); sale.mediaStream = s;
+    comparte(this, m.id).then(({ x, suelta }) => { junta(this, x, m, sale); alFinal(s, suelta); }).catch((e) => { console.warn('[Entradas]', e.message); fuente.call(this, s).connect(sale); }); return sale;
+  };
+  // Para grabar: la misma entrada con un tercio de segundo de reserva. Quien graba descuenta «reserva», y queda a tiempo.
+  async function segura(c, s) {
+    const m = ruta(s), a = m && await abiertos.get(m.id); if (!a) return null; const { x, suelta } = await comparte(c, m.id, SEGURO), sale = c.createGain(), antes = x.faltas; let corte = null; junta(c, x, m, sale); const para = alFinal(s, () => { corte = x.faltas; });
+    return { nodo: sale, reserva: Math.max(0, SEGURO - a.colchon), faltas: () => (corte ?? x.faltas) - antes, fin() { para(); sale.disconnect(); suelta(); } };
   }
   const codigo = (x) => { const l = [].concat(x && typeof x === 'object' && !Array.isArray(x) ? x.exact ?? x.ideal : x); return l.find((v) => typeof v === 'string' && v.startsWith(MIO)); };
   media.getUserMedia = async (c) => { const k = c && c.audio && typeof c.audio === 'object' && codigo(c.audio.deviceId); if (!k) return pide(c); const s = await abre(k); if (c.video) (await pide({ video: c.video })).getTracks().forEach((t) => s.addTrack(t)); return s; };
   // Se desconectó el aparato o falló su controlador: las entradas terminan, como con cualquier micrófono, y lo grabado queda.
   E.sonido.aviso(async (m) => { if (!m.caido && !m.corte) return; for (const p of [...abiertos.values()]) { const a = await p.catch(() => null); if (!a || (m.corte && a.toma !== m.corte)) continue; for (const u of [...a.usos]) { u.t.stop(); u.t.dispatchEvent(new Event('ended')); } } sabe = null; media.dispatchEvent(new Event('devicechange')); });
-  root.Studio936Entradas = { estado: async () => Promise.all([...abiertos.values()].map(async (p) => { const a = await p; return { id: a.id, canales: a.canales, tasa: a.tasa, colchon: a.colchon, retraso: a.retraso, deriva: a.deriva || 0, faltas: a.faltas, usos: a.usos.size }; })) };
+  root.Studio936Entradas = { segura, estado: async () => Promise.all([...abiertos.values()].map(async (p) => { const a = await p; return { id: a.id, canales: a.canales, tasa: a.tasa, colchon: a.colchon, retraso: a.retraso, deriva: a.deriva || 0, faltas: a.faltas, usos: a.usos.size }; })) };
 })(window);

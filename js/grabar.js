@@ -50,29 +50,32 @@
   // ── El micrófono ──
   // Si el equipo se atora, el navegador se salta pedacitos sin avisar: se dejan en silencio, para que todo lo que sigue no quede corrido.
   const TAP = `registerProcessor('s936-grabar',class extends AudioWorkletProcessor{
-constructor(){super();this.n=0;this.a=new Float32Array(4096);this.b=new Float32Array(4096);this.port.onmessage=()=>{this.send();this.port.postMessage({end:true});this.off=true}}
+constructor(){super();this.n=0;this.hueco=0;this.a=new Float32Array(4096);this.b=new Float32Array(4096);this.port.onmessage=()=>{this.send();this.port.postMessage({end:true,gaps:this.hueco});this.off=true}}
 send(){if(this.n){const a=this.a.slice(0,this.n),b=this.b.slice(0,this.n);this.port.postMessage({t:this.t,a,b},[a.buffer,b.buffer]);this.n=0}}
 one(x,y){if(!this.n)this.t=this.at/sampleRate;if(x){this.a.set(x,this.n);this.b.set(y,this.n)}else{this.a.fill(0,this.n,this.n+128);this.b.fill(0,this.n,this.n+128)}this.n+=128;this.at+=128;if(this.n===4096)this.send()}
-process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;while(this.at<currentFrame)this.one();this.one(i[0][0],i[0][1]||i[0][0]);return true}})`;
+process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;if(this.at<currentFrame)this.hueco++;while(this.at<currentFrame)this.one();this.one(i[0][0],i[0][1]||i[0][0]);return true}})`;
   let ready = null;
   function load(ctx) { if (!ready) { const url = URL.createObjectURL(new Blob([TAP], { type: 'text/javascript' })); ready = ctx.audioWorklet.addModule(url).catch((e) => { ready = null; throw e; }); } return ready; }
   // Empieza a grabar. Devuelve { end() }, que entrega { t0, rate, chans, frames, dur, peak, pcm }.
   async function start(ctx, stream) {
     await load(ctx); if (ctx.state !== 'running') await ctx.resume();
-    const src = ctx.createMediaStreamSource(stream), tap = new AudioWorkletNode(ctx, 's936-grabar', { numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }), hush = ctx.createGain(), rate = ctx.sampleRate;
-    const L = [], R = [], energy = [0, 0]; let t0 = null, a = [], b = [], n = 0, frames = 0, peak = 0, same = true, done = null;
+    // En la aplicación de Windows y Mac, la tarjeta entrega con una reserva para que nunca falte sonido: ese comienzo no cuenta y al final se espera lo mismo.
+    const safe = await root.Studio936Entradas?.segura?.(ctx, stream).catch(() => null), spare = safe ? safe.reserva : 0;
+    const src = safe ? safe.nodo : ctx.createMediaStreamSource(stream), tap = new AudioWorkletNode(ctx, 's936-grabar', { numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }), hush = ctx.createGain(), rate = ctx.sampleRate;
+    const L = [], R = [], energy = [0, 0]; let t0 = null, a = [], b = [], n = 0, frames = 0, peak = 0, same = true, done = null, gaps = 0, skip = Math.round(spare * rate);
     const join = (l) => { const x = new Float32Array(n); let p = 0; l.forEach((c) => { x.set(c, p); p += c.length; }); return x; };
     const flush = () => { if (!n) return; L.push(new Blob([pack(join(a))])); R.push(new Blob([pack(join(b))])); frames += n; a = []; b = []; n = 0; };
     tap.port.onmessage = ({ data: d }) => {
-      if (d.end) { done?.(); return; } if (t0 === null) t0 = d.t;
+      if (d.end) { gaps = d.gaps; done?.(); return; } if (t0 === null) t0 = d.t;
+      if (skip) { const k = Math.min(skip, d.a.length); skip -= k; d.a = d.a.subarray(k); d.b = d.b.subarray(k); if (!d.a.length) return; }
       for (let i = 0; i < d.a.length; i++) { const x = d.a[i], y = d.b[i], m = Math.max(Math.abs(x), Math.abs(y)); if (m > peak) peak = m; energy[0] += x * x; energy[1] += y * y; if (same && Math.abs(x - y) > 1e-6) same = false; }
       a.push(d.a); b.push(d.b); n += d.a.length; if (n >= BLOCK * rate) flush();
     };
     hush.gain.value = 0; src.connect(tap); tap.connect(hush); hush.connect(ctx.destination);
     return { async end() {
-      await new Promise((ok) => { done = ok; tap.port.postMessage(0); setTimeout(ok, 600); }); tap.port.onmessage = null; [src, tap, hush].forEach((x) => { try { x.disconnect(); } catch (_) {} }); flush();
+      if (spare) await new Promise((ok) => setTimeout(ok, spare * 1000 + 30)); await new Promise((ok) => { done = ok; tap.port.postMessage(0); setTimeout(ok, 600); }); tap.port.onmessage = null; [src, tap, hush].forEach((x) => { try { x.disconnect(); } catch (_) {} }); gaps += safe?.faltas() || 0; safe?.fin(); flush();
       const way = sides(energy, same), parts = way === 'r' ? R : L; if (way === 'lr') for (let i = 0; i < L.length; i++) { const [l, r] = await Promise.all([L[i].arrayBuffer(), R[i].arrayBuffer()]); parts[i] = new Blob([weave(new Uint8Array(l), new Uint8Array(r))]); }
-      return { t0: t0 ?? ctx.currentTime, rate, chans: way === 'lr' ? 2 : 1, frames, dur: frames / rate, peak, pcm: new Blob(parts) };
+      return { t0: t0 ?? ctx.currentTime, rate, chans: way === 'lr' ? 2 : 1, frames, dur: frames / rate, peak, gaps, pcm: new Blob(parts) };
     } };
   }
   // El retraso de este equipo. Si se midió en la Consola con esta entrada, se usa esa medida.

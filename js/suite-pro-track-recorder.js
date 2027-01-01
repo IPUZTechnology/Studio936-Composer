@@ -1416,6 +1416,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const name = infoOf(got.lane).label;
     if (saved.some(t => !t.kept)) toast('⚠️ El navegador no tiene espacio: la toma de «' + name + '» suena, pero se pierde al cerrar. Bájala desde la lista de pistas.');
     else if (got.peak < .002) toast('⚠️ No llegó sonido a «' + name + '». Revisa la entrada y el volumen del micrófono.');
+    else if (got.gaps) toast('⚠️ Guardé la toma de «' + name + '», pero el equipo se trabó y falta un pedacito de sonido' + (got.gaps > 1 ? ' en ' + got.gaps + ' lugares' : '') + '. Óyela completa antes de seguir; si molesta, cierra otros programas y graba otra vez.');
     else toast('✅ Toma guardada en «' + name + '»' + (saved.hidden ? '. Suena la última vuelta; las anteriores quedaron en la lista de pistas.' : saved.length > 1 ? ', repartida en ' + saved.length + ' partes.' : '.'));
   }
 
