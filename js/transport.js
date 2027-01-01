@@ -18,9 +18,9 @@ function bassPatternNote(bass,chordNotes,step,style){
     if(style==='blues') return whileInRange(step%6===0?bass+7:bass,31,55);
     if(style==='bossa') return whileInRange((step===0||step===8)?bass:bass+7,31,55);
     if(style==='funk') return whileInRange((step===6||step===14)?bass+7:bass,31,55);
-    if(style==='bolero') return whileInRange((step===8)?bass+7:bass,31,55);
+    if(style==='bolero' || style==='despecho') return whileInRange((step===8)?bass+7:bass,31,55);
     if(style==='salsa') return whileInRange((step===7||step===14)?bass+7:(step===10?bass+12:bass),31,55);
-    if(style==='cumbia') return whileInRange((step===4||step===12)?bass+7:bass,31,55);
+    if(style==='cumbia' || style==='nortena') return whileInRange((step===4||step===12)?bass+7:bass,31,55);
     if(style==='reggae') return whileInRange((step===8)?bass+7:bass,31,55);
     return whileInRange(bass,31,55);
 }

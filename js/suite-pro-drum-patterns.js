@@ -48,7 +48,7 @@ window.Studio936DrumPatterns = (() => {
     // Cambio 471: 3 géneros nuevos más
     ["deephouse","Deep House"],
     ["afrobeats","Afrobeats"],
-    ["dembow","Dembow"]
+    ["dembow","Reguetón"]
   ];
 
   const SECTION_PRESETS = {

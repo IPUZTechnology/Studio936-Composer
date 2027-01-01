@@ -118,6 +118,16 @@
       Suave: { kick: 'x...x...x...x...', aro: '...x..x....x..x.', shaker: H8 },
       Normal: { kick: FOUR, snare: '...X..X....X..X.', hatClosed: H8 },
       Fuerte: { kick: FOUR, snare: '...X..X....X..X.', clap: '...x..x....x..x.', hatClosed: H16, tomLow: '..............xx' } }],
+    // Norteña: el contrabajo cae en cada tiempo y la tarola contesta en medio, como en la polca. El verso va al aro para dejar cantar.
+    ['nortena', 'Norteña', { kit: 'studio' }, {
+      Suave: { kick: 'x...x...x...x...', aro: '..x...x...x...x.' },
+      Normal: { kick: 'X...x...X...x...X...x...X...x...', aro: '..x...x...x...x...x...x...x.....', snare: '.............................oox', hatClosed: 'o.x.o.x.o.x.o.x.' },
+      Fuerte: { kick: FOUR, snare: '..X...X...X...Xg..X...X...X..oxX', hatClosed: 'x.x.x.x.x.x.x.x.', hatOpen: '..............o.' } }],
+    // Despecho: bombo y respuesta, sin afán, como una ranchera derecha. En el coro entra el platillo.
+    ['despecho', 'Despecho', { kit: 'studio' }, {
+      Suave: { kick: 'x.......x.......', aro: R24, hatClosed: 'o...o...o...o...' },
+      Normal: { kick: 'X.......X.......', aro: '....x.......x.o.', hatClosed: 'x.o.x.o.x.o.x.o.' },
+      Fuerte: { kick: 'X.......X.....o.X.......X...o...', snare: '....X.......X.......X.......X.x.', ride: 'x.o.x.o.x.o.x.o.' } }],
     ['trap', 'Trap', { kit: 'urban' }, {
       Suave: { kick: 'X.........x.....', snare: '........X.......', hatClosed: H8 },
       Normal: { kick: 'X.....x...X.....X..x......x.....', snare: '........X...............X.......', hatClosed: 'x.o.x.o.x.o.xooox.o.xoo.x.o.xoxo', clap: '........x...............x.......' } }],

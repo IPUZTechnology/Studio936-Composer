@@ -14,6 +14,8 @@ const FORMAS = {
   pista: [['intro', 'Entrada', 8, 'intro'], ['prechorus', 'Subida', 4, 'pre'], ['chorus', 'Golpe', 8, 'a'], ['bridge', 'Respiro', 8, 'b'], ['prechorus2', 'Subida 2', 4, 'pre'], ['chorus2', 'Golpe 2', 8, 'a'], ['outro', 'Salida', 4, 'fin']],
 };
 FORMAS.gaitas = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Gaitas', 8, 'c'] : p));
+FORMAS.norte = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Acordeón', 8, 'c'] : p));
+FORMAS.popular = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Requinto', 8, 'c'] : p));
 
 const SON = ['Verso', 'Coro'], TEMA = ['Tema A', 'Tema B'], PISTA = ['Golpe', 'Respiro'];
 // Cada uno: portada [escena, colores], tono [altura, 1 si es menor], para qué sirve, forma, cómo se llaman los dos renglones que se muestran, y los acordes.
@@ -28,6 +30,10 @@ export const PLANTILLAS = {
   bossa: { arte: ['cordillera', 'atardecer'], tono: [5, 0], dice: 'Guitarra suave y acordes de jazz', forma: 'tema', ver: TEMA, intro: 'Gm7 | C7 | Fmaj7 | D7', a: 'Fmaj7 | D7 | Gm7 | C7 | Am7 | D7 | Gm7 | C7', b: 'Bbmaj7 | Bbm6 | Am7 | D7 | Gm7 | Bbm6 | Fmaj7 | C7', fin: 'Fmaj7 | D7 | Gm7 | C7 | Am7 | D7 | Gm7 C7 | Fmaj7' },
   reggae: { arte: ['sol', 'selva'], tono: [7, 0], dice: 'Bajo grande y guitarra a contratiempo', forma: 'cancion', ver: SON, intro: 'G | C | G | D', a: 'G | C | G | D x2', pre: 'Am | C | D | D', b: 'Em | C | G | D x2', c: 'Am | Bm | C | D' },
   dembow: { arte: ['ciudad', 'neon'], tono: [9, 1], dice: 'Ritmo de reguetón, para rapear o cantar', forma: 'cancion', ver: SON, intro: 'Am | F | C | G', a: 'Am | F | C | G x2', pre: 'Dm | Dm | Em | Em', b: 'F | G | Em | Am x2', c: 'Dm | Am | F | E7' },
+  // De tónica y dominante, cuatro compases en cada una, como los corridos; el coro abre en el cuarto grado.
+  nortena: { arte: ['ruta', 'atardecer'], tono: [7, 0], dice: 'Acordeón, bajo sexto y contrabajo, para corridos', forma: 'norte', ver: SON, intro: 'C | G | D7 | G', a: 'G | G | G | D7 | D7 | D7 | D7 | G', b: 'C | C | G | G | D7 | D7 | G | G', c: 'G | G | D7 | D7 | D7 | D7 | G | G', fin: 'C | G | D7 | G' },
+  // El verso sufre en menor; el coro pasa por el relativo mayor y vuelve a caer.
+  despecho: { arte: ['guitarra', 'cereza'], tono: [9, 1], dice: 'Popular colombiana: requinto, trompetas y cuerdas', forma: 'popular', ver: SON, intro: 'Dm | Am | E7 | Am', a: 'Am | Am | Dm | Dm | E7 | E7 | Am | Am', b: 'Dm | G7 | C | F | Dm | Am | E7 | Am', c: 'Dm | Am | E7 | Am x2', fin: 'Dm | Am | E7 | Am' },
   // ── Con banda ──
   pop: { arte: ['flor', 'cereza'], tono: [0, 0], dice: 'Claro y moderno, con un coro que se pega', forma: 'cancion', ver: SON, intro: 'C | G | Am | F', a: 'C | G | Am | F x2', pre: 'Dm | F | G | G', b: 'F | G | Am | C | F | G | C | C', c: 'Am | Em | F | G' },
   rock: { arte: ['guitarra', 'fuego'], tono: [4, 1], dice: 'Guitarras al frente y coro grande', forma: 'cancion', ver: SON, intro: 'Em | G | D | C', a: 'Em | G | D | C x2', pre: 'Am | C | D | D', b: 'G | D | Em | C x2', c: 'C | D | Em | Em' },

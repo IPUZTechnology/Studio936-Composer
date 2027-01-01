@@ -38,6 +38,7 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Reguetón, norteña y despecho** (1 ene): construidos, en borrador. Faltan su oído y su sí para publicar. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
@@ -81,7 +82,7 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - Karaokes, audios, álbumes y el trabajo del Estudio en la nube: publicado con su sí (1 ene 2027). Falta probarlo con sus canciones y en su iPad. Sección «Mi nube».
 
 **Más adelante**
-- Reguetón, afro, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
+- Corrido tumbado, vallenato, porro, merengue y bachata; gaita, millo, guacharaca y tres grabados de verdad.
 - Conexión MCP, archivos .kar, sección «Descubrir» del Escenario.
 
 ---
@@ -755,7 +756,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 ## Empezar una canción (1 ene 2027, publicada)
 
 - Maqueta aprobada: `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?», una vez por pestaña: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se apaga con «Preguntarme cada vez que entro». En Librería → Composiciones, el botón principal es «Empezar una canción» y abre lo mismo; también el de «Nueva canción» de Componer (salió `openNewSongModal`).
-- **Con un ritmo:** los 22 estilos, para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
+- **Con un ritmo:** los 24 estilos (eran 22), para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
 - **Formas, acordes y tonos:** `empezar/src/plantillas.mjs`, estilo por estilo. Salsa en La menor con montuno; cumbia en Re menor con gaitas, de tónica y dominante; bolero en Do mayor con el cuarto grado menor en el coro. Los tempos salen de `libreria/src/banda.mjs`; el estudio no pasa de 160, así que el drum and bass llega hasta ahí. **Los juzga el Owner con su oído.**
 - **Nace en Composiciones:** `js/empezar.js` guarda primero la abierta, sin preguntar (`beforeNewSong(nombre, true)`; solo pregunta si no se pudo guardar), agrega la nueva y la abre. La canción de muestra sin tocar no se guarda ni cuenta como «Sigue donde ibas» (`isSample`).
 - **Cambiar el nombre no la duplica:** el proyecto lleva el número de su canción (`cancionId`) y `openItem` la reconoce por él. Una copia hecha con «Duplicar» recibe el suyo.
@@ -764,6 +765,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Por dentro:** React en `empezar/`, puerta en `js/empezar.js`; se baja mientras corre el video.
 - **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular), y `empezar-safari.js` en el motor de Safari.
 - **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
+
+## Reguetón, norteña y despecho (1 ene 2027, en borrador)
+
+- **Pedido del Owner:** sumar lo que más se vende: reguetón, norteña mexicana y despecho colombiano. Ahora son 24 estilos. Salen en «Empezar una canción», en Estilo, en la banda de la consola, en el panel de batería, en el Looper y en la Caja.
+- **El reguetón ya estaba, escondido:** se llamaba «Dembow». Ahora dice «Reguetón» en todas partes (por dentro sigue siendo `dembow`, para no dañar canciones guardadas). Además, la canción tocaba una batería vieja, distinta de la que se oía al escogerlo: bombo en tres golpes y caja en dos. Ya suena igual en los dos lados, con la batería Urbana. **Cambia también en las canciones de dembow ya guardadas**, menos donde la persona escribió su propia batería.
+- **Norteña** (Sol mayor, 112): contrabajo en cada tiempo, bajo sexto en medio, tarola y acordeón a dos voces que contesta al final de cada frase. El bajo sexto es la guitarra de acero: no hay uno grabado.
+- **Despecho** (La menor, 120): bajo y guitarra derechos, requinto a dos voces, cuerdas y trompetas que contestan en el coro (`coro` y `dos` en `js/orquesta.js`). El requinto es la guitarra española.
+- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 esperan a que el estudio cuente en tres.
+- `nivel` en `js/orquesta.js` sube a un músico que queda por debajo; se midió con la banda de la consola.
+- La batería que se baja al exportar es la que suena (`drumKit`), no la que decía el estilo viejo.
+- **Sin probar:** al oído. Acordes, tempos y melodías los juzga el Owner.
+- **Ideas sin construir:** corrido tumbado, vallenato, bachata y merengue (estos dos ya tienen ritmo de batería, falta la banda).
 
 ## Estudio final (31 dic 2026, publicado)
 
