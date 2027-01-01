@@ -1,0 +1,22 @@
+// node pruebas/pulso.prueba.js — el pulso de una guitarra con voz, sin batería: parejo, corrido y moviéndose como toca una persona.
+const assert = require('assert'); require('../js/karaoke-daw.js'); const P = require('../js/pulso.js'), A = require('../js/oido-acordes.js'), R = 11025;
+const t = (n, f) => { try { f(); console.log('BIEN ', n); } catch (e) { console.log('FALLA', n, e.message); process.exitCode = 1; } };
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - .5;
+const CH = { Em: [40, 47, 52, 55, 59, 64], C: [48, 52, 55, 60, 64], G: [43, 47, 50, 55, 59, 67], D: [50, 57, 62, 66] }, SONG = ['Em', 'C', 'G', 'D'];
+// Rasgueo: el bajo pesa en el uno, abajo en cada tiempo, arriba en las corcheas. Una voz encima. Devuelve también dónde cayó cada tiempo.
+function guitar(bpm, per, bars, off, sway) {
+  const beats = []; let at = off; for (let k = 0; k <= per * bars; k++) { beats.push(at); at += 60 / (bpm * (1 + sway * Math.sin(k / 23))); } const x = new Float32Array(Math.ceil((at + 2) * R));
+  const pluck = (m, s, v, len) => { const f = 440 * Math.pow(2, (m - 69) / 12), a = Math.round(s * R); for (let i = 0; i < len * R && a + i < x.length; i++) x[a + i] += v * Math.exp(-i / R * 4) * (Math.sin(2 * Math.PI * f * i / R) + .5 * Math.sin(4 * Math.PI * f * i / R)) * Math.min(1, i / 30); };
+  for (let k = 0; k < per * bars; k++) { const c = CH[SONG[Math.floor(k / per) % 4]], s = beats[k] + rnd() * .016, d = beats[k + 1] - beats[k]; if (k % per === 0) pluck(c[0], s, .3, 1); c.slice(1).forEach((m, i) => pluck(m, s + i * .006, k % per ? .07 : .09, .5)); if (rnd() > -.2) c.slice(2).forEach((m, i) => pluck(m, s + d / 2 + i * .005, .04, .3)); }
+  let ph = 0; for (let i = 0; i < x.length; i++) { const u = i / R; ph += 2 * Math.PI * (220 + 40 * Math.sin(u * .9)) / R; x[i] += .05 * Math.sin(ph) * Math.max(0, Math.sin(u * 1.7)) + rnd() * .002; } return { x, beats };
+}
+// Qué parte de los tiempos de verdad tiene uno encontrado a menos de 50 ms, y si el «uno» cayó en el uno.
+function check(g, per) { const e = P.follow(g.x); assert(e, 'sin pulso'); const near = (b) => Math.min(...e.beats.map((y) => Math.abs(y - b))), hit = g.beats.slice(0, -1).filter((b) => near(b) < .05).length / (g.beats.length - 1), one = P.grid(e, {}).filter((s) => s.beat === 0), right = one.filter((s) => g.beats.some((b, k) => k % per === 0 && Math.abs(b - s.at) < .07)).length / one.length; return { e, hit, right }; }
+t('parejo y empezando tarde', () => { for (const [bpm, off] of [[93, 1.7], [94, .4], [76, 2.3], [118, .9]]) { const r = check(guitar(bpm, 4, 28, off, 0), 4); assert(Math.abs(r.e.bpm - bpm) < .4, bpm + ' → ' + r.e.bpm); assert(r.hit > .95, bpm + ' tiempos ' + r.hit); assert(r.right > .95, bpm + ' uno ' + r.right + ' compás ' + r.e.meter); assert(r.e.steady); } });
+t('una persona que se acelera y se frena un 4 %', () => { for (const bpm of [93, 80, 110]) { const r = check(guitar(bpm, 4, 40, 1.1, .04), 4); assert(!r.e.steady); assert(r.hit > .93, bpm + ' tiempos ' + r.hit); assert(r.right > .9, bpm + ' uno ' + r.right); } });
+t('de a tres', () => { for (const bpm of [96, 138]) { const r = check(guitar(bpm, 3, 40, .8, 0), 3); assert.equal(r.e.meter, 3, String(bpm)); assert(r.right > .9, bpm + ' uno ' + r.right); } });
+t('los acordes salen de la grabación', () => { const g = guitar(93, 4, 24, 1.7, .03), e = P.follow(g.x), m = P.marks(e), r = A.chords([{ x: g.x, kind: 'todo' }], { marks: m, bars: Math.floor((m.length - 1) / 2), bar: 1, lead: 0 }), at = (s) => SONG[Math.floor(g.beats.filter((b) => b <= s + .1).length / 4 - .01) % 4]; const ok = r.half.filter((c, i) => c && c.name.replace('7', '').replace('maj', '') === at(m[i] + .2)).length / r.half.length; assert(ok > .8, 'acordes ' + ok); });
+t('sabe si se grabó con el metrónomo de la canción', () => { assert(P.agrees(P.follow(guitar(94, 4, 24, 0, 0).x), 94)); assert(!P.agrees(P.follow(guitar(94, 4, 24, .3, 0).x), 94)); assert(!P.agrees(P.follow(guitar(88, 4, 24, 0, 0).x), 94)); });
+t('doble, mitad y correr el uno', () => { const e = { beats: Array.from({ length: 17 }, (_, i) => i), first: 0, meter: 4 }; assert.equal(P.grid(e, { speed: 2 }).length, 33); assert.equal(Math.round(P.grid(e, { speed: 2 })[3].bpm), 120); assert.equal(Math.round(P.grid(e, { speed: .5 })[2].bpm), 30); assert.equal(P.grid(e, { shift: 1 })[0].at, 1); assert.equal(P.grid(e, { meter: 3 })[3].bar, 1); });
+t('silencio o ruido: no inventa', () => { assert.equal(P.follow(new Float32Array(R * 20)), null); });
+console.log(process.exitCode ? 'FALLA' : 'TODO BIEN');

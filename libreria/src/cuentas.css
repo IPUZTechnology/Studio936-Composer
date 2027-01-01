@@ -1,6 +1,5 @@
 /* Cuentas y permisos. Todo con flexbox. */
 #s936LibraryPanel{
-  & .l-side .l-owner{margin-top:auto}& .l-owner+.l-cloud{margin-top:8px}
   & .q-page{display:flex;align-items:flex-start;gap:20px;min-width:0;padding-top:6px}
   & .q-wait{display:flex;gap:12px;color:var(--suave)}& .q-bad,& .is-bad{color:#ffb3ab;font-weight:600}
   & .q-left>.l-btn{align-self:center}

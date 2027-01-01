@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const BOOK = 's936_library_nube_v1';
-  const TAKE_FIELDS = ['savedToCloud', 'cloudTrackId', 'cloudFileUrl'];
+  const TAKE_FIELDS = ['savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'cancionId'];
 
   function hash(text) {
     let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -92,5 +92,8 @@
   const keep = (rev, text) => run('readwrite', (s) => s.put({ rev, text }, 'libreria'));
   const restore = () => run('readonly', (s) => s.get('libreria'));
 
-  window.Studio936Nube = { print, printSong, plan, mergeTakes, open, save, others, keep, restore };
+  // Grabaciones que todavía no están en la nube. El canal de un karaoke (audio) se queda en este equipo.
+  const pending = (x) => takesOf(x).flatMap((t) => [t, t.original]).filter((a) => a && !a.audio && !(a.savedToCloud && a.cloudFileUrl)).map((a) => a.id);
+
+  window.Studio936Nube = { pending, print, printSong, plan, mergeTakes, open, save, others, keep, restore };
 })();

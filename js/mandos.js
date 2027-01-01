@@ -216,7 +216,7 @@ ${icon ? `<g class="ico" transform="translate(30 26.700) scale(1.150)" fill="#d8
   const lock = (on) => ['s936ToStart', 's936Back', 's936Next'].forEach((id) => { const b = $(id); if (b) b.disabled = !!on; });
   window.Studio936RecordHub?.onChange?.(lock);
 
-  const BUSY = '.s936tk,.s936pg-big-backdrop,.s936-ch-pop,#s936LibraryPanelOverlay.is-open,[role=dialog]';
+  const BUSY = '.s936tk,.s936pg-big-backdrop,#s936LibraryPanelOverlay.is-open,[role=dialog]';
   const shown = (n) => n.getClientRects().length > 0;
   document.addEventListener('keydown', (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !api()?.active()) return;

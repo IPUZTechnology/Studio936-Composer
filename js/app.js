@@ -1952,6 +1952,7 @@ function renderSectionOptions(){ Object.keys(project.sections || {}).forEach(k=>
 function renderAll(){
     els.songTitle.value = project.title;
     els.songAuthor.value = project.author || 'Autor no definido';
+    window.dispatchEvent(new Event('studio936:song-identity'));
     els.styleSelect.value = project.style;
     els.instrumentSelect.value = project.instrument || 'piano';
     if(els.routingSelect) els.routingSelect.value = project.routingMode || 'normal';
@@ -2549,8 +2550,14 @@ function installStudio936AppBridge(){
             project.author = val;
             if (els.songAuthor) els.songAuthor.value = val;
             saveProject(false);
+            window.dispatchEvent(new Event('studio936:song-identity'));
             return true;
         }, false);
+    }
+    // La identidad propia de esta canción (identidad/). Sin ella, manda la de la cuenta.
+    function getIdentity(){ return safe(() => project.identidad || null, null); }
+    function setIdentity(value){
+        return safe(() => { if (value) project.identidad = safeClone(value); else delete project.identidad; saveProject(false); window.dispatchEvent(new Event('studio936:song-identity')); return true; }, false);
     }
     function getStyle(){
         return safe(() => String(project.style || ''), '');
@@ -3435,6 +3442,9 @@ function installStudio936AppBridge(){
         // que ya existen y ya están probados.
         getProjectSnapshot: () => { try { return window.Studio936SongVoz.attach(JSON.parse(getProjectJson())); } catch(_) { return null; } },
         // Una canción guardada, completada igual que cuando se abre. No abre nada.
+        // El número de su canción en la Librería viaja con ella: así se reconoce aunque le cambien el nombre.
+        getSongId: () => project.cancionId || null,
+        setSongId: (id) => { if((project.cancionId || null) === (id || null)) return; if(id) project.cancionId = id; else delete project.cancionId; saveProject(false); },
         fillProject: (p) => modelNormalizeProject(JSON.parse(JSON.stringify(p || {})), styles, instruments),
         loadProject: (projectObj) => {
             try {
@@ -3456,6 +3466,8 @@ function installStudio936AppBridge(){
         setTitle,
         getAuthor,
         setAuthor,
+        getIdentity,
+        setIdentity,
         getStyle,
         setStyle,
         isMainPlaying,
@@ -3549,7 +3561,7 @@ function installStudio936AppBridge(){
                 const blank = {
                     isNewSong: true,
                     title: titleOverride || 'Nueva canción',
-                    author: authorOverride || '',
+                    author: authorOverride || window.Studio936Identidad?.fresh?.() || '',
                     bpm: 95,
                     style: 'pop',
                     instrument: 'piano',

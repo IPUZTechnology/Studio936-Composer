@@ -82,7 +82,7 @@
     d.addEventListener('close', () => { hush(); d.remove(); }); d.addEventListener('keydown', (e) => e.stopPropagation()); d.append(inn); document.body.append(d); draw(); d.showModal();
   }
 
-  root.Studio936Bienvenida = { show, settings, prefs };
   let seen = true; try { seen = !!sessionStorage.getItem('s936_entro'); sessionStorage.setItem('s936_entro', '1'); } catch (_) {}
+  root.Studio936Bienvenida = { show, settings, prefs, first: !seen }; // first: recién se entra; después del video sale js/empezar.js
   const how = kind(prefs(), seen, matchMedia('(prefers-reduced-motion: reduce)').matches, DAY(new Date())); if (how !== 'nada') show(how);
 })(typeof window !== 'undefined' ? window : globalThis);

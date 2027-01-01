@@ -69,13 +69,12 @@
 
     // El dueño ve Cuentas y permisos. Esto solo muestra el botón: quien decide es el servidor.
     let owner = false; async function lookOwner(){ const who = currentUser?.id, s = who ? await window.Studio936IA?.state(true).catch(() => null) : null; if(currentUser?.id !== who) return; if(owner !== !!s?.owner){ owner = !owner; bump(); } }
+    let noAnswer = false;         // el servidor no contestó: se vuelve a preguntar solo
     async function s936CheckSession(){
         try {
             const resp = await fetch(S936_API_BASE + '/api/me', { credentials: 'include' });
-            currentUser = resp.ok ? (await resp.json()).user : null;
-        } catch(_) {
-            currentUser = null;
-        }
+            currentUser = resp.ok ? (await resp.json()).user : null; noAnswer = resp.status >= 500;
+        } catch(_) { noAnswer = true; }   // sin internet no se sabe: quien ya había entrado sigue adentro
         bump(); lookOwner();
         if(currentUser) s936SyncCompositionsOnLogin();
     }
@@ -133,7 +132,10 @@
     let cloudBusy = false;       // hay algo subiendo o bajando
     let cloudFailed = false;     // el último intento no pudo
     let cloudTimer = null, lastSync = 0;
-    const statePrints = new WeakMap();
+    const statePrints = new WeakMap(), lostTakes = new Map();
+    let takesFailed = false;     // alguna grabación no alcanzó a subir
+    // ¿Le faltan grabaciones por subir? Las que ya no tienen audio en este equipo no cuentan.
+    const halfUp = (x) => Nube.pending(x).length > (lostTakes.get(x.id) || 0);
     const inQueue = (fn) => { const p = cloudQueue.then(fn, fn); cloudQueue = p.catch((e) => console.warn('nube', e)); return p; };
 
     async function cloudCall(path, method, body){
@@ -225,10 +227,14 @@
         const sent = await busy(cloudRound);
         // Las grabaciones de lo que acaba de subir.
         for(const item of sent || []) await s936SyncTakes(item, null);
+        // Las que se quedaron a medias otra vez (se cortó el internet mientras subían).
+        const state = cloudStates();
+        for(const item of store.compositions.slice()) if(!(sent || []).includes(item) && state(item) === 'nube' && halfUp(item)) await s936SyncTakes(item, null, true);
     }
 
     // Guardar: si hace rato no se mira la nube, primero se revisa que otro equipo no la haya cambiado.
     async function s936UpdateCloudComposition(item, quiet){
+        if(navigator.onLine === false){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. Con tu cuenta, sube sola al volver el internet.', true); return false; }
         if(!currentUser){ if(!quiet) s936CloudToast('"' + (item.title || 'La canción') + '" quedó guardada en este equipo. Inicia sesión para tenerla también en la nube.', false); return false; }
         return busy(async () => {
             await storeReady;
@@ -269,20 +275,21 @@
         cloudTimer = setTimeout(() => {
             if(!currentUser || navigator.onLine === false) return;
             const state = cloudStates();
-            if(cloudFailed || Nube.open(currentUser.id).gone.length || store.compositions.some(x => state(x) === 'aqui')) s936SyncCompositionsOnLogin();
+            if(cloudFailed || takesFailed || store.compositions.some(x => state(x) === 'nube' && halfUp(x)) || Nube.open(currentUser.id).gone.length || store.compositions.some(x => state(x) === 'aqui')) s936SyncCompositionsOnLogin();
         }, ms || 1500);
     }
 
     window.addEventListener('online', () => currentUser ? cloudSoon(800) : s936CheckSession());
     // Al volver a la aplicación se mira si otro equipo guardó algo.
     document.addEventListener('visibilitychange', () => { if(!document.hidden && currentUser && Date.now() - lastSync > SYNC_EVERY) s936SyncCompositionsOnLogin(); });
-    setInterval(() => { if(cloudFailed && !document.hidden) cloudSoon(1); }, 60000);
+    setInterval(() => { if(document.hidden) return; if(navigator.onLine === false) return; if(noAnswer) s936CheckSession(); else if(cloudFailed || takesFailed) cloudSoon(1); }, 60000);
 
     // Una sola línea: qué está a salvo y qué falta.
     function cloudInfo(){
-        const state = cloudStates(), n = store.compositions.filter((x) => state(x) === 'aqui').length, songs = (k) => k === 1 ? '1 canción' : k + ' canciones';
+        const state = cloudStates(), n = store.compositions.filter((x) => state(x) === 'aqui' || (currentUser && state(x) === 'nube' && halfUp(x))).length, songs = (k) => k === 1 ? '1 canción' : k + ' canciones';
         const kind = cloudBusy ? 'sube' : n ? 'aqui' : 'nube', count = store.compositions.length;
-        const text = !count ? (currentUser ? 'Tus canciones se guardan en este equipo y en la nube.' : 'Tus canciones se guardan en este equipo.')
+        const text = navigator.onLine === false ? 'Sin internet. Todo se guarda en este equipo; con tu cuenta, sube solo al volver.'
+            : !count ? (currentUser ? 'Tus canciones se guardan en este equipo y en la nube.' : 'Tus canciones se guardan en este equipo.')
             : cloudBusy ? 'Poniendo al día la nube…'
             : !currentUser ? (n ? songs(n) + ' solo en este equipo.' : 'Entra para seguir guardando en la nube.')
             : n ? songs(n) + ' sin subir. Se intenta solo.' : 'Todo está en la nube.';
@@ -892,6 +899,7 @@
 
     function setCurrentOpenCompositionId(id){
         const item = id && store.compositions.find(x => x.id === id);
+        window.Studio936AppBridge?.setSongId?.(item ? id : null);
         try {
             localStorage.setItem(CURRENT_OPEN_KEY, id || '');
             // La música que tiene el editor: si la Librería cambia por debajo, guardar no la pisa.
@@ -905,7 +913,7 @@
     // Al abrirse, el editor completa lo que a la canción le falte. Eso no es un cambio de la persona, si todavía no ha tocado nada.
     function settle(id){ let touched = false; const hit = () => { touched = true; }, all = ['pointerdown', 'keydown']; all.forEach((e) => addEventListener(e, hit, true)); setTimeout(() => { all.forEach((e) => removeEventListener(e, hit, true)); if(!touched && getCurrentOpenCompositionId() === id) markSaved(); }, 1200); }
     // Solo la música: lo que se está mirando (instrumento, vista, sección) y lo que el editor completa solo no son cambios.
-    const LOOKS = ['instrument', 'viewMode', 'routingMode', 'fretMode', 'soloOn', 'soloPhrase', 'soloKey', 'soloScale', 'isNewSong', 'status', 'version', 'savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'updated'];
+    const LOOKS = ['instrument', 'viewMode', 'routingMode', 'fretMode', 'soloOn', 'soloPhrase', 'soloKey', 'soloScale', 'isNewSong', 'cancionId', 'status', 'version', 'savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'updated'];
     function music(x){
         if(Array.isArray(x)) return x.map(music);
         if(!x || typeof x !== 'object') return x === '' || x === undefined ? null : x;
@@ -934,7 +942,8 @@
     const named = (c, title) => !!c && (c.title === title || c.project?.title === title);
     function openItem(){
         const p = window.Studio936AppBridge?.getProjectSnapshot?.(), title = p?.title || '', mine = store.compositions.find((c) => c.id === getCurrentOpenCompositionId());
-        if(named(mine, title)) return mine;
+        if(mine && p?.cancionId === mine.id) return mine; // es ella aunque tenga otro nombre
+        if(named(mine, title)){ window.Studio936AppBridge?.setSongId?.(mine.id); return mine; }
         const keys = new Set(takesIn({ project:p }).map(([, t]) => t.audio || t.id)); if(!keys.size) return null;
         const twin = store.compositions.find((c) => named(c, title) && takesIn(c).some(([, t]) => keys.has(t.audio || t.id))); if(twin) setCurrentOpenCompositionId(twin.id); return twin || null;
     }
@@ -952,9 +961,19 @@
         } });
         return true;
     }
-    // Antes de poner otra canción en el editor. Si la abierta está en la Librería, se guarda sola; solo se pregunta por una que nunca se ha guardado. Falso si la persona se arrepiente.
-    async function beforeNewSong(name){
-        if(keepOpen()) return true;
+    // La canción de muestra con la que abre el estudio, sin que nadie la haya tocado: no hay nada que guardar ni que preguntar.
+    function isSample(){
+        try {
+            const B = window.Studio936AppBridge, own = (x) => { const { voz, estructura, chart, canales, orquesta, bloques, capas, produccion, author, identidad, ...rest } = x; return JSON.stringify(music(rest)); };
+            const now = B.getProjectSnapshot(), base = B.fillProject(window.Studio936SongModel.defaultProject()), e = now.estructura || {}, some = (x) => Object.keys(x || {}).length > 0, bars = (k) => (base.sections[k] || []).reduce((n, c) => n + (Number(c.bars) || 1), 0);
+            if(now.cancionId || window.Studio936SongVoz.hasUnsaved(null) || some(now.orquesta) || some(now.bloques) || some(e.clones) || some(e.notes) || own(now) !== own(base)) return false;
+            return !e.parts || (e.parts.length === base.arrangement.length && e.parts.every((p, i) => p.section === base.arrangement[i].section && p.label === base.arrangement[i].label && Number(p.bars) === (Number(base.arrangement[i].bars) || bars(p.section))));
+        } catch(_) { return false; }
+    }
+    // Antes de poner otra canción en el editor. Si la abierta está en la Librería, se guarda sola; solo se pregunta por una que nunca se ha guardado, y con «sola» también esa se guarda sin preguntar. Falso si la persona se arrepiente.
+    async function beforeNewSong(name, sola){
+        if(keepOpen() || isSample()) return true;
+        if(sola){ if(!openItem()) setCurrentOpenCompositionId(null); window.Studio936AppBridge?.saveLocal?.(); if(isSaved()) return true; } // si no se pudo guardar, se pregunta
         const now = window.Studio936AppBridge?.getTitle?.() || 'la canción abierta';
         const answer = await s936ModalBase('«' + now + '» no está guardada en tu Librería.\n\n¿La guardo antes de abrir «' + name + '»?', [
             { label:'Cancelar', value:false, primary:false },
@@ -975,7 +994,7 @@
     // canciones cada vez que guardas la misma.
     // Después de guardar: las grabaciones de los canales suben a la nube y la canción
     // anota dónde quedaron, para poder abrirla en otro equipo.
-    async function s936SyncTakes(entry, saved){
+    async function s936SyncTakes(entry, saved, quiet){
         const recorder = window.Studio936TrackRecorder;
         if(!recorder?.uploadPendingTakes || !entry.project?.canales) return;
         try {
@@ -998,8 +1017,10 @@
                 await s936UpdateCloudComposition(entry, true);
             }
             if(r.uploaded) s936CloudToast((r.uploaded === 1 ? 'La grabación quedó' : r.uploaded + ' grabaciones quedaron') + ' en la nube.', true);
-            if(r.local) s936CloudToast(r.local + ' grabación(es) no subieron a la nube. Quedan en este navegador; vuelve a guardar para reintentar.', false);
-            if(r.lost) s936CloudToast(r.lost + ' grabación(es) antiguas ya no tienen audio y no se pudieron subir.', false);
+            takesFailed = r.local > 0;
+            if(r.local && !quiet) s936CloudToast((r.local === 1 ? 'Una grabación no subió' : r.local + ' grabaciones no subieron') + ' a la nube. Sigue guardado aquí y se vuelve a intentar solo.', false);
+            if(r.lost) lostTakes.set(entry.id, r.lost);
+            if(r.lost && !quiet) s936CloudToast(r.lost + ' grabación(es) antiguas ya no tienen audio y no se pudieron subir.', false);
         } catch(e) { console.warn('s936SyncTakes', e); }
     }
 
@@ -1057,7 +1078,8 @@
         const text = (v, d) => String(v || d || '').slice(0, 200), base = text(entry.title, 'Sin título'), taken = new Set(store.compositions.map(x => x.title));
         let title = base, n = 2; while(taken.has(title)) title = base + ' (' + n++ + ')';
         entry.project.title = title;
-        const item = { id:uid('c'), title, author:text(entry.author), updated:Date.now(), genre:text(entry.genre), playlists:[], albumId:null, previewAudioId:null, status:'draft', project:entry.project };
+        const item = { id:uid('c'), title, author:text(entry.author), updated:Date.now(), genre:text(entry.genre), playlists:[], albumId:entry.nueva ? store.activeAlbumId || null : null, previewAudioId:null, status:'draft', project:entry.project };
+        item.project.cancionId = item.id;
         store.compositions.unshift(item);
         saveStore();
         s936SyncTakes(item, s936UpdateCloudComposition(item));
@@ -1086,7 +1108,7 @@
         const item = store.compositions.find(x => x.id === id);
         if(!item) return;
         const copy = JSON.parse(JSON.stringify(item));
-        copy.id = uid('c');
+        copy.id = uid('c'); if(copy.project) copy.project.cancionId = copy.id;
         copy.title = item.title + ' copia';
         copy.updated = Date.now();
         store.compositions.unshift(copy);
@@ -1405,7 +1427,7 @@
 
     window.Studio936Library = {
         sendMaster(m){ master = { song: getCurrentOpenCompositionId(), ...m }; open({ tab: 'releases' }); },
-        open, close, toggle: toggleWindow, hush, isSaved, isOpenSong, printNow, openSong: () => openItem()?.id || null, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
+        open, close, toggle: toggleWindow, hush, isSaved, isSample, isOpenSong, printNow, openSong: () => openItem()?.id || null, beforeNewSong, bornFrom, karaokesChanged: () => { if(isOpen) loadKaraokes(); },
         importFiles: importAudioFiles, addYoutubeFavorite, saveOrUpdateCurrent,
         saveCurrentComposition: () => window.Studio936AppBridge?.saveLocal?.(),
         getCurrentOpenCompositionId, setCurrentOpenCompositionId,

@@ -7,18 +7,17 @@
 
 Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios: `Studio936-Composer` y `studio936-composer-api`. Con leer `CLAUDE.md` y esta sección se puede arrancar.
 
-**Dónde estamos.** Lo publicado llega hasta los instrumentos de «Letra y melodía» (31 dic). La rama de trabajo es `claude/cantalo-prueba`: todo lo que está ahí y no en `refactor/js-modules` espera el sí del Owner para publicarse. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
+**Dónde estamos.** Lo publicado está en `refactor/js-modules`; cada sección dice si la suya ya salió. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
 
 **En camino, en este orden**
 1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): publicado (31 dic); falta su oído. Sección «Con qué suena la melodía».
-2. **«Empezar una canción»**: maqueta aprobada («Construir la entrada», 31 dic). Cómo se construye está en su sección.
+2. **«Empezar una canción»**: publicada (1 ene 2027, con el sí del Owner), con la guía al día. Falta su oído, sobre todo salsa, cumbia y bolero. Está en su sección.
 3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
-
-**Después:** actualizar la guía (`guia/src/temas.mjs` y sus fotos con `herramientas/guia-fotos.js`) cuando cambie cómo se empieza una canción.
 
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
 - **«Separar canales» no salía** (30 dic): era la cuenta, que no estaba en `STUDIO_AI_ACCOUNTS`; el Owner dijo que ya la puso. Falta que confirme que separó su canción.
@@ -38,7 +37,11 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
+- **Identidad del artista** (pedido del Owner, 31 dic): publicada con su sí (PR 90 y PR 3 del servidor). Falta que la pruebe en su iPad, con el dedo y una foto del carrete. Sección «Identidad del artista».
+- **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
+- **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
+- **«Conectar mi equipo»** (1 ene): maqueta en `maquetas/conectar/`; falta su sí para construirla. Sección «El ● de los canales».
 
 **Lo prueba el Owner**
 - El nuevo Cántalo con su micrófono y la letra automática (cuenta e internet).
@@ -683,7 +686,26 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Salió la ayuda vieja** (versión 25): `js/help.js`, su ventana en `index.html` y los parches en `app.js` e `i18n.js`. Sigue en el historial, en el commit `d3ab636`.
 - **Dos arreglos pequeños que aparecieron al tomar las fotos:** en la Caja de ritmos, «Repetir solo» se montaba sobre las perillas en pantallas bajas; en Cántalo, un letrero se montaba sobre su barra.
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
-- **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
+- Tema nuevo, «Empezar una canción» (31 dic), con dos fotos; van dieciocho.
+
+## La pantalla de acordes (31 dic 2026, publicada el 1 ene 2027)
+
+- **Pedido del Owner:** «¿cómo mejorarías esa pantalla de donde hacemos los acordes de guitarra, de piano o de ukelele? Tienes lo que necesitamos todo, pero podrías mejorar el diseño, que quede guau». La de hoy es `showBeatPop` en `js/suite-pro-chart-v260-cambio100.js`.
+- **Maqueta:** `maquetas/acordes/` (`armar.sh`; `#piano`, `#ukulele`, `#bass`). De la familia de la cabina: ocupa la pantalla, con el instrumento en el centro (madera, trastes de medida real, cuerdas que vibran) y nota, calidad, oír y aplicar a la derecha.
+- **Se queda todo lo de hoy:** 7 notas, 3 alteraciones, 17 calidades, las 5 formas y la Librería, poner notas a mano y que cambie el nombre, al aire y callar por cuerda, traste inicial, Acorde, Arpegio, Aplicar y Cancelar. Las cuerdas van como están (grave arriba, cejuela a la derecha). Los mapas de `datos.json` se sacaron del Chart de verdad. Sale solo el botón «Correr autotest» de la Librería, que era para nosotros.
+- **Nuevo:** cada nota lleva el color de lo que hace (raíz, tercera, quinta, séptima, color); cada forma muestra su dibujo; se pasa el dedo por la boca y rasguea; suena siempre con el instrumento que se ve (la de antes usaba el sonido escogido arriba en el estudio); arriba, los acordes de la parte, para oírla y pasar de uno a otro, y todo queda pendiente hasta «Aplicar»; inversiones y más octavas en el piano; otras alturas en el ukelele (`js/mapas-acordes.js`); y el instrumento se cambia ahí mismo.
+- **Fallas de la pantalla de antes, corregidas en la nueva:**
+  - La Librería muestra casi siempre el mismo dibujo con otro nombre: 50 filas por acorde y solo de 7 a 16 dibujos distintos en Do y Do sostenido. «Por I» y «Por III» pueden dar el mismo mapa. La maqueta los muestra una vez y lee entrada, drop y cuerdas del dibujo mismo.
+  - Una cuerda callada puede verse también «al aire», porque `Number(null)` da 0 (se ve en el bajo, Am7).
+- **Para el iPad:** el instrumento es un solo dibujo en píxeles medidos; puntos, cuerdas y zonas de toque salen de la misma cuenta. Medido en Chromium a 1864, 1194, 834 y 390: cada punto cae en su cuerda y su traste. Cada botón lleva `data-guia`, para que Calíope lo pueda señalar.
+- **Construida con el sí del Owner:** «Me gusta mucho. No se te olvide el React y el flex. Y que cuando yo cambie de un instrumento a otro no quede montada una figura sobre la otra. Eso es muy importante. Y qué bueno que tenga toda la teoría musical que yo había puesto».
+  - **Dónde:** aplicación React `acordes/`, su puerta `js/pantalla-acordes.js` y el puente `chordMaker` del Chart. Reemplaza a `showBeatPop` y a la ventana vieja de la Librería, que salieron del Chart con sus estilos (más de mil líneas). Se abre desde las dos vistas del Chart y desde «Melodía y acordes».
+  - **La figura montada:** pasaba en la maqueta. El dibujo grande y el mástil chiquito tenían la misma llave de React, y el instrumento viejo se quedaba debajo del nuevo. Ahora cada pieza lleva la suya, y lo que suena del anterior se calla. Corregido también en la maqueta.
+  - **La teoría es la del Chart:** la pantalla no tiene copia, le pregunta a él. Los 17 tipos en las 17 notas dan los mismos mapas que antes. Un nombre que no está en los botones (Cmaj9) se guarda tal cual.
+  - **Al aplicar:** cada instrumento guarda su digitación. Si cambió el acorde, se quita la del acorde anterior en los otros instrumentos. El compás siguiente conserva el suyo. Queda un aviso con «Deshacer»; al cancelar, uno con «Seguir con mis cambios».
+  - **Pruebas:** `pruebas/pantalla/acordes.pantalla.js` (1864, 1194, 834 y 390) y, en el motor de Safari, `QUE=acordes node pruebas/pantalla/safari.js`. La guía de usuario ya muestra la pantalla nueva.
+- **Unida con Calíope (1 ene 2027):** Calíope señalaba los botones del editor viejo; ahora señala los de esta pantalla por su `data-guia`, hasta «Aplicar». Su franja y su panel quedan al lado y se pueden usar con los acordes abiertos. Si ella cambia la canción, la pantalla la vuelve a leer. En pantallas angostas su botón flotante se esconde mientras tanto, para no tapar «Aplicar». El acomodo depende del espacio que queda, no del tamaño del navegador (`@container`).
+- **Sí del Owner para publicar** el 1 de enero de 2027. **Sin probar:** iPad y celular de verdad, y su oído. En el celular acostado hay que bajar para ver todo el mástil.
 
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
@@ -693,21 +715,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Prueba:** `pruebas/pantalla/suena.pantalla.js`. **Falta:** el oído del Owner.
 - **Idea, sin aprobar:** la misma ventana para el instrumento y el estilo de arriba, y para el «+» de agregar canal, que todavía son listas del navegador o dibujitos pequeños.
 
-## Empezar una canción (31 dic 2026, maqueta aprobada, en construcción)
+## Empezar una canción (1 ene 2027, publicada)
 
-- `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?»: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se puede apagar. En Librería → Composiciones, el botón principal pasa a «Empezar una canción» y abre lo mismo.
-- **Con un ritmo:** los 22 estilos que ya toca el estudio, para oírlos antes; cada uno con su forma, sus acordes, su tono y su tempo. Se trae todo o solo el ritmo. **Cantando** abre Cántalo; **En blanco**, el estudio vacío.
-- La canción nueva entra a Composiciones desde el comienzo, y la que estaba abierta se guarda primero.
-- Las formas, los acordes y los tempos de la maqueta son de muestra: se afinan al construir.
-- **Plan de construcción:**
-  - Aplicación React `empezar/` con su puerta `js/empezar.js` (como `guia/` y `js/guia.js`). Después del video, una vez por pestaña (`s936_entro` en sessionStorage, `js/bienvenida.js`); mientras corre el video se baja, para que no se vea el estudio en medio.
-  - La canción se arma como en `js/karaoke-daw.js` (`project` con `arrangement`, `estructura`, `chart.beats` y `clave`) y entra con `Studio936Library.beforeNewSong`, `addFromFile` y `openComposition(id, true)`: así nace en Composiciones y no se recarga la página.
-  - Tempos: los de `libreria/src/banda.mjs` (la salsa va a 92 porque un compás del estudio son los dos de la clave). El estudio no deja pasar de 160.
-  - «Solo el ritmo»: hoy la banda se calla si no hay acorde (`events` en `js/orquesta.js` y `scheduleChartPracticeGroove` en el Chart). Hay que dejar sonar la batería y la percusión.
-  - Para oír un estilo, `escoger/src/oir.js`, con los acordes de la plantilla.
-  - Cuidado: `openItem` (`js/suite-pro-library.js`) reconoce la canción abierta por su nombre. Si se le cambia el nombre a una nueva sin grabaciones, no la reconoce y podría duplicarla: guardar en el proyecto el número de su canción.
-  - A quien entra por primera vez no se le pregunta si guarda la canción de muestra.
-  - Reemplaza a `openNewSongModal` de `js/suite-pro-compose-v66-cambio50.js`.
+- Maqueta aprobada: `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?», una vez por pestaña: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se apaga con «Preguntarme cada vez que entro». En Librería → Composiciones, el botón principal es «Empezar una canción» y abre lo mismo; también el de «Nueva canción» de Componer (salió `openNewSongModal`).
+- **Con un ritmo:** los 22 estilos, para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
+- **Formas, acordes y tonos:** `empezar/src/plantillas.mjs`, estilo por estilo. Salsa en La menor con montuno; cumbia en Re menor con gaitas, de tónica y dominante; bolero en Do mayor con el cuarto grado menor en el coro. Los tempos salen de `libreria/src/banda.mjs`; el estudio no pasa de 160, así que el drum and bass llega hasta ahí. **Los juzga el Owner con su oído.**
+- **Nace en Composiciones:** `js/empezar.js` guarda primero la abierta, sin preguntar (`beforeNewSong(nombre, true)`; solo pregunta si no se pudo guardar), agrega la nueva y la abre. La canción de muestra sin tocar no se guarda ni cuenta como «Sigue donde ibas» (`isSample`).
+- **Cambiar el nombre no la duplica:** el proyecto lleva el número de su canción (`cancionId`) y `openItem` la reconoce por él. Una copia hecha con «Duplicar» recibe el suyo.
+- **«Solo el ritmo»:** la marca `ritmo` viaja con la canción (`js/orquesta.js`). Donde no hay acorde suenan la batería y la percusión; al poner un acorde entra la banda. También sale al exportar. Las canciones de antes sin acordes siguen en silencio.
+- **El autor** de una canción nueva es el nombre de la identidad del artista (`identidad/`) y, si no hay, el de la cuenta. Nunca un nombre fijo.
+- **Por dentro:** React en `empezar/`, puerta en `js/empezar.js`; se baja mientras corre el video.
+- **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular), y `empezar-safari.js` en el motor de Safari.
+- **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
 
 ## Estudio final (31 dic 2026, publicado)
 
@@ -754,6 +773,13 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **En iPad (31 dic, captura del Owner):** en el Estudio publicado los dibujos de los instrumentos salían corridos a la derecha. Safari acomoda mal los dibujos HTML metidos dentro de un SVG (`foreignObject`). La cabina ya no los usa. Al probarla en el motor de Safari salieron otras tres cosas, ya corregidas: los controles de volumen se veían todos a la misma altura (ahora los dibuja el estudio), las pantallitas de las máquinas salían pequeñas y en el iPad parado los botones se montaban. `pruebas/pantalla/safari.js` lo revisa todo en ese motor.
 - **Volver abre enseguida (1 ene 2027, publicada con el sí del Owner).** Pregunta del Owner: por qué al ir del DAW al Estudio «siempre vuelve a cargar todo». Se soltaba la memoria a los tres minutos y al recargar, y no quedaba guardado nada de lo ya hecho. Ahora cada canal medido y arreglado, la mezcla, el máster y la muestra profesional quedan en el equipo junto a la copia, con una huella de qué los produjo: al volver solo se rehace lo que cambió. Salir a mitad del máster ya no lo reinicia. Al pasar otra vez la canción, lo grabado que no cambió conserva su arreglo; la banda sí se vuelve a medir, porque se arma de nuevo. Medido aquí con una canción de 4:30 y diez canales, recargando en Entrega: de 51 a 5,6 segundos. Ocupa unos 185 MB más por canción así; lo guardan las cuatro últimas que se trabajaron, y si no hay espacio se rehace como antes. **Al cambiar las cuentas de limpiar, afinar, mezclar o masterizar hay que subir `HECHO` en `motor.js`**, o sonaría lo viejo.
 - **Aviso falso de «cambió en el DAW»:** el editor crea solo el borrador de la estructura, con fecha, y eso contaba como un cambio de la canción. Ya no cuenta si dice lo mismo que la canción (`plain` en `suite-pro-library.js`). Las copias ya guardadas se reconocen con la huella de antes.
+- **Dos fallas de la ventana (1 ene 2027, publicada).** Con batería y bajo invitados, «Grabar una voz» quedaba montado entre los dos: ahora un puesto vacío busca un lugar libre. El medidor de la batería se apagaba entre golpe y golpe: ahora baja despacio. Prueba: `cabina-banda`.
+- **La banda oye la grabación (1 ene 2027, construida y publicada con el sí del Owner).** Trajo un audio suyo a una canción vieja y los músicos invitados tocaron el Chart viejo, porque `invite` solo leía el Chart.
+  - **Cómo oye:** `js/pulso.js` saca la velocidad, cada tiempo (aunque la persona se acelere o se frene), dónde cae el «uno», si va de a cuatro o de a tres, y los acordes. Corre aparte, en `js/oido-trabajo.js`. Si no hay un pulso claro, o si ya se grabó con el metrónomo de la canción, la banda sigue el Chart como antes.
+  - **En la cabina:** al tocar al invitado salen «Cómo te sigue» (Mi grabación o El Chart, compás y «Correr el uno»), «Velocidad del ritmo», «Fuerza» y «Quitar». Qué siguen, la velocidad y el compás son de los dos músicos; la fuerza, de cada uno. Cambiarlo no toca la mezcla y queda guardado.
+  - **Traer archivo:** escucha el audio y cuenta a cuánto va, dónde empieza y qué toca. Si no es de la canción abierta, lo principal es «Hacer una canción nueva», con su título, velocidad y acordes. También ofrece separar la voz y los instrumentos; si en ese equipo no se puede, dice qué falta.
+  - **Límites:** el DAW cuenta a una sola velocidad: si la grabación se mueve, sus compases no caen exactos (la banda invitada sí la sigue). Un invitado que sigue la grabación calla donde ella termina. Separar usa el motor de Demucs, que es solo para investigar: hay que cambiarlo antes de vender.
+  - **Sin probar:** con grabaciones reales (las pruebas usan una guitarra de mentira), el separador de verdad en este camino, y el oído del Owner. Pruebas: `pulso`, `cabina-sigue`, `traer-escucha` y `safari.js`.
 - **Sin probar:** con voces reales y el oído del Owner, en un iPad o celular de verdad con una canción larga (memoria y espacio), y el motor profesional real.
 - **Límites:** la copia vive en ese equipo y no sube a la nube. Las tomas nuevas se graban en el DAW y llegan con la versión nueva; no se graba dentro de la cabina. En el celular los pedazos cortos no muestran las bolitas de fundido: se usan las perillas.
 
@@ -779,7 +805,40 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Privacidad:** a la IA le llega la canción (acordes, notas, letra, medidas), no el autor ni la cuenta.
 - **El cuaderno del estudio** se arma de la guía de usuario: `node herramientas/caliope-cuaderno.mjs` después de cambiar `guia/src/temas.mjs`.
 - **Pruebas:** `pruebas/caliope.prueba.mjs` (cuentas) y `pruebas/pantalla/caliope.pantalla.js` (llega, conversa, guía hasta aplicar tocando de verdad, hace, para y deshace, en 1864, 1366, 1194, 834 y 390, español e inglés). La IA de esa prueba es de mentira.
+- **Primera prueba del Owner (31 dic, arreglo publicado el 1 de enero de 2027 con su sí):** pidió ayuda con una estrofa y contestó «Todavía no estoy encendida para tu cuenta». Ese aviso salía igual si faltaba la clave en Cloudflare (`STUDIO_ANTHROPIC_API_KEY`) o el permiso de la cuenta (`STUDIO_OWNERS`). Ahora dice cuál de las dos es, y los caminos que ofrece tienen que ver con lo pedido: para letra, poner la letra sobre las notas.
 - **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
+
+## Identidad del artista (31 dic 2026, publicada con el sí del Owner)
+
+- **Pedido:** el nombre del artista se ve muy simple, y muchos ponen el de la banda, no el de una persona. El Owner vio la maqueta (`maquetas/identidad/`) y escogió: las tres formas, y cada artista escoge.
+- **Qué hace:** Letrero (el nombre cuadrado como un afiche, hasta cuatro renglones), Sello (logo o iniciales) y Portada (foto o dibujo de fondo). Cinco letras, seis colores, solista o banda con integrantes. Se toca el nombre y se abre «Tu identidad». En pantallas de menos de 1051 px va al lado del nombre de la canción; antes ahí no se veía.
+- **Dónde:** React en `identidad/` (encabezado y ventana). El dibujo es `identidad/src/marca.jsx` y lo usa también la Librería: si cambia, hay que armar las dos. Letras en `identidad/letras/`, con su licencia (SIL Open Font 1.1).
+- **Qué nombre se ve** (`identidad/src/datos.mjs`): el propio de la canción; si no tiene, el de la cuenta cuando la canción es suya (sin autor, con el nombre de la cuenta o con uno que usó antes); si es de otro artista, el nombre que trae. «En todas mis canciones» les cambia el autor a las suyas en la Librería; las de otros no se tocan.
+- **Dónde se guarda:** en el equipo con la llave `studio936_identidad_v1` (no empieza por `s936_` porque «Canción nueva» borra esas) y en la cuenta, `GET` y `PUT /api/escenario/mio/identidad`, columnas `look` y `look_at` de `stage_people`, que se crean solas. El nombre es el mismo de «Mis datos de artista». La propia de una canción va en `project.identidad`. Las imágenes se achican a menos de 130 KB.
+- **También sale en** el Escenario, la hoja para imprimir y los créditos de la entrega (con los integrantes).
+- **Al público no le llegan** el logo, la foto ni los integrantes: nadie los ha revisado. Para mostrarlos hay que pasarlos por la revisión.
+- **Ya no sale «Rafael Ipuz»** a quien llega nuevo: la canción de muestra nace sin autor y el encabezado invita a poner el nombre.
+- **Orden:** se publicó primero el servidor y después el estudio. Si el estudio sale antes, la identidad queda en el equipo y sube sola cuando el servidor la reciba.
+- **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad; las fotos de la guía de usuario muestran el encabezado viejo.
+- **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor. En el motor de Safari, `pruebas/pantalla/identidad-safari.js` (1376, 1194, 834 y 447 px): letras, logo y foto, guardar, la ventana, el Escenario y la hoja; no salió ninguna falla que corregir.
+- **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
+
+## Trabajar sin internet (1 ene 2027, publicada con el sí del Owner)
+
+- **Qué pasaba.** La lista de lo que se guarda estaba escrita a mano en `sw.js` y se quedó vieja. Sin internet se componía, se grababa, se mezclaba y se entregaba, pero los botones de arriba y los instrumentos salían sin dibujo, y no abrían la guía, el MP3 para publicar, cantar en el Looper ni pasar audio a notas.
+- **Ahora la lista se arma sola.** `herramientas/sin-internet.js` hace `aplicacion.json` (el programa, 13 MB, se guarda siempre) y `sonidos.json` (lo pesado, 75 MB, lo guarda la aplicación instalada). Una carpeta nueva con `app.js` entra sola. `pruebas/sin-internet.prueba.js` avisa si algo que pide el código no está guardado.
+- **Siempre una misma versión.** Cada vez que la aplicación instalada abre con internet, pone al día el programa completo; antes podía mezclar partes nuevas y viejas.
+- **Las grabaciones suben aunque se corte.** Si el internet se iba después de subir la canción y antes de subir la grabación, la Librería decía «Todo está en la nube» y no volvía a intentarlo. Ya cuenta esa grabación como pendiente y la sube sola. Si el servidor no contesta al abrir, se vuelve a preguntar cada minuto.
+- **Qué necesita internet siempre:** la cuenta, la IA, separar canales (el permiso lo da el servidor), YouTube, la radio, el Escenario y enviar a revisión. La entrada en video tampoco se guarda: sin internet se salta.
+- **Si el equipo borra los datos:** las canciones y las grabaciones de los canales vuelven con la cuenta. Karaokes, audios, álbumes y el trabajo del Estudio solo viven en el equipo. La aplicación pide al equipo que no los borre, pero eso no es un respaldo.
+- **Pruebas:** `pruebas/pantalla/sin-internet.pantalla.js` (con el servidor apagado, y la vuelta de la red), `sin-internet-safari.js` (motor de Safari) y las demás con `SIN_RED=1`. **Sin probar:** un iPad, un Mac y un Windows de verdad, instalados y en modo avión.
+
+**Propuesta, sin aprobar: una aplicación de verdad**
+
+- **Qué gana:** todas las entradas de la tarjeta a la vez (el Flow 8 manda 10; el navegador suele dar 2), menos retraso, archivos en una carpeta del disco, y en Mac, MIDI y escoger la salida, que Safari no tiene.
+- **Con qué:** el mismo estudio de hoy adentro. Windows y Mac con Electron, que lleva el motor de Chrome y se comporta igual en los dos; Tauri pesa menos, pero en Mac usa el motor de Safari, sin MIDI. El sonido lo hace un módulo propio (ASIO o WASAPI en Windows, Core Audio en Mac). El iPad es otra aplicación, con Capacitor y un módulo de sonido en Swift.
+- **Cuesta:** Apple, 99 USD al año, firma Mac y iPad. Microsoft Store no cobra inscripción a personas y firma gratis los paquetes MSIX; para venderla desde la página propia, un certificado de 150 a 300 USD al año. En el iPad, lo que se venda dentro de la aplicación pasa por el cobro de Apple, y Apple rechaza las que son solo una página empacada.
+- **Cuándo:** primero publicar esto y arreglar la grabación de los canales; después Windows y Mac juntos; el iPad al final.
 
 ## Tiple: qué falta (31 dic 2026)
 
@@ -855,13 +914,41 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 **Sin decidir:** las sugerencias A a F (estados, revisar primero al artista, historial por versión, declaración, letras dudosas, porcentajes) y si el Escenario también pide aprobación. No se conecta ningún distribuidor ni se programa sin el sí del Owner.
 
-## Conectores para vender (1 ene 2027, en borrador, sin publicar)
+## Conectores para vender (2027-01-01, publicado; apagados hasta poner las claves)
 
 - **Pedido del Owner:** «vamos a tener todos los conectores listos». El código queda hecho; cuentas, contratos y claves se ponen al final. El detalle está en la bitácora del servidor, misma sección.
 - **Separar canales con licencia para vender** (Music AI, la empresa de Moises). `js/separar.js` tiene dos motores y el servidor dice cuál toca: con la clave puesta, en internet; sin ella, el de prueba en el equipo, igual que hoy.
 - **Pide permiso cada vez**, porque la canción sale del equipo y gasta una del plan: dice a dónde va, que se borra de allá y cuántas quedan este mes. Hasta 9 minutos por canción. Los canales quedan guardados en el equipo, igual que siempre.
-- **Cobros y tiendas:** solo servidor. Falta la pantalla para mandar a las tiendas una canción aprobada, que espera el sí del Owner.
+- **Cobros y tiendas:** solo servidor. La pantalla para mandar a las tiendas una canción aprobada y «Mis ganancias» están en borrador (PR 95).
 - **Pruebas:** `pruebas/pantalla/separar-nube.pantalla.js` (con el servidor de verdad y un Music AI de mentira; 1864 y 390) y `separar.pantalla.js`, que sigue igual. **Sin probar:** Music AI de verdad, cómo suena, una canción larga en el iPad.
+
+## El menú de los dueños (publicado el 2027-01-01)
+
+- **Pedido del Owner:** juntar en la Librería, en un submenú como el de Google, las aprobaciones y todo lo que administran los dueños. Solo lo ven ellos. Las claves se ponen al final, cuando todo esté claro.
+- **Propuesta:** un botón de nueve puntos arriba a la derecha de la Librería, con el número de lo que espera. Abre seis partes: Revisión y Cuentas (las pantallas de hoy, sin cambios; salen del menú de la izquierda), Reportes (hoy al final del Escenario), Conexiones, Gasto y Planes.
+- **Conexiones:** cada servicio con su estado, su costo y su botón de prender. De las claves solo se ve si están puestas; su valor sigue en Cloudflare. Cobros (Autopilot) y tiendas salen como «Por construir».
+- **Gasto:** el mes contra el tope, día por día, en qué y quién. El tope se cambiaría aquí; hoy son 10 dólares fijos en el código del servidor (`MONTH_CAP_MICRO`).
+- **Planes:** créditos, minutos y canciones para separar, y cuánto queda si la persona lo usa todo: Músico US$8,94 y Pro US$13,69, antes de la comisión del cobro y los impuestos. Con 10 canciones separadas al mes (Music AI, 5 canales de 4 minutos), Pro pierde US$0,31.
+- **Habría que construir en el servidor:** prender y apagar servicios, el tope, el aviso por correo, el resumen del gasto y los planes. Los reportes los ve hoy `STUDIO_STAGE_ADMINS`; pasarían a `STUDIO_OWNERS`.
+- **Maqueta:** `maquetas/duenos/`. `node maquetas/duenos/armar.js <carpeta>` usa la Librería real y le hace los cambios al armarla; `libreria/` no se toca. Cifras y personas inventadas.
+
+### Construido (2027-01-01, publicado)
+Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero el servidor (PR 4) y después el estudio (PR 89). Los conectores de venta subieron apagados, sin claves.
+- `libreria/src/Duenos.jsx`: los nueve puntos y las pantallas Reportes, Conexiones, Gasto y Planes. Revisión y Cuentas son las de antes; salieron del menú de la izquierda. Los reportes ya no salen en el Escenario a los dueños.
+- Todo lo decide el servidor (`/api/duenos`, `/api/tiendas` y `/api/cuentas` de `studio936-composer-api`). Las claves siguen en Cloudflare: la pantalla solo sabe si están puestas.
+- Apagar un servicio vale de inmediato para todos. El estudio lo dice con sus palabras («está apagado por ahora») en la letra, el Karaoke, Cántalo y separar canales.
+- Sin la clave de Music AI, los dueños y el equipo siguen separando en su equipo, solo para probar; ese interruptor también se puede apagar.
+- Cuentas muestra el plan pagado de cada persona y deja dar separar canales a un cliente cuando exista el motor con licencia.
+- Pruebas: `pruebas/pantalla/duenos.pantalla.js` y `pruebas/pantalla/safari-duenos.js` (motor de Safari).
+- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
+- Orden al publicar: primero el servidor, después el estudio.
+
+### Negocio (2027-01-01, maqueta, sin aprobar)
+Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
+- «Planes» pasa a ser una vista de «Negocio», junto a «Hoy» (lo que pasó) y «Simular» (se mueven cuentas gratis, Músico, Pro, créditos de regalo, uso y comisión).
+- Las cuentas están solas en `maquetas/duenos/negocio.mjs`, con su prueba `negocio.prueba.mjs`. Cada plan se mide con lo que cuesta atenderlo; los costos fijos y la cuota de la inversión se cubren una vez, entre todos. El método es el mismo de Autopilot, sin sus datos.
+- Cada número dice si es real, supuesto o de ejemplo. Faltan los impuestos y el valor verdadero de lo invertido.
+- El aviso por correo al 80 % del tope se cambia por un aviso en los nueve puntos: el servidor no manda correos.
 
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
 
@@ -1311,3 +1398,18 @@ Aprobada la maqueta (`maquetas/libreria/`), se construyó la Librería de verdad
 - **Compases para repetir:** salen al marcar una parte y se recogen al darle ▶ o al grabar. Queda el botón «Compases», que dice cuáles se repiten («Compás 2», «Compases 3 a 6») y los vuelve a abrir.
 - **Tus capas:** ya no sale al repetir. Sale al prender ● y pregunta con qué se va a tocar («Con mi teclado MIDI», «Con mi guitarra o micrófono»). Si ya hay capas en esa parte, queda a la vista para callarlas, quitarlas o pasarlas a los canales.
 - Archivos: `js/practica.js`, `js/capas.js`.
+
+### El ● de los canales — publicado con el sí del Owner (1 ene 2027)
+**Qué estaba mal.** El ● de los canales del DAW grababa comprimido (Opus, 128 kbps) y no corregía el retraso del equipo: lo grabado podía quedar tarde. Bloques, Mi voz, Looper y Consola ya lo hacían bien.
+- **Sonido completo:** WAV de 24 bits, a la velocidad del equipo, muestra por muestra (`js/grabar.js`). Un micrófono en la entrada 1 o en la 2 queda al centro; un teclado estéreo queda estéreo.
+- **A tiempo:** usa el retraso medido en la Consola con esa entrada; si no se ha medido, lo que dice el navegador más el ajuste de la persona.
+- **● antes o después de ▶:** cae en su lugar. Si se prende antes, la espera queda escondida y se puede recuperar. Si la canción vuelve a empezar mientras graba, suena lo último y lo anterior sigue en la lista de tomas.
+- **Una nota que cruza de parte** se oye sin hueco. Guardar ya no devuelve la canción que está sonando.
+- **Nada se pierde:** si se suelta el cable, se guarda lo que alcanzó a entrar. Avisa si no hay espacio o si no llegó sonido. Las tomas viejas siguen igual.
+- **Espacio:** una voz pesa unos 8,6 MB por minuto (antes, cerca de 1). Mientras graba, se suelta de la memoria cada 5 segundos. A la nube, una toma de más de 24 MB viaja en FLAC de 16 bits; la de 24 queda en el equipo.
+- **Dos fallas de WebKit encontradas al probar:** abre vacío un WAV de 24 bits con bytes impares (ahora siempre salen pares), y no abría nuestro FLAC (faltaba la velocidad en cada bloque, `js/separar-flac.js`). Si el navegador no deja guardar archivos, se guarda su contenido.
+- **Pruebas:** `pruebas/grabar.prueba.js`; `pruebas/pantalla/grabar.pantalla.js` (Chromium) y `grabar-safari.js` (WebKit en Linux): 0 ms de diferencia en cada golpe, con un micrófono simulado.
+- **Sin probar:** Flow 8 u otro aparato real, un iPad de verdad, una toma larga en vivo (los seis minutos fueron con un archivo armado) y el oído del Owner.
+- **Ya fallaba antes:** `grabar-voz-casos.pantalla.js`, caso «l» (1366×768): la barra de la práctica se sale 19 px. No se tocó.
+
+**Maqueta «Conectar mi equipo».** Un solo lugar y cuatro pasos: enchufar, probar, medir y listo. El equipo y la medida sirven en todo el estudio. Dice qué pasa si se suelta el cable, y que en iPad y iPhone el navegador no recibe MIDI. «Cada entrada en su canal» todavía no existe en el DAW: hay que construirlo. El navegador entrega dos entradas, aunque el Flow 8 mande diez.

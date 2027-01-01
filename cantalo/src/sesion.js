@@ -109,7 +109,7 @@ let soon = 0; const later = () => { clearTimeout(soon); const t = T(); if (voice
 const sing = window.Studio936OidoMelodia?.sing, split = window.Studio936Letra?.split, syllables = window.Studio936Letra?.syllables;
 // Vuelve a poner la letra en las notas: la que se oyó, o la que se escribió a mano.
 function lyric(t) { const r = t.raw, l = t.lyr; if (!r || r.drums) return; r.plain = r.plain || bare(r.notes); r.notes = !l ? r.plain : l.words ? dress(r.plain, r.trace, r.frameTime || .01, l.words, sing, split, l.lang) : lay(r.plain, l.text, syllables); }
-const WHY = { sin_sesion: 'Para que la letra salga sola, entra a tu cuenta en la Librería. También puedes escribirla aquí.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes escribirla aquí.', red: 'No hay internet para oír la letra. Puedes escribirla aquí.', sin_clave: 'La letra automática todavía no está encendida. Puedes escribirla aquí.' };
+const WHY = { sin_sesion: 'Para que la letra salga sola, entra a tu cuenta en la Librería. También puedes escribirla aquí.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes escribirla aquí.', red: 'No hay internet para oír la letra. Puedes escribirla aquí.', apagada: 'La letra automática está apagada por ahora. Puedes escribirla aquí.', sin_clave: 'La letra automática todavía no está encendida. Puedes escribirla aquí.' };
 async function hearWords(t) {
   const k = voiceOf(t); if (!HOME || !k || ui.lyric === 'oye') return; const id = t.take; ui.lyric = 'oye'; ui.lyricSay = ''; emit();
   try {

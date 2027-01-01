@@ -762,141 +762,6 @@ html, body{
     document.body.appendChild(overlay);
   }
 
-  function openNewSongModal() {
-    // Limpiar modal previo si existe
-    document.getElementById('s936-newsong-modal')?.remove();
-
-    const overlay = document.createElement('div');
-    overlay.id = 's936-newsong-modal';
-    overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99999;display:flex;align-items:center;justify-content:center;';
-
-    const modal = document.createElement('div');
-    modal.style.cssText = 'background:#0d1a17;border:1px solid #1e3530;border-radius:16px;padding:28px 24px;width:360px;max-width:95vw;display:flex;flex-direction:column;gap:12px;box-shadow:0 8px 40px rgba(0,0,0,.6);';
-
-    // Título del modal
-    const title = document.createElement('div');
-    title.style.cssText = 'display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;';
-    const titleText = document.createElement('div');
-    titleText.style.cssText = 'font-size:1rem;font-weight:800;color:#00ffcc;letter-spacing:.04em;';
-    titleText.textContent = '✦ Nueva canción';
-    const closeX = document.createElement('button');
-    closeX.textContent = '✕';
-    closeX.style.cssText = 'background:transparent;border:none;color:#9fb0ae;font-size:1.1rem;cursor:pointer;padding:0 4px;';
-    closeX.onclick = () => overlay.remove();
-    title.append(titleText, closeX);
-    modal.appendChild(title);
-
-    function field(placeholder, value = '') {
-      const inp = document.createElement('input');
-      inp.placeholder = placeholder;
-      inp.value = value;
-      inp.style.cssText = 'background:#1c2224;border:1px solid #2a3a37;border-radius:10px;padding:9px 12px;color:#e8f4f2;font-size:.82rem;font-family:inherit;width:100%;box-sizing:border-box;outline:none;';
-      return inp;
-    }
-    function label(text) {
-      const l = document.createElement('div');
-      l.style.cssText = 'font-size:.68rem;color:#9fb0ae;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-bottom:-6px;';
-      l.textContent = text;
-      return l;
-    }
-    function select(options, defaultVal = '') {
-      const s = document.createElement('select');
-      s.style.cssText = 'background:#1c2224;border:1px solid #2a3a37;border-radius:10px;padding:9px 12px;color:#e8f4f2;font-size:.82rem;font-family:inherit;width:100%;box-sizing:border-box;';
-      options.forEach(([val, txt]) => {
-        const o = document.createElement('option');
-        o.value = val; o.textContent = txt;
-        if(val === defaultVal) o.selected = true;
-        s.appendChild(o);
-      });
-      return s;
-    }
-
-    // Nombre de la canción
-    const snap = window.Studio936AppBridge?.getProjectSnapshot?.();
-    modal.appendChild(label('Título'));
-    const titleInp = field('Nombre de la canción', snap?.title || '');
-    modal.appendChild(titleInp);
-
-    // Autor — sugiere el nombre del usuario logeado
-    const user = window.Studio936Library?.getCurrentUser?.();
-    modal.appendChild(label('Autor'));
-    const authorInp = field('Autor', snap?.author || user?.name || '');
-    modal.appendChild(authorInp);
-
-    // Álbum — lista los álbumes existentes
-    const albums = window.Studio936Library?.getAlbums?.() || [];
-    modal.appendChild(label('Álbum'));
-    const albumOpts = [['', 'Sin álbum'], ...albums.map(a => [a.id, a.name])];
-    const albumSel = select(albumOpts, '');
-    modal.appendChild(albumSel);
-
-    // Punto de partida: en blanco o desde plantilla
-    modal.appendChild(label('¿Cómo quieres empezar?'));
-    const startOpts = [['blank', 'En blanco'], ...TEMPLATES.map(t => [t.id, t.name + ' — ' + t.vibe])];
-    const startSel = select(startOpts, 'blank');
-    modal.appendChild(startSel);
-
-    // Botones
-    const btnRow = document.createElement('div');
-    btnRow.style.cssText = 'display:flex;gap:10px;margin-top:8px;';
-    const cancelBtn = document.createElement('button');
-    cancelBtn.textContent = 'Cancelar';
-    cancelBtn.style.cssText = 'flex:1;background:transparent;border:1px solid #2a3a37;color:#9fb0ae;border-radius:10px;padding:10px;font-size:.82rem;cursor:pointer;';
-    cancelBtn.onclick = () => overlay.remove();
-
-    const createBtn = document.createElement('button');
-    createBtn.textContent = 'Crear canción';
-    createBtn.style.cssText = 'flex:2;background:rgba(0,255,204,.15);border:1px solid #00ffcc;color:#00ffcc;border-radius:10px;padding:10px;font-size:.82rem;font-weight:800;cursor:pointer;';
-    createBtn.onclick = async () => {
-      const tpl = TEMPLATES.find(t => t.id === startSel.value);
-      const title = titleInp.value.trim() || 'Nueva canción';
-      const author = authorInp.value.trim();
-
-      overlay.remove();
-      if (await window.Studio936Library?.beforeNewSong?.(title) === false) return;
-
-      if(tpl && _lastCtx){
-        // Con plantilla: construir el proyecto completo con acordes reales
-        // usando buildTemplateProject (mismo mecanismo que "Aplicar template"
-        // del panel de Plantillas), guardarlo en localStorage y recargar.
-        // NO necesitamos dos pasos ni sessionStorage porque buildTemplateProject
-        // ya tiene todo lo necesario en _lastCtx.
-        const key = keyOf(_lastCtx) || 'C';
-        const project = buildTemplateProject(_lastCtx, tpl, key);
-        project.title = title;
-        project.author = author;
-        project.isNewSong = false;
-        project.status = 'draft';
-        localStorage.setItem('studio936ComposerV25SongStructure', JSON.stringify(project));
-        // Guardar en la Librería como borrador nuevo
-        if(window.Studio936Library?.saveOrUpdateCurrent){
-          window.Studio936Library.setCurrentOpenCompositionId?.(null);
-          window.Studio936Library.saveOrUpdateCurrent({...project, status:'draft'});
-        }
-        // Limpiar cachés del Chart pero NO la librería
-        Object.keys(localStorage)
-          .filter(k => k.startsWith('s936_') && !k.startsWith('s936_library'))
-          .forEach(k => localStorage.removeItem(k));
-        setTimeout(() => location.reload(), 80);
-      } else {
-        // Sin plantilla (En blanco): usar newSong normal
-        // Sin plantilla: guardar en Librería antes del reload
-        if(window.Studio936Library?.saveOrUpdateCurrent){
-          window.Studio936Library.setCurrentOpenCompositionId?.(null);
-          window.Studio936Library.saveOrUpdateCurrent({ title, author, status:'draft', sections:{}, arrangement:[] });
-        }
-        window.Studio936AppBridge?.newSong?.(title, author, true);
-      }
-    };
-    btnRow.append(cancelBtn, createBtn);
-    modal.appendChild(btnRow);
-
-    overlay.appendChild(modal);
-    // NO cerrar al hacer clic afuera — el usuario puede perder lo que escribió
-    document.body.appendChild(overlay);
-    setTimeout(() => titleInp.focus(), 50);
-  }
-
   let _lastCtx = null; // Cambio 242: guardamos el último ctx para poder llamar applyTemplateToSong desde afuera
 
   function render(ctx) {
@@ -1048,7 +913,7 @@ html, body{
     guardarWrap.append(guardarBtn, guardarDD);
     wrap.appendChild(guardarWrap);
 
-    wrap.appendChild(niceBtn("🆕", "Nueva canción", () => window.S936OpenNewSongModal?.()));
+    wrap.appendChild(niceBtn("🆕", "Nueva canción", () => window.Studio936Empezar?.open()));
     // Cambio 355: "Abrir canción" reutiliza openSongPicker() tal cual ya
     // existía — ya es una ventana flotante centrada y ya lee las
     // composiciones guardadas en la Librería (s936_library_v2), no hacía
@@ -1756,7 +1621,6 @@ html, body{
 
   // Cambio 236: exponer funciones globalmente para que los callbacks
   // de botones puedan llamarlas sin problemas de scope del IIFE.
-  window.S936OpenNewSongModal = openNewSongModal;
   window.S936OpenSongPicker = openSongPicker;
   window.S936SetTemplate = (name) => { state.selectedTemplate = name; };
   // Cambio 242: exponer applyTemplate para que el modal de nueva canción

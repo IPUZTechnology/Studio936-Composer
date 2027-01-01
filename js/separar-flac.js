@@ -21,7 +21,7 @@ export function flac(rate, total) {
   const head = writer(); [0x66, 0x4c, 0x61, 0x43, 0x80, 0, 0, 34].forEach((v) => head.put(v, 8)); head.put(BLOCK, 16); head.put(BLOCK, 16); head.put(0, 24); head.put(0, 24); head.put(rate, 20); head.put(1, 3); head.put(15, 5); head.put(Math.floor(total / 2 ** 32), 4); head.put(total >>> 0, 32); for (let i = 0; i < 16; i++) head.put(0, 8); parts.push(head.done());
   function frame(l, r) {
     const n = l.length, w = writer(), side = new Int32Array(n), mid = new Int32Array(n); let a = 0, b = 0; for (let i = 0; i < n; i++) { side[i] = l[i] - r[i]; mid[i] = (l[i] + r[i]) >> 1; if (i) { a += Math.abs(r[i] - r[i - 1]); b += Math.abs(side[i] - side[i - 1]); } } const ms = b < a;
-    w.put(0xfff8, 16); w.put(7, 4); w.put(0, 4); w.put(ms ? 10 : 1, 4); w.put(4, 3); w.put(0, 1); // tamaño al final de la cabecera; la frecuencia, en la del archivo
+    w.put(0xfff8, 16); w.put(7, 4); w.put({ 44100: 9, 48000: 10 }[rate] || 0, 4); w.put(ms ? 10 : 1, 4); w.put(4, 3); w.put(0, 1); // tamaño al final de la cabecera; la frecuencia va aquí también, porque hay lectores (WebKit con GStreamer) que no la buscan en la del archivo
     if (count < 128) w.put(count, 8); else if (count < 2048) { w.put(0xc0 | count >> 6, 8); w.put(0x80 | count & 63, 8); } else { w.put(0xe0 | count >> 12, 8); w.put(0x80 | count >> 6 & 63, 8); w.put(0x80 | count & 63, 8); } count++;
     w.put(n - 1, 16); w.crc8(); if (ms) { channel(w, mid, 16); channel(w, side, 17); } else { channel(w, l, 16); channel(w, r, 16); } w.pad(); w.crc16(); parts.push(w.done());
   }
