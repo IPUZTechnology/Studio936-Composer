@@ -1564,6 +1564,27 @@ Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el 
 - **Por mejorar:** al dar ▶, cada parte del estudio lee el reloj por su cuenta. Con el computador muy cargado, una prueba salió una vez 8,7 ms corrida (`grabar.pantalla.js`, ● y después ▶); sola da 0 ms. Se arregla mandando el mismo instante a todos en `chart-practice-start`.
 - **Sin probar:** ningún aparato real: que el Flow 8 entregue voz y guitarra separadas en las entradas 1 y 2, la medida con audífonos de verdad, un teclado, un pedal y un iPad.
 
+### La aplicación para Windows y Mac — en borrador (1 ene 2027)
+Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, en `escritorio/` (Electron). Nada está publicado ni repartido.
+- **Sin internet desde la primera vez:** trae adentro el programa, los sonidos y las letras. Solo banjo, piano eléctrico y órgano se bajan la primera vez que hay internet.
+- **Todas las entradas de la tarjeta:** salen una por una y por parejas («Flow 8 · Entrada 3», «Flow 8 · Entradas 1 y 2») en la misma pregunta de siempre, «¿Por dónde entra tu voz?». Varias a la vez llegan alineadas. Si se suelta el cable, avisa y guarda lo que alcanzó a entrar.
+- **Las canciones también en el disco:** cada vez que se guarda en la Librería queda una copia `.s936`, con sus grabaciones, en `Documentos/Studio 9-36`. La de antes pasa a «Versiones anteriores». Con doble clic se abre.
+- **La cuenta es la misma.** El servidor no cambió.
+- **Lo que todavía no gana:** oírse mientras se canta sigue saliendo por el motor de Chrome, con su mismo retraso. Entrar por ASIO suma unos 25 ms de colchón, que la grabación descuenta.
+- **Sin huecos al grabar:** el sonido pasaba por dos relojes y con muy poca reserva; en las máquinas de GitHub faltaban pedacitos. En Mac, además, pedir «el mínimo retraso» partía el sonido en pedazos de 15 muestras y se perdía cerca del 15 %; ahora se piden 256 siempre. Ahora llega directo de la tarjeta al reloj que graba, con un tercio de segundo de reserva que se descuenta al guardar. Si aun así falta sonido, el ● lo dice al guardar, también en la página. Si el que pierde sonido es el sistema o la tarjeta, antes de llegar a la aplicación, todavía no avisa.
+- **Medido 3 minutos seguidos** mientras se usa el programa: en el Windows de GitHub, 0 huecos. En su Mac, 47, pero esa máquina los pierde sola: un lector mínimo sin nada nuestro (`escritorio/pruebas/oido.c`) perdió 5 en 1 minuto con la aplicación cerrada y 44 mientras se grababa, y el propio macOS avisó que no alcanzaba. A nuestra parte no le faltó ni una muestra. Falta oírlo en un Mac físico.
+- **«Conectar mi equipo» con la tarjeta completa:** muestra todas las entradas, se escoge qué hay en cada una y un solo ● graba todas a la vez, cada una en su canal y alineadas. En la página siguen siendo dos, porque el navegador no entrega más. Mi voz, los bloques, las capas y el Looper graban un solo sonido: la mezcla de las entradas en uso.
+- **Probado** en Linux con una tarjeta simulada de 10 entradas: cada una trae solo lo suyo, la pareja queda en estéreo y el ● graba la entrada escogida; cuenta con un servidor de mentira; guardar, renombrar, doble clic y reabrir.
+- **Probado en un Windows y un Mac de verdad** (máquinas de GitHub, `.github/workflows/escritorio.yml`): se instala con doble clic, abre, separa las entradas de un aparato simulado, graba en un canal y deja la canción en el disco. El paquete se arma allá con la misma configuración; los instaladores no se suben, porque el repositorio es público.
+- **Sin probar:** los avisos de «sin firma», el Flow 8 (ni con su controlador ASIO), un Mac con Intel y el oído del Owner.
+- **Antes de vender:** firma de Apple y de Windows, y el acuerdo gratuito de Steinberg por ASIO. Lista en `escritorio/LEEME.md`, créditos en `escritorio/CREDITOS.md`.
+- En el estudio cambiaron `js/entrada.js`, `js/grabar.js`, `js/suite-pro-track-recorder.js` y `conectar/`.
+
+**Bajarla desde el estudio (pedido del Owner, 1 ene 2027).** En Librería, «Para tu computador»: reconoce Windows o Mac y muestra, antes de bajarla, cada aviso que va a salir y qué tocar. En el iPad y el celular explica cómo ponerlo en la pantalla de inicio. Dentro de la aplicación no sale.
+- **Dónde quedarían los archivos:** en los Releases del repositorio en GitHub. Es gratis, admite archivos de hasta 2 GB y no limita cuánto se baja (leído en docs.github.com el 1 ene 2027). Todavía no hay nada subido: el botón no sirve hasta entonces. Los pasos, en `escritorio/LEEME.md`.
+- **Límite por no tener firma:** algunos Windows 11 traen prendido el Control Inteligente de Aplicaciones, que bloquea todo programa sin firma y no deja permitir uno solo (support.microsoft.com). La pantalla lo dice y ofrece instalar la página desde Chrome o Edge. Solo la firma lo arregla.
+- **Pruebas:** `pruebas/bajar.prueba.mjs`, `pruebas/pantalla/bajar.pantalla.js` y `QUE=bajar` en `safari.js`. Sin probar: los avisos en un Windows y un Mac reales; sus textos pueden variar un poco según la versión.
+
 ### Mi nube — publicada con el sí del Owner (1 ene 2027)
 **Por qué.** Solo subían las composiciones y las grabaciones de los canales. Karaokes, audios, álbumes, listas y el trabajo del Estudio se perdían si el equipo borraba sus datos.
 
@@ -1604,6 +1625,17 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Lo que ya sonó se sigue pagando**, y la canción queda en el catálogo. Una vez fuera se puede borrar o enviar otra vez a revisión.
 - Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
 - **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
+
+### La aplicación de computador se actualiza sola — en borrador (1 ene 2027)
+Pedido del Owner: «si yo actualizo la aplicación Windows instalada mientras tenga internet, debería decir algo, actualizarse en background».
+- **El estudio se actualiza solo en Windows y Mac, sin firma.** Cuando se publica algo en la página, la aplicación baja por debajo solo lo que cambió, lo comprueba y lo usa la próxima vez que se abre. Avisa abajo a la derecha: «Lo nuevo ya está aquí», con «Entendido» y «Abrir de nuevo».
+- **El programa por dentro** (ventana y lectura de la tarjeta) cambia pocas veces. En Windows se baja y se pone al salir. En Mac, sin firma de Apple, avisa y se instala a mano. Para eso, los instaladores tienen que estar en Releases.
+- **Nunca a mitad de una toma:** si hay una entrada abierta, se graba o suena algo, ni baja, ni avisa, ni se deja reabrir.
+- **Siempre abre:** si la descarga se corta, sigue desde donde iba; si un archivo llega dañado, no entra; si lo nuevo no abre, vuelve solo lo anterior.
+- En la Librería de la aplicación, «Esta aplicación»: qué versión hay y «Buscar novedades».
+- Por qué así: se compara con la rama publicada y no con una lista aparte, para no agregar un paso a cada publicación. Solo funciona si lo publicado trae `escritorio/casco.json`, o sea, desde que se publique el PR 99. La versión 0.1.0 no sabe actualizarse: hay que instalar la 0.2.0 encima una vez.
+- **Archivos:** `escritorio/src/novedades.js`, `arreglos.js`; `libreria/src/Novedades.jsx`, `novedades.css`. Cómo está hecho: `escritorio/LEEME.md`.
+- **Sin probar:** una actualización desde el GitHub de verdad (hasta que se publique) y el Windows del Owner. Algunos Windows 11 bloquean programas sin firma, y ahí el instalador nuevo tampoco entraría: seguiría el que tiene.
 
 ### «Canción nueva» ya no borra lo de la persona — publicada con el sí del Owner (1 ene 2027)
 - **El daño:** al hacer una canción nueva se borraba todo lo que el estudio guardaba en el navegador, menos la Librería. Se iban los pedales guardados, la medida de la tarjeta (Flow 8), la entrada elegida, los loops del Looper, los ajustes de la consola y la lista que protege las tomas del Estudio. Las canciones y las grabaciones no se borraban.

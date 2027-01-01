@@ -1,0 +1,20 @@
+{
+  "name": "studio936-escritorio",
+  "productName": "Studio 9-36",
+  "version": "0.2.0",
+  "description": "Studio 9:36 para Windows y Mac",
+  "author": "Studio 9:36",
+  "private": true,
+  "main": "src/principal.js",
+  "scripts": {
+    "web": "node herramientas/armar.js",
+    "abrir": "npm run web && electron .",
+    "windows": "npm run web && node herramientas/empacar.js win",
+    "mac": "npm run web && node herramientas/empacar.js mac"
+  },
+  "devDependencies": {
+    "audify": "1.10.1",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  }
+}

@@ -1,0 +1,66 @@
+# La aplicación de escritorio en un Windows y un Mac de verdad. Solo deja fotos y registros: los instaladores nunca se suben (el repositorio es público).
+name: Aplicación de escritorio
+on:
+  pull_request:
+    paths: ['escritorio/**', '.github/workflows/escritorio.yml']
+permissions:
+  contents: read
+jobs:
+  probar:
+    strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-15] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    defaults: { run: { working-directory: escritorio, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci --no-audit --no-fund && npm install --no-save --no-audit --no-fund playwright@1
+        env: { PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1' }
+      - run: node pruebas/piezas.prueba.js && node pruebas/huecos.prueba.js && node pruebas/novedades.prueba.js && npm run web
+      - name: Sonido simulado (Windows)
+        if: runner.os == 'Windows'
+        uses: LABSN/sound-ci-helpers@v1
+      - name: Sonido simulado (Mac)
+        if: runner.os == 'macOS'
+        run: brew install --cask blackhole-16ch && sudo killall coreaudiod && sleep 4
+      - name: Empacar e instalar (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          node herramientas/empacar.js win; if ($LASTEXITCODE) { exit 1 }
+          New-Item -ItemType Directory -Force fotos | Out-Null
+          $exe = (Get-ChildItem salida/*.exe)[0].FullName; Start-Process $exe
+          # Como lo hace una persona: doble clic, sin opciones. Al terminar se abre sola.
+          foreach ($i in 1..40) { Start-Sleep 3; if (Get-Process 'Studio 9-36' -ErrorAction SilentlyContinue | Where-Object MainWindowHandle) { break } }
+          Start-Sleep 12
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $m = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($m).CopyFromScreen(0, 0, 0, 0, $m.Size); $m.Save("$pwd/fotos/0-escritorio.png")
+          $app = Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'Studio 9-36.exe' | Select-Object -First 1
+          if (!$app) { Get-Process | Out-File fotos/procesos.txt; Write-Output '::error::FALLA no quedó instalada'; exit 1 }
+          Write-Output "::notice::BIEN instalada; abierta sola: $([bool](Get-Process 'Studio 9-36' -ErrorAction SilentlyContinue))"
+          Get-Process 'Studio 9-36' -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          "APP=$($app.FullName)" | Out-File $env:GITHUB_ENV -Append
+      - name: Empacar y abrir (Mac)
+        if: runner.os == 'macOS'
+        run: |
+          # El mismo sello que se pone desde Linux, para probar lo que recibe el dueño.
+          cargo install apple-codesign --root "$RUNNER_TEMP/rc" > /dev/null 2>&1 && export RCODESIGN="$RUNNER_TEMP/rc/bin/rcodesign" || echo "::warning::sin rcodesign: se sella con codesign"
+          node herramientas/empacar.js mac && mkdir -p fotos ~/Applications && ditto -xk salida/*arm64*.zip ~/Applications
+          A="$HOME/Applications/Studio 9-36.app"; codesign --verify --deep --strict "$A" && echo "::notice::BIEN el sello está completo" || echo "::error::FALLA el sello"
+          for db in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do sudo sqlite3 "$db" "INSERT OR REPLACE INTO access (service,client,client_type,auth_value,auth_reason,auth_version,indirect_object_identifier,flags) VALUES ('kTCCServiceMicrophone','co.studio936.composer',0,2,3,1,'UNUSED',0)" || true; done
+          open "$A"; sleep 20; screencapture -x fotos/0-escritorio.png || true; pgrep -f "Studio 9-36.app/Contents/MacOS" > /dev/null && echo "::notice::BIEN abre con doble clic" || echo "::error::FALLA no abrió"
+          pkill -f "Studio 9-36.app/Contents/MacOS" || true; sleep 2; echo "APP=$A/Contents/MacOS/Studio 9-36" >> "$GITHUB_ENV"
+      - name: Usarla y grabar
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then clang -O2 pruebas/oido.c -framework CoreAudio -framework CoreFoundation -o "$RUNNER_TEMP/oido" && export OIDO="$RUNNER_TEMP/oido"; fi
+          node pruebas/instalada.prueba.js 2>&1 | tee fotos/registro.txt; exit ${PIPESTATUS[0]}
+        env: { FOTOS: fotos }
+      - name: Actualizarse sola
+        run: node pruebas/actualiza.prueba.js 2>&1 | tee fotos/actualiza.txt; exit ${PIPESTATUS[0]}
+        env: { FOTOS: fotos }
+      - name: Poner un instalador nuevo al salir (Windows)
+        if: runner.os == 'Windows'
+        run: VERSION=9.9.9 node herramientas/empacar.js win && node pruebas/casco.prueba.js 2>&1 | tee fotos/casco.txt; exit ${PIPESTATUS[0]}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with: { name: 'fotos-${{ runner.os }}', path: 'escritorio/fotos', retention-days: 7 }

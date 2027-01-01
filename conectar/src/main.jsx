@@ -9,8 +9,8 @@ import { noteName, ports, press, same } from './midi.mjs';
 const W = window, E = () => W.Studio936Entrada, R = () => W.Studio936TrackRecorder, ctx = () => W.__studio936AudioCtx, DELAY = 's936_consola_retraso_v1';
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (_) { return {}; } }, say = (t) => R()?.say?.(t);
 const touch = matchMedia('(pointer:coarse)').matches, BOX = !touch ? 'computador' : Math.min(screen.width, screen.height) < 600 ? 'teléfono' : /android/i.test(navigator.userAgent) ? 'equipo' : 'iPad', HAS_MIDI = !!navigator.requestMIDIAccess;
-// Una tarjeta o una consola por cable. En la aplicación de computador las entradas vienen sueltas y por pareja: aquí se usa la pareja 1 y 2.
-const real = (l) => l.filter((d) => !d.id.startsWith('s936:') || /1 y 2/.test(d.label) || !l.some((x) => x.group === d.group && /1 y 2/.test(x.label)));
+// Una tarjeta o una consola por cable. En la aplicación de computador las entradas vienen sueltas, por pareja y todas juntas: aquí se usan todas, o la pareja 1 y 2 si no hay más.
+const real = (l) => l.filter((d) => { if (!d.id.startsWith('s936:')) return true; const all = l.filter((x) => x.group === d.group), best = all.find((x) => x.whole) || all.find((x) => /1 y 2$/.test(x.label)); return !best || d === best; });
 const wired = (d) => d.order <= 1;
 const LANES = ['voz', 'voz2', 'guitarra', 'guitarra2', 'bajo', 'piano', 'sintetizador', 'bateria', 'saxo', 'violin', 'otro'];
 const label = (id) => R()?.laneInfo?.(id)?.label.trim() || id;
@@ -40,13 +40,13 @@ const Own = () => <svg viewBox="0 0 220 150" aria-hidden="true">{touch ? <><rect
 
 // ── Una entrada, con su barra de verdad ──
 const LOUD = { no: ['Esperando', ''], si: ['Te oigo', 'yes'], tope: ['Muy fuerte', 'hot'] };
-function Input({ i, node, who, pick, taken, lone, stereo }) {
+function Input({ i, node, who, pick, taken, lone, pair, stereo }) {
   const bar = useRef(null), [is, setIs] = useState('no');
   useEffect(() => { if (!node) return; const c = ctx(), a = c.createAnalyser(), x = new Float32Array(a.fftSize = 2048); node.connect(a, i); let raf = 0, top = 0, last = -9, hot = -9, now = 'no'; const cells = [...bar.current.children];
     const go = () => { raf = requestAnimationFrame(go); a.getFloatTimeDomainData(x); let p = 0; for (const v of x) p = Math.max(p, Math.abs(v)); top = Math.max(p, top * .93); const t = performance.now() / 1000, k = top < .001 ? 0 : Math.max(0, Math.round((20 * Math.log10(top) + 54) / 54 * cells.length)); if (k > cells.length * .28) last = t; if (p > .97) hot = t; cells.forEach((e, j) => { e.className = j < k ? (j >= cells.length - 4 ? 'hi' : 'on') : ''; }); const s = t - hot < 1.5 ? 'tope' : t - last < 1.2 ? 'si' : 'no'; if (s !== now) setIs(now = s); };
     go(); return () => { cancelAnimationFrame(raf); try { node.disconnect(a, i); } catch (_) {} }; }, [node, i]);
-  const off = stereo && i === 1, [t, cls] = off ? ['Con la 1', ''] : !who ? ['Sin usar', ''] : LOUD[is];
-  return <div className={'cn-input' + (who || off ? '' : ' is-off')}><b className="cn-num">{i + 1}</b><select aria-label={'Qué hay en la entrada ' + (i + 1)} value={off ? 'estereo' : who} disabled={off} onChange={(e) => pick(e.target.value)}>{LANES.map((l) => <option key={l} value={l} disabled={l === taken}>{label(l)}</option>)}{!lone && (i === 0 || off) && <option value="estereo">Estéreo: 1 y 2 juntas</option>}{!lone && <option value="">Nada</option>}</select><span className="cn-bar" aria-hidden="true" ref={bar}>{Array.from({ length: 28 }, (_, k) => <i key={k} />)}</span><em className={cls} aria-live="polite">{t}</em></div>;
+  const off = pair && stereo && i === 1, [t, cls] = off ? ['Con la 1', ''] : !who ? ['Sin usar', ''] : LOUD[is];
+  return <div className={'cn-input' + (who || off ? '' : ' is-off')}><b className="cn-num">{i + 1}</b><select aria-label={'Qué hay en la entrada ' + (i + 1)} value={off ? 'estereo' : who} disabled={off} onChange={(e) => pick(e.target.value)}>{LANES.map((l) => <option key={l} value={l} disabled={taken.includes(l)}>{label(l)}</option>)}{pair && (i === 0 || off) && <option value="estereo">Estéreo: 1 y 2 juntas</option>}{!lone && <option value="">Nada</option>}</select><span className="cn-bar" aria-hidden="true" ref={bar}>{Array.from({ length: 28 }, (_, k) => <i key={k} />)}</span><em className={cls} aria-live="polite">{t}</em></div>;
 }
 
 const STEPS = [['buscar', 'Enchufar'], ['prueba', 'Probar'], ['medir', 'Medir'], ['listo', 'Listo']], USES = ['Canales del DAW', 'Práctica', 'Cántalo', 'Looper', 'Consola en vivo'];
@@ -54,7 +54,7 @@ const WHY = (e) => e?.name === 'NotAllowedError' ? 'El navegador no tiene permis
 
 function Ventana({ close }) {
   useSyncExternalStore((f) => { ears.add(f); return () => ears.delete(f); }, () => n);
-  const old = E().gear(), [at, setAt] = useState('abre'), [all, setAll] = useState([]), [dev, setDev] = useState(null), [into, setInto] = useState(old?.in || ['voz', 'guitarra']), [two, setTwo] = useState(false), [node, setNode] = useState(null), [no, setNo] = useState(''), [busy, setBusy] = useState(false), [hit, setHit] = useState(-1), [keys, setKeys] = useState(''), [learn, setLearn] = useState(false), [pedal, setPedal] = useState(old?.pedal || null);
+  const old = E().gear(), [at, setAt] = useState('abre'), [all, setAll] = useState([]), [dev, setDev] = useState(null), [into, setInto] = useState(old?.in || ['voz', 'guitarra']), [count, setCount] = useState(1), [node, setNode] = useState(null), [no, setNo] = useState(''), [busy, setBusy] = useState(false), [hit, setHit] = useState(-1), [keys, setKeys] = useState(''), [learn, setLearn] = useState(false), [pedal, setPedal] = useState(old?.pedal || null);
   const box = useRef(null), live = useRef({ stream: null, src: null }), turn = useRef(0), step = useRef(at); step.current = at; const devRef = useRef(dev); devRef.current = dev;
   const drop = () => { const l = live.current; turn.current++; try { l.src?.disconnect(); } catch (_) {} l.stream?.getTracks().forEach((t) => { t.onended = null; t.stop(); }); live.current = { stream: null, src: null }; setNode(null); };
   const list = async () => { const l = real(await E().list()).filter((d) => d.label); setAll(l); return l; };
@@ -64,8 +64,8 @@ function Ventana({ close }) {
       const s = await E().hear(d?.id || '', true); if (mine !== turn.current) { s.getTracks().forEach((t) => t.stop()); return; }
       const t = s.getAudioTracks()[0], set = t.getSettings?.() || {}, l = await list(); if (mine !== turn.current) { s.getTracks().forEach((q) => q.stop()); return; }
       const it = l.find((x) => x.id === set.deviceId) || l.find((x) => x.label === t.label) || l.find((x) => set.groupId && x.group === set.groupId) || d || { id: '', label: t.label, name: E().name(s), order: 2 };
-      await ctx().resume(); const src = ctx().createMediaStreamSource(s), cut = ctx().createChannelSplitter(2); src.connect(cut); live.current = { stream: s, src }; t.onended = gone;
-      const pair = (set.channelCount || 1) > 1 && wired(it); setTwo(pair); if (!pair) setInto(([a]) => [a && a !== 'estereo' ? a : 'voz', '']); else if (it.label !== old?.label) setInto(([a, b]) => [a || 'voz', a === 'estereo' ? '' : b || (a === 'guitarra' ? 'voz' : 'guitarra')]);
+      await ctx().resume(); const some = W.Studio936Entradas?.cuantas?.(s) || ((set.channelCount || 1) > 1 ? 2 : 1), src = some > 2 ? W.Studio936Entradas.toda(ctx(), s) : ctx().createMediaStreamSource(s), cut = ctx().createChannelSplitter(Math.max(2, some)); src.connect(cut); live.current = { stream: s, src }; t.onended = gone;
+      const pair = some > 1 && wired(it); setCount(pair ? some : 1); if (pair && some > 2) setInto((l) => it.label === old?.label ? l : Array.from({ length: some }, (_, k) => ['voz', 'guitarra'][k] || '')); else if (!pair) setInto(([a]) => [a && a !== 'estereo' ? a : 'voz', '']); else if (it.label !== old?.label) setInto(([a, b = '']) => [a || 'voz', a === 'estereo' ? '' : b || (a === 'guitarra' ? 'voz' : 'guitarra')]);
       setDev(it); setNode(cut); setAt(next || 'prueba');
     } catch (e) { console.warn('[Conectar]', e); if (mine === turn.current) { setNo(WHY(e)); setAt((w) => (w === 'abre' ? 'buscar' : w)); } } finally { if (mine === turn.current) setBusy(false); }
   }
@@ -104,7 +104,7 @@ function Ventana({ close }) {
       <ol className="cn-steps" aria-label="Pasos">{STEPS.map(([k, t], i) => { const done = i < now || at === 'listo'; return <li key={k} className={done ? 'done' : i === now ? 'now' : ''} aria-current={i === now ? 'step' : undefined}><i>{done ? <I n="ok" /> : i + 1}</i>{t}</li>; })}</ol>
       <button type="button" className="cn-b x" aria-label="Cerrar" onClick={leave}><I n="cierra" /></button></div>
     <section className={'cn-path' + (found ? ' is-found' : '') + (lost ? ' is-lost' : '') + (at === 'prueba' || at === 'listo' ? ' is-live' : '')} aria-label="Por dónde pasa el sonido">
-      <figure><div className="cn-draw duo">{arts.slice(0, 2).map((k) => <Art key={k} k={k} />)}</div><figcaption><b>Lo que tocas</b><span>{found ? used.map((x, i) => (i ? label(x).toLowerCase() : label(x))).join(' y ') || (into.includes('estereo') ? 'Entradas 1 y 2 juntas' : 'Nada todavía') : 'Voz, guitarra, bajo, teclado'}</span></figcaption></figure><i className="cn-wire" />
+      <figure><div className="cn-draw duo">{arts.slice(0, 2).map((k) => <Art key={k} k={k} />)}</div><figcaption><b>Lo que tocas</b><span>{found ? used.map((x, i) => (i ? label(x).toLowerCase() : label(x))).reduce((a, x, i, l) => a + (i ? i === l.length - 1 ? ' y ' : ', ' : '') + x, '') || (into.includes('estereo') ? 'Entradas 1 y 2 juntas' : 'Nada todavía') : 'Voz, guitarra, bajo, teclado'}</span></figcaption></figure><i className="cn-wire" />
       <figure className="gear"><div className="cn-draw">{own ? <Own /> : /flow/i.test(name) || !dev ? <Mixer /> : <Card />}</div><figcaption><b>{dev && at !== 'buscar' && at !== 'cual' ? (own ? `Micrófono del ${BOX}` : name) : 'Tu equipo'}</b><span>{found ? <><I n="ok" />Conectado</> : lost ? <><I n="ojo" />Desconectado</> : 'Tarjeta de sonido o consola'}</span></figcaption></figure><i className="cn-wire" />
       <figure><div className="cn-draw"><Phones /></div><figcaption><b>Lo que oyes</b><span>{found && !own ? 'Audífonos en ' + name : 'Con audífonos'}</span></figcaption></figure>
     </section>
@@ -112,8 +112,8 @@ function Ventana({ close }) {
       {at === 'abre' && <div className="cn-say"><h2>Buscando tu equipo…</h2></div>}
       {at === 'buscar' && <><div className="cn-say"><h2>Enchufa tu equipo por USB</h2><p>{no ? <span className="cn-no" role="alert">{no}</span> : 'Conecta ahí mismo tus audífonos. La primera vez, el navegador te pide permiso para oír.'}</p></div><div className="cn-acts"><Btn main n="va" disabled={busy} onClick={find}>Ya lo conecté</Btn><Btn n="mic" disabled={busy} onClick={solo}>Solo este {BOX}</Btn></div></>}
       {at === 'cual' && <><div className="cn-say"><h2>¿Por dónde entra tu sonido?</h2>{no && <p className="cn-no" role="alert">{no}</p>}</div><div className="cn-pick">{all.map((d) => <button type="button" key={d.id} className="cn-dev" disabled={busy} onClick={() => hear(d)}><I n={wired(d) ? 'va' : 'mic'} /><span><b>{d.name}</b>{d.text}</span></button>)}</div></>}
-      {at === 'prueba' && <><div className="cn-say"><h2>{two ? 'Canta y toca' : 'Canta algo'}</h2><p>{no ? <span className="cn-no" role="alert">{no}</span> : two ? 'Di qué hay en cada entrada. Cada una graba en su propio canal.' : 'Si la barra se mueve, te oigo. Usa audífonos para que la música no se meta en tu voz.'}</p></div>
-        <div className="cn-inputs">{(two ? [0, 1] : [0]).map((i) => <Input key={i} i={i} node={node} who={into[i]} taken={into[1 - i]} lone={!two} stereo={into[0] === 'estereo'} pick={(v) => setInto(v === 'estereo' ? ['estereo', ''] : i ? [into[0], v] : [v, into[1]])} />)}</div>
+      {at === 'prueba' && <><div className="cn-say"><h2>{count > 1 ? 'Canta y toca' : 'Canta algo'}</h2><p>{no ? <span className="cn-no" role="alert">{no}</span> : count > 1 ? 'Di qué hay en cada entrada. Cada una graba en su propio canal' + (count > 2 ? ', todas a la vez.' : '.') : 'Si la barra se mueve, te oigo. Usa audífonos para que la música no se meta en tu voz.'}</p></div>
+        <div className={'cn-inputs' + (count > 2 ? ' is-many' : '')}>{Array.from({ length: count }, (_, i) => i).map((i) => <Input key={i} i={i} node={node} who={into[i] || ''} taken={into.filter((_, k) => k !== i)} lone={count < 2} pair={count === 2} stereo={into[0] === 'estereo'} pick={(v) => setInto(v === 'estereo' ? ['estereo', ''] : Array.from({ length: Math.max(2, count) }, (_, k) => (k === i ? v : into[k] || '')))} />)}</div>
         <div className="cn-acts"><Btn main n="va" disabled={!into.some(Boolean)} onClick={good}>Suena bien</Btn><Btn n="otra" onClick={again}>Usar otro equipo</Btn></div></>}
       {at === 'medir' && <><div className="cn-say"><h2>{hit >= 0 ? 'Oyendo los golpes' : 'Acerca un audífono al micrófono'}</h2><p>{no ? <span className="cn-no" role="alert">{no}</span> : hit >= 0 ? 'No hagas ruido. Son cinco segundos.' : 'Suenan ocho golpes cortos y mido cuánto tarda tu equipo. Así lo que grabes cae a tiempo con la música.'}</p></div>
         <div className="cn-beats" role="img" aria-label={`${hit + 1} de ${HITS} golpes`}>{Array.from({ length: HITS }, (_, i) => <i key={i} className={i < hit ? 'was' : i === hit ? 'now' : ''} />)}</div>

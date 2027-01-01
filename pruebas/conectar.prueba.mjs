@@ -9,6 +9,7 @@ for (const rate of [44100, 48000]) { const a = mic(rate, .083, .08, .004), mute 
 const g = { in: ['voz', 'guitarra'] }, both = [{ lane: 'voz', side: 0 }, { lane: 'guitarra', side: 1 }];
 assert.deepStrictEqual(split(g, 'voz'), both); assert.deepStrictEqual(split(g, 'guitarra'), both); assert.deepStrictEqual(split(g, 'voz2'), [{ lane: 'voz2', side: 0 }]); assert.strictEqual(split(g, 'bajo'), null);
 assert.deepStrictEqual(split({ in: ['', 'bajo'] }, 'piano'), [{ lane: 'piano', side: 1 }]); assert.strictEqual(split({ in: ['estereo', ''] }, 'piano'), null); assert.strictEqual(split(null, 'voz'), null);
+const diez = { in: ['voz', '', 'bajo', '', '', '', '', '', '', 'guitarra'] }; assert.deepStrictEqual(split(diez, 'bajo'), [{ lane: 'voz', side: 0 }, { lane: 'bajo', side: 2 }, { lane: 'guitarra', side: 9 }]); // la tarjeta completa, en la aplicación de Windows y Mac
 // La medida manda; lo que la persona ajuste después se suma
 const m = { late: .1, out: .03, nudge: 20 }; assert(Math.abs(lateness({ out: .03, gauge: m, nudge: 20 }) - .1) < 1e-9); assert(Math.abs(lateness({ out: .03, gauge: m, nudge: 35 }) - .115) < 1e-9);
 // El pedal y el teclado

@@ -6,6 +6,8 @@
   // Nombre corto y qué esperar de cada entrada, según lo que dice el equipo.
   function about(label) {
     const t = String(label || '').trim(), is = (r) => r.test(t);
+    if (is(/ · Todas las entradas$/)) return { name: t.replace(/^.*flow ?8.*? · /i, 'Flow 8 · ').replace(/ las entradas$/, ''), text: 'Cada entrada en su canal, como lo dejaste en «Conectar»', order: 0, whole: true };
+    if (is(/ · Entradas? \d+( y \d+)?$/)) return { name: t.replace(/^.*flow ?8.*? · /i, 'Flow 8 · '), text: / y /.test(t) ? 'Las dos juntas, en estéreo' : 'Solo lo que está conectado ahí', order: 0 }; // la aplicación de Windows y Mac las da por separado
     if (is(/flow ?8/i)) return { name: 'Flow 8', text: 'Por USB: lo que tengas conectado a la consola, con tus pedales', order: 0 };
     if (is(/stereo mix|mezcla est|what u hear|loopback|blackhole|cable output/i)) return { name: t, text: 'Lo que suena en el computador, no tu voz', order: 4 };
     if (is(/hands-?free|manos libres|bluetooth|airpods|buds/i)) return { name: t, text: 'Bluetooth: mientras grabas, tus audífonos pueden sonar a llamada', order: 3 };
@@ -81,9 +83,9 @@
         if (mine !== turn || !me.open) { stop(s); return; } stream = s; const real = s.getAudioTracks()[0]?.getSettings?.().deviceId; if (real && real !== 'default') now = real; go.disabled = false; await draw(); if (mine === turn && me.open) meter();
       }
       async function draw() {
-        all = await list(); const named = all.filter((d) => d.label); rows.replaceChildren(); if (named.length && !all.some((d) => d.id === now)) { const t = stream?.getAudioTracks()[0], group = t?.getSettings?.().groupId; now = (all.find((d) => d.label === t?.label.replace(/^[^-]*- /, '')) || all.find((d) => group && d.group === group) || {}).id || now; }
+        all = await list(); const mine = gear()?.label, named = all.filter((d) => d.label && (!d.whole || d.label === mine)); rows.replaceChildren(); if (named.length && !all.some((d) => d.id === now)) { const t = stream?.getAudioTracks()[0], group = t?.getSettings?.().groupId; now = (all.find((d) => d.label === t?.label.replace(/^[^-]*- /, '')) || all.find((d) => group && d.group === group) || {}).id || now; }
         named.forEach((d) => { const l = el('label'), r = el('input'), t = el('span'); r.type = 'radio'; r.name = 's936en'; r.checked = d.id === now; r.onchange = () => use(d.id); t.append(el('b', '', d.name), el('span', '', d.text)); l.append(r, t); rows.append(l); });
-        if (!named.some((d) => d.name === 'Flow 8')) rows.append(el('p', '', '¿Falta el Flow 8? Conéctalo por USB y préndelo: aparece aquí solo.'));
+        if (!named.some((d) => /^Flow 8/.test(d.name))) rows.append(el('p', '', '¿Falta el Flow 8? Conéctalo por USB y préndelo: aparece aquí solo.'));
       }
       const plugged = async () => { const had = now; await draw(); if (!all.some((d) => d.id === had) && all[0] && me.open) use(all[0].id); };
       if (what.mute) { const l = el('label'), c = el('input'); c.type = 'checkbox'; c.checked = what.mute.get(); c.onchange = () => what.mute.set(c.checked); l.append(c, el('span', '', 'Callar los músicos mientras grabo')); more.append(l); }
@@ -91,7 +93,7 @@
       end.append(button('Cancelar', () => me.close()), go); inn.append(el('h2', '', what.title), rows, ear); if (more.childElementCount) inn.append(more); inn.append(end); me.append(inn);
       me.addEventListener('keydown', (e) => e.stopPropagation()); media().addEventListener?.('devicechange', plugged);
       me.addEventListener('close', () => { turn++; deaf(); media().removeEventListener?.('devicechange', plugged); if (stream && stream !== out) stop(stream); me.remove(); if (box === me) box = null; ok(out); });
-      document.body.append(me); me.showModal(); go.disabled = true; list().then((l) => { all = l; const s = find(l, saved()); use(s ? s.id : l.find((d) => d.label && d.order === 0)?.id || ''); });
+      document.body.append(me); me.showModal(); go.disabled = true; list().then((l) => { all = l; const s = find(l, saved()); use(s ? s.id : l.find((d) => d.label && d.order === 0 && !d.whole)?.id || ''); });
     });
   }
   // Para grabar: pregunta si hace falta y entrega el micrófono abierto. null: la persona canceló.
