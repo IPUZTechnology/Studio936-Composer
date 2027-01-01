@@ -15,18 +15,20 @@
   media.enumerateDevices = async () => { const [a, b] = await Promise.all([lista(), aparatos()]); return [...a, ...b.flatMap(puertos)]; };
   addEventListener('message', (e) => { if (e.source !== root || !e.data || !e.data.s936puerto) return; const f = esperan.get(e.data.s936puerto); esperan.delete(e.data.s936puerto); f?.(e.ports[0]); });
 
+  // Cuánto colchón necesita este equipo con esta tarjeta para que no haya huecos. Se aprende una vez; si sobra, se va bajando.
+  const CLAVE = 's936_escritorio_colchon_v1', sabido = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || {}; } catch (_) { return {}; } }, aprende = (id, v) => { try { localStorage.setItem(CLAVE, JSON.stringify({ ...sabido(), [id]: Math.round(v * 1e4) / 1e4 })); } catch (_) {} };
   const falla = (n, t) => { throw new DOMException(t, n); };
   async function aparato(id) {
     if (abiertos.has(id)) return abiertos.get(id);
     const p = (async () => {
       ctx = ctx || new AudioContext({ latencyHint: 'interactive' }); await ctx.resume(); await (listo = listo || ctx.audioWorklet.addModule('/_escritorio/reloj-worklet.js'));
       const n = ++toma, puerto = new Promise((ok) => esperan.set(n, ok)), r = await E.sonido.abre({ id, tasa: ctx.sampleRate, toma: n }); if (r.mal) { esperan.delete(n); falla(r.mal === 'permiso' ? 'NotAllowedError' : r.mal === 'no-esta' ? 'NotFoundError' : 'NotReadableError', String(r.mal)); }
-      const nodo = new AudioWorkletNode(ctx, 's936-reloj', { numberOfInputs: 0, outputChannelCount: [r.canales], processorOptions: r }), parte = ctx.createChannelSplitter(r.canales), a = { id, ...r, nodo, parte, usos: new Set(), colchon: (r.bloque * 1.5 + 128) / r.tasa + .008, faltas: 0 };
-      nodo.port.onmessage = (e) => Object.assign(a, e.data); nodo.connect(parte); const q = await puerto; nodo.port.postMessage({ puerto: true }, [q]); return a;
+      const nodo = new AudioWorkletNode(ctx, 's936-reloj', { numberOfInputs: 0, outputChannelCount: [r.canales], processorOptions: { ...r, aprendido: sabido()[id] || 0 } }), parte = ctx.createChannelSplitter(r.canales), a = { id, ...r, nodo, parte, usos: new Set(), colchon: Math.max((r.bloque * 1.5 + 128) / r.tasa + .008, Math.min(.12, sabido()[id] || 0)), faltas: 0, desde: Date.now() };
+      nodo.port.onmessage = (e) => { Object.assign(a, e.data); if (e.data.aprende) aprende(id, e.data.aprende); }; nodo.connect(parte); const q = await puerto; nodo.port.postMessage({ puerto: true }, [q]); return a;
     })();
     abiertos.set(id, p); p.catch(() => abiertos.delete(id)); return p;
   }
-  function suelta(a, u) { if (!a.usos.delete(u)) return; clearInterval(u.mira); u.sale.disconnect(); if (a.usos.size) return; abiertos.delete(a.id); a.nodo.port.postMessage({ fin: true }); a.nodo.disconnect(); E.sonido.cierra(a.toma); }
+  function suelta(a, u) { if (!a.usos.delete(u)) return; clearInterval(u.mira); u.sale.disconnect(); if (a.usos.size) return; if (!a.faltas && Date.now() - a.desde > 60000) aprende(a.id, (sabido()[a.id] || 0) * .9); abiertos.delete(a.id); a.nodo.port.postMessage({ fin: true }); a.nodo.disconnect(); E.sonido.cierra(a.toma); }
   async function abre(codigo) {
     const m = /^s936:(.+)\|(\d+)\+(\d+)$/.exec(codigo), d = m && (await aparatos()).find((x) => x.id === m[1]); if (!d || +m[2] + +m[3] > d.canales) falla('NotFoundError', 'Esa entrada no está conectada');
     const a = await aparato(d.id), desde = +m[2], n = +m[3], junta = ctx.createChannelMerger(n), sale = ctx.createMediaStreamDestination(); sale.channelCount = n; sale.channelCountMode = 'explicit'; sale.channelInterpretation = 'discrete';

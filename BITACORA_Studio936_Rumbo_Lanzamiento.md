@@ -1421,7 +1421,9 @@ Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, e
 - **Las canciones también en el disco:** cada vez que se guarda en la Librería queda una copia `.s936`, con sus grabaciones, en `Documentos/Studio 9-36`. La de antes pasa a «Versiones anteriores». Con doble clic se abre.
 - **La cuenta es la misma.** El servidor no cambió.
 - **Lo que todavía no gana:** oírse mientras se canta sigue saliendo por el motor de Chrome, con su mismo retraso. Entrar por ASIO suma unos 25 ms de colchón, que la grabación descuenta. No se actualiza sola.
-- **Probado** en Linux con una tarjeta simulada de 10 entradas: cada una trae solo lo suyo, la pareja queda en estéreo y el ● graba la entrada escogida; cuenta con un servidor de mentira; guardar, renombrar, doble clic y reabrir. Las mismas pruebas pasaron con el paquete de Windows por dentro. En un Windows simulado (Wine) el lector de sonido carga, pero la ventana no se dibujó y el instalador no terminó.
-- **Sin probar:** un Windows y un Mac de verdad, el Flow 8 y el oído del Owner.
+- **Sin huecos:** cada equipo necesita un colchón distinto. Si llega a faltar sonido, lo agranda y lo recuerda para la próxima vez.
+- **Probado** en Linux con una tarjeta simulada de 10 entradas: cada una trae solo lo suyo, la pareja queda en estéreo y el ● graba la entrada escogida; cuenta con un servidor de mentira; guardar, renombrar, doble clic y reabrir.
+- **Probado en un Windows y un Mac de verdad** (máquinas de GitHub, `.github/workflows/escritorio.yml`): se instala con doble clic, abre, separa las entradas de un aparato simulado, graba en un canal y deja la canción en el disco. El paquete se arma allá con la misma configuración; los instaladores no se suben, porque el repositorio es público.
+- **Sin probar:** los avisos de «sin firma», el Flow 8 (ni con su controlador ASIO), un Mac con Intel y el oído del Owner.
 - **Antes de vender:** firma de Apple y de Windows, y el acuerdo gratuito de Steinberg por ASIO. Lista en `escritorio/LEEME.md`, créditos en `escritorio/CREDITOS.md`.
 - En el estudio solo cambió `js/entrada.js`, para decir bien el nombre de cada entrada.

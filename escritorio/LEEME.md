@@ -8,6 +8,8 @@ El mismo estudio de la página, en una ventana propia. `herramientas/armar.js` c
   - Desde Linux, los de Mac necesitan `rcodesign` (`cargo install apple-codesign`; ruta en `RCODESIGN`) para el sello local. Un Mac con chip de Apple no abre nada sin sello.
 - **Probar:** `node pruebas/reloj.prueba.js`, `node pruebas/piezas.prueba.js`, y con pantalla: `. pruebas/tarjeta.sh && xvfb-run -a -s "-screen 0 1600x1000x24" node pruebas/escritorio.prueba.js` (y `cuenta.prueba.js`). `ASAR=ruta/app.asar` prueba lo ya empacado.
 
+  - Cada cambio aquí se prueba también en un Windows y un Mac de GitHub (`.github/workflows/escritorio.yml`, `pruebas/instalada.prueba.js`). Deja fotos y registros, nunca instaladores.
+
 ## Cómo está hecho
 - `src/principal.js`: la ventana, el menú, los archivos y la cuenta. `src/puente.js`: lo único que la página puede pedirle al equipo.
 - `src/sonido.js`: lee la tarjeta con todos sus canales, en un proceso aparte. `src/aparatos.js`: cuáles se ofrecen.
