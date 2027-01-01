@@ -16,17 +16,18 @@ function channel(w, x, bits) {
   const po = n === BLOCK ? 4 : 0, size = n >> po; w.put(1, 2); w.put(po, 4);
   for (let p = 0, at = 0; p < 1 << po; p++) { const len = size - (p ? 0 : order); let sum = 0; for (let i = at; i < at + len; i++) sum += left[i]; let k = 0; while (k < 24 && len * 2 ** (k + 1) < sum + len / 2) k++; w.put(k, 5); for (const end = at + len; at < end; at++) { const v = left[at]; w.zeros(v >>> k); w.put(1, 1); if (k) w.put(v & ((1 << k) - 1), k); } }
 }
-export function flac(rate, total) {
-  const parts = []; let count = 0, wait = [new Int16Array(0), new Int16Array(0)];
-  const head = writer(); [0x66, 0x4c, 0x61, 0x43, 0x80, 0, 0, 34].forEach((v) => head.put(v, 8)); head.put(BLOCK, 16); head.put(BLOCK, 16); head.put(0, 24); head.put(0, 24); head.put(rate, 20); head.put(1, 3); head.put(15, 5); head.put(Math.floor(total / 2 ** 32), 4); head.put(total >>> 0, 32); for (let i = 0; i < 16; i++) head.put(0, 8); parts.push(head.done());
+// deep: { bits: 16 o 24, chans: 1 o 2 }. Con 24 bits queda idéntico a lo que se grabó, muestra por muestra.
+export function flac(rate, total, { bits = 16, chans = 2 } = {}) {
+  const Ints = bits > 16 ? Int32Array : Int16Array, parts = []; let count = 0, wait = [new Ints(0), new Ints(0)];
+  const head = writer(); [0x66, 0x4c, 0x61, 0x43, 0x80, 0, 0, 34].forEach((v) => head.put(v, 8)); head.put(BLOCK, 16); head.put(BLOCK, 16); head.put(0, 24); head.put(0, 24); head.put(rate, 20); head.put(chans - 1, 3); head.put(bits - 1, 5); head.put(Math.floor(total / 2 ** 32), 4); head.put(total >>> 0, 32); for (let i = 0; i < 16; i++) head.put(0, 8); parts.push(head.done());
   function frame(l, r) {
-    const n = l.length, w = writer(), side = new Int32Array(n), mid = new Int32Array(n); let a = 0, b = 0; for (let i = 0; i < n; i++) { side[i] = l[i] - r[i]; mid[i] = (l[i] + r[i]) >> 1; if (i) { a += Math.abs(r[i] - r[i - 1]); b += Math.abs(side[i] - side[i - 1]); } } const ms = b < a;
-    w.put(0xfff8, 16); w.put(7, 4); w.put({ 44100: 9, 48000: 10 }[rate] || 0, 4); w.put(ms ? 10 : 1, 4); w.put(4, 3); w.put(0, 1); // tamaño al final de la cabecera; la frecuencia va aquí también, porque hay lectores (WebKit con GStreamer) que no la buscan en la del archivo
+    const n = l.length, w = writer(), side = new Int32Array(n), mid = new Int32Array(n); let a = 0, b = 0; if (chans > 1) for (let i = 0; i < n; i++) { side[i] = l[i] - r[i]; mid[i] = (l[i] + r[i]) >> 1; if (i) { a += Math.abs(r[i] - r[i - 1]); b += Math.abs(side[i] - side[i - 1]); } } const ms = b < a;
+    w.put(0xfff8, 16); w.put(7, 4); w.put({ 44100: 9, 48000: 10 }[rate] || 0, 4); w.put(chans < 2 ? 0 : ms ? 10 : 1, 4); w.put(bits > 16 ? 6 : 4, 3); w.put(0, 1); // tamaño al final de la cabecera; la frecuencia va aquí también, porque hay lectores (WebKit con GStreamer) que no la buscan en la del archivo
     if (count < 128) w.put(count, 8); else if (count < 2048) { w.put(0xc0 | count >> 6, 8); w.put(0x80 | count & 63, 8); } else { w.put(0xe0 | count >> 12, 8); w.put(0x80 | count >> 6 & 63, 8); w.put(0x80 | count & 63, 8); } count++;
-    w.put(n - 1, 16); w.crc8(); if (ms) { channel(w, mid, 16); channel(w, side, 17); } else { channel(w, l, 16); channel(w, r, 16); } w.pad(); w.crc16(); parts.push(w.done());
+    w.put(n - 1, 16); w.crc8(); if (ms) { channel(w, mid, bits); channel(w, side, bits + 1); } else { channel(w, l, bits); if (chans > 1) channel(w, r, bits); } w.pad(); w.crc16(); parts.push(w.done());
   }
   return {
-    add(l, r) { const j = (a, b) => { const o = new Int16Array(a.length + b.length); o.set(a); o.set(b, a.length); return o; }, L = j(wait[0], l), R = j(wait[1], r); let i = 0; for (; i + BLOCK <= L.length; i += BLOCK) frame(L.subarray(i, i + BLOCK), R.subarray(i, i + BLOCK)); wait = [L.slice(i), R.slice(i)]; },
+    add(l, r) { const j = (a, b) => { const o = new Ints(a.length + b.length); o.set(a); o.set(b, a.length); return o; }, L = j(wait[0], l), R = chans > 1 ? j(wait[1], r) : L; let i = 0; for (; i + BLOCK <= L.length; i += BLOCK) frame(L.subarray(i, i + BLOCK), R.subarray(i, i + BLOCK)); wait = [L.slice(i), R.slice(i)]; },
     end() { if (wait[0].length) frame(wait[0], wait[1]); return new Blob(parts, { type: 'audio/flac' }); },
   };
 }

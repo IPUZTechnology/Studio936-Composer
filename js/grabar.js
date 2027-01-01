@@ -3,7 +3,7 @@
 // Primero las cuentas (se prueban en pruebas/grabar.prueba.js) y después el micrófono.
 (function (root) {
   'use strict';
-  const BLOCK = 5; // segundos que se juntan antes de soltarlos de la memoria
+  const BLOCK = 2; // segundos que se juntan antes de soltarlos de la memoria y dejarlos en el disco (js/rescate.js)
 
   // ── Muestras ──
   function pack(x) { // Float32 a 24 bits
@@ -63,18 +63,19 @@ process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;
     const src = ctx.createMediaStreamSource(stream), tap = new AudioWorkletNode(ctx, 's936-grabar', { numberOfOutputs: 1, channelCount: 2, channelCountMode: 'explicit' }), hush = ctx.createGain(), rate = ctx.sampleRate;
     const L = [], R = [], energy = [0, 0]; let t0 = null, a = [], b = [], n = 0, frames = 0, peak = 0, same = true, tops = [0, 0], done = null;
     const join = (l) => { const x = new Float32Array(n); let p = 0; l.forEach((c) => { x.set(c, p); p += c.length; }); return x; };
-    const flush = () => { if (!n) return; L.push(new Blob([pack(join(a))])); R.push(new Blob([pack(join(b))])); frames += n; a = []; b = []; n = 0; };
+    const flush = () => { if (!n) return; const bits = [pack(join(a)), pack(join(b))]; L.push(new Blob([bits[0]])); R.push(new Blob([bits[1]])); api.keep?.({ sides: bits.map((x) => x.buffer), frames: n, t0, tops: [...tops], energy: [...energy], same }); frames += n; a = []; b = []; n = 0; };
     tap.port.onmessage = ({ data: d }) => {
       if (d.end) { done?.(); return; } if (t0 === null) t0 = d.t;
       for (let i = 0; i < d.a.length; i++) { const x = d.a[i], y = d.b[i], p = Math.abs(x), q = Math.abs(y); if (p > tops[0]) tops[0] = p; if (q > tops[1]) tops[1] = q; energy[0] += x * x; energy[1] += y * y; if (same && Math.abs(x - y) > 1e-6) same = false; }
       a.push(d.a); b.push(d.b); n += d.a.length; if (n >= BLOCK * rate) flush();
     };
     hush.gain.value = 0; src.connect(tap); tap.connect(hush); hush.connect(ctx.destination);
-    return { async end(pick) {
+    // keep(pedazo): lo pone js/rescate.js, para ir dejando en el disco lo que entra. flush: que lo último quede ya.
+    const api = { keep: null, flush: () => flush(), async end(pick) {
       await new Promise((ok) => { done = ok; tap.port.postMessage(0); setTimeout(ok, 600); }); tap.port.onmessage = null; [src, tap, hush].forEach((x) => { try { x.disconnect(); } catch (_) {} }); flush();
       peak = Math.max(...tops); const one = pick === 0 || pick === 1, way = one ? (pick ? 'r' : 'l') : sides(energy, same), tapes = [L, R].map((l, i) => ({ pcm: new Blob(l), peak: tops[i], chans: 1 })), parts = way === 'r' ? R : L; if (pick !== 'dos' && way === 'lr') for (let i = 0; i < L.length; i++) { const [l, r] = await Promise.all([L[i].arrayBuffer(), R[i].arrayBuffer()]); parts[i] = new Blob([weave(new Uint8Array(l), new Uint8Array(r))]); }
       return { t0: t0 ?? ctx.currentTime, rate, chans: way === 'lr' && pick !== 'dos' ? 2 : 1, frames, dur: frames / rate, peak: one ? tops[pick] : peak, pcm: new Blob(parts), same, tapes: pick === 'dos' ? tapes : null };
-    } };
+    } }; return api;
   }
   // El retraso de este equipo. Si se midió en la Consola con esta entrada, se usa esa medida.
   function late(ctx, stream) {
@@ -83,7 +84,8 @@ process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;
   }
   // Lo mismo sin el ajuste de la persona, para quien lo suma aparte (Mi voz, Tus capas, Looper).
   const base = (ctx, stream) => late(ctx, stream) - (Number((() => { try { return JSON.parse(localStorage.getItem('s936_capas_gusto_v1')).late; } catch (_) { return 0; } })()) || 0) / 1000;
-  // La nube recibe hasta 25 MB por toma. Una más grande viaja en FLAC, que pesa menos y tampoco pierde al comprimir; en el equipo queda la de 24 bits.
+  // La nube recibe hasta 25 MB por toma. Una más grande viaja en FLAC de 24 bits, idéntica (exact). Si ni así cabe (más de unos 5 minutos de una voz sin parar),
+  // va esta copia de 16 bits para no esperar, y la original completa sube por pedazos con «Mi nube» (js/respaldo.js).
   async function light(blob) {
     const v = new DataView(await blob.slice(0, 44).arrayBuffer()); if (v.getUint32(0) !== 0x52494646 || v.getUint16(34, true) !== 24) return blob;
     const { flac } = await import(new URL('js/separar-flac.js', document.baseURI).href), chans = v.getUint16(22, true), rate = v.getUint32(24, true), w = chans * 3, total = Math.floor(v.getUint32(40, true) / w), file = flac(rate, total), step = rate * 2;
@@ -93,5 +95,15 @@ process(i){if(this.off)return false;if(this.at===undefined)this.at=currentFrame;
     }
     return file.end();
   }
-  root.Studio936Grabar = { start, late, base, wav, share, laps, minus, light };
+  // La misma grabación de 24 bits en FLAC: idéntica, muestra por muestra, y pesa menos. Null si no es un WAV de 24 bits.
+  async function exact(blob) {
+    const v = new DataView(await blob.slice(0, 44).arrayBuffer()); if (v.byteLength < 44 || v.getUint32(0) !== 0x52494646 || v.getUint16(34, true) !== 24) return null;
+    const { flac } = await import(new URL('js/separar-flac.js', document.baseURI).href), chans = v.getUint16(22, true), rate = v.getUint32(24, true), w = chans * 3, total = Math.floor(v.getUint32(40, true) / w); if (chans > 2 || total >= 2 ** 32) return null; const file = flac(rate, total, { bits: 24, chans }), step = rate;
+    for (let i = 0; i < total; i += step) {
+      const d = new DataView(await blob.slice(44 + i * w, 44 + Math.min(total, i + step) * w).arrayBuffer()), n = d.byteLength / w, l = new Int32Array(n), r = chans > 1 ? new Int32Array(n) : l, at = (p) => (d.getInt8(p + 2) << 16) | d.getUint16(p, true);
+      for (let k = 0; k < n; k++) { l[k] = at(k * w); if (chans > 1) r[k] = at(k * w + 3); } file.add(l, r); await new Promise((ok) => setTimeout(ok, 0));
+    }
+    return file.end();
+  }
+  root.Studio936Grabar = { exact, weave, sides, start, late, base, wav, share, laps, minus, light };
 })(typeof window !== 'undefined' ? window : globalThis);
