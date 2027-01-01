@@ -9,4 +9,13 @@ for (const t of TEMAS) {
 }
 for (const d of DUDAS) assert.ok(ids.includes(d.ver) && d.es.length === 2 && d.en.length === 2);
 const have = fs.readdirSync(new URL('guia/fotos', root)).map((f) => f.replace('.webp', '')); for (const f of used) assert.ok(have.includes(f), 'falta la foto ' + f); assert.deepEqual(have.filter((f) => !used.has(f) && !M[f]), [], 'fotos que nadie usa');
-const words = JSON.stringify([TEMAS, DUDAS]); assert.ok(!/BotPenguin|Demucs|Claude|Anthropic|OpenAI|Moises/i.test(words), 'sin nombres de proveedores'); console.log('TODO BIEN');
+const words = JSON.stringify([TEMAS, DUDAS]); assert.ok(!/BotPenguin|Demucs|Claude|Anthropic|OpenAI|Moises/i.test(words), 'sin nombres de proveedores'); 
+// La guía va al día con el estudio. Una aplicación nueva necesita su tema aquí; las que dicen '' son piezas de otra pantalla.
+const TEMA = { acordes: 'componer', caja: 'caja', caliope: 'caliope', cantalo: 'cantalo', conectar: 'equipo', empezar: 'empezar', escoger: 'practica', guia: '', identidad: 'artista', karaoke: 'karaoke', libreria: 'libreria', produccion: 'producir' };
+const dirs = fs.readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && fs.existsSync(new URL(d.name + '/package.json', root))).map((d) => d.name);
+for (const d of dirs) { assert.ok(d in TEMA, `«${d}» es nueva y la guía no la explica: agrega su tema en guia/src/temas.mjs y anótala aquí`); assert.ok(!TEMA[d] || ids.includes(TEMA[d]), d + ': falta su tema'); }
+// Cada «botón» que nombra la guía existe con ese mismo texto en el estudio. Lo de fuera (Safari) va aquí.
+const DE_FUERA = ['Agregar a inicio'], code = [], lee = (u) => { for (const d of fs.readdirSync(u, { withFileTypes: true })) { const at = new URL(d.name + (d.isDirectory() ? '/' : ''), u); if (d.isDirectory()) { if (d.name !== 'node_modules') lee(at); } else if (/\.(m?js|jsx|html)$/.test(d.name) && d.name !== 'app.js') code.push(fs.readFileSync(at, 'utf8')); } };
+code.push(fs.readFileSync(new URL('index.html', root), 'utf8')); lee(new URL('js/', root)); for (const d of dirs) if (d !== 'guia') lee(new URL(d + '/', root)); const texto = code.join('\n');
+const sinBoton = [...new Set([...TEMAS, ...DUDAS].flatMap((t) => ['es', 'en'].flatMap((l) => [...JSON.stringify(t[l]).matchAll(/«([^»]+)»/g)].filter((m) => !DE_FUERA.includes(m[1]) && !texto.includes(m[1])).map((m) => (t.id || t.ver) + ': «' + m[1] + '»'))))];
+assert.deepEqual(sinBoton, [], 'la guía nombra botones que ya no dicen eso'); console.log('TODO BIEN');
