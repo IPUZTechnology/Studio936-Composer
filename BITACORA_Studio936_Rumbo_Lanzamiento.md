@@ -931,7 +931,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Pedido del Owner:** «vamos a tener todos los conectores listos». El código queda hecho; cuentas, contratos y claves se ponen al final. El detalle está en la bitácora del servidor, misma sección.
 - **Separar canales con licencia para vender** (Music AI, la empresa de Moises). `js/separar.js` tiene dos motores y el servidor dice cuál toca: con la clave puesta, en internet; sin ella, el de prueba en el equipo, igual que hoy.
 - **Pide permiso cada vez**, porque la canción sale del equipo y gasta una del plan: dice a dónde va, que se borra de allá y cuántas quedan este mes. Hasta 9 minutos por canción. Los canales quedan guardados en el equipo, igual que siempre.
-- **Cobros y tiendas:** solo servidor. La pantalla para mandar a las tiendas una canción aprobada y «Mis ganancias» están en borrador (PR 95).
+- **Cobros y tiendas:** solo servidor. La pantalla para mandar a las tiendas una canción aprobada y «Mis ganancias» tienen su propia sección.
 - **Pruebas:** `pruebas/pantalla/separar-nube.pantalla.js` (con el servidor de verdad y un Music AI de mentira; 1864 y 390) y `separar.pantalla.js`, que sigue igual. **Sin probar:** Music AI de verdad, cómo suena, una canción larga en el iPad.
 
 ## El menú de los dueños (publicado el 2027-01-01)
@@ -954,6 +954,17 @@ Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero
 - Pruebas: `pruebas/pantalla/duenos.pantalla.js` y `pruebas/pantalla/safari-duenos.js` (motor de Safari).
 - **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
 - Orden al publicar: primero el servidor, después el estudio.
+
+### Mandar a las tiendas y «Mis ganancias» (publicado el 2027-01-01)
+Rafael vio las capturas y dijo que sí a publicarlo; lo ajusta cuando lo pruebe.
+- **El camino:** el equipo aprueba en Revisión; el artista ve el reparto en «Mis lanzamientos» y lo acepta; el dueño manda la canción desde Revisión, en «Respondidas», con fecha, género, idioma y su confirmación. La barra del artista llega hasta «En tiendas», con los códigos UPC e ISRC.
+- **El porcentaje del estudio no está decidido.** Se pone en los nueve puntos, «Ganancias». Mientras esté vacío, el artista ve lo mismo de hoy y nada sale de verdad. Lo que un artista ya aceptó no cambia si después se mueve la comisión.
+- **«Mis ganancias»** (dentro de «Mis lanzamientos»): por cobrar, ganado y pagado; por canción y por tienda, cuánto pagó, la parte del estudio y lo suyo; por mes; y los pagos recibidos.
+- **«Ganancias»** (dueños): se carga el CSV de la distribuidora. Como no se conoce el formato de Too Lost, la pantalla propone las columnas y el dueño las confirma, compara la suma y solo entonces guarda. Un mes escrito de forma dudosa (05/12/2026) no se adivina. El mismo archivo no entra dos veces y un reporte se puede deshacer si no se ha pagado ya.
+- **Los pagos se hacen por fuera y se anotan aquí.** Del estudio no sale dinero, y no deja anotar más de lo que se debe.
+- Una canción que ya está en las tiendas no se puede borrar: primero se retira.
+- Archivos: `libreria/src/Tiendas.jsx`, `Ganancias.jsx`, `reporte.mjs`, `tiendas.css`; en el servidor, `src/ganancias.js` y `src/tiendas.js`. Pruebas: `pruebas/reporte.prueba.mjs` y `pruebas/pantalla/tiendas.pantalla.js`.
+- **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Falta retirar una canción de las tiendas desde aquí, y los impuestos y datos para pagarle a cada artista.
 
 ### Negocio (2027-01-01, maqueta, sin aprobar)
 Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
