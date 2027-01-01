@@ -30,9 +30,14 @@
     if (last && d.credits) last.d = { ...last.d, credits: { used: d.credits.used, limit: d.credits.limit } }; return d.data;
   }
   // Un pedazo de canción (WAV de 16 kHz, un canal, hasta 40 s) y devuelve { lang, words: [[palabra, empieza, termina]] }, en segundos. El servidor no guarda el audio.
-  async function lyrics(wav, lang) {
-    let r, d; try { r = await fetch(URL_AI + '/letra' + (lang ? '?lang=' + lang : ''), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: AbortSignal.timeout(90000) }); d = await r.json(); } catch (_) { throw fail('red'); }
+  async function lyrics(wav, lang, uso) {
+    let r, d; try { r = await fetch(URL_AI + '/letra?' + new URLSearchParams({ ...(lang ? { lang } : {}), ...(uso ? { uso } : {}) }), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: AbortSignal.timeout(90000) }); d = await r.json(); } catch (_) { throw fail('red'); }
     if (!r.ok) { last = null; throw fail(d && d.error); } return d;
+  }
+  // La voz de Calíope: texto de hasta 700 letras y devuelve el audio. Gasta créditos.
+  async function voice(texto, lang, voz) {
+    const s = await state(); if (!(s.ready && s.tasks.includes('voz'))) throw fail('sin_clave'); let r; try { r = await fetch(URL_AI + '/voz', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ texto, lang, voz }), signal: AbortSignal.timeout(20000) }); } catch (_) { throw fail('red'); }
+    last = null; if (!r.ok) throw fail((await r.json().catch(() => null))?.error); return r.arrayBuffer();
   }
   // La línea de «Mi cuenta»: solo sale si la cuenta tiene IA.
   function accountLine() {
@@ -45,5 +50,5 @@
       bar.style.cssText = 'display:flex;height:6px;border-radius:6px;overflow:hidden;background:rgba(255,255,255,.12)'; fill.style.cssText = 'border-radius:6px;background:#5be8c9;width:' + Math.max(0, 100 - s.credits.used / s.credits.limit * 100) + '%'; bar.append(fill); box.append(row, bar);
     }); return box;
   }
-  root.Studio936IA = { state, ready, ask, lyrics, accountLine };
+  root.Studio936IA = { state, ready, ask, lyrics, voice, accountLine };
 })(window);

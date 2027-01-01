@@ -79,35 +79,37 @@
         if(currentUser) s936SyncCompositionsOnLogin();
     }
 
-    async function s936Login(email, password){
-        const resp = await fetch(S936_API_BASE + '/api/auth/sign-in/email', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password })
-        });
-        const data = await resp.json().catch(() => ({}));
-        if(!resp.ok) throw new Error(data.message || 'Correo o contraseña incorrectos.');
+    // Las cuentas (servidor: src/puerta.js). Con los correos prendidos, una cuenta nueva y una contraseña olvidada terminan igual:
+    // un código que llega al correo, más la contraseña. El servidor nunca dice si un correo ya tiene cuenta, y aquí tampoco se adivina.
+    const ACCOUNT_SAYS = {
+        INVALID_EMAIL_OR_PASSWORD:'Correo o contraseña incorrectos.', INVALID_EMAIL:'Revisa el correo: parece incompleto.', PASSWORD_TOO_SHORT:'La contraseña necesita al menos 8 letras o números.', PASSWORD_TOO_LONG:'Esa contraseña es demasiado larga.',
+        USER_ALREADY_EXISTS:'Ese correo ya tiene cuenta. Entra con tu contraseña.', USER_ALREADY_EXISTS_USE_ANOTHER_EMAIL:'Ese correo ya tiene cuenta. Entra con tu contraseña.', CODIGO:'Ese código no sirve o ya venció. Usa el del último correo, o pide otro.',
+        CORREO_FALLA:'Ahora mismo no están saliendo los correos. Intenta de nuevo en unos minutos.', CORREO_APAGADO:'Todavía no se pueden mandar correos desde el estudio.', SIN_SESION:'Tu sesión se cerró. Entra otra vez.'
+    };
+    async function s936Account(path, body){
+        let resp, data;
+        try { resp = await fetch(S936_API_BASE + '/api/auth/' + path, { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); data = await resp.json().catch(() => null) || {}; }
+        catch(_) { throw new Error('No hay conexión con la nube. Revisa tu internet e intenta de nuevo.'); }
+        if(resp.ok) return data;
+        const wait = Math.ceil((data.wait || 60) / 60), text = resp.status === 429 ? 'Demasiados intentos. Espera ' + (wait > 90 ? Math.ceil(wait / 60) + ' horas' : wait > 1 ? wait + ' minutos' : 'un minuto') + ' y prueba otra vez.' : ACCOUNT_SAYS[data.code] || 'Algo falló. Intenta de nuevo.';
+        throw Object.assign(new Error(text), { code: data.code });
+    }
+    function s936Entered(data){
         currentUser = data.user;
         bump(); lookOwner();
         s936SyncCompositionsOnLogin();
         return data;
     }
-
-    async function s936Register(name, email, password){
-        const resp = await fetch(S936_API_BASE + '/api/auth/sign-up/email', {
-            method: 'POST',
-            credentials: 'include',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name, email, password })
-        });
-        const data = await resp.json().catch(() => ({}));
-        if(!resp.ok) throw new Error(data.message || 'No se pudo crear la cuenta.');
-        currentUser = data.user;
-        bump(); lookOwner();
-        s936SyncCompositionsOnLogin();
-        return data;
-    }
+    const s936Login = async (email, password) => s936Entered(await s936Account('sign-in/email', { email, password }));
+    // Sin «token» la cuenta todavía no abrió: falta el código.
+    async function s936Register(name, email, password){ const data = await s936Account('sign-up/email', { name, email, password }); return data.token ? s936Entered(data) : { needsCode:true }; }
+    const s936AskCode = (email) => s936Account('email-otp/request-password-reset', { email });
+    async function s936UseCode(email, otp, password){ await s936Account('email-otp/reset-password', { email, otp, password }); return s936Login(email, password); }
+    const s936AskMine = () => s936Account('email-otp/send-verification-otp', {});
+    async function s936ConfirmMine(otp){ await s936Account('email-otp/verify-email', { otp }); if(currentUser) currentUser = { ...currentUser, emailVerified:true }; bump(); }
+    // ¿El estudio ya puede mandar correos? Si no contesta, se vuelve a preguntar la próxima vez.
+    let mailReady = false;
+    async function s936MailReady(){ if(!mailReady) try { const r = await fetch(S936_API_BASE + '/api/correo', { credentials:'include' }); mailReady = r.ok && (await r.json()).ready === true; } catch(_) {} return mailReady; }
 
     async function s936Logout(){
         try {
@@ -1455,7 +1457,7 @@
             change, remove, duplicate: duplicateComposition, publish: publishComposition, openComposition,
             saved(){ saveStore(); bump(); }, small: (f) => new Promise((ok) => resizeImageToDataUrl(f, 640, ok)), makeSound, split, linkAudio, linkedTo: audioLinkedComposition, giveFile, audioToKaraoke, audioToDaw, singKaraoke, karaokeToDaw, karaokeOf, isSplit, canSound: (id) => getCurrentOpenCompositionId() === id, soundOld: (item) => { const a = store.audios.find((x) => x.id === item.previewAudioId); return !!a && a.made === item.id && (a.own ? a.own !== soundPrint(item) : a.of !== Nube.printSong(item.project)); },
             importFiles: importAudioFiles, audioUrl, addAudio, hush, studioQuiet, addYoutube: addYoutubeFavorite, addRadio: addRadioStation, searchRadio: searchRadioStations, thumb: youtubeThumbUrl, genreLabel, playlistsUsedBy, fmtDate, fmtTime,
-            cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, syncNow: s936SyncCompositionsOnLogin,
+            cloud: cloudInfo, login: s936Login, register: s936Register, logout: s936Logout, askCode: s936AskCode, useCode: s936UseCode, askMine: s936AskMine, confirmMine: s936ConfirmMine, mailReady: s936MailReady, syncNow: s936SyncCompositionsOnLogin,
             ytSpot(n){ ytSpots.push(n); followYoutube(); return () => { ytSpots = ytSpots.filter((x) => x !== n); followYoutube(); }; }, minimize(){ mini = true; show(); }
         }
     };

@@ -82,7 +82,7 @@
         const off = await root.Studio936Bloques.listen(ctx, node, (c) => me.chunks.push(c)); me.off = off; if (run !== me || gone || !on()) { release(me); if (run === me) { run = null; state = ''; } return; }
       } catch (e) { console.warn('[Capas]', e); release(me); if (run === me) { run = null; state = ''; tell('No se pudo abrir la entrada. Dale permiso al navegador y prueba otra vez.', true); } return; }
       // Uno toca con lo que oye, y lo que se oye sale un poco tarde: se corre lo mismo para que caiga en su tiempo.
-      me.late = Math.min(.25, (ctx.outputLatency || ctx.baseLatency || 0) + (me.mic ? Number(me.stream.getAudioTracks()[0]?.getSettings?.().latency) || 0 : 0));
+      me.late = me.mic ? root.Studio936Grabar.base(ctx, me.stream) : Math.min(.25, ctx.outputLatency || ctx.baseLatency || 0);
       state = 'espera'; tell(''); if (!h.playing() && !h.start()) cancel();
     }
     function release(r) { if (!r) return; r.off?.(); try { r.src?.disconnect(); } catch (_) {} if (!r.mic) B().tapLive(null); r.stream?.getTracks().forEach((t) => t.stop()); }
