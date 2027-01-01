@@ -20,3 +20,5 @@ El mismo estudio de la página, en una ventana propia. `herramientas/armar.js` c
 - Firma: cuenta de Apple (Mac), y firma propia o tienda de Microsoft (Windows). Sin ella sale un aviso al instalar.
 - ASIO: el lector lo trae; para venderlo hay que firmar el acuerdo gratuito de Steinberg.
 - Actualizaciones: todavía no se actualiza sola. Cada versión se instala encima y conserva las canciones.
+
+Al publicarla, agregar su tema al manual (`guia/src/temas.mjs`) y anotarlo en `pruebas/guia.prueba.mjs`.
