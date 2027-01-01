@@ -902,14 +902,14 @@ window.Studio936SuiteProChart = (() => {
     return _chartPracticeBridge;
   }
 
-  function stopChartCentralPracticeBridge() {
+  function stopChartCentralPracticeBridge(ended) {
     const wasStarted = !!_chartPracticeBridge?.started;
     if (wasStarted) {
       tryBridgeCall(["stopGroove", "stopRhythm", "stopPracticeGroove", "stopChartPractice"]);
     }
     try {
       window.dispatchEvent(new CustomEvent("studio936:chart-practice-stop", {
-        detail: { centralStopped: wasStarted, version: VERSION }
+        detail: { centralStopped: wasStarted, ended: !!ended, version: VERSION }
       }));
     } catch(_) {}
     _chartPracticeBridge = { source: "interno", started: false, harmonySink: false, bpm: getCurrentChartBpm(), style: getCurrentChartStyle() };
@@ -961,7 +961,7 @@ window.Studio936SuiteProChart = (() => {
   window.addEventListener("studio936:bpm-changed", () => { clearTimeout(_bpmTimer); _bpmTimer = setTimeout(() => { if (_chartRhythmTimer) _bpmPending = true; else redrawForBpm(); }, 250); });
   window.addEventListener("studio936:chart-practice-stop", () => { if (_bpmPending) setTimeout(() => { if (_bpmPending && !_chartRhythmTimer) redrawForBpm(); }, 60); });
 
-  function stopChartRhythmConsole({ stopAudio = true, stopBridge = true, preserveResume = false } = {}) {
+  function stopChartRhythmConsole({ stopAudio = true, stopBridge = true, preserveResume = false, ended = false } = {}) {
     try { window.Studio936Orquesta?.stop(); } catch(_) {}
     if (_chartRhythmTimer) {
       clearInterval(_chartRhythmTimer);
@@ -970,7 +970,7 @@ window.Studio936SuiteProChart = (() => {
     _chartRhythmSteps = [];
     _chartRhythmIndex = 0;
     clearChartStepLight({ closeRepeat: true });
-    if (stopBridge) stopChartCentralPracticeBridge();
+    if (stopBridge) stopChartCentralPracticeBridge(ended);
     document.querySelectorAll(".s936-ch-console-btn.playing").forEach(btn => btn.classList.remove("playing"));
     document.querySelectorAll(".s936-ch-console-status").forEach(el => {
       el.textContent = "Listo";
@@ -1352,7 +1352,7 @@ window.Studio936SuiteProChart = (() => {
       // Play y Loop hacían exactamente lo mismo (repetir para siempre) —
       // no había ninguna diferencia real entre los dos botones.
       if (!_chartRhythmLoop && _chartRhythmIndex >= _chartRhythmSteps.length) {
-        stopChartRhythmConsole({}); if (_songRun && !_chartContinuousViewOn) setSheetLine(0);
+        stopChartRhythmConsole({ ended: true }); if (_songRun && !_chartContinuousViewOn) setSheetLine(0);
         return;
       }
       // Al repetir, las grabaciones de los canales también vuelven a empezar.

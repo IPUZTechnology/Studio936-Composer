@@ -20,4 +20,4 @@ body>header[data-identidad=portada] :is(.transport,.tempo-zone,.song-center){pos
 }
 @media(max-width:600px){header .id-fila{height:54px;gap:9px}#s936IdentidadFila{flex-basis:30%}body:is(#s936deck,*) header .id-fila>.song-title-input.song-title-input{letter-spacing:.2px!important}.is-fila .id-nombre{font-size:11px;overflow-wrap:normal}.is-fila.is-sello{gap:6px}}
 /* En Practicar, con el tono cambiado salen «Original» y «Dejar así»: donde no caben, el nombre les deja el lugar mientras tanto. */
-@media(min-width:1051px) and (max-width:1700px){body.s936-en:has(.s936en-cfg .is-keep)>header>#s936Identidad{visibility:hidden}}
+@media(min-width:1051px) and (max-width:2060px){body.s936-en:has(.s936en-cfg .is-keep)>header>#s936Identidad{visibility:hidden}}

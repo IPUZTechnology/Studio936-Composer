@@ -97,4 +97,5 @@ function Sala({ entra }) {
 }
 let raiz = null, caja = null;
 const tecla = (e) => { if (e.key === 'Escape') { e.stopPropagation(); X().close(); } };
-W.Studio936SintetizadorApp = { open(rol) { caja = document.createElement('div'); caja.className = 'sz-caja'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Sintetizador'); caja.addEventListener('keydown', tecla); document.body.append(caja); raiz = createRoot(caja); raiz.render(<Sala entra={rol} />); }, close() { raiz?.unmount(); caja?.remove(); raiz = caja = null; } };
+const suelta = (e) => { if (e.target === document.body) tecla(e); }; // el botón que se tocó ya no está: la tecla le llega a la página
+W.Studio936SintetizadorApp = { open(rol) { caja = document.createElement('div'); caja.className = 'sz-caja'; caja.setAttribute('role', 'dialog'); caja.setAttribute('aria-label', 'Sintetizador'); caja.addEventListener('keydown', tecla); document.addEventListener('keydown', suelta); document.body.append(caja); raiz = createRoot(caja); raiz.render(<Sala entra={rol} />); }, close() { raiz?.unmount(); caja?.remove(); document.removeEventListener('keydown', suelta); raiz = caja = null; } };
