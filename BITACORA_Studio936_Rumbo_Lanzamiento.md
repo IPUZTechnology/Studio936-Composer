@@ -1680,7 +1680,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 ## Bambuco y pasillo: el estudio cuenta en 6/8 y 3/4 (1 ene 2027, construido; espera el sí del Owner)
 
-**Pedido del Owner:** los dos ritmos, con el tiple, y a varios tempos (bambuco 90, 100 y 120; pasillo hasta 130 o 140). También que se vean junto a la cumbia: por eso el grupo «Colombianos» (cumbia, bambuco, pasillo y despecho) en Estilo y en «Empezar una canción».
+**Pedido del Owner:** los dos ritmos, con el tiple, y a varios tempos (bambuco 90, 100 y 120; pasillo hasta 130 o 140). También que se vean junto a la cumbia: van en «Latinos», en Estilo y en «Empezar una canción». Se propuso un grupo «Colombianos» y el Owner prefirió dejarlos todos en «Latinos» (1 ene 2027).
 
 - **El compás lo manda el estilo** (`js/compas.js`): bambuco en 6/8, pasillo en 3/4 y los demás en 4/4. No se guarda nada nuevo en la canción. Por dentro todo sigue en negras: los dos duran tres (doce semicorcheas) y solo cambia dónde cae el pulso. Quien necesite el compás pregunta ahí; nadie vuelve a escribir un 4 o un 16 a mano.
 - **El tempo:** `project.bpm` siempre va en negras. En 6/8 se muestra la negra con puntillo, como la cuenta el músico: 100 en pantalla son 150 por dentro. Topes: 60 a 160 pulsos en el bambuco y 60 a 220 en el pasillo.
