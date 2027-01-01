@@ -5,7 +5,6 @@ on:
     paths: ['escritorio/**', '.github/workflows/escritorio.yml']
 permissions:
   contents: read
-concurrency: { group: 'escritorio-${{ github.ref }}', cancel-in-progress: true }
 jobs:
   probar:
     strategy: { fail-fast: false, matrix: { os: [windows-latest, macos-15] } }
