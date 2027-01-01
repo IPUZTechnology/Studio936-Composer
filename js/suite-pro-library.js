@@ -917,7 +917,13 @@
     }
 
     // La huella de lo que hay en el editor, sin lo que hizo el Estudio: dice si la canción cambió desde que se pasó.
-    function printNow(){ try { const { produccion, ...p } = window.Studio936AppBridge.getProjectSnapshot(); return Nube.printSong(music(p)); } catch(_) { return ''; } }
+    // El borrador de la estructura lo crea el editor solo, con fecha y todo, al abrir el Chart. Si dice lo mismo que la canción, no es un cambio.
+    function plain({ estructura: e, ...p }){
+        if(!e || !Array.isArray(e.parts)) return p; const { createdAt, meta, parts, ...rest } = e, line = (l) => JSON.stringify((l || []).map((x) => [x.section, x.label, Number(x.bars)])), more = Object.values(rest).some((v) => v && typeof v === 'object' ? Object.keys(v).length : v);
+        return !more && line(parts) === line(p.arrangement) ? p : { ...p, estructura: { ...rest, parts } };
+    }
+    // old: la huella como se sacaba antes, para reconocer las copias que ya están guardadas.
+    function printNow(old){ try { const { produccion, ...p } = window.Studio936AppBridge.getProjectSnapshot(); return Nube.printSong(music(old ? p : plain(p))); } catch(_) { return ''; } }
 
     const isOpenSong = (id) => !!id && getCurrentOpenCompositionId() === id;
     function getCurrentOpenCompositionId(){
