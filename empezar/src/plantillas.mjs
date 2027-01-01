@@ -43,7 +43,8 @@ export const PLANTILLAS = {
   despecho: { arte: ['guitarra', 'cereza'], tono: [9, 1], dice: 'Popular colombiana: requinto, trompetas y cuerdas', forma: 'popular', ver: SON, intro: 'Dm | Am | E7 | Am', a: 'Am | Am | Dm | Dm | E7 | E7 | Am | Am', b: 'Dm | G7 | C | F | Dm | Am | E7 | Am', c: 'Dm | Am | E7 | Am x2', fin: 'Dm | Am | E7 | Am' },
   // Los dos andinos: la primera parte en menor y la segunda se abre al relativo mayor antes de volver.
   bambuco: { arte: ['cordillera', 'selva'], tono: [9, 1], dice: 'En 6/8: tiple de golpe, guitarra y un bajo que entra después del primer golpe', forma: 'andina', ver: PARTES, intro: 'Dm | Am | E7 | Am', a: 'Am | Dm | E7 | Am | Dm | G7 | C | E7', b: 'C | G7 | G7 | C | Dm | Am | E7 | Am', c: 'Dm | Am | E7 | Am x2' },
-  pasillo: { arte: ['guitarra', 'oro'], tono: [4, 1], dice: 'En 3/4: tiple, guitarra y el bajo en el primer tiempo', forma: 'andina', ver: PARTES, intro: 'Am | Em | B7 | Em', a: 'Em | Em | B7 | B7 | Am | B7 | Em | Em', b: 'G | D7 | D7 | G | Am | Em | B7 | Em', c: 'Am | Em | B7 | Em x2' },
+  pasillolento: { arte: ['mar', 'atardecer'], tono: [9, 1], dice: 'En 3/4, para cantar: tiple y guitarra que responden largo', forma: 'andina', ver: PARTES, intro: 'Dm | Am | E7 | Am', a: 'Am | Am | Dm | Dm | G7 | G7 | C | E7', b: 'F | C | G7 | C | Dm | Am | E7 | Am', c: 'Dm | Am | E7 | Am x2' },
+  pasillo: { arte: ['guitarra', 'oro'], tono: [4, 1], dice: 'En 3/4 y rápido: tiple parejo y el bajo en el primer tiempo', forma: 'andina', ver: PARTES, intro: 'Am | Em | B7 | Em', a: 'Em | Em | B7 | B7 | Am | B7 | Em | Em', b: 'G | D7 | D7 | G | Am | Em | B7 | Em', c: 'Am | Em | B7 | Em x2' },
   // ── Con banda ──
   pop: { arte: ['flor', 'cereza'], tono: [0, 0], dice: 'Claro y moderno, con un coro que se pega', forma: 'cancion', ver: SON, intro: 'C | G | Am | F', a: 'C | G | Am | F x2', pre: 'Dm | F | G | G', b: 'F | G | Am | C | F | G | C | C', c: 'Am | Em | F | G' },
   rock: { arte: ['guitarra', 'fuego'], tono: [4, 1], dice: 'Guitarras al frente y coro grande', forma: 'cancion', ver: SON, intro: 'Em | G | D | C', a: 'Em | G | D | C x2', pre: 'Am | C | D | D', b: 'G | D | Em | C x2', c: 'C | D | Em | Em' },
@@ -63,6 +64,7 @@ export const PLANTILLAS = {
   electro: { arte: ['ciudad', 'oceano'], tono: [4, 1], dice: 'Sintes rotos y golpe seco', forma: 'pista', ver: PISTA, intro: 'Em | Em | C | D x2', pre: 'C | C | D | D', a: 'Em | C | G | D x2', b: 'Em | Em | C | D x2', fin: 'Em | C | D | Em' },
   dnb: { arte: ['olas', 'menta'], tono: [4, 1], dice: 'Batería rápida y bajo profundo', forma: 'pista', ver: PISTA, intro: 'Em | G | C | D x2', pre: 'Am | Am | B7 | B7', a: 'Em | C | Am | B7 x2', b: 'Em | G | C | D x2', fin: 'Em | C | B7 | Em' },
   dubstep: { arte: ['olas', 'neon'], tono: [5, 1], dice: 'Medio tiempo y bajo que ondula', forma: 'pista', ver: PISTA, intro: 'Fm | Fm | Db | C x2', pre: 'Db | Db | C7 | C7', a: 'Fm | Db | Eb | Fm x2', b: 'Fm | Fm | Db | C x2', fin: 'Fm | Db | Eb | Fm' },
+  afrohouse: { arte: ['sol', 'noche'], tono: [9, 1], dice: 'Yembé y dundunes sobre el bombo', forma: 'pista', ver: PISTA, intro: 'Am9 | Am9 | Dm9 | Em7 x2', pre: 'Fmaj7 | Fmaj7 | Em7 | Em7', a: 'Am9 | Am9 | Dm9 | Em7 x2', b: 'Fmaj7 | G | Am9 | Em7 x2', fin: 'Am9 | Dm9 | Em7 | Am9' },
   afrobeats: { arte: ['sol', 'fuego'], tono: [2, 1], dice: 'Percusión suelta, para bailar suave', forma: 'cancion', ver: SON, intro: 'Dm | Bb | F | C', a: 'Dm | Bb | F | C x2', pre: 'Gm | Gm | Am | Am', b: 'Bb | C | Dm | F x2', c: 'Gm | Bb | C | C' },
 };
 

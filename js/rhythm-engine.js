@@ -110,6 +110,10 @@ window.Studio936Rhythms = {
         label:'Afrobeats', swing:.06, bass:[0,3,6,10,13], chord:[2,9], ghost:[], arp:false, pad:false,
         help:'Afrobeats: bajo tipo "log drum" con rebote sincopado (no four-on-the-floor), acordes escasos y en llamada-respuesta. Base moderna afro/amapiano-influenciada, no una imitación de house con otro nombre.'
     },
+    afrohouse:{
+        label:'Afro house', swing:.06, bass:[3,6,10,14], chord:[3,10], ghost:[], arp:false, pad:true,
+        help:'Afro house: bombo a cada tiempo y los tambores adelante. Yembé, tres dundunes, campana y shékere tejen el ritmo; el bajo y los acordes dejan espacio.'
+    },
     dembow:{
         label:'Reguetón', swing:0, bass:[0,6,10], chord:[3,11], ghost:[], arp:false, pad:false,
         help:'Dembow/reggaetón: el patrón "boom-ch-boom-chick" clásico del género — bombo pegado exacto al bajo, acorde sincopado marcando el "ch". Muy cuantizado, sin swing, así es el dembow real.'
@@ -127,8 +131,12 @@ window.Studio936Rhythms = {
         label:'Bambuco', swing:0, bass:[4,8], chord:[2,6,10], ghost:[], arp:false,
         help:'Bambuco, en 6/8: el bajo calla el primer golpe y entra después, y los acordes contestan entre golpe y golpe. El tiple lleva el rasgueo.'
     },
+    pasillolento:{
+        label:'Pasillo lento', swing:0, bass:[0,8], chord:[4,8], ghost:[], arp:false,
+        help:'Pasillo lento, en 3/4: para cantar, cerca del vals. El bajo cae en el primer tiempo y los acordes responden largos en el segundo y en el tercero.'
+    },
     pasillo:{
-        label:'Pasillo', swing:0, bass:[0], chord:[6,8], ghost:[], arp:false,
-        help:'Pasillo, en 3/4: el bajo cae en el primer tiempo y los acordes contestan en la mitad del segundo y en el tercero.'
+        label:'Pasillo fiestero', swing:0, bass:[0], chord:[6,8], ghost:[], arp:false,
+        help:'Pasillo fiestero, en 3/4: rápido. El bajo cae en el primer tiempo y los acordes contestan en la mitad del segundo y en el tercero.'
     }
 };

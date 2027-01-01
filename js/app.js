@@ -96,8 +96,10 @@ function playNoteAsInstrument(midi,vol,decay,type,time,instrumentId){
 }
 // El tiple arma el acorde en sus cuatro órdenes (js/tiple.js); los demás instrumentos lo tocan como viene.
 function tipleChord(id, notes){ return window.Studio936Tiple ? window.Studio936Tiple.chord(id, notes) : notes; }
+function tipleRing(id, count, dur){ return window.Studio936Tiple ? window.Studio936Tiple.ring(id, count, dur) : dur; }
 function strumChordAsInstrument(notes,dur,vol,time,instrumentId){
-    tipleChord(instrumentId, notes).forEach((m,i) => playNoteAsInstrument(m,dur,vol,'triangle',time + i*0.012,instrumentId));
+    const v = tipleChord(instrumentId, notes); dur = tipleRing(instrumentId, v.length, dur);
+    if(dur) v.forEach((m,i) => playNoteAsInstrument(m,dur,vol,'triangle',time + i*0.012,instrumentId));
 }
 function masterA(){ return clamp(Number(project.tuningHz)||440,390,470); }
 function midiFreq(m){ return masterA() * Math.pow(2,(m-69)/12); }
@@ -877,7 +879,7 @@ function defaultDrumPattern(sectionKey=currentSectionKey()){
             style:'auto',
             songStyle:practiceStyle || project.style || 'funk',
             // Si no se eligió otra, los ritmos electrónicos traen batería electrónica.
-            kit:['trance','eurotrance','electro','house','techno','dnb','dubstep','deephouse','dembow'].includes(practiceStyle || project.style) ? 'electronic' : 'studio',
+            kit:['trance','eurotrance','electro','house','techno','dnb','dubstep','deephouse','afrohouse','dembow'].includes(practiceStyle || project.style) ? 'electronic' : 'studio',
             bpm:project.bpm || 95,
             bars:Math.max(1,Math.min(4,(project.sections?.[key] || []).reduce((sum,item)=>sum+(Number(item?.bars)||1),0) || 1))
         });
@@ -910,7 +912,7 @@ function drumOutputGain(volume,when,decay){
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(Math.max(.0001,volume),when);
     gain.gain.exponentialRampToValueAtTime(.0001,when + Math.max(.035,decay));
-    connectOut(gain,'drums');
+    if(drumDoor) gain.connect(drumDoor); else connectOut(gain,'drums');
     return gain;
 }
 function playDrumTone(freq,volume,when,decay,type='sine',endFreq=null){
@@ -950,8 +952,8 @@ function playSongDrumLane(laneId,velocity,pattern,when){
     const sampleEngine = window.Studio936SampleEngine;
     if (sampleEngine) {
         const outGain = audioCtx.createGain();
-        connectOut(outGain, 'drums');
-        if (sampleEngine.playSampledDrum(audioCtx, outGain, laneId, { kit, voice: pattern?.percussionVoice, vel: Number(velocity) || .7, volume: Number(project.grooveVol || 7) / 7 * channelMix.drums.vol * practiceDrums, when, roomOut: window.__studio936MasterBus || audioCtx.destination })) return;
+        if(drumDoor) outGain.connect(drumDoor); else connectOut(outGain, 'drums');
+        if (sampleEngine.playSampledDrum(audioCtx, outGain, laneId, { kit, voice: pattern?.percussionVoice, vel: Number(velocity) || .7, volume: Number(project.grooveVol || 7) / 7 * channelMix.drums.vol * practiceDrums * (pattern?.realce?.[laneId] || 1), when, roomOut: window.__studio936MasterBus || audioCtx.destination })) return;
     }
     switch(String(laneId)){
         case 'kick':
@@ -997,7 +999,7 @@ function playSongDrumLane(laneId,velocity,pattern,when){
 }
 // La batería que pone el estudio cuando nadie escribió una: los ritmos de js/ritmos.js, más suaves o más fuertes según la parte, con redoble cada cuatro compases.
 // En salsa, cumbia y bolero no hay batería: la percusión la lleva la orquesta, y si está apagada suena aquí. null: sigue la de siempre.
-const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae','dembow','nortena','despecho'];
+const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae','dembow','nortena','despecho','afrohouse'];
 function autoDrums(sectionKey,step,bar){
     const style = practiceStyle || project.style, R = window.Studio936Ritmos, orq = window.Studio936Orquesta;
     if(!practiceOwn && Object.values(project.drumPatterns?.[sectionKey]?.lanes || {}).some(lane=>Object.keys(lane?.hits || {}).length)) return null;
@@ -1006,17 +1008,30 @@ function autoDrums(sectionKey,step,bar){
     if(!R || !AUTO_DRUMS.includes(style)) return null;
     const force = /intro|outro/.test(key) ? 0 : /chorus|solo/.test(key) && !/prechorus/.test(key) ? 2 : 1, all = R.GENRES.find(g=>g.id===style).variants, p = R.medida(R.preset(style,all[Math.min(force,all.length-1)]),N);
     const list = R.at({...p, fill:force ? (at%8===7 ? 2 : 1) : 0, crash:force===2 && at%8===0}, at%4*N+s, 4), late = orq?.on() ? 0 : 15/(project.bpm||95);
-    return {kit:['soft','urban'].includes(p.kit) || style === 'metal' ? p.kit : 'studio', hits:list.map(h=>({laneId:h.id,velocity:h.vel*(style === 'jazz' ? 1 : .72),late:h.late*late}))};
+    return {kit:['soft','urban','club'].includes(p.kit) || style === 'metal' ? p.kit : 'studio', hits:list.filter(h=>!(orq?.on() && R.AFRICA.includes(h.id))).map(h=>({laneId:h.id,velocity:h.vel*(['jazz','afrohouse'].includes(style) ? 1 : .72),late:h.late*late}))};
 }
 // La batería escrita a mano está en compases de 16 pasos: en una canción de a tres suenan los primeros doce de cada uno.
 function writtenStep(step){ const N = meter().pasos, s = Number(step)||0; return Math.floor(s/N)*16 + s%N; }
+// Qué piezas tocaría la batería en un paso, sin que suene: el bombeo sigue al bombo de verdad.
+function drumsAt(sectionKey,step,bar){
+    const pattern = defaultDrumPattern(sectionKey); if(pattern?.enabled === false || project.drumsEnabled === false) return [];
+    return (autoDrums(sectionKey,step,bar)?.hits || (DrumPatterns?.hitsAtStep ? DrumPatterns.hitsAtStep(pattern,writtenStep(step)) : [])).map(h=>h.laneId);
+}
+// Con «Energía» (js/energia.js) la batería de la canción pasa por su filtro, y en la subida hay piezas que se callan.
+let drumDoor = null;
+const CLUB = {kick:1.2,snare:1.5,clap:1.5,hatClosed:2.4,hatOpen:2.4,ride:2,crash:1.3}; // en lo electrónico los platillos y la palma van adelante
 function scheduleSongDrums(sectionKey,step,when,bar){
+    const energy = window.Studio936Orquesta?.on?.() ? window.Studio936Orquesta.energia : null;
+    drumDoor = outside?.raw || outside?.drum ? null : energy?.drums() || null;
+    try{ return songDrumsAt(sectionKey,step,when,bar,energy); } finally { drumDoor = null; }
+}
+function songDrumsAt(sectionKey,step,when,bar,energy){
     if(channelMix.drums.mute) return [];
-    const pattern = defaultDrumPattern(sectionKey);
+    const big = energy?.kit(), pattern = big ? {...defaultDrumPattern(sectionKey),kit:big,realce:CLUB} : defaultDrumPattern(sectionKey);
     if(pattern?.enabled === false || project.drumsEnabled === false) return [];
     const auto = autoDrums(String(sectionKey || currentSectionKey() || 'intro'),step,bar);
-    if(auto){ auto.hits.forEach(hit=>{ playSongDrumLane(hit.laneId,hit.velocity,{...pattern,kit:auto.kit},when+(hit.late||0)); if(project.instrument === 'drums') setVisual(when,()=>window.Studio936DrumSurface?.flashLane?.(hit.laneId,hit.velocity,170)); }); return auto.hits; }
-    const hits = DrumPatterns?.hitsAtStep ? DrumPatterns.hitsAtStep(pattern,writtenStep(step)) : [];
+    if(auto){ auto.hits = auto.hits.filter(hit=>!energy?.calla(hit.laneId)); auto.hits.forEach(hit=>{ playSongDrumLane(hit.laneId,hit.velocity,{...pattern,kit:big || auto.kit},when+(hit.late||0)); if(project.instrument === 'drums') setVisual(when,()=>window.Studio936DrumSurface?.flashLane?.(hit.laneId,hit.velocity,170)); }); return auto.hits; }
+    const hits = (DrumPatterns?.hitsAtStep ? DrumPatterns.hitsAtStep(pattern,writtenStep(step)) : []).filter(hit=>!energy?.calla(hit.laneId));
     hits.forEach((hit,index) => {
         const offset = Math.max(0,index * .006);
         playSongDrumLane(hit.laneId,hit.velocity,pattern,when + offset);
@@ -1528,6 +1543,7 @@ const AudioEngine = (window.Studio936AudioEngine || {}).setup({
     pulseMetro,
     getStrumDelay:()=>currentInstrument().strum || .012,
     voiceChord:(notes)=>tipleChord(activeInstrumentId(), notes),
+    chordLength:(count,dur)=>tipleRing(activeInstrumentId(), count, dur),
     playNoteImpl
 });
 
@@ -1663,8 +1679,9 @@ function scheduleStep(time){
 
     if(st.bass.includes(stepBar) && !channelMix.bass.mute){
         const bassChoice = bassPatternNote(bass,chordNotes,stepBar,project.style);
-        if(!band) playNote(bassChoice,.29,.46*channelMix.bass.vol,'sine',when);
-        if(!band) if(stepBar===0 || project.style==='rock' || project.style==='ballad') playNote(Math.max(24,bassChoice-12),.16,.62*channelMix.bass.vol,'sine',when);
+        const noBass = band || window.Studio936Tiple?.is(activeInstrumentId()); // el tiple no hace de bajo: su bordón va en el golpe
+        if(!noBass) playNote(bassChoice,.29,.46*channelMix.bass.vol,'sine',when);
+        if(!noBass) if(stepBar===0 || project.style==='rock' || project.style==='ballad') playNote(Math.max(24,bassChoice-12),.16,.62*channelMix.bass.vol,'sine',when);
         setVisual(when,()=>{
             const stringBass = mainStringVisualBassMidis(item,project.instrument);
             if(stringBass.length) flashMainStringMidis(stringBass,'s936-live-hit',210);
@@ -1675,7 +1692,7 @@ function scheduleStep(time){
         const arpSteps = project.style==='ballad' ? [0,2,4,6,8,10,12,14] : [0,3,6,8,11,14];
         if(arpSteps.includes(stepBar)){
             const m = chordNotes[(Math.floor(stepBar/2)+barNum)%chordNotes.length];
-            if(!band) playNote(m,.12,.54*channelMix.chord.vol,'triangle',when);
+            if(!band) playNote(m,window.Studio936Tiple?.is(activeInstrumentId()) ? .6 : .12,.54*channelMix.chord.vol,'triangle',when);
             setVisual(when,()=>{
                 if(!flashMainStringMidis([m],'s936-strum-hit',190)) flashKeys([m],'active-chord',190);
             });
@@ -3503,7 +3520,7 @@ function installStudio936AppBridge(){
         getGrooveVol: () => Number(project.grooveVol) || 7,
         warmInstrument: (id) => window.Studio936SampleEngine?.warmUp?.(audioCtx, id),
         stopLiveNote,
-        scheduleDrumStep, playDrum: playSongDrumLane, setPracticeDrums(v){ practiceDrums = Math.max(0, Math.min(1, Number(v))); },
+        scheduleDrumStep, drumsAt: (section,step,bar) => safe(() => drumsAt(String(section || currentSectionKey()),step,bar), []), playDrum: playSongDrumLane, setPracticeDrums(v){ practiceDrums = Math.max(0, Math.min(1, Number(v))); },
         saveBassLine,
         saveLeadLine,
         saveDrumPattern,

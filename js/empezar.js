@@ -2,7 +2,7 @@
 // Aquí se arma y se abre la canción: primero se guarda la que está abierta, y la nueva entra a Composiciones antes de abrirse.
 (function (root) {
   'use strict';
-  const KEY = 'studio936_empezar', V = '?v=4'; // sin «s936_» al principio: una canción nueva borra lo que empieza así
+  const KEY = 'studio936_empezar', V = '?v=6'; // sin «s936_» al principio: una canción nueva borra lo que empieza así
   let loading = null, isOpen = false, back = null;
   const asks = () => { try { return JSON.parse(localStorage.getItem(KEY) || '{}').off !== true; } catch (_) { return true; } };
   const setAsks = (on) => { try { localStorage.setItem(KEY, JSON.stringify({ off: !on })); } catch (_) {} };
