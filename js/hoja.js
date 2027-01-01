@@ -30,7 +30,7 @@
 .s936ho-paper{display:flex;flex-direction:column;gap:22px;flex:none;width:794px;min-height:1080px;padding:54px 56px;background:#fff;color:#14181a;box-shadow:0 12px 40px rgba(0,0,0,.45);font:400 16px/1.35 Inter,system-ui,sans-serif}
 .s936ho-head{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding-bottom:14px;border-bottom:2px solid #14181a}
 .s936ho-head>div{display:flex;flex-direction:column;gap:3px}.s936ho-head>div:last-child{align-items:flex-end;flex:none;font-size:13px;color:#495257}
-.s936ho-paper h1{margin:0;font-size:29px;line-height:1.15;color:#14181a;letter-spacing:0;text-shadow:none}.s936ho-head span{color:#495257}
+.s936ho-paper h1{margin:0;font-size:29px;line-height:1.15;color:#14181a;letter-spacing:0;text-shadow:none}.s936ho-head span{color:#495257}.s936ho-head .is-suya{line-height:1.25!important;color:#14181a}
 .s936ho-part{display:flex;flex-direction:column;gap:8px}.s936ho-part h2{margin:0;font-size:13px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#0a6d6a;break-after:avoid}
 .s936ho-line{display:flex;flex-wrap:wrap;align-items:flex-end;row-gap:6px;break-inside:avoid}
 .s936ho-w{display:flex;flex-direction:column;margin-right:.32em;max-width:100%}.s936ho-w.is-join{margin-right:1px}
@@ -52,7 +52,7 @@
   }
   function paper() {
     const E = chart().practice, was = E.tone(), page = el('article', 's936ho-paper'), head = el('div', 's936ho-head'), l = el('div'), r = el('div'), who = bridge()?.getAuthor?.() || '', style = document.getElementById('styleSelect')?.selectedOptions[0]?.textContent || '', clave = document.querySelector('header .song-row select:last-of-type')?.selectedOptions[0]?.textContent || '';
-    l.append(el('h1', '', bridge()?.getTitle?.() || 'Mi canción')); if (who) l.append(el('span', '', who)); r.append(el('span', '', clave), el('span', '', Math.round(chart().getCurrentChartBpm()) + ' BPM'), el('span', '', style)); head.append(l, r); page.append(head);
+    l.append(el('h1', '', bridge()?.getTitle?.() || 'Mi canción')); if (who) { const a = el('span', 's936ho-who', who), f = root.Studio936Identidad?.font?.(24); if (f) { a.style.font = f; a.classList.add('is-suya'); } l.append(a); } r.append(el('span', '', clave), el('span', '', Math.round(chart().getCurrentChartBpm()) + ' BPM'), el('span', '', style)); head.append(l, r); page.append(head);
     const song = root.Studio936Practica.sheet(), all = P().parts();
     all.forEach((p) => {
       const mine = song.steps.map((s, i) => ({ ...s, i })).filter((s) => s.instance === p.key), box = el('section', 's936ho-part'); if (!mine.length) return; box.append(el('h2', '', p.label));

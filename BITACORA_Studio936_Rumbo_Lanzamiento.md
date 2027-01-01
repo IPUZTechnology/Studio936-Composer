@@ -38,7 +38,7 @@ Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios:
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
-- **Identidad del artista** (pedido del Owner, 31 dic): hay maqueta, espera que escoja. No se ha construido nada en el estudio. Sección «Identidad del artista».
+- **Identidad del artista** (pedido del Owner, 31 dic): construida con las tres formas, espera su sí para publicar. Primero se publica el servidor. Sección «Identidad del artista».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). Siguen la voz y la cabina. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 
 **Lo prueba el Owner**
@@ -782,13 +782,19 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Pruebas:** `pruebas/caliope.prueba.mjs` (cuentas) y `pruebas/pantalla/caliope.pantalla.js` (llega, conversa, guía hasta aplicar tocando de verdad, hace, para y deshace, en 1864, 1366, 1194, 834 y 390, español e inglés). La IA de esa prueba es de mentira.
 - **Falta:** su corrección del cuaderno de oficio, el examen con la IA real, y después la voz y la cabina. **Sin probar:** respuestas de la IA real y si aconseja bien, un iPad de verdad, y cómo suena la lira (lo juzga su oído).
 
-## Identidad del artista (31 dic 2026, maqueta, espera el sí del Owner)
+## Identidad del artista (31 dic 2026, construida, espera el sí del Owner para publicar)
 
-- **Pedido:** el nombre del artista se ve muy simple, y muchos ponen el de la banda, no el de una persona.
-- **Cómo está hoy:** es `#songAuthor`, un campo de la canción (`project.author`), no de la cuenta. Letra cursiva pequeña, máximo 170 px. En una cuenta o un navegador nuevos sale «Rafael Ipuz», porque está escrito en `index.html` y en la canción de muestra. En pantallas de menos de 1051 px, dentro del Chart, no se ve. El Escenario guarda aparte otro nombre de artista (`stage_people` en el servidor).
-- **Propuesta (`maquetas/identidad/`):** tres formas. Letrero (el nombre cuadrado como un afiche, hasta cuatro renglones), Sello (logo o iniciales) y Portada (foto de fondo). Cinco letras, seis colores, solista o banda con integrantes, y una ventana para escoger. En iPad parado y celular va al lado del nombre de la canción.
-- **Al construir:** la identidad se guarda en la cuenta y cada canción puede llevar otra; unirla con la del Escenario; separar artista de quien escribió la canción; quitar el nombre fijo de `index.html`; guardar las letras en el repositorio para que salgan sin internet, con su crédito (Anton, Bodoni Moda, Mr Dafoe, New Rocker y Unbounded, de Google Fonts: confirmar la licencia de cada una).
-- **Ver la maqueta:** `npm install` en `libreria/`, `sh maquetas/identidad/armar.sh <salida>` y `node maquetas/identidad/fotos.js <salida> <fotos>`. Se pone encima del estudio de verdad.
+- **Pedido:** el nombre del artista se ve muy simple, y muchos ponen el de la banda, no el de una persona. El Owner vio la maqueta (`maquetas/identidad/`) y escogió: las tres formas, y cada artista escoge.
+- **Qué hace:** Letrero (el nombre cuadrado como un afiche, hasta cuatro renglones), Sello (logo o iniciales) y Portada (foto o dibujo de fondo). Cinco letras, seis colores, solista o banda con integrantes. Se toca el nombre y se abre «Tu identidad». En pantallas de menos de 1051 px va al lado del nombre de la canción; antes ahí no se veía.
+- **Dónde:** React en `identidad/` (encabezado y ventana). El dibujo es `identidad/src/marca.jsx` y lo usa también la Librería: si cambia, hay que armar las dos. Letras en `identidad/letras/`, con su licencia (SIL Open Font 1.1).
+- **Qué nombre se ve** (`identidad/src/datos.mjs`): el propio de la canción; si no tiene, el de la cuenta cuando la canción es suya (sin autor, con el nombre de la cuenta o con uno que usó antes); si es de otro artista, el nombre que trae. «En todas mis canciones» les cambia el autor a las suyas en la Librería; las de otros no se tocan.
+- **Dónde se guarda:** en el equipo con la llave `studio936_identidad_v1` (no empieza por `s936_` porque «Canción nueva» borra esas) y en la cuenta, `GET` y `PUT /api/escenario/mio/identidad`, columnas `look` y `look_at` de `stage_people`, que se crean solas. El nombre es el mismo de «Mis datos de artista». La propia de una canción va en `project.identidad`. Las imágenes se achican a menos de 130 KB.
+- **También sale en** el Escenario, la hoja para imprimir y los créditos de la entrega (con los integrantes).
+- **Al público no le llegan** el logo, la foto ni los integrantes: nadie los ha revisado. Para mostrarlos hay que pasarlos por la revisión.
+- **Ya no sale «Rafael Ipuz»** a quien llega nuevo: la canción de muestra nace sin autor y el encabezado invita a poner el nombre.
+- **Para publicar:** primero el servidor, después el estudio. Si el estudio sale antes, la identidad queda en el equipo y sube sola cuando el servidor la reciba.
+- **Falta:** separar artista de quien escribió la canción; verla en un iPad y un celular de verdad y en Safari; las fotos de la guía de usuario muestran el encabezado viejo.
+- **Pruebas:** `pruebas/identidad.prueba.mjs`, `pruebas/pantalla/identidad.pantalla.js` y una en `pruebas/escenario.prueba.mjs` del servidor.
 - **Visto de paso, sin tocar:** en iPad acostado (1194 px) el cuadro del tempo queda cortado a la derecha por la barra de Calíope.
 
 ## Tiple: qué falta (31 dic 2026)
