@@ -118,5 +118,5 @@
     if (have) { if (!await L.beforeNewSong(have.title)) return false; root.Studio936KaraokeMp3?.close(); root.Studio936Practica?.close(); if (!await L.openComposition(have.id, true)) throw { says: 'No la pude abrir. Ábrela desde Composiciones.' }; return { title: have.title, again: true }; } // ya se había llevado: se abre esa, con lo que se le haya hecho
     if (!await L.beforeNewSong((whole1 || await song(id))?.title || 'El karaoke')) return false; const b = await build(id, tell || (() => {}), whole1), made = await L.addFromFile({ title: b.title, author: b.author, project: b.project }); root.Studio936KaraokeMp3?.close(); root.Studio936Practica?.close(); if (!await L.openComposition(made.id, true)) throw { says: 'Quedó guardada en Composiciones, pero no se pudo abrir. Ábrela desde ahí.' }; return { ...b, title: made.title }; } finally { busy = false; }
   }
-  root.Studio936KaraokeDaw = { open, build, whole, songs, song, change, drop, pulse, onsets, parts, lanes, takes };
+  root.Studio936KaraokeDaw = { open, build, whole, songs, song, change, drop, pulse, onsets, parts, lanes, takes, names: NAME };
 })(typeof window !== 'undefined' ? window : globalThis);
