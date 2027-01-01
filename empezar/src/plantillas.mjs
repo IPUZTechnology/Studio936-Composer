@@ -63,6 +63,7 @@ export const PLANTILLAS = {
   electro: { arte: ['ciudad', 'oceano'], tono: [4, 1], dice: 'Sintes rotos y golpe seco', forma: 'pista', ver: PISTA, intro: 'Em | Em | C | D x2', pre: 'C | C | D | D', a: 'Em | C | G | D x2', b: 'Em | Em | C | D x2', fin: 'Em | C | D | Em' },
   dnb: { arte: ['olas', 'menta'], tono: [4, 1], dice: 'Batería rápida y bajo profundo', forma: 'pista', ver: PISTA, intro: 'Em | G | C | D x2', pre: 'Am | Am | B7 | B7', a: 'Em | C | Am | B7 x2', b: 'Em | G | C | D x2', fin: 'Em | C | B7 | Em' },
   dubstep: { arte: ['olas', 'neon'], tono: [5, 1], dice: 'Medio tiempo y bajo que ondula', forma: 'pista', ver: PISTA, intro: 'Fm | Fm | Db | C x2', pre: 'Db | Db | C7 | C7', a: 'Fm | Db | Eb | Fm x2', b: 'Fm | Fm | Db | C x2', fin: 'Fm | Db | Eb | Fm' },
+  afrohouse: { arte: ['sol', 'noche'], tono: [9, 1], dice: 'Yembé y dundunes sobre el bombo', forma: 'pista', ver: PISTA, intro: 'Am9 | Am9 | Dm9 | Em7 x2', pre: 'Fmaj7 | Fmaj7 | Em7 | Em7', a: 'Am9 | Am9 | Dm9 | Em7 x2', b: 'Fmaj7 | G | Am9 | Em7 x2', fin: 'Am9 | Dm9 | Em7 | Am9' },
   afrobeats: { arte: ['sol', 'fuego'], tono: [2, 1], dice: 'Percusión suelta, para bailar suave', forma: 'cancion', ver: SON, intro: 'Dm | Bb | F | C', a: 'Dm | Bb | F | C x2', pre: 'Gm | Gm | Am | Am', b: 'Bb | C | Dm | F x2', c: 'Gm | Bb | C | C' },
 };
 

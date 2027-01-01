@@ -879,7 +879,7 @@ function defaultDrumPattern(sectionKey=currentSectionKey()){
             style:'auto',
             songStyle:practiceStyle || project.style || 'funk',
             // Si no se eligió otra, los ritmos electrónicos traen batería electrónica.
-            kit:['trance','eurotrance','electro','house','techno','dnb','dubstep','deephouse','dembow'].includes(practiceStyle || project.style) ? 'electronic' : 'studio',
+            kit:['trance','eurotrance','electro','house','techno','dnb','dubstep','deephouse','afrohouse','dembow'].includes(practiceStyle || project.style) ? 'electronic' : 'studio',
             bpm:project.bpm || 95,
             bars:Math.max(1,Math.min(4,(project.sections?.[key] || []).reduce((sum,item)=>sum+(Number(item?.bars)||1),0) || 1))
         });
@@ -999,7 +999,7 @@ function playSongDrumLane(laneId,velocity,pattern,when){
 }
 // La batería que pone el estudio cuando nadie escribió una: los ritmos de js/ritmos.js, más suaves o más fuertes según la parte, con redoble cada cuatro compases.
 // En salsa, cumbia y bolero no hay batería: la percusión la lleva la orquesta, y si está apagada suena aquí. null: sigue la de siempre.
-const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae','dembow','nortena','despecho'];
+const AUTO_DRUMS = ['funk','rock','metal','pop','ballad','jazz','blues','reggae','dembow','nortena','despecho','afrohouse'];
 function autoDrums(sectionKey,step,bar){
     const style = practiceStyle || project.style, R = window.Studio936Ritmos, orq = window.Studio936Orquesta;
     if(!practiceOwn && Object.values(project.drumPatterns?.[sectionKey]?.lanes || {}).some(lane=>Object.keys(lane?.hits || {}).length)) return null;
@@ -1008,7 +1008,7 @@ function autoDrums(sectionKey,step,bar){
     if(!R || !AUTO_DRUMS.includes(style)) return null;
     const force = /intro|outro/.test(key) ? 0 : /chorus|solo/.test(key) && !/prechorus/.test(key) ? 2 : 1, all = R.GENRES.find(g=>g.id===style).variants, p = R.medida(R.preset(style,all[Math.min(force,all.length-1)]),N);
     const list = R.at({...p, fill:force ? (at%8===7 ? 2 : 1) : 0, crash:force===2 && at%8===0}, at%4*N+s, 4), late = orq?.on() ? 0 : 15/(project.bpm||95);
-    return {kit:['soft','urban'].includes(p.kit) || style === 'metal' ? p.kit : 'studio', hits:list.map(h=>({laneId:h.id,velocity:h.vel*(style === 'jazz' ? 1 : .72),late:h.late*late}))};
+    return {kit:['soft','urban','club'].includes(p.kit) || style === 'metal' ? p.kit : 'studio', hits:list.filter(h=>!(orq?.on() && R.AFRICA.includes(h.id))).map(h=>({laneId:h.id,velocity:h.vel*(['jazz','afrohouse'].includes(style) ? 1 : .72),late:h.late*late}))};
 }
 // La batería escrita a mano está en compases de 16 pasos: en una canción de a tres suenan los primeros doce de cada uno.
 function writtenStep(step){ const N = meter().pasos, s = Number(step)||0; return Math.floor(s/N)*16 + s%N; }

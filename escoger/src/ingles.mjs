@@ -20,5 +20,5 @@ export const EN = {
   'Reguetón': 'Reggaeton', 'Norteña': 'Norteño', Balada: 'Ballad'
 };
 // Lo que se dice igual en los dos idiomas.
-export const IGUAL = ['Piano', 'Rhodes', 'Banjo', 'Synthwave', 'Drum & bass', 'Dubstep', 'Salsa', 'Cumbia', 'Bambuco', 'Pasillo', 'Bolero', 'Despecho', 'Bossa nova', 'Reggae', 'Pop', 'Rock', 'Heavy metal', 'Funk', 'Blues', 'Jazz', 'House', 'Deep house', 'Techno', 'Trance', 'Eurotrance', 'Electro', 'Afrobeats'];
+export const IGUAL = ['Piano', 'Rhodes', 'Banjo', 'Synthwave', 'Drum & bass', 'Dubstep', 'Salsa', 'Cumbia', 'Bambuco', 'Pasillo', 'Bolero', 'Despecho', 'Bossa nova', 'Reggae', 'Pop', 'Rock', 'Heavy metal', 'Funk', 'Blues', 'Jazz', 'House', 'Deep house', 'Techno', 'Trance', 'Eurotrance', 'Electro', 'Afro house', 'Afrobeats'];
 export const english = () => document.documentElement.lang === 'en', tr = (s) => (english() && EN[s]) || s;

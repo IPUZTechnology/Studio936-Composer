@@ -110,6 +110,10 @@ window.Studio936Rhythms = {
         label:'Afrobeats', swing:.06, bass:[0,3,6,10,13], chord:[2,9], ghost:[], arp:false, pad:false,
         help:'Afrobeats: bajo tipo "log drum" con rebote sincopado (no four-on-the-floor), acordes escasos y en llamada-respuesta. Base moderna afro/amapiano-influenciada, no una imitación de house con otro nombre.'
     },
+    afrohouse:{
+        label:'Afro house', swing:.06, bass:[3,6,10,14], chord:[3,10], ghost:[], arp:false, pad:true,
+        help:'Afro house: bombo a cada tiempo y los tambores adelante. Yembé, tres dundunes, campana y shékere tejen el ritmo; el bajo y los acordes dejan espacio.'
+    },
     dembow:{
         label:'Reguetón', swing:0, bass:[0,6,10], chord:[3,11], ghost:[], arp:false, pad:false,
         help:'Dembow/reggaetón: el patrón "boom-ch-boom-chick" clásico del género — bombo pegado exacto al bajo, acorde sincopado marcando el "ch". Muy cuantizado, sin swing, así es el dembow real.'
