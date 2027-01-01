@@ -29,8 +29,10 @@
   // job: { parts, grid, key, voice, words, lang, waltz }
   function hear(job, tell) {
     const split = root.Studio936Letra?.split || ((w) => [w]), pieces = root.Studio936OidoMelodia.pieces, words = (job.words || []).map((w) => ({ a: w.a, b: w.b, t: w.t, s: pieces(w.t, split, job.lang) }));
-    return new Promise((ok, no) => { const w = new Worker('js/oido-trabajo.js?v=1'), end = (f, v) => { w.terminate(); f(v); }; w.onerror = (e) => end(no, new Error(e.message || 'oido')); w.onmessage = ({ data: d }) => { if (d.done) end(ok, d); else if (d.error) end(no, new Error(d.error)); else tell?.(d.step); }; w.postMessage({ ...job, words }); });
+    return new Promise((ok, no) => { const w = new Worker('js/oido-trabajo.js?v=2'), end = (f, v) => { w.terminate(); f(v); }; w.onerror = (e) => end(no, new Error(e.message || 'oido')); w.onmessage = ({ data: d }) => { if (d.done) end(ok, d); else if (d.error) end(no, new Error(d.error)); else tell?.(d.step); }; w.postMessage({ ...job, words }); });
   }
+  // El pulso de una grabación, aunque se mueva, y sus acordes. parts: [{ x a 11025 Hz, kind }]. Devuelve { bpm, beats, first, meter, steady, sure, chords: [[segundo, acorde]], key } o null.
+  const follow = (parts, key) => new Promise((ok, no) => { const w = new Worker('js/oido-trabajo.js?v=2'), end = (f, v) => { w.terminate(); f(v); }; w.onerror = (e) => end(no, new Error(e.message || 'oido')); w.onmessage = ({ data: d }) => { if (d.done) end(ok, d.e); else if (d.error) end(no, new Error(d.error)); }; w.postMessage({ op: 'pulso', parts, key }, parts.map((p) => p.x.buffer)); });
   // Cambia el tamaño del audio a la frecuencia de trabajo, en mono y en su lugar de la canción. hits: [{ buffer, at, from, dur }].
   async function flat(hits, total, rate) { const c = new OfflineAudioContext(1, Math.max(1, Math.ceil(total * rate)), rate); hits.forEach((h) => { const s = c.createBufferSource(); s.buffer = h.buffer; s.connect(c.destination); s.start(h.at, h.from, h.dur); }); return (await c.startRendering()).getChannelData(0); }
   // En inglés y en español se parten distinto las sílabas; si nadie dijo el idioma, lo dicen las palabras más comunes.
@@ -65,5 +67,5 @@
   }
   // Lo que se sacó al abrir un karaoke, para contarlo en una frase.
   const summary = (m) => { const l = [m.acordes && (m.acordes === 1 ? '1 acorde sugerido' : m.acordes + ' acordes sugeridos'), m.melodia && (m.letra ? 'la melodía con su letra' : 'la melodía de la voz')].filter(Boolean); return (l.length ? ', ' + l.join(' y ') + ' (en silencio)' : '') + '.'; };
-  root.Studio936Oido = { ...API, hear, flat, listen, tongue, summary };
+  root.Studio936Oido = { ...API, hear, follow, flat, listen, tongue, summary };
 })(typeof window !== 'undefined' ? window : globalThis);
