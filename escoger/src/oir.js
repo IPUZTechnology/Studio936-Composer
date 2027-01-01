@@ -10,6 +10,11 @@ export async function hear(kind, id, tell, fail, own) {
   c.resume(); const out = c.createGain(), me = now = { id, c, out, tell }; out.gain.value = .9; out.connect(w.__studio936MasterBus || c.destination); tell(id, 'carga'); const alive = () => now === me;
   const end = (s) => { me.last = setTimeout(() => alive() && hush(), s * 1000); };
   try {
+    // Una frase de la canción: own = [{ inst, notes: [{ at, dur, midi, v }], beat: lo que dura una negra, vol }]. Así se oye un papel antes de dárselo a un instrumento.
+    if (kind === 'frase') {
+      const E = w.Studio936SampleEngine, real = await Promise.all(own.map((x) => E.load(c, x.inst).catch(() => false))); if (!alive()) return; tell(id, 'suena'); const t = c.currentTime + .06; let last = 0;
+      own.forEach((x, i) => { const g = c.createGain(); g.gain.value = x.vol; g.connect(out); x.notes.forEach((n) => { const at = n.at * x.beat + (n.off || 0), dur = n.dur * x.beat; last = Math.max(last, at + dur); if (!real[i] || !E.playSampledNote(c, g, x.inst, n.midi, dur, n.v, t + at)) w.Studio936AppBridge.playNoteTo(g, x.inst, n.midi, dur, t + at, n.v * .45); }); }); return end(last + .5);
+    }
     if (kind === 'instrumento') {
       const E = w.Studio936SampleEngine, real = await E.load(c, id), l = phrase(id); if (!alive()) return; tell(id, 'suena'); const t = c.currentTime + .06;
       l.forEach((n) => { if (!real || !E.playSampledNote(c, out, id, n.midi, n.dur, n.vel, t + n.at)) w.Studio936AppBridge.playNoteTo(out, id, n.midi, n.dur, t + n.at, n.vel * .4); }); return end(Math.max(...l.map((n) => n.at + n.dur)) + .7);

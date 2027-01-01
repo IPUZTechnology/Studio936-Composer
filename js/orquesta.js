@@ -291,7 +291,7 @@
   }
   // Qué piezas toca la percusión de un estilo.
   const manosDe = (style) => { const P = B[style]?.perc || {}; return P.siempre ? Object.values(P).flatMap((x) => Object.keys(x)) : Object.keys(P); };
-  const API = { manosDe, chord: (n) => chordOf(n), arps, ARPEGIAN, energy, pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, hire, roster, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
+  const API = { manosDe, voicing: (name, inst, center, prev) => (chordOf(name) ? voiceFor(name, inst, center, prev) : []), chord: (n) => chordOf(n), arps, ARPEGIAN, energy, pcs: (n) => { try { return chordOf(n).tones; } catch (_) { return []; } }, colored: (n, kind, mem, next) => colored(chordOf(n), kind, mem, next && chordOf(next)), LEVEL, PAN, events, percAt, dirty, castFor, hire, roster, swing, BANDS: B, KEYS, BASSES, ROLES, use(p, m) { parse = p; mapas = m; } };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ── Sonido ──

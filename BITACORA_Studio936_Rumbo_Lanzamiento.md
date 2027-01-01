@@ -44,6 +44,20 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - `recorrido.pantalla.js` ahora vigila los tres.
 - **La voz en el segundo equipo:** sale idéntica, muestra por muestra. La diferencia de 0,02 dB era de la prueba `nube-estudio`: en un equipo ocupado medía antes de que la voz terminara de limpiarse. Ahora espera más.
 
+## Un instrumento en su propio canal, con su papel (1 ene 2027, publicado con el sí de Rafael)
+Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un instrumento no se entendía si era el que acompaña, la voz principal o la segunda. Lo quiere para componer: poner un solo donde la canción lo pida.
+- **Por qué se perdía:** el «+» solo ofrecía canales para grabar. Nada que tocara el estudio, y sin tiple.
+- **En los canales:** «+», «Agregar instrumento». Se escoge cualquiera del estudio, qué va a tocar y dónde entra. Cada parte puede tener otro papel o quedar callada, y se apagan compases sueltos. Tiene volumen, silencio, solo, pedales y deshacer, como los demás.
+- **Los papeles:** «Acordes», «Melodía», «Segunda voz» y «Mis notas», que se tocan en el teclado de siempre, o en el mástil si es un tiple (`js/teclado-guia.js`), y quedan en su canal, no en la melodía. También se puede partir de la melodía o de la segunda voz y cambiarlas.
+- **En Practicar:** los mismos tres papeles en lugar de «Acompaño» y «Soy el líder». En «Segunda voz» la guía lleva la melodía. Sin melodía escrita, lo explica y ofrece tocarla, cantarla o escribirla.
+- **La segunda voz** (`js/papeles.js`): una tercera por debajo, en la escala de la canción; en las notas largas y en los golpes busca una nota del acorde, así que a veces es cuarta o sexta. No usa inteligencia artificial.
+- **El diseño** (pedido de Rafael: «más diseño bonito ahí, porque hay decisiones que tomar»): pasos numerados. Cada papel es una tarjeta con su color, el dibujo de las notas de verdad de la canción y un ▶ que lo toca con ese instrumento. Las partes son la canción de izquierda a derecha, con sus colores y lo que suena adentro. Para «Mis notas» se escoge por dónde entran: pantalla o mástil, teclado MIDI, o cantando o por cable. «Qué toca» tiene la misma cara, y los canales usan los mismos colores. Todo en `escoger/src/papel.jsx`; los datos, en `look` y `taste` de `js/papeles.js`.
+- **Dónde se guarda:** la ficha de cada uno (`musico`, `musico2`…) va en la mezcla (`canales.mix`) y sus notas, con las de la melodía, en la llave `parte~canal`. Viaja con la canción, y al mover o duplicar una parte se va con ella.
+- **Sale en todo:** en la canción, en cada canal por separado, en el MIDI y en la cabina del Estudio como un canal más. Donde la persona graba en ese canal se oye su grabación y el estudio calla.
+- **Cuenta con `js/compas.js`:** sirve igual en bambuco y pasillo.
+- **Pruebas:** `pruebas/papeles.prueba.js`, `pruebas/pantalla/papeles.pantalla.js` y `papeles-practica.pantalla.js`.
+- Sin probar: el oído de Rafael, un teclado MIDI de verdad y un iPad de verdad. El violín, el saxo y los demás de una sola nota, en «Acordes», sostienen una nota por acorde.
+
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**

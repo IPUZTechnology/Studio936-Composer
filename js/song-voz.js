@@ -100,6 +100,8 @@
     if (Object.keys(takes).length && takesPrint(takes) !== takesPrint(savedProject && savedProject.canales && savedProject.canales.takes)) return true;
     if (layers().some((l) => !((savedProject && savedProject.capas) || []).some((x) => x.id === l.id))) return true;
     if (room() && JSON.stringify(room()) !== JSON.stringify((savedProject && savedProject.produccion) || null)) return true;
+    const band = (mix) => JSON.stringify(Object.entries((mix && mix['*']) || {}).filter(([id, l]) => /^musico\d*$/.test(id) && l && l.inst).map(([id, l]) => [id, l.inst, l.papel || '', l.en || {}, l.name || '']).sort()); // los instrumentos que toca el estudio en su canal
+    if (band(window.Studio936TrackRecorder?.getMix?.() || read(MIX_KEY)) !== band(savedProject && savedProject.canales && savedProject.canales.mix)) return true;
     const chart = chartPrint(readChart());
     if (chart !== '[]' && chart !== chartPrint(savedProject && savedProject.chart)) return true;
     const now = cleanNotes(read(NOTES_KEY));

@@ -11,7 +11,7 @@ export const Svg = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path 
 const PLAY = 'M8 5v14l11-7z', STOP = 'M7 7h10v10H7z';
 
 // Los tiples se afinan de dos maneras. Cambia las notas de los acordes, no la canción.
-function Tuning({ all }) {
+export function Tuning({ all }) {
   const T = window.Studio936Tiple, [now, set] = useState(T.tuning()); if (!all.some(([id]) => T.is(id))) return null;
   return <div className="es-tune" role="group" aria-label={tr('Afinación del tiple')}><span>{tr('Afinación del tiple')}</span><div>{Object.entries(T.TUNINGS).map(([id, t]) => <button type="button" key={id} aria-pressed={now === id} onClick={() => { T.tune(id); set(id); }}>{t.name}</button>)}</div></div>;
 }
