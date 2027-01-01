@@ -7,18 +7,17 @@
 
 Para seguir desde otra cuenta de Claude hay que darle acceso a dos repositorios: `Studio936-Composer` y `studio936-composer-api`. Con leer `CLAUDE.md` y esta sección se puede arrancar.
 
-**Dónde estamos.** Lo publicado llega hasta los instrumentos de «Letra y melodía» (31 dic). La rama de trabajo es `claude/cantalo-prueba`: todo lo que está ahí y no en `refactor/js-modules` espera el sí del Owner para publicarse. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
+**Dónde estamos.** Lo publicado está en `refactor/js-modules`; cada sección dice si la suya ya salió. En el servidor, `main` está publicada y la rama `claude/planes` tiene, sin terminar, la activación de planes al pagar: el Owner dijo que se retoma cuando se vaya a vender.
 
 **En camino, en este orden**
 1. **Instrumentos de «Letra y melodía»** (pedido del Owner, 31 dic): publicado (31 dic); falta su oído. Sección «Con qué suena la melodía».
-2. **«Empezar una canción»**: maqueta aprobada («Construir la entrada», 31 dic). Cómo se construye está en su sección.
+2. **«Empezar una canción»**: publicada (1 ene 2027, con el sí del Owner), con la guía al día. Falta su oído, sobre todo salsa, cumbia y bolero. Está en su sección.
 3. **Tiple**: falta la materia prima, no el trabajo. Sección «Tiple: qué falta».
-
-**Después:** actualizar la guía (`guia/src/temas.mjs` y sus fotos con `herramientas/guia-fotos.js`) cuando cambie cómo se empieza una canción.
 
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
 - **«Separar canales» no salía** (30 dic): era la cuenta, que no estaba en `STUDIO_AI_ACCOUNTS`; el Owner dijo que ya la puso. Falta que confirme que separó su canción.
@@ -689,7 +688,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Salió la ayuda vieja** (versión 25): `js/help.js`, su ventana en `index.html` y los parches en `app.js` e `i18n.js`. Sigue en el historial, en el commit `d3ab636`.
 - **Dos arreglos pequeños que aparecieron al tomar las fotos:** en la Caja de ritmos, «Repetir solo» se montaba sobre las perillas en pantallas bajas; en Cántalo, un letrero se montaba sobre su barra.
 - Pruebas: `pruebas/guia.prueba.mjs` y `pruebas/pantalla/guia.pantalla.js`.
-- **Sigue (pedido del Owner, 31 dic):** «Empezar una canción»: en blanco, con una plantilla de ritmo o cantando, a la entrada y en Librería → Composiciones. Hoy una canción nueva no aparece en Composiciones hasta abrir otra, y ningún botón visible la crea. Primero la maqueta.
+- Tema nuevo, «Empezar una canción» (31 dic), con dos fotos; van dieciocho.
 
 ## La pantalla de acordes (31 dic 2026, publicada el 1 ene 2027)
 
@@ -718,21 +717,18 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Prueba:** `pruebas/pantalla/suena.pantalla.js`. **Falta:** el oído del Owner.
 - **Idea, sin aprobar:** la misma ventana para el instrumento y el estilo de arriba, y para el «+» de agregar canal, que todavía son listas del navegador o dibujitos pequeños.
 
-## Empezar una canción (31 dic 2026, maqueta aprobada, en construcción)
+## Empezar una canción (1 ene 2027, publicada)
 
-- `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?»: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se puede apagar. En Librería → Composiciones, el botón principal pasa a «Empezar una canción» y abre lo mismo.
-- **Con un ritmo:** los 22 estilos que ya toca el estudio, para oírlos antes; cada uno con su forma, sus acordes, su tono y su tempo. Se trae todo o solo el ritmo. **Cantando** abre Cántalo; **En blanco**, el estudio vacío.
-- La canción nueva entra a Composiciones desde el comienzo, y la que estaba abierta se guarda primero.
-- Las formas, los acordes y los tempos de la maqueta son de muestra: se afinan al construir.
-- **Plan de construcción:**
-  - Aplicación React `empezar/` con su puerta `js/empezar.js` (como `guia/` y `js/guia.js`). Después del video, una vez por pestaña (`s936_entro` en sessionStorage, `js/bienvenida.js`); mientras corre el video se baja, para que no se vea el estudio en medio.
-  - La canción se arma como en `js/karaoke-daw.js` (`project` con `arrangement`, `estructura`, `chart.beats` y `clave`) y entra con `Studio936Library.beforeNewSong`, `addFromFile` y `openComposition(id, true)`: así nace en Composiciones y no se recarga la página.
-  - Tempos: los de `libreria/src/banda.mjs` (la salsa va a 92 porque un compás del estudio son los dos de la clave). El estudio no deja pasar de 160.
-  - «Solo el ritmo»: hoy la banda se calla si no hay acorde (`events` en `js/orquesta.js` y `scheduleChartPracticeGroove` en el Chart). Hay que dejar sonar la batería y la percusión.
-  - Para oír un estilo, `escoger/src/oir.js`, con los acordes de la plantilla.
-  - Cuidado: `openItem` (`js/suite-pro-library.js`) reconoce la canción abierta por su nombre. Si se le cambia el nombre a una nueva sin grabaciones, no la reconoce y podría duplicarla: guardar en el proyecto el número de su canción.
-  - A quien entra por primera vez no se le pregunta si guarda la canción de muestra.
-  - Reemplaza a `openNewSongModal` de `js/suite-pro-compose-v66-cambio50.js`.
+- Maqueta aprobada: `maquetas/empezar/`. Después del video sale «¿Qué hacemos hoy?», una vez por pestaña: seguir la última canción, o empezar con un ritmo, cantando o en blanco. Se apaga con «Preguntarme cada vez que entro». En Librería → Composiciones, el botón principal es «Empezar una canción» y abre lo mismo; también el de «Nueva canción» de Componer (salió `openNewSongModal`).
+- **Con un ritmo:** los 22 estilos, para oírlos antes con sus propios acordes. Se cambian el nombre, el tono y el tempo, y si está sonando se oye el cambio. **Cantando** deja un verso de 8 compases y abre Cántalo. **En blanco**, una hoja limpia.
+- **Formas, acordes y tonos:** `empezar/src/plantillas.mjs`, estilo por estilo. Salsa en La menor con montuno; cumbia en Re menor con gaitas, de tónica y dominante; bolero en Do mayor con el cuarto grado menor en el coro. Los tempos salen de `libreria/src/banda.mjs`; el estudio no pasa de 160, así que el drum and bass llega hasta ahí. **Los juzga el Owner con su oído.**
+- **Nace en Composiciones:** `js/empezar.js` guarda primero la abierta, sin preguntar (`beforeNewSong(nombre, true)`; solo pregunta si no se pudo guardar), agrega la nueva y la abre. La canción de muestra sin tocar no se guarda ni cuenta como «Sigue donde ibas» (`isSample`).
+- **Cambiar el nombre no la duplica:** el proyecto lleva el número de su canción (`cancionId`) y `openItem` la reconoce por él. Una copia hecha con «Duplicar» recibe el suyo.
+- **«Solo el ritmo»:** la marca `ritmo` viaja con la canción (`js/orquesta.js`). Donde no hay acorde suenan la batería y la percusión; al poner un acorde entra la banda. También sale al exportar. Las canciones de antes sin acordes siguen en silencio.
+- **El autor** de una canción nueva es el nombre de la identidad del artista (`identidad/`) y, si no hay, el de la cuenta. Nunca un nombre fijo.
+- **Por dentro:** React en `empezar/`, puerta en `js/empezar.js`; se baja mientras corre el video.
+- **Pruebas:** `pruebas/empezar.prueba.mjs`, `pruebas/pantalla/empezar.pantalla.js` y `empezar-tamanos.pantalla.js` (computador, iPad de lado y parado, celular), y `empezar-safari.js` en el motor de Safari.
+- **Sin probar:** al oído, iPhone y iPad de verdad, y cantar con un micrófono real.
 
 ## Estudio final (31 dic 2026, publicado)
 
@@ -920,6 +916,42 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 
 **Sin decidir:** las sugerencias A a F (estados, revisar primero al artista, historial por versión, declaración, letras dudosas, porcentajes) y si el Escenario también pide aprobación. No se conecta ningún distribuidor ni se programa sin el sí del Owner.
 
+## Conectores para vender (2027-01-01, publicado; apagados hasta poner las claves)
+
+- **Pedido del Owner:** «vamos a tener todos los conectores listos». El código queda hecho; cuentas, contratos y claves se ponen al final. El detalle está en la bitácora del servidor, misma sección.
+- **Separar canales con licencia para vender** (Music AI, la empresa de Moises). `js/separar.js` tiene dos motores y el servidor dice cuál toca: con la clave puesta, en internet; sin ella, el de prueba en el equipo, igual que hoy.
+- **Pide permiso cada vez**, porque la canción sale del equipo y gasta una del plan: dice a dónde va, que se borra de allá y cuántas quedan este mes. Hasta 9 minutos por canción. Los canales quedan guardados en el equipo, igual que siempre.
+- **Cobros y tiendas:** solo servidor. La pantalla para mandar a las tiendas una canción aprobada y «Mis ganancias» están en borrador (PR 95).
+- **Pruebas:** `pruebas/pantalla/separar-nube.pantalla.js` (con el servidor de verdad y un Music AI de mentira; 1864 y 390) y `separar.pantalla.js`, que sigue igual. **Sin probar:** Music AI de verdad, cómo suena, una canción larga en el iPad.
+
+## El menú de los dueños (publicado el 2027-01-01)
+
+- **Pedido del Owner:** juntar en la Librería, en un submenú como el de Google, las aprobaciones y todo lo que administran los dueños. Solo lo ven ellos. Las claves se ponen al final, cuando todo esté claro.
+- **Propuesta:** un botón de nueve puntos arriba a la derecha de la Librería, con el número de lo que espera. Abre seis partes: Revisión y Cuentas (las pantallas de hoy, sin cambios; salen del menú de la izquierda), Reportes (hoy al final del Escenario), Conexiones, Gasto y Planes.
+- **Conexiones:** cada servicio con su estado, su costo y su botón de prender. De las claves solo se ve si están puestas; su valor sigue en Cloudflare. Cobros (Autopilot) y tiendas salen como «Por construir».
+- **Gasto:** el mes contra el tope, día por día, en qué y quién. El tope se cambiaría aquí; hoy son 10 dólares fijos en el código del servidor (`MONTH_CAP_MICRO`).
+- **Planes:** créditos, minutos y canciones para separar, y cuánto queda si la persona lo usa todo: Músico US$8,94 y Pro US$13,69, antes de la comisión del cobro y los impuestos. Con 10 canciones separadas al mes (Music AI, 5 canales de 4 minutos), Pro pierde US$0,31.
+- **Habría que construir en el servidor:** prender y apagar servicios, el tope, el aviso por correo, el resumen del gasto y los planes. Los reportes los ve hoy `STUDIO_STAGE_ADMINS`; pasarían a `STUDIO_OWNERS`.
+- **Maqueta:** `maquetas/duenos/`. `node maquetas/duenos/armar.js <carpeta>` usa la Librería real y le hace los cambios al armarla; `libreria/` no se toca. Cifras y personas inventadas.
+
+### Construido (2027-01-01, publicado)
+Rafael dijo que sí a construirla y, el 2027-01-01, a publicarla. Salió primero el servidor (PR 4) y después el estudio (PR 89). Los conectores de venta subieron apagados, sin claves.
+- `libreria/src/Duenos.jsx`: los nueve puntos y las pantallas Reportes, Conexiones, Gasto y Planes. Revisión y Cuentas son las de antes; salieron del menú de la izquierda. Los reportes ya no salen en el Escenario a los dueños.
+- Todo lo decide el servidor (`/api/duenos`, `/api/tiendas` y `/api/cuentas` de `studio936-composer-api`). Las claves siguen en Cloudflare: la pantalla solo sabe si están puestas.
+- Apagar un servicio vale de inmediato para todos. El estudio lo dice con sus palabras («está apagado por ahora») en la letra, el Karaoke, Cántalo y separar canales.
+- Sin la clave de Music AI, los dueños y el equipo siguen separando en su equipo, solo para probar; ese interruptor también se puede apagar.
+- Cuentas muestra el plan pagado de cada persona y deja dar separar canales a un cliente cuando exista el motor con licencia.
+- Pruebas: `pruebas/pantalla/duenos.pantalla.js` y `pruebas/pantalla/safari-duenos.js` (motor de Safari).
+- **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
+- Orden al publicar: primero el servidor, después el estudio.
+
+### Negocio (2027-01-01, maqueta, sin aprobar)
+Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
+- «Planes» pasa a ser una vista de «Negocio», junto a «Hoy» (lo que pasó) y «Simular» (se mueven cuentas gratis, Músico, Pro, créditos de regalo, uso y comisión).
+- Las cuentas están solas en `maquetas/duenos/negocio.mjs`, con su prueba `negocio.prueba.mjs`. Cada plan se mide con lo que cuesta atenderlo; los costos fijos y la cuota de la inversión se cubren una vez, entre todos. El método es el mismo de Autopilot, sin sus datos.
+- Cada número dice si es real, supuesto o de ejemplo. Faltan los impuestos y el valor verdadero de lo invertido.
+- El aviso por correo al 80 % del tope se cambia por un aviso en los nueve puntos: el servidor no manda correos.
+
 ## Vender el estudio (2026-12-30, página aprobada, sin publicar)
 
 - **Decidido por el Owner:** se vende con Autopilot (su página, sus pagos y sus clientes). El estudio solo abre lo que el plan permite. No se hace otro sistema de ventas.
@@ -938,6 +970,7 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **De paso:** los errores de la cuenta ahora salen en español, y la contraseña se puede ver al escribirla.
 - **Servicio: Resend.** Gratis hasta 3.000 correos al mes y 100 al día; después US$20 al mes por 50.000. Es lo más barato para empezar y lo más simple de conectar.
 - **Para prenderlo (el Owner), en este orden:** 1) tener un dominio propio; 2) abrir la cuenta en resend.com y confirmar ahí el dominio; 3) crear una clave que solo pueda enviar; 4) ponerla en Cloudflare como `STUDIO_RESEND_API_KEY`, y `STUDIO_MAIL_FROM` con «Studio 9:36 <cuentas@el-dominio>», las dos como Secret; 5) crear una cuenta de prueba con otro correo. Si se pone la clave sin confirmar el dominio, las cuentas nuevas no pueden entrar; las de antes sí.
+- **En el menú de los dueños › Conexiones** sale «Correos de las cuentas»: qué falta, sus dos claves y «Probar la conexión», que no manda nada.
 - **Dónde:** `libreria/src/Cuenta.jsx`, las cuentas en `js/suite-pro-library.js`, y en el servidor `src/puerta.js` y `src/correo.js`. Prueba de pantalla: `pruebas/pantalla/cuenta.pantalla.js`, contra el servidor real con un correo de mentira.
 - **Sin probar:** un correo de verdad (si llega y si cae en no deseado), la base publicada, y que el iPad ofrezca el código solo.
 

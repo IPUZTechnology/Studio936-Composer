@@ -73,7 +73,7 @@ export const act = {
   async arrive() { const a = host.Studio936KaraokeMp3?.take?.(); if (!a) return; if (a.files) { await act.home(); await act.bring(a.files, null, a.split, a.from); return a.split && act.split(); } if (a.bring) return act.home(); if (m.song?.id !== a.id || m.busy) { put({ view: 'abre' }); await act.open(a.id); if (m.song?.id !== a.id && m.view === 'abre') put({ view: 'inicio' }); } else { const s = await run(['songs'], 'readonly', (t) => t.objectStore('songs').get(a.id)); if (s) put({ song: { ...m.song, title: s.title, artist: s.artist, cover: s.cover } }); } if (m.song?.id === a.id) { put({ view: a.view || 'cantar' }); if (a.split) await act.split(); } },
   async library() { if (!host.Studio936Library) return act.home(); await act.home(true); host.Studio936KaraokeMp3.library(); },
   async daw() { const D = host.Studio936KaraokeDaw, id = m.song.id; if (!id) return tell('Esta canción no se pudo guardar en el equipo, así que no la puedo llevar al DAW.', true); play(false); if (saving) await saveNow(); try { const r = await D.open(id, (what, p) => put({ busy: { what, done: p * 100, total: 100, quiet: true } })); put({ busy: null }); if (r) act.home(); } catch (e) { failed(e); } },
-  async check() { host.Studio936Separar?.state().then((split) => put({ split }));const s = await IA()?.state?.(true).catch(() => null); put({ hears: !s ? 'fuera' : s.tasks?.includes('letra') ? 'si' : s.reason || 'sin_plan' }); },
+  async check() { host.Studio936Separar?.state().then((split) => put({ split }));const s = await IA()?.state?.(true).catch(() => null); put({ hears: !s ? 'fuera' : s.tasks?.includes('letra') ? 'si' : s.off?.includes('letra') ? 'apagada' : s.reason || 'sin_plan' }); },
   // base: la canción que ya está abierta, cuando se le traen sus canales. Conserva su letra.
   // later: la letra se saca después, de la voz ya separada.
   async bring(input, base, later, from) {
@@ -97,14 +97,15 @@ export const act = {
       await load(song.stems.map((s, i) => ({ role: s.role, blob: blobs[i] })), mine, song.id); if (mine !== turn) return; put({ song: { ...song, used: Date.now() }, undo: [], view: 'cantar', busy: null }); save(); sound(); } catch (e) { if (mine === turn) failed(e); }
   },
   // De la canción completa a sus canales, aquí mismo. Entran igual que si se hubieran traído de afuera, y la canción original se conserva.
-  async split() {
+  // En internet se pide permiso antes, cada vez: la canción sale del equipo y gasta una de su plan. sure: ya dijo que sí.
+  async split(sure) {
     const S = host.Studio936Separar, song = m.song, at = song?.stems.findIndex((s) => s.role === 'mezcla'); if (!S || !song?.id || at < 0 || m.stems.length > 1 || m.busy) return;
-    const mine = turn, st = await S.state(true); put({ split: st }); if (!st.allowed) return tell(S.says(st.why), true); if (!st.ready) return put({ split: { ...st, ask: true } });
-    play(false); const c = new AbortController(); stop = c; let screen = null; try { put({ busy: { what: 'Preparando el motor', done: 0, total: 100, soft: true } }); screen = await navigator.wakeLock?.request('screen').catch(() => null);
+    const mine = turn, st = await S.state(true); put({ split: st }); if (!st.allowed) return tell(S.says(st.why), true); if (!st.ready || (st.cloud && sure !== true)) return put({ split: { ...st, ask: true } });
+    play(false); const c = new AbortController(); stop = c; let screen = null; try { put({ busy: { what: st.cloud ? 'Enviando la canción' : 'Preparando el motor', done: 0, total: 100, soft: true } }); screen = await navigator.wakeLock?.request('screen').catch(() => null);
       const blob = await run(['audio'], 'readonly', (t) => t.objectStore('audio').get(song.id + '/' + at)); if (!blob) throw { says: 'El audio de esta canción ya no está en este equipo.' };
-      const out = await S.run(blob, (part, left) => mine === turn && put({ busy: { what: 'Separando los canales', done: part * 100, total: 100, soft: true, note: left == null ? 'calculando cuánto falta' : left < 1 ? 'falta menos de un minuto' : 'faltan unos ' + Math.ceil(left) + ' minutos' } }), c.signal);
+      const out = await S.run(blob, (part, left) => mine === turn && put({ busy: { what: 'Separando los canales', done: part * 100, total: 100, soft: true, note: st.cloud ? 'puede tardar unos minutos' : left == null ? 'calculando cuánto falta' : left < 1 ? 'falta menos de un minuto' : 'faltan unos ' + Math.ceil(left) + ' minutos' } }), c.signal);
       if (mine !== turn) return; if (!out.length) throw { says: 'No encontré instrumentos para separar en esta canción.' }; if (saving) await saveNow();
-      await act.bring(out.map((s) => new File([s.blob], ROLES[s.role][0] + '.flac', { type: 'audio/flac' })), m.song);
+      await act.bring(out.map((s) => new File([s.blob], ({ otros: 'otros', musica: 'instrumental' }[s.role] || ROLES[s.role][0]) + '.flac', { type: 'audio/flac' })), m.song);
     } catch (e) { if (mine === turn) failed(e); } finally { screen?.release(); if (stop === c) stop = null; }
   },
   async engine(file) { try { tell(''); put({ busy: { what: 'Guardando el motor', done: 50, total: 100, quiet: true } }); await host.Studio936Separar.install(file); put({ busy: null }); await act.split(); } catch (e) { failed(e); } },
@@ -141,7 +142,7 @@ export const act = {
   add() { const t = position(); lines([...m.song.lines, { words: [{ t: 'Frase', a: t, b: t + .5 }, { t: 'nueva', a: t + .5, b: t + 1.2 }] }]); },
   export() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([L.lrc(m.song.lines, m.song.title)], { type: 'text/plain' })); a.download = m.song.title.replace(/[\\/:*?"<>|]/g, '') + '.lrc'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); },
 };
-export const WHY = { fuera: 'La letra automática funciona dentro del estudio, con tu sesión abierta.', sin_sesion: 'Para sacar la letra sola, entra a tu cuenta desde la Librería. También la puedes pegar y marcarla a toque.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes pegarla y marcarla a toque.', sin_clave: 'Falta encender la letra automática en el servidor. Puedes pegarla y marcarla a toque.', red: 'No hay conexión para sacar la letra sola. Puedes pegarla y marcarla a toque.' };
+export const WHY = { fuera: 'La letra automática funciona dentro del estudio, con tu sesión abierta.', sin_sesion: 'Para sacar la letra sola, entra a tu cuenta desde la Librería. También la puedes pegar y marcarla a toque.', sin_plan: 'Tu cuenta todavía no tiene la letra automática. Puedes pegarla y marcarla a toque.', apagada: 'La letra automática está apagada por ahora. Puedes pegarla y marcarla a toque.', sin_clave: 'Falta encender la letra automática en el servidor. Puedes pegarla y marcarla a toque.', red: 'No hay conexión para sacar la letra sola. Puedes pegarla y marcarla a toque.' };
 addEventListener('message', (e) => { if (e.origin !== location.origin || !e.data?.karaoke) return; if (e.data.karaoke === 'cerrar') { play(false); if (m.view === 'abre') { turn++; put({ view: 'inicio', busy: null, song: null }); } if (saving) saveNow(); } if (e.data.karaoke === 'abrir') { act.arrive(); act.check(); refresh(); } });
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && m.solo) put({ solo: false }); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && m.on) navigator.wakeLock?.request('screen').then((l) => { lock = l; }).catch(() => {}); });
