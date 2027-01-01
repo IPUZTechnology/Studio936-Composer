@@ -326,7 +326,7 @@
     // Las subidas suenan como una sola nota larga: si se arranca a la mitad o se salta de lugar, se vuelve a empezar desde ahí.
     const S = L.sube, ride = rides.get(strips); if (ride && !(S && S.drop === ride.drop && Math.abs(L.x - ride.x - 1) < .01)) { if (!S || S.drop !== ride.drop || L.x < S.end) ride.stop(t); rides.delete(strips); } else if (ride) ride.x = L.x;
     if (!cast.efectos) return; const to = strips.efectos.in, vel = groove;
-    if (S && L.x < S.end && !rides.get(strips)) { const next = (o.ruta || []).find((s) => s.instance === S.drop && s.chord) || { chord: o.chord }, k = E.sube(c, to, S.g, { when: t, dur: (S.end - S.from) * six, from: (L.x - S.from) / (S.end - S.from), bpm, root: next.chord ? chordOf(next.chord)?.r ?? 9 : 9 }), w = c.createGain(); w.gain.value = .3; k.send.connect(w); w.connect(A.sala); rides.set(strips, { ...k, drop: S.drop, x: L.x }); }
+    if (S && L.x < S.end && !rides.get(strips)) { const next = (o.ruta || []).find((s) => s.instance === S.drop && s.chord) || { chord: o.chord }, k = E.sube(c, to, S.g, { when: t, dur: (S.end - S.from) * six, from: (L.x - S.from) / (S.end - S.from), bpm, root: next.chord ? chordOf(next.chord)?.r ?? 9 : 9 }), w = c.createGain(); w.gain.value = .17; k.send.connect(w); w.connect(A.sala); rides.set(strips, { ...k, drop: S.drop, x: L.x }); }
     E.redoble(L, L.x).forEach(([at, v]) => E.caja(c, to, v * vel, t + at * six));
     if (L.cae && L.x === 0) { E.golpe(c, to, L.cae.g, { when: t, bpm, room: A.sala }); if (L.cae.g.golpe && root.Studio936Bateria) root.Studio936Bateria.hit(c, to, 'crash', { vel: .9, volume: L.cae.g.golpe, when: t, kit: 'club' }); }
   }

@@ -49,7 +49,7 @@
     const q = clamp((x - S.from) / (S.end - S.from), 0, 1), f = S.g.filtro;
     if (role === 'bajo') { s.hp = geo(LOW, 30 + 260 * f, ease(q)); if (S.g.bombo < 1) s.vol *= 1 - f * ease(clamp((q - S.g.bombo + .1) / .25, 0, 1)); }
     else if (role === 'drums' || role === 'perc') s.hp = geo(LOW, 30 + 520 * f, clamp(q * 1.6 - .6, 0, 1));
-    else { s.lp = Math.min(s.lp, geo(OPEN * Math.pow(.05, f), OPEN, Math.pow(q, .8))); s.hp = geo(LOW, 30 + 470 * f, ease(q)); s.sala = Math.max(s.sala, .4 * f * q); s.eco = Math.max(s.eco, .28 * f * q * q); s.vol *= 1 - .32 * f * ease(q); }
+    else { s.lp = Math.min(s.lp, geo(OPEN * Math.pow(.05, f), OPEN, Math.pow(q, .8))); s.hp = geo(LOW, 30 + 470 * f, ease(q)); s.sala = Math.max(s.sala, .3 * f * q); s.eco = Math.max(s.eco, .2 * f * q * q); s.vol *= 1 - .32 * f * ease(q); }
     if (x >= S.end && role !== 'aire') s.vol = 0;
     return s;
   }

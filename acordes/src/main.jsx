@@ -2,7 +2,7 @@
 // Regla de la casa: solo un instrumento a la vez. Cada pieza lleva su propia llave (dibujo-, riel-): si dos hermanos la repiten, React deja el instrumento viejo montado. Desde qué traste se ve se calcula antes de pintar.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ACC, GRUPOS, INST, ROOTS, decir, formas, formula, libreria, lindo, nom, nombra, parte, suena, usa } from './musica.js';
+import { ACC, GRUPOS, INST, ROOTS, decir, formas, formula, libreria, lindo, mod, nom, nombra, parte, raiz, suena, usa } from './musica.js';
 import { calla, prepara, toca } from './suena.js';
 import { Mastil, Mini, Riel, trastesQueCaben, useMide } from './Mastil.jsx';
 import { MiniPiano, RielTeclas, Teclado, octavasQueCaben } from './Teclado.jsx';
@@ -15,58 +15,82 @@ const inicio = (inst, v, span) => {
 };
 const vacio = (inst) => (inst === 'piano' ? [] : INST[inst].abierta.map(() => null));
 const forma = (inst, c, i = 0) => { const F = formas(inst, c), f = Math.min(Math.max(0, i), F.length - 1); return { v: F[f]?.v || vacio(inst), forma: f, ancla: F[f]?.v }; };
+const id = (e) => e.section + '|' + e.bar + '|' + e.beat;
+// Toda la canción, parte por parte: así se pasa del verso al coro sin salir y se aplica todo junto.
+const lee = (api, at) => { const P = api.parts(); if (!P.some((p) => p.section === at.section)) P.unshift({ section: at.section, label: 'Acordes', color: '#8FB3AC' }); return P.flatMap((p) => api.rows(p.section, p.section === at.section ? at : { bar: -1, beat: 0 }).filter((e) => e.bar >= 0).map((e) => ({ ...e, section: p.section, parte: p.label, color: p.color }))); };
+const CIERRAN = ['composeToggleBtn', 'studioToggleBtn', 'tableroBtn', 'mainRecBtn', 'supraconsoleBtn', 'pianoZoomBtn', 'libraryBtn'];
 const igual = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
 const invalida = (r, a) => (a === '#' && 'EB'.includes(r)) || (a === 'b' && 'CF'.includes(r));
 
 function Pantalla({ o, salir }) {
-  const [E, setE] = useState(() => o.api.rows(o.section, o)), [k, setK] = useState(() => Math.max(0, E.findIndex((e) => e.bar === o.bar && e.beat === o.beat)));
-  const [inst, setInst] = useState(o.inst), [hojas, setHojas] = useState(() => o.hojas || (o.name && o.name !== E[k].name || o.voicing ? { [k]: { c: parte(o.name), maps: o.voicing ? { [o.inst + '|' + o.name]: { v: o.voicing, forma: -1, ancla: o.voicing } } : {} } } : {}));
+  const [E, setE] = useState(() => lee(o.api, o)), [cual, setCual] = useState(() => o.section + '|' + o.bar + '|' + o.beat), k = Math.max(0, E.findIndex((e) => id(e) === cual)), setK = (j) => setCual(id(E[j])), L = E.map((_, j) => j).filter((j) => E[j].section === E[k].section), partes = [...new Map(E.map((e) => [e.section, e])).values()];
+  const [inst, setInst] = useState(o.inst), [hojas, setHojas] = useState(() => o.hojas || (o.name && o.name !== E[k].name || o.voicing ? { [cual]: { c: parte(o.name), maps: o.voicing ? { [o.inst + '|' + o.name]: { v: o.voicing, forma: -1, ancla: o.voicing } } : {} } } : {}));
   const [movido, setMovido] = useState(null), [lib, setLib] = useState(false), [suenaK, setSuenaK] = useState(-1), api = useRef(null), dlg = useRef(null), guardados = useRef(new Map());
   const [caja, W, H] = useMide(inst), [mesa, ancho] = useMide(inst), chico = ancho > 600 ? Math.max(92, Math.min(132, Math.floor(ancho / 6) - 26)) : 132, piano = inst === 'piano';
   // El acorde es uno solo; cada instrumento tiene su propia digitación para ese acorde. Lo que se cambia queda pendiente hasta «Aplicar».
-  const acorde = (j) => hojas[j]?.c || parte(E[j].name);
+  const acorde = (j) => hojas[id(E[j])]?.c || parte(E[j].name);
   const mapa = (j, i = inst) => {
-    const c = acorde(j), n = nom(c), m = hojas[j]?.maps[i + '|' + n]; if (m) return m; const id = i + '|' + j + '|' + n;
-    if (!guardados.current.has(id)) { const v = n === E[j].name && o.api.saved(o.section, E[j].bar, E[j].beat, i, n); guardados.current.set(id, v ? { v, forma: formas(i, c).findIndex((f) => igual(f.v, v)), ancla: v } : forma(i, c)); }
-    return guardados.current.get(id);
+    const c = acorde(j), n = nom(c), m = hojas[id(E[j])]?.maps[i + '|' + n]; if (m) return m; const g = i + '|' + id(E[j]) + '|' + n;
+    if (!guardados.current.has(g)) { const v = n === E[j].name && o.api.saved(E[j].section, E[j].bar, E[j].beat, i, n); guardados.current.set(g, v ? { v, forma: formas(i, c).findIndex((f) => igual(f.v, v)), ancla: v } : forma(i, c)); }
+    return guardados.current.get(g);
   };
-  const c = acorde(k), hoja = mapa(k), { v } = hoja, F = formas(inst, c), tocado = (j) => !!hojas[j] && (nom(acorde(j)) !== E[j].name || Object.keys(hojas[j].maps).some((x) => x.endsWith('|' + nom(acorde(j)))));
+  const c = acorde(k), hoja = mapa(k), { v } = hoja, F = formas(inst, c), tocado = (j) => !!hojas[id(E[j])] && (nom(acorde(j)) !== E[j].name || Object.keys(hojas[id(E[j])].maps).some((x) => x.endsWith('|' + nom(acorde(j)))));
   const porGuardar = E.map((_, j) => j).filter((j) => tocado(j) || (j === k && !E[j].name));
-  const span = piano ? octavasQueCaben(W) : trastesQueCaben(W), vista = [inst, k, (hoja.ancla || v).join('.')].join('|'), tope = (piano ? 4 : INST[inst].trastes) - span, start = Math.max(0, Math.min(tope, movido?.vista === vista ? movido.start : inicio(inst, hoja.ancla || v, span))), mover = (s) => setMovido({ vista, start: s });
+  const span = piano ? octavasQueCaben(W) : trastesQueCaben(W), vista = [inst, cual, (hoja.ancla || v).join('.')].join('|'), tope = (piano ? 4 : INST[inst].trastes) - span, start = Math.max(0, Math.min(tope, movido?.vista === vista ? movido.start : inicio(inst, hoja.ancla || v, span))), mover = (s) => setMovido({ vista, start: s });
 
   useLayoutEffect(() => { const antes = document.activeElement; dlg.current.focus({ preventScroll: true }); return () => { calla(); if (antes?.isConnected) antes.focus?.({ preventScroll: true }); }; }, []);
-  // Si Calíope u otra parte del estudio cambia la canción con esto abierto, se vuelve a leer.
-  useEffect(() => { const lee = () => { const n = o.api.rows(o.section, { bar: E[k].bar, beat: E[k].beat }); guardados.current.clear(); if (n.length === E.length && n.every((e, j) => e.bar === E[j].bar && e.beat === E[j].beat)) setE(n); else salir(null); }; addEventListener('studio936:section-chords-updated', lee); return () => removeEventListener('studio936:section-chords-updated', lee); });
+  // El estudio queda a la vista: la pantalla empieza donde terminan los mandos, aunque cambien de alto.
+  useLayoutEffect(() => {
+    const H = document.querySelector('body>header'), D = document.documentElement, mide = () => D.style.setProperty('--s936ac-top', Math.max(0, Math.round(H?.getBoundingClientRect().bottom || 0)) + 'px'); D.classList.add('s936ac-abierto'); mide();
+    const R = new ResizeObserver(mide); if (H) R.observe(H); addEventListener('resize', mide); return () => { R.disconnect(); removeEventListener('resize', mide); D.classList.remove('s936ac-abierto'); };
+  }, []);
+  useEffect(() => { o.api.point(E[k].section, E[k].bar); }, [cual]);
+  // Los mandos de arriba siguen vivos. La canción calla lo que suene aquí y va prendiendo su acorde; el instrumento y la parte se siguen; lo que abre otra vista cierra esta, sin perder los cambios.
+  useEffect(() => {
+    const canta = () => { calla(); setSuenaK(-1); }, para = () => setSuenaK(-1), paso = ({ detail: d }) => { if (d.bar == null) return; let a = -1; E.forEach((e, j) => { if (e.section === d.section && e.bar === d.bar && e.beat <= (d.beat || 0)) a = j; }); setSuenaK(a); };
+    const cambio = (e) => { if (e.target.id === 'instrumentSelect') { const i = o.api.instrument(e.target.value); if (INST[i]) cambia(i); } else if (e.target.id === 'sectionSelect' && !o.api.playing()) aParte(e.target.value); }, sale = (e) => { if (CIERRAN.some((x) => e.target.closest?.('#' + x))) deja(); };
+    const l = [[window, 'studio936:chart-practice-start', canta], [window, 'studio936:chart-practice-stop', para], [window, 'studio936:chart-practice-step', paso], [document, 'change', cambio], [document, 'click', sale, true]]; l.forEach(([t, n, f, c]) => t.addEventListener(n, f, c)); return () => l.forEach(([t, n, f, c]) => t.removeEventListener(n, f, c));
+  });
+  // Si Calíope, la clave u otra parte del estudio cambia la canción con esto abierto, se vuelve a leer. Lo pendiente se conserva y cambia de tono con ella.
+  useEffect(() => {
+    const otra = () => {
+      const n = lee(o.api, E[k]), T = window.Studio936Tono, sube = []; guardados.current.clear(); E.forEach((e) => { const y = n.find((x) => id(x) === id(e)); if (e.name && y?.name) sube.push(mod(raiz(parte(y.name)) - raiz(parte(e.name)))); });
+      const mueve = sube.filter(Boolean), s = mueve.length * 2 > sube.length && new Set(mueve).size === 1 ? mueve[0] : 0; if (s && T) { const bemol = n.some((e) => /^[A-G]b/.test(e.name)); setHojas((h) => Object.fromEntries(Object.entries(h).map(([x, v]) => [x, { c: parte(T.shiftName(nom(v.c), s, bemol)), maps: {} }]))); } setE(n);
+    };
+    addEventListener('studio936:section-chords-updated', otra); return () => removeEventListener('studio936:section-chords-updated', otra);
+  });
   const teclas = (e) => {
-    e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); return cancelar(); } if (e.key !== 'Tab') return;
-    const l = [...dlg.current.querySelectorAll('button:not(:disabled),[tabindex="0"]')].filter((b) => b.checkVisibility()), a = document.activeElement; if (e.shiftKey ? a === l[0] || a === dlg.current : a === l.at(-1)) { e.preventDefault(); l.at(e.shiftKey ? -1 : 0).focus(); }
+    if (e.target === dlg.current && [' ', 'ArrowLeft', 'ArrowRight', 'Home'].includes(e.key)) return; // sin nada escogido, las teclas siguen siendo las del estudio
+    e.stopPropagation(); if (e.key === 'Escape') { e.preventDefault(); cancelar(); }
   };
-  useLayoutEffect(() => { const f = dlg.current.querySelector('.linea'), b = f.children[k + 1]; const B = b.getBoundingClientRect(), L = f.getBoundingClientRect(); if (B.right > L.right) f.scrollLeft += B.right - L.right + 4; else if (B.left < L.left + 56) f.scrollLeft += B.left - L.left - 56; }, [k]);
+  useLayoutEffect(() => { const f = dlg.current.querySelector('.linea'), b = f.children[L.indexOf(k) + 1]; const B = b.getBoundingClientRect(), M = f.getBoundingClientRect(); if (B.right > M.right) f.scrollLeft += B.right - M.right + 4; else if (B.left < M.left + 56) f.scrollLeft += B.left - M.left - 56; }, [cual]);
   const vibra = (vv) => (i, m) => { if (piano) api.current?.vibra(0, m); else { const s = vv.map((f, j) => (f == null ? -1 : j)).filter((j) => j >= 0); api.current?.vibra(s[i], m); } };
   const suenaYa = (vv = v, arp) => { calla(); setSuenaK(-1); const S = suena(inst, vv); if (!S.length) return; const paso = arp ? 30 / o.api.bpm() : piano ? 0 : .032; toca(inst, S.map((m, i) => [m, i * paso, arp ? .95 : .85]), vibra(vv)); };
   const una = (m, i) => toca(inst, [[m, 0, 1]], () => api.current?.vibra(i, m));
-  const pon = (cc, m) => setHojas((a) => ({ ...a, [k]: { c: cc, maps: { ...a[k]?.maps, [inst + '|' + nom(cc)]: m } } }));
+  const pon = (cc, m) => setHojas((a) => ({ ...a, [cual]: { c: cc, maps: { ...a[cual]?.maps, [inst + '|' + nom(cc)]: m } } }));
   const escoge = (cc, i = Math.max(0, hoja.forma)) => { const m = forma(inst, cc, i); pon(cc, m); setMovido(null); suenaYa(m.v); };
   const aMano = (vv, m, i) => { const S = suena(inst, vv); pon((S.length && nombra(S, c)) || c, { v: vv, forma: -1, ancla: hoja.ancla || v }); if (movido?.vista !== vista) setMovido(null); if (m != null) una(m, i); };
   const ponerCuerda = (i, f) => aMano(v.map((x, j) => (j === i ? f : x)), f == null ? null : INST[inst].abierta[i] + f, i);
   const ponerTecla = (m) => { const on = v.includes(m); aMano(on ? v.filter((x) => x !== m) : [...v, m].sort((a, b) => a - b), on ? null : m, 0); };
   const oirParte = () => {
-    calla(); if (suenaK >= 0) return setSuenaK(-1); const beat = 60 / o.api.bpm(), notas = [], de = []; let t = 0;
-    E.forEach((e, j) => { const S = E[j].name || tocado(j) ? suena(inst, mapa(j).v) : []; S.forEach((m, i) => { notas.push([m, t + i * (piano ? 0 : .032), .8, e.beats * beat * .98]); de.push([j, i]); }); t += e.beats * beat; });
+    const iba = suenaK >= 0; calla(); setSuenaK(-1); if (iba && !o.api.playing()) return; o.api.hush(); const beat = 60 / o.api.bpm(), notas = [], de = []; let t = 0;
+    L.forEach((j) => { const e = E[j], S = E[j].name || tocado(j) ? suena(inst, mapa(j).v) : []; S.forEach((m, i) => { notas.push([m, t + i * (piano ? 0 : .032), .8, e.beats * beat * .98]); de.push([j, i]); }); t += e.beats * beat; });
     if (notas.length) toca(inst, notas, (n, m) => { const [j, i] = de[n]; if (!i) setSuenaK(j); if (j === k) vibra(v)(i, m); }, 2, () => setSuenaK(-1));
   };
   const cambia = (i) => { if (i === inst) return; calla(); setSuenaK(-1); setLib(false); setMovido(null); setInst(i); };
+  const aParte = (s) => { const j = E.findIndex((e) => e.section === s); if (j < 0 || s === E[k].section) return; calla(); setSuenaK(-1); setLib(false); setK(j); };
   const nota = (r) => escoge({ ...c, r, a: invalida(r, c.a) ? '' : c.a });
-  const cancelar = () => { if (lib) return setLib(false); salir(Object.keys(hojas).some((j) => tocado(+j)) ? { ...o, bar: E[k].bar, beat: E[k].beat, inst, hojas, name: '', voicing: null } : null); };
+  const deja = () => salir(E.some((_, j) => tocado(j)) ? { ...o, section: E[k].section, bar: E[k].bar, beat: E[k].beat, inst, hojas, name: '', voicing: null } : null), cancelar = () => (lib ? setLib(false) : deja());
   const guarda = (i, m) => (i === 'piano' ? { midis: m.v, source: 'acordes' } : { frets: [...m.v].reverse(), startFret: Math.max(0, inicio(i, m.v, 6)), source: 'acordes' });
   const aplicar = () => salir(null, porGuardar.map((j) => {
-    const n = nom(acorde(j)), maps = {}; Object.keys(INST).forEach((i) => { const m = hojas[j]?.maps[i + '|' + n] || (i === inst && j === k && mapa(j)); if (m && m.v.some((x) => x != null)) maps[i] = guarda(i, m); });
-    return { bar: E[j].bar, beat: E[j].beat, name: n, was: E[j].name, mode: j === k && o.mode && E[j].bar === o.bar && E[j].beat === o.beat ? o.mode : E[j].mode, maps };
+    const n = nom(acorde(j)), maps = {}; Object.keys(INST).forEach((i) => { const m = hojas[id(E[j])]?.maps[i + '|' + n] || (i === inst && j === k && mapa(j)); if (m && m.v.some((x) => x != null)) maps[i] = guarda(i, m); });
+    return { section: E[j].section, bar: E[j].bar, beat: E[j].beat, name: n, was: E[j].name, mode: j === k && o.mode && E[j].section === o.section && E[j].bar === o.bar && E[j].beat === o.beat ? o.mode : E[j].mode, maps };
   }));
   const donde = (e) => `compás ${e.bar + 1}${e.beat ? `, tiempo ${e.beat + 1}` : ''}`, n = nom(c), presta = F[hoja.forma]?.presta, porTocar = Object.keys(INST);
-  return <div ref={dlg} className="s936ac" role="dialog" aria-label="Acordes" tabIndex={-1} onKeyDown={teclas}><div className="ac" onPointerDownCapture={() => prepara(inst)}>
-    <div className="cabeza"><div className="cual"><h1>Acorde</h1><p>{E[k].label}, {donde(E[k])}</p></div>
-      <div className="linea" role="group" aria-label="Acordes de esta parte"><button type="button" className="b" data-guia="oir-parte" onClick={oirParte} aria-label={suenaK >= 0 ? 'Parar' : 'Oír la parte'}><Ico d={suenaK >= 0 ? I.para : I.play} lleno /></button>{E.map((e, j) => { const x = e.name || tocado(j) || j === k ? lindo(nom(acorde(j))) : '+'; return <button type="button" key={j} style={{ flexGrow: e.beats / 4 }} className={'comp' + (suenaK === j ? ' suena' : '') + (x === '+' ? ' hueco' : '')} aria-pressed={j === k} aria-label={`${x === '+' ? 'Poner acorde' : x}, ${donde(e)}${tocado(j) ? ', con cambios' : ''}`} data-guia={'compas-' + j} onClick={() => { calla(); setSuenaK(-1); setK(j); setLib(false); }}>{x}{tocado(j) && <i />}</button>; })}</div>
+  return <div ref={dlg} className="s936ac" role="region" aria-label="Acordes" tabIndex={-1} onKeyDown={teclas}><div className="ac" onPointerDownCapture={() => prepara(inst)}>
+    <div className="cabeza"><div className="cual"><h1>Compás {E[k].bar + 1}</h1><p>{partes.length > 1 ? `Tiempo ${E[k].beat + 1}` : E[k].beat ? `${E[k].parte}, tiempo ${E[k].beat + 1}` : E[k].parte}</p></div>
+      {partes.length > 1 && <div className="partes" role="group" aria-label="Partes de la canción">{partes.map((p) => <button type="button" key={p.section} style={{ '--c': p.color }} aria-pressed={p.section === E[k].section} data-guia={'parte-' + p.section} onClick={() => aParte(p.section)}>{p.parte}{E.some((e, j) => e.section === p.section && tocado(j)) && <i />}</button>)}</div>}
+      <div className="linea" role="group" aria-label="Acordes de esta parte"><button type="button" className="b" data-guia="oir-parte" onClick={oirParte} aria-label={suenaK >= 0 ? 'Parar' : 'Oír la parte'}><Ico d={suenaK >= 0 ? I.para : I.play} lleno /></button>{L.map((j) => { const e = E[j], x = e.name || tocado(j) || j === k ? lindo(nom(acorde(j))) : '+'; return <button type="button" key={id(e)} style={{ flexGrow: e.beats / 4 }} className={'comp' + (suenaK === j ? ' suena' : '') + (x === '+' ? ' hueco' : '')} aria-pressed={j === k} aria-label={`${x === '+' ? 'Poner acorde' : x}, ${donde(e)}${tocado(j) ? ', con cambios' : ''}`} data-guia={'compas-' + L.indexOf(j)} onClick={() => { calla(); setSuenaK(-1); setK(j); setLib(false); }}>{x}{tocado(j) && <i />}</button>; })}</div>
       <div className="seg inst" role="group" aria-label="Instrumento">{porTocar.map((i) => <button type="button" key={i} aria-pressed={i === inst} data-guia={'instrumento-' + i} onClick={() => cambia(i)}>{INST[i].n}</button>)}</div></div>
     <div className="cuerpo"><div className="izq">
       <div className="escena"><div className="arriba"><div className="nombre" aria-live="polite"><h2>{c.r}{c.a && <em>{lindo(c.a)}</em>}<sup>{lindo(c.q)}</sup></h2><p>{decir(c)}{hoja.forma < 0 && v.some((x) => x != null) ? ', con tu forma' : ''}</p></div>
@@ -104,7 +128,7 @@ function Raiz({ manda }) {
   useEffect(() => { if (!aviso) return; const t = setTimeout(() => setAviso(null), 9000); return () => clearTimeout(t); }, [aviso]);
   const salir = (otra, cambios) => {
     setO(null); if (otra) return setAviso({ t: 'La canción quedó como estaba.', b: 'Seguir con mis cambios', f: () => manda.abre(otra) }); if (!cambios?.length) return;
-    const antes = o.api.save(o.section, cambios); o.done?.(antes); setAviso({ t: cambios.length > 1 ? `${cambios.length} acordes quedaron en la canción.` : `${lindo(cambios[0].name)} quedó en la canción.`, b: 'Deshacer', f: () => { o.api.restore(antes); o.done?.(null); setAviso(null); } });
+    const [antes, ...more] = [...new Set(cambios.map((c) => c.section))].map((s) => o.api.save(s, cambios.filter((c) => c.section === s))); if (more.length) antes.more = more; o.done?.(antes); setAviso({ t: cambios.length > 1 ? `${cambios.length} acordes quedaron en la canción.` : `${lindo(cambios[0].name)} quedó en la canción.`, b: 'Deshacer', f: () => { o.api.restore(antes); o.done?.(null); setAviso(null); } });
   };
   return <>{o && <Pantalla key={o.id} o={o} salir={salir} />}{aviso && <div className="s936ac-aviso" role="status"><span>{aviso.t}</span><button type="button" onClick={aviso.f}>{aviso.b}</button></div>}</>;
 }

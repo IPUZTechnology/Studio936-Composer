@@ -757,6 +757,15 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Unida con Calíope (1 ene 2027):** Calíope señalaba los botones del editor viejo; ahora señala los de esta pantalla por su `data-guia`, hasta «Aplicar». Su franja y su panel quedan al lado y se pueden usar con los acordes abiertos. Si ella cambia la canción, la pantalla la vuelve a leer. En pantallas angostas su botón flotante se esconde mientras tanto, para no tapar «Aplicar». El acomodo depende del espacio que queda, no del tamaño del navegador (`@container`).
 - **Sí del Owner para publicar** el 1 de enero de 2027. **Sin probar:** iPad y celular de verdad, y su oído. En el celular acostado hay que bajar para ver todo el mástil.
 
+### Dentro del estudio (1 ene 2027, publicado con el sí del Owner)
+Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es que cuando le doy clic, él me tapa todo el aplicativo». El diseño es el mismo; lo que cambia es dónde vive.
+- **Los mandos quedan a la vista y vivos.** La pantalla empieza donde termina el encabezado (`--s936ac-top`, medido con ResizeObserver) y deja de atrapar el teclado. ▶ toca la canción desde el acorde abierto (`chordMaker.point`) y en la fila se prende el que va sonando. Si se oye la parte aquí, la canción para, y al revés: nunca dos músicas.
+- **Las partes, sin salir.** La fila de colores pasa de Verso a Coro. Los cambios se guardan por parte, compás y tiempo, así que «Aplicar» los deja todos juntos y «Deshacer» los devuelve todos. Las partes repetidas comparten acordes y salen una sola vez.
+- **Lo de arriba se sigue.** Cambiar el instrumento, la parte o la clave se ve de una; lo pendiente cambia de tono con la clave. Grabar, Componer, Studio, Practicar, consola, piano y Librería cierran los acordes, con «Seguir con mis cambios» si había algo pendiente.
+- **Donde falta alto** se recoge lo que no sirve para hacer acordes y vuelve al cerrar: acostado (menos de 860 de alto), el título y los menús de la canción; parado y en celular quedan solo los mandos.
+- **Prueba:** `pruebas/pantalla/acordes-dentro.pantalla.js`, en seis tamaños. **Sin probar:** iPad y celular de verdad, y la aplicación de Windows instalada (se probó su tamaño de ventana).
+- **Con el tiple:** la canción suena con él y los acordes abiertos. Todavía no tiene su propio dibujo: se ve el piano, igual que en el Chart.
+
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
 - El canal «Letra y melodía» tenía su propia lista, corta, con «Acordeón» repetido y sin la gaita macho. Ahora usa la misma de la práctica (`escoger/src/catalogo.mjs`): un instrumento nuevo aparece en los dos lados.
@@ -969,7 +978,7 @@ Pedido del Owner: que la música electrónica sea «mejor que cualquiera», con 
   - **Dibujar:** filtro, volumen, eco y espacio, de todos o de un músico, parte por parte.
 - **Por dentro:** las cuentas y los sonidos están en `js/energia.js`; `js/orquesta.js` los aplica paso a paso (`move`), con una cadena por músico (`rich`). `drumsAt` en `app.js` dice qué piezas tocan sin que suenen. Se guarda en `orquesta.energia` y viaja con la canción. Todos los sonidos son fabricados por nosotros.
 - **Sale en todo:** en vivo, al exportar, en el Estudio como el canal «Subidas y golpes» y, en el MIDI, el redoble.
-- **Pruebas:** `pruebas/energia.prueba.js`; de pantalla, `energia` (1864, 1194 y 390) y `energia-sonido`, que mide el audio: el colchón baja unos 12 dB con cada bombo y en el silencio la batería desaparece.
+- **Pruebas:** `pruebas/energia.prueba.js`; de pantalla, `energia` (1864, 1194 y 390) y `energia-sonido`, que mide el audio: el colchón baja unos 10 dB con cada bombo y en el silencio la batería desaparece.
 - **Límites:** no mueve las grabaciones de la persona; una batería grabada sigue sonando en la subida. Los invitados de la cabina no la usan. Calíope todavía no la maneja.
 - **Sin probar:** el oído del Owner, y un iPad o un celular de verdad.
 - **Lo que sigue:** el sintetizador con perillas, el arpegiador y, al final, los loops que se ajustan al tempo y al tono.

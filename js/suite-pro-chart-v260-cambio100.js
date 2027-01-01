@@ -7874,7 +7874,7 @@ body.s936-chart-stage main{
       saveBeatVoicing(section, bar, beat, inst, voicing || null);
       return before;
     },
-    restore(before) { GUIDE_STORES.forEach((key, i) => { const all = readJson(key); if (before.was[i]) all[before.section] = before.was[i]; else delete all[before.section]; try { localStorage.setItem(key, JSON.stringify(all)); } catch(_) {} }); },
+    restore(before) { (before.more || []).forEach((b) => this.restore(b)); GUIDE_STORES.forEach((key, i) => { const all = readJson(key); if (before.was[i]) all[before.section] = before.was[i]; else delete all[before.section]; try { localStorage.setItem(key, JSON.stringify(all)); } catch(_) {} }); },
     saved: (section, bar, beat, name) => savedMap(section, bar, beat, guideInst(), name),
     fits: (voicing, name) => fits(voicing, name, guideInst()),
     voicing: (c) => tonedVoicing(c.section, c.bar, c.beat, guideInst(), c.was || c.name),
@@ -7911,6 +7911,13 @@ body.s936-chart-stage main{
     const f = Array.from({ length: n }, (_, i) => (v.frets[i] == null || !Number.isFinite(Number(v.frets[i])) || v.frets[i] === "" ? null : Number(v.frets[i]))); return f.some((x) => x !== null) ? f.reverse() : null;
   };
   const chordMaker = {
+    // Las partes de la canción, una sola vez cada una: «Coro» y «Coro 2» comparten sus acordes.
+    parts() { const seen = new Set(); return guideApi.bars().filter((r) => !seen.has(r.section) && seen.add(r.section)).map((r) => ({ section: r.section, label: r.label, color: window.Studio936Secciones?.color(r.section) || "#8FB3AC" })); },
+    instrument: (id) => normalizeChartInstrumentId(id),
+    playing: () => !!_chartRhythmTimer || !!window.Studio936AppBridge?.isMainPlaying?.(),
+    hush() { if (_chartRhythmTimer) stopChartRhythmConsole({}); },
+    // La línea de la canción se para en el acorde que se está viendo: el ▶ de arriba toca desde ahí.
+    point(section, bar) { if (_chartRhythmTimer || !_chartActive) return; let at = 0; for (const b of _lastSongSectionBoundaries) { if (b.section === section) return void lineTo(at + bar); at += Number(b.bars) || 0; } },
     // Los acordes de una parte, en orden, con cuántos tiempos dura cada uno. Siempre trae el lugar que se abrió, aunque esté vacío.
     rows(section, at) {
       const rows = guideApi.bars().filter((r) => r.section === section), own = getBeatsData(section), rhythm = getRhythmData(section), out = [];
