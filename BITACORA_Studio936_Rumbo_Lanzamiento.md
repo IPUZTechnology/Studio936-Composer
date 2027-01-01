@@ -28,6 +28,15 @@ Pedido de Rafael: que todo quede bien hecho. Se recorrió lo publicado como un c
 - **`node_modules` fuera de git:** estaban subidas las carpetas de instalación de tres aplicaciones (291 archivos que la página no usa). Se sacaron, y `.gitignore` ya las deja por fuera en todas.
 - Sin probar: iPad y celular de verdad, y micrófono real.
 
+## La banda que no sonaba (1 ene 2027, publicada con el sí del Owner)
+Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silencio de los canales a veces no hacía nada. En su captura la Voz estaba en solo 🎧.
+- **Causa:** el solo de un canal calla a todos los demás, también a la banda, y nada lo decía. Además, silenciar un canal en solo no hacía nada, y el solo se guardaba con la canción.
+- **Silencio y solo, iguales en todos los canales:** la bocina dice si el canal se oye o no, por lo que sea, y tocarla siempre hace lo contrario. Callado por el solo de otro, sale en amarillo y punteado. Un solo código (`mixButtons`) para Chart, melodía y canales.
+- **El solo no se guarda** (`getMix` y `setMix` lo quitan): una canción siempre abre con todo sonando.
+- **La Orquesta** dice por qué no suena la banda, con un botón «Oír la banda». Dejó de ser una columna de arriba abajo: es una tarjeta abajo a la derecha, una línea por músico; en celular, desde abajo.
+- **Prueba:** `pruebas/pantalla/banda-suena.pantalla.js` mide el sonido que sale, no solo los botones.
+- Sin probar: el oído de Rafael, su computador y un iPad de verdad.
+
 ## Tres detalles más de pantalla (1 ene 2027, en borrador)
 - **Practicar:** con un instrumento de nombre largo, como «Guitarra española», los ajustes tapaban el nombre del artista en pantallas de 1230 a 1440. Ahora la fila nunca pasa a la izquierda de su columna.
 - **Cabina:** los puestos vacíos («Invitar un bajo») quedaban debajo de un músico. Ahora cada puesto busca lugar según lo que mide la sala. Si no caben los tres, se esconde el último hasta que se mueva un músico.
@@ -1530,7 +1539,7 @@ Pedido del Owner: trabajar sin internet en Windows y Mac. Es el mismo estudio, e
 - **Todas las entradas de la tarjeta:** salen una por una y por parejas («Flow 8 · Entrada 3», «Flow 8 · Entradas 1 y 2») en la misma pregunta de siempre, «¿Por dónde entra tu voz?». Varias a la vez llegan alineadas. Si se suelta el cable, avisa y guarda lo que alcanzó a entrar.
 - **Las canciones también en el disco:** cada vez que se guarda en la Librería queda una copia `.s936`, con sus grabaciones, en `Documentos/Studio 9-36`. La de antes pasa a «Versiones anteriores». Con doble clic se abre.
 - **La cuenta es la misma.** El servidor no cambió.
-- **Lo que todavía no gana:** oírse mientras se canta sigue saliendo por el motor de Chrome, con su mismo retraso. Entrar por ASIO suma unos 25 ms de colchón, que la grabación descuenta. No se actualiza sola.
+- **Lo que todavía no gana:** oírse mientras se canta sigue saliendo por el motor de Chrome, con su mismo retraso. Entrar por ASIO suma unos 25 ms de colchón, que la grabación descuenta.
 - **Sin huecos al grabar:** el sonido pasaba por dos relojes y con muy poca reserva; en las máquinas de GitHub faltaban pedacitos. En Mac, además, pedir «el mínimo retraso» partía el sonido en pedazos de 15 muestras y se perdía cerca del 15 %; ahora se piden 256 siempre. Ahora llega directo de la tarjeta al reloj que graba, con un tercio de segundo de reserva que se descuenta al guardar. Si aun así falta sonido, el ● lo dice al guardar, también en la página. Si el que pierde sonido es el sistema o la tarjeta, antes de llegar a la aplicación, todavía no avisa.
 - **Medido 3 minutos seguidos** mientras se usa el programa: en el Windows de GitHub, 0 huecos. En su Mac, 47, pero esa máquina los pierde sola: un lector mínimo sin nada nuestro (`escritorio/pruebas/oido.c`) perdió 5 en 1 minuto con la aplicación cerrada y 44 mientras se grababa, y el propio macOS avisó que no alcanzaba. A nuestra parte no le faltó ni una muestra. Falta oírlo en un Mac físico.
 - **«Conectar mi equipo» con la tarjeta completa:** muestra todas las entradas, se escoge qué hay en cada una y un solo ● graba todas a la vez, cada una en su canal y alineadas. En la página siguen siendo dos, porque el navegador no entrega más. Mi voz, los bloques, las capas y el Looper graban un solo sonido: la mezcla de las entradas en uso.
@@ -1596,3 +1605,9 @@ Pedido del Owner: «si yo actualizo la aplicación Windows instalada mientras te
 - Por qué así: se compara con la rama publicada y no con una lista aparte, para no agregar un paso a cada publicación. Solo funciona si lo publicado trae `escritorio/casco.json`, o sea, desde que se publique el PR 99. La versión 0.1.0 no sabe actualizarse: hay que instalar la 0.2.0 encima una vez.
 - **Archivos:** `escritorio/src/novedades.js`, `arreglos.js`; `libreria/src/Novedades.jsx`, `novedades.css`. Cómo está hecho: `escritorio/LEEME.md`.
 - **Sin probar:** una actualización desde el GitHub de verdad (hasta que se publique) y el Windows del Owner. Algunos Windows 11 bloquean programas sin firma, y ahí el instalador nuevo tampoco entraría: seguiría el que tiene.
+
+### «Canción nueva» ya no borra lo de la persona — en borrador (1 ene 2027)
+- **El daño:** al hacer una canción nueva se borraba todo lo que el estudio guardaba en el navegador, menos la Librería. Se iban los pedales guardados, la medida de la tarjeta (Flow 8), la entrada elegida, los loops del Looper, los ajustes de la consola y la lista que protege las tomas del Estudio. Las canciones y las grabaciones no se borraban.
+- **El arreglo:** solo se limpia lo de la canción, con una lista (`SONG_KEYS` en `js/song-voz.js`). Si alguien olvida anotar un dato nuevo, se queda; antes se perdía.
+- **Prueba:** `pruebas/cancion-nueva.prueba.js`. Un dato nuevo del navegador tiene que anotarse: de la canción o de la persona. Comprobado también en Chromium con el estudio abierto.
+- **Lo ya borrado no vuelve:** hay que medir la tarjeta otra vez y volver a guardar esos pedales.
