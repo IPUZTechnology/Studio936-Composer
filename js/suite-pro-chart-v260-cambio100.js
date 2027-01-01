@@ -6504,7 +6504,7 @@ body.s936-chart-stage main{
 
       const panel = () => getActiveChartPanel() || container;
       const tools = window.Studio936TrackRecorder?.buildChartControls?.({
-        orchestra: () => window.Studio936Orquesta?.open(),
+        orchestra: (b) => window.Studio936Orquesta?.open(b),
         menu: [
           ["Oír mis canales y sugerir acordes", () => window.Studio936Oido?.listen()],
           ["Practicar " + sectionLabel, () => startChartSectionPractice(panel(), sectionKey, { withPulse: false, sourceLabel: "Sección", loop: false })],

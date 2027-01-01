@@ -1858,4 +1858,18 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Probado.** `pruebas/pantalla/arriba.pantalla.js` en cinco tamaños (`VP=ancho,alto` corre uno).
 
-**Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), la orquesta, traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
+**Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
+
+## La Orquesta sale de su botón (1 ene 2027, publicada con el sí del Owner)
+
+**Pedido.** La Orquesta salía abajo a la derecha, lejos del botón. «Debería de salir como arriba, porque eso es momentáneo».
+
+**Qué cambió**
+- Sale del botón que se tocó, con su puntita, y se cierra al tocar afuera, con Esc o con otro toque en el botón. Debajo del botón si cabe; si no, al lado de los mandos del canal. En el celular, abajo y a todo el ancho. Igual desde «Elegir músicos…» en Practicar.
+- Las listas del navegador de adentro son ahora la ventana de instrumentos, con ▶. Cada músico muestra solo lo que sabe tocar. «Tus sonidos» guarda los creados y abre el sintetizador.
+- **Con la canción sonando, ▶ prueba el sonido dentro de ella,** en el puesto de ese músico; al parar vuelve el de antes y nada se guarda. Si la canción está quieta, o a ese músico no se le oye, suena una frase sola. Exportar nunca usa lo que se está probando.
+- «Volver a la banda de…» sale solo cuando hay algo cambiado.
+
+**Dónde.** `escoger/src/banda.jsx` (la ventana) y `musicos` en `js/orquesta.js` (lo que muestra y lo que hace). `Sound`, en `piezas.jsx`, recibe `listen`, `head` y `extra`.
+
+**Probado.** `pruebas/pantalla/orquesta.pantalla.js` en cinco tamaños. Sin probar: iPad y celular de verdad, y el oído del Owner.
