@@ -6328,6 +6328,7 @@ body.s936-chart-stage main{
       out.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M5 14v5h14v-5"/></svg><span>Exportar</span>';
       out.onclick = () => window.Studio936Exportar.open(); instWrap.insertBefore(out, viewToggleWrap);
       if (window.Studio936Sintetizador) instWrap.insertBefore(window.Studio936Sintetizador.button(), out);
+      if (window.Studio936Loops) instWrap.insertBefore(window.Studio936Loops.button(), out);
       if (window.Studio936Energia) instWrap.insertBefore(window.Studio936Energia.button(), out);
       // «Conectar mi equipo» (conectar/): llega después de esta pantalla la primera vez.
       const plug = () => { const C = window.Studio936Conectar; if (C && !instWrap.querySelector('.s936-ch-gear')) instWrap.insertBefore(C.button(), out); }; if (window.Studio936Conectar) plug(); else window.addEventListener('studio936:conectar', plug, { once: true });

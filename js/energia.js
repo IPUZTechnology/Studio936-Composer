@@ -16,7 +16,7 @@
     suave: { redoble: 0, barrido: .35, tono: 0, filtro: .6, bombo: 1, silencio: 0, golpe: .35, cae: .3 }
   };
   const BOMBEOS = { suave: { f: .38, largo: .45 }, fuerte: { f: .72, largo: .6 }, extremo: { f: .96, largo: .8 } };
-  const QUIEN = { bajo: 1, tu: 1, acomp: 1, adorno: 1, colchon: 1, efectos: 1 };
+  const QUIEN = { bajo: 1, tu: 1, acomp: 1, adorno: 1, colchon: 1, efectos: 1, loops: 1, loopsRitmo: 0 };
   // Qué se puede dibujar: [nombre, valor de descanso]
   const QUE = { filtro: ['Filtro', 1], volumen: ['Volumen', 1], eco: ['Eco', 0], sala: ['Espacio', 0] };
   const OPEN = 20000, LOW = 20;
@@ -25,7 +25,7 @@
   function clean(m) {
     const out = {}, num = (x, d, a = 0, b = 1) => (Number.isFinite(x) ? clamp(x, a, b) : d); if (!m || typeof m !== 'object') return out;
     if (m.club) out.club = 1;
-    if (m.bombeo && typeof m.bombeo === 'object') out.bombeo = { f: num(m.bombeo.f, .7), largo: num(m.bombeo.largo, .6), quien: Object.fromEntries(Object.keys(QUIEN).map((r) => [r, (m.bombeo.quien || QUIEN)[r] ? 1 : 0])), sigue: m.bombeo.sigue === 'tiempos' ? 'tiempos' : 'bombo' };
+    if (m.bombeo && typeof m.bombeo === 'object') out.bombeo = { f: num(m.bombeo.f, .7), largo: num(m.bombeo.largo, .6), quien: Object.fromEntries(Object.keys(QUIEN).map((r) => [r, (m.bombeo.quien?.[r] ?? QUIEN[r]) ? 1 : 0])), sigue: m.bombeo.sigue === 'tiempos' ? 'tiempos' : 'bombo' };
     for (const [k, g] of Object.entries(m.golpes || {})) if (g && typeof g === 'object') { const receta = RECETAS[g.receta] ? g.receta : 'club', R = RECETAS[receta]; (out.golpes = out.golpes || {})[k] = { receta, largo: Math.round(num(g.largo, 4, 1, 16)), ...Object.fromEntries(Object.keys(R).map((q) => [q, q === 'silencio' ? Math.round(num(g[q], R[q], 0, 16)) : num(g[q], R[q])])) }; }
     for (const [k, l] of Object.entries(m.lineas || {})) for (const [t, p] of Object.entries(l || {})) { const q = QUE[t.split(':')[1]], pts = q && Array.isArray(p) ? p.filter((x) => Array.isArray(x) && Number.isFinite(x[0]) && Number.isFinite(x[1])).map((x) => [Math.max(0, x[0]), clamp(x[1], 0, 1)]).sort((a, b) => a[0] - b[0]) : []; if (pts.length) ((out.lineas = out.lineas || {})[k] = out.lineas[k] || {})[t] = pts; }
     return out;
@@ -48,7 +48,7 @@
     const S = L.sube; if (!S || x < S.from || role === 'efectos') return s;
     const q = clamp((x - S.from) / (S.end - S.from), 0, 1), f = S.g.filtro;
     if (role === 'bajo') { s.hp = geo(LOW, 30 + 260 * f, ease(q)); if (S.g.bombo < 1) s.vol *= 1 - f * ease(clamp((q - S.g.bombo + .1) / .25, 0, 1)); }
-    else if (role === 'drums' || role === 'perc') s.hp = geo(LOW, 30 + 520 * f, clamp(q * 1.6 - .6, 0, 1));
+    else if (role === 'drums' || role === 'perc' || role === 'loopsRitmo') s.hp = geo(LOW, 30 + 520 * f, clamp(q * 1.6 - .6, 0, 1));
     else { s.lp = Math.min(s.lp, geo(OPEN * Math.pow(.05, f), OPEN, Math.pow(q, .8))); s.hp = geo(LOW, 30 + 470 * f, ease(q)); s.sala = Math.max(s.sala, .3 * f * q); s.eco = Math.max(s.eco, .2 * f * q * q); s.vol *= 1 - .32 * f * ease(q); }
     if (x >= S.end && role !== 'aire') s.vol = 0;
     return s;
