@@ -101,3 +101,4 @@ export const Volume = () => <label className="l-vol" data-tip="Volumen"><Ico n={
 export function Art({ id }) { const r = useRef(null); useLayoutEffect(() => { const a = window.Studio936Iconos?.art(id); r.current.replaceChildren(...(a ? [a] : [])); }, [id]); return <span className="l-art" ref={r} aria-hidden="true" />; }
 // El cuadro donde se pone el reproductor de YouTube.
 export function Screen({ className = '', x }) { const r = useRef(null); useLayoutEffect(() => M.ytSpot(r.current), []); return <div ref={r} className={'l-tv l-keep ' + className}>{x && <Cover x={x} />}</div>; }
+export const Field = ({ label, ...p }) => <label className="l-field"><span>{label}</span><input {...p} /></label>;
