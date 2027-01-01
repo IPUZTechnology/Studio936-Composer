@@ -47,7 +47,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Registrar la canción** (pedido del Owner, 1 ene): construida para Colombia; falta su sí para publicar. Sección «Registrar la canción».
+- **Registrar la canción** (pedido del Owner, 1 ene): publicada el 1 ene para Colombia. Faltan los otros países, el abogado y el oído del Owner en el MP3. Sección «Registrar la canción».
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
 - **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
 - **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
@@ -1875,12 +1875,12 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Probado.** `pruebas/pantalla/orquesta.pantalla.js` en cinco tamaños. Sin probar: iPad y celular de verdad, y el oído del Owner.
 
-## Registrar la canción (1 ene 2027, construida para Colombia; sin publicar)
+## Registrar la canción (1 ene 2027, publicada para Colombia)
 - **Pedido del Owner:** al terminar una canción, armar un paquete para que cada quien la registre en la oficina de derecho de autor de su país, empezando por Colombia.
 - **API:** no encontramos ninguna para mandar registros a la oficina de Colombia, ni a las de México, España y Argentina. La de Estados Unidos dice que planea una, sin fecha. Por eso: paquete listo y enlace a la página oficial. Safe Creative sí ofrece API, pero es un registro privado, no el del Estado.
 - **Colombia (DNDA), leído en su página:** gratis, en registroenlinea.gov.co, de 6 a. m. a 11 p. m. La obra musical pide **un solo PDF** con la partitura, o la partitura y la letra, y el nombre del archivo todo en mayúsculas. El título tiene que ser igual en el formulario y en la hoja, o la devuelven. Solo letra va como obra literaria inédita; solo audio, como fonograma. Cada autor va con su cédula. Una página dice 15 días hábiles y otra 30. Un extranjero no puede hacerlo en línea a su nombre.
 - **IA:** el formulario de obra musical de agosto de 2026 pide declarar cuál fue el aporte de la herramienta. Lo que la IA hace sola no se registra.
-- **Su sí:** «Sí, empezando por Colombia» (1 ene). Los otros países vienen después; publicar se pregunta aparte.
+- **Su sí:** «Sí, empezando por Colombia» (1 ene). Los otros países vienen después. Publicada el mismo día con su «Sí, publícala».
 - **Cómo es:** en Exportar, «Registrar la canción». Tres pasos: los datos (quién hizo la letra y la música, con su parte), el paquete y el registro, con los datos para copiar y el enlace a la página oficial. Al final se guarda el número.
 - **El paquete:** la partitura con la letra en un PDF, el MP3 y los datos del formulario. Con dos autores o más, también el acuerdo y la autorización.
 - **Dónde está:** `registrar/` (React) y su puerta `js/registrar.js`. `partitura.mjs` convierte la melodía en figuras, con silencios, ligaduras, tresillos y armadura; `hoja.mjs` acomoda las páginas; `pdf.mjs` las escribe sin la ventana de imprimir. Lo que se ve en pantalla y el PDF salen del mismo dibujo. Los signos son de Bravura (SIL OFL 1.1, se puede vender con ella).
