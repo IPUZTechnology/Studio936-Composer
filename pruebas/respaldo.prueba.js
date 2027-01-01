@@ -1,0 +1,12 @@
+// node pruebas/respaldo.prueba.js — Mi nube: qué sube, qué baja y qué se conserva.
+const assert = require('assert'), { decide, merge } = require('../js/respaldo.js');
+const d = (mine, rec, cloud, marked) => decide({ mine: mine && { changed: mine === 'x' }, rec: rec ? { rev: rec } : null, cloud: cloud ? { rev: Math.abs(cloud), gone: cloud < 0 ? 1 : null } : null, marked });
+assert.equal(d('x', 0, 0), 'sube', 'lo nuevo sube'); assert.equal(d(null, 0, 1), 'trae', 'lo de otro equipo llega'); assert.equal(d('=', 2, 2), 'igual'); assert.equal(d('x', 2, 2), 'sube'); assert.equal(d('=', 2, 3), 'trae');
+assert.equal(d('x', 2, 3), 'junta', 'cambió en los dos'); assert.equal(d('x', 0, 3), 'junta', 'sin memoria no se pisa'); assert.equal(d(null, 2, 2), 'trae', 'si este equipo perdió sus datos, vuelve: no se borra de la nube');
+assert.equal(d(null, 2, 2, true), 'borra', 'la quitó la persona'); assert.equal(d(null, 2, 3, true), 'trae', 'quitada aquí, pero otro equipo la siguió trabajando'); assert.equal(d(null, 0, 3, true), 'trae'); assert.equal(d(null, 2, -3, true), 'olvida'); assert.equal(d(null, 2, 0, true), 'olvida');
+assert.equal(d('=', 2, -3), 'fuera', 'la quitaron en otro equipo: aquí se conserva'); assert.equal(d('=', 2, 0), 'fuera'); assert.equal(d('x', 2, -3), 'sube', 'quitada allá y trabajada aquí: vuelve'); assert.equal(d(null, 0, -3), 'nada'); assert.equal(d('x', 2, 2, true), 'sube', 'se quitó y se volvió a traer');
+const base = { title: 'A', lines: [1], tone: 0 };
+assert.deepEqual(merge(base, { ...base, title: 'B' }, { ...base, lines: [2] }, ['lines']), { doc: { title: 'B', lines: [2], tone: 0 }, two: false }, 'cambios distintos: se juntan');
+assert.equal(merge(base, { ...base, lines: [3] }, { ...base, lines: [2] }, ['lines']).two, true, 'la misma letra, distinta: quedan las dos'); assert.equal(merge(base, { ...base, lines: [2] }, { ...base, lines: [2] }, ['lines']).two, false); assert.deepEqual(merge(base, { ...base, tone: 2 }, { ...base, tone: 5 }, ['lines']), { doc: { ...base, tone: 2 }, two: false }, 'un gusto no hace otra copia');
+assert.equal(merge(null, { ...base, lines: [3] }, base, ['lines']).two, true, 'sin memoria y distintas: quedan las dos'); assert.equal(merge(null, { ...base, title: 'Z' }, base, ['lines']).two, false); assert.ok(!('tone' in merge(base, { title: 'A', lines: [1] }, base).doc), 'quitar un dato también es un cambio');
+console.log('respaldo: bien');

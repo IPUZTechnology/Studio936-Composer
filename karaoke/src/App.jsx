@@ -23,7 +23,7 @@ function Home({ m }) {
       <input ref={pick} type="file" multiple hidden accept="audio/*,video/*,.mp3,.wav,.m4a,.mp4,.mov,.m4v,.aac,.flac,.ogg,.oga,.opus,.webm,.weba,.mkv,.3gp,.avi,.aif,.aiff,.caf,.amr,.wma,.zip" onChange={(e) => { const f = [...e.target.files]; e.target.value = ''; if (f.length) act.bring(f); }} />
       <div className="two"><p><b>Con la canción completa</b>La letra corre sobre la grabación tal como es.</p><p><b>Con los canales separados</b>Selecciona todos los archivos a la vez: la voz, la guitarra, la batería… o su .zip. Así apagas la voz, o el instrumento que vas a tocar tú.</p></div>
       {m.hears && m.hears !== 'si' && <p className="note">{WHY[m.hears]}</p>}
-      <small>Usa música tuya o que tengas permiso de usar. Queda guardada solo en este equipo.</small>
+      <small>Usa música tuya o que tengas permiso de usar. Queda guardada en este equipo y, si entras con tu cuenta, en tu nube privada.</small>
     </div>
   </main>;
 }

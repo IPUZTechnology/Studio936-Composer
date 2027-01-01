@@ -92,8 +92,8 @@
   const keep = (rev, text) => run('readwrite', (s) => s.put({ rev, text }, 'libreria'));
   const restore = () => run('readonly', (s) => s.get('libreria'));
 
-  // Grabaciones que todavía no están en la nube. El canal de un karaoke (audio) se queda en este equipo.
+  // Grabaciones que todavía no están en la nube. El canal de un karaoke (audio) sube aparte, con js/respaldo.js.
   const pending = (x) => takesOf(x).flatMap((t) => [t, t.original]).filter((a) => a && !a.audio && !(a.savedToCloud && a.cloudFileUrl)).map((a) => a.id);
 
-  window.Studio936Nube = { pending, print, printSong, plan, mergeTakes, open, save, others, keep, restore };
+  window.Studio936Nube = { hash, pending, print, printSong, plan, mergeTakes, open, save, others, keep, restore };
 })();
