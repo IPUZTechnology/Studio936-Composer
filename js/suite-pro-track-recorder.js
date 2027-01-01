@@ -151,8 +151,15 @@
     console.log('[Track Recorder]', msg);
   }
 
-  function readMetaStore() { try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch (_) { return {}; } }
-  function writeMetaStore(store) { try { localStorage.setItem(META_KEY, JSON.stringify(store)); } catch (_) {} }
+  // Si el navegador está lleno, lo anotado se queda en la memoria y se insiste hasta que quepa: una grabación nunca queda sin su ficha.
+  let _held = null, _heldTimer = 0;
+  function readMetaStore() { if (_held) return JSON.parse(_held); try { return JSON.parse(localStorage.getItem(META_KEY) || '{}'); } catch (_) { return {}; } }
+  function writeMetaStore(store) {
+    const text = JSON.stringify(store), put = () => { try { localStorage.setItem(META_KEY, text); return true; } catch (_) { return false; } }; clearTimeout(_heldTimer);
+    if (put() || (window.Studio936Library?.respaldo?.makeRoom?.() && put())) { if (_held) setTimeout(() => window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: {} })), 50); _held = null; return; }
+    if (!_held) toast('⚠️ Este navegador está lleno. No cierres el estudio: estoy haciendo espacio para tu grabación.');
+    _held = text; _heldTimer = setTimeout(() => { if (_held) writeMetaStore(JSON.parse(_held)); }, 1500);
+  }
   function listTakesForSection(sectionKey) { const store = readMetaStore(); return store[sectionKey] || []; }
   function saveTakeMeta(sectionKey, take) {
     const store = readMetaStore();
@@ -183,6 +190,9 @@
     writeReservedStore(remap(readReservedStore()));
     window.Studio936Bloques?.remap(remap);
   }
+
+  // Estas grabaciones se creían en la nube y no estaban: se les quita la marca, para que suban otra vez.
+  function unsure(ids) { const store = readMetaStore(); Object.values(store).flat().forEach((t) => [t, t && t.original].forEach((a) => { if (a && ids.has(a.id)) { a.savedToCloud = false; a.cloudTrackId = a.cloudFileUrl = null; } })); writeMetaStore(store); }
 
   function getCurrentPlaybackSection(){ return currentPlaybackSection; }
   function listRecordedInstruments(sectionKey){
@@ -943,7 +953,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     return _audioDb;
   }
   async function audioStore(mode, run) {
-    const tx = (await audioDb()).transaction('audio', mode);
+    const tx = (await audioDb()).transaction('audio', mode, { durability: 'strict' }); // ya en el disco, por si se va la luz
     const req = run(tx.objectStore('audio'));
     return new Promise((resolve, reject) => {
       tx.oncomplete = () => resolve(req.result);
@@ -977,7 +987,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     const user = getCurrentUser();
     writeTrash(readTrash().filter((t) => {
       if (used.has(t.id) || (t.cloudTrackId && !user)) return true;
-      deleteLocalAudio(t.id); if (/^(karaoke|audio|looper)_/.test(t.id)) window.Studio936Respaldo?.gone('canal', t.id);
+      deleteLocalAudio(t.id); window.Studio936Respaldo?.gone('canal', t.id, true);
       if (t.cloudTrackId) fetch(S936_API_BASE + '/api/tracks/' + encodeURIComponent(t.cloudTrackId), { method: 'DELETE', credentials: 'include' }).catch(() => {});
       return false;
     }));
@@ -1007,7 +1017,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         done = await startUpload(audio.id, key, audio.instrument, audio.label, blob, audio.durationSec, compositionId);
       }
       if (!done.ok) { result.local++; return; }
-      const patch = { savedToCloud: true, cloudTrackId: done.cloudTrackId, cloudFileUrl: done.cloudFileUrl };
+      const patch = { savedToCloud: true, cloudTrackId: done.cloudTrackId, cloudFileUrl: done.cloudFileUrl, ...(done.exact ? { exact: true } : {}) };
       apply(take, patch);
       const live = readMetaStore(); let touched = false;
       Object.values(live).flat().forEach((t) => { if (t.id === audio.id || (t.original && t.original.id === audio.id)) { t.id === audio.id ? Object.assign(t, patch) : Object.assign(t.original, patch); touched = true; } });
@@ -1028,7 +1038,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     if (!user) return { ok: false, reason: 'no-session' };
     if (!compositionId) return { ok: false, reason: 'no-composition' };
     try {
-      if (blob.size > 24e6) blob = await window.Studio936Grabar.light(blob).catch(() => blob);
+      let exact = false; if (blob.size > 24e6) { const G = window.Studio936Grabar, same = await G.exact(blob).catch((e) => { console.warn('[Pistas] FLAC', e); return null; }); if (same && same.size <= 24.5e6) { blob = same; exact = true; } else blob = await G.light(blob).catch(() => blob); }
       const params = new URLSearchParams({ compositionId, section: sectionKey, instrument: kindOf(instrumentId), label: label || '', durationSec: String(durationSec || 0) });
       const resp = await fetch(S936_API_BASE + '/api/tracks?' + params.toString(), {
         method: 'POST', credentials: 'include',
@@ -1036,7 +1046,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       });
       if (!resp.ok) return { ok: false, reason: 'http-' + resp.status };
       const data = await resp.json();
-      return { ok: true, cloudTrackId: data.id, cloudFileUrl: data.fileUrl };
+      return { ok: true, cloudTrackId: data.id, cloudFileUrl: data.fileUrl, exact };
     } catch (e) { return { ok: false, reason: 'network' }; }
   }
   async function tryFetchBlobFromCloud(take) {
@@ -1304,6 +1314,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     // ya había algo sonando, ahora sigue sonando sin interrupción; si no
     // había nada sonando, grabar simplemente no arranca nada por su
     // cuenta (el usuario controla el Play aparte).
+    tape.care = window.Studio936Rescate?.watch(rec, tape, recordStartSongSec, ctx.sampleRate) || null; // queda en el disco mientras entra
     startRecordTimer();
     startLiveWaveform(stream);
     renderPanelBody();
@@ -1318,12 +1329,12 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
 
   async function stopAndSaveTake() {
-    if (!tape || keeping) return false; keeping = true;
+    if (!tape || keeping) return false; keeping = true; let care = tape.care;
     try {
       const got = await stopRecording(); recordSeconds = 0;
-      if (!got || got.dur < .1) { toast('⚠️ La grabación quedó muy corta: no se guardó nada.'); return false; }
-      await saveTapes(got); return true;
-    } catch (e) { console.error('[Track Recorder] no se pudo guardar', e); toast('⚠️ Error al guardar la toma: ' + (e?.message || e)); return false; }
+      if (!got || got.dur < .1) { toast('⚠️ La grabación quedó muy corta: no se guardó nada.'); await got?.care?.done(); return false; }
+      care = got.care; await saveTapes(got); await care?.done(); return true;
+    } catch (e) { console.error('[Track Recorder] no se pudo guardar', e); await care?.leave(); toast(care ? '⚠️ No pude poner la toma en su canal, pero quedó a salvo. Cierra el estudio y ábrelo otra vez: la recupero.' : '⚠️ Error al guardar la toma: ' + (e?.message || e)); return false; }
     finally { keeping = false; renderPanelBody(); }
   }
 
@@ -1376,7 +1387,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     else try { window.dispatchEvent(new CustomEvent('studio936:take-saved', { detail: { sectionKey, instrument } })); } catch (_) {}
     if (opts && opts.later) return take;
     const sent = startUpload(id, sectionKey, take.instrument, take.label, blob, durationSec).then((cloudResult) => {
-      if (cloudResult.ok) updateTakeMeta(sectionKey, id, { savedToCloud: true, cloudTrackId: cloudResult.cloudTrackId, cloudFileUrl: cloudResult.cloudFileUrl });
+      if (cloudResult.ok) updateTakeMeta(sectionKey, id, { savedToCloud: true, cloudTrackId: cloudResult.cloudTrackId, cloudFileUrl: cloudResult.cloudFileUrl, ...(cloudResult.exact ? { exact: true } : {}) });
     });
     if (opts && opts.calm) { take.kept = savedLocal || !!savedToDisk; return take; } // la subida sigue sola: no hay que esperarla para seguir grabando
     await sent; return take;
@@ -1413,7 +1424,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     // El aparato solo mandó una entrada (repetida en las dos): va al primer canal y no se duplica.
     const all = got.tapes ? got.plan.map((x) => ({ ...got, ...got.tapes[x.side], lane: x.lane })) : [got], heard = all.length > 1 && !got.same ? all.filter((x) => x.peak >= .002) : all.slice(0, 1), use = heard.length ? heard : all.slice(0, 1);
     const ends = []; for (const one of use) ends.push(await saveTape(one)); const no = ends.find((e) => e[0] !== '✅'), quiet = all.filter((x) => !use.includes(x)).map((x) => '«' + infoOf(x.lane).label + '»');
-    toast(no || (ends.length > 1 ? '✅ ' + use.map((x) => '«' + infoOf(x.lane).label + '»').join(' y ') + ' quedaron guardadas, cada una en su canal.' : ends[0]) + (quiet.length ? ' A ' + quiet[0] + ' no le llegó sonido.' : ''));
+    if (!got.calm) toast(no || (ends.length > 1 ? '✅ ' + use.map((x) => '«' + infoOf(x.lane).label + '»').join(' y ') + ' quedaron guardadas, cada una en su canal.' : ends[0]) + (quiet.length ? ' A ' + quiet[0] + ' no le llegó sonido.' : ''));
   }
   async function saveTape(got) {
     const G = window.Studio936Grabar, spb = barSec(), bounds = (chartApi().getSongSectionBoundaries?.() || []).map(b => ({ key: b.instanceKey || b.section, label: b.label, from: b.startSec, to: b.endSec })), saved = [];
@@ -1429,6 +1440,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         if (!seen.length) saved.hidden = (saved.hidden || 0) + 1;
       }
     }
+    // Sin espacio: la copia de mientras se grababa ya no hace falta, y deja lugar para la toma.
+    if (got.care && saved.some(t => !t.kept)) { await got.care.done(); for (const t of saved) if (!t.kept) { const b = await fetch(objectUrlsById[t.id]).then((r) => r.blob()).catch(() => null); if (b && await saveLocalAudio(t.id, b)) { t.kept = true; updateTakeMeta(t.section, t.id, { savedLocal: true }); } } }
+    if (saved.some(t => !t.kept)) got.lost = true;
     announce({ sectionKey: saved[0].section, instrument: got.lane });
     const name = infoOf(got.lane).label;
     if (saved.some(t => !t.kept)) return ('⚠️ El navegador no tiene espacio: la toma de «' + name + '» suena, pero se pierde al cerrar. Bájala desde la lista de pistas.');
@@ -1436,20 +1450,31 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     return ('✅ Toma guardada en «' + name + '»' + (saved.hidden ? '. Suena la última vuelta; las anteriores quedaron en la lista de pistas.' : saved.length > 1 ? ', repartida en ' + saved.length + ' partes.' : '.'));
   }
 
+  // Una grabación que quedó a medias porque se cerró el estudio (js/rescate.js). Entra por el mismo camino, en el lugar donde iba.
+  async function rescue(got) {
+    if (tape || opening || keeping || playRun || _mainPlaying) return false; keeping = true; const before = readMetaStore(); got.calm = true;
+    try { recordStartSongSec = got.line || 0; const here = getCurrentSectionKey() || songMarks()[0]?.key; (got.plan?.length > 1 ? got.plan.map(x => x.lane) : [got.lane]).forEach(l => here && !listReservedInstruments(here).includes(l) && reserveInstrumentLane(here, l)); await saveTapes(got); if (got.lost) writeMetaStore(before); return !got.lost; }
+    catch (e) { console.warn('[Rescate]', e); writeMetaStore(before); return false; } finally { keeping = false; }
+  }
+
   async function ensureTakePlayable(take) {
     if (objectUrlsById[audioOf(take)]) return objectUrlsById[audioOf(take)];
-    const local = await loadLocalAudio(audioOf(take));
+    let local = await loadLocalAudio(audioOf(take)); const long = (take.durationSec || 0) > 75 && !take.exact && !take.audio;
+    // Una toma muy larga que llegó de otro equipo en su copia de 16 bits: si la original completa ya subió, se cambia por ella.
+    if (local && long && local.type === 'audio/flac') local = await window.Studio936Respaldo?.file('canal', take.id) || local;
     if (local) return (objectUrlsById[audioOf(take)] = URL.createObjectURL(local));
     if (take.fileName) {
       const file = await tryRestoreBlobFromConfiguredFolder(take.fileName);
       if (file) { const url = URL.createObjectURL(file); objectUrlsById[take.id] = url; return url; }
     }
+    if (long) { const blob = await window.Studio936Respaldo?.file('canal', take.id); if (blob) return (objectUrlsById[take.id] = URL.createObjectURL(blob)); }
     if (take.savedToCloud && take.cloudFileUrl) {
       const blob = await tryFetchBlobFromCloud(take);
       if (blob) { saveLocalAudio(take.id, blob); const url = URL.createObjectURL(blob); objectUrlsById[take.id] = url; return url; }
     }
     // El canal de un karaoke o de un audio: está en «Mi nube» (js/respaldo.js).
-    if (take.audio) { const blob = await window.Studio936Respaldo?.file('canal', take.audio); if (blob) return (objectUrlsById[take.audio] = URL.createObjectURL(blob)); }
+    // También las capas de la práctica y del Looper, que solo tienen su nombre.
+    const far = take.audio || (take.cloudFileUrl ? '' : take.id); if (far) { const blob = await window.Studio936Respaldo?.file('canal', far); if (blob) return (objectUrlsById[far] = URL.createObjectURL(blob)); }
     return null;
   }
 
@@ -2309,7 +2334,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     setFront, listening: () => only, listen: setOnly, buildGuideControls, buildChartControls, chartAudible, setGuideInstrument, guideSoundButton, guideInstrument: () => guideState().inst || 'piano',
     getCurrentPlaybackSection, listRecordedInstruments, getLaneStateExternal,
     setLaneVolume, setLaneMute, setLanePan,
-    startRecording, stopRecording, stopAndSaveTake, addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !sounds(GUIA), setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !sounds(id), bandQuiet, hearBand, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
+    startRecording, stopRecording, stopAndSaveTake, rescue, unsure, saveNow: () => tape?.rec.flush?.(), addRenderedTake, addDrums, hasDrums, drumTaps, drumTake: (key) => drumTakes(key)[0] || null, keepOriginal, say: toast, remapSections, getMix, setMix, blockParts, cutBlock, addBlockTake, beginImport, laneTakes, rawBuffer, retune, songBar: (key) => songScale(key).spb, laneInfo, lanesOfSong, getTakeBuffer, drawSlice, undoTracks, guideMuted: () => !sounds(GUIA), setPractice, skipLane: (id) => { skipped = id; }, laneMuted: (id) => !sounds(id), bandQuiet, hearBand, freeBar, takeBar, dropTake, uploadPendingTakes, emptyTrash,
     listInstruments: () => INSTRUMENTS.map(i => ({ id: i.id, label: i.label })),
     isRecordingActive: isRecordingActiveNow
   };

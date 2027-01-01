@@ -6,7 +6,7 @@
 (() => {
   'use strict';
   const BOOK = 's936_library_nube_v1';
-  const TAKE_FIELDS = ['savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'cancionId'];
+  const TAKE_FIELDS = ['savedToCloud', 'cloudTrackId', 'cloudFileUrl', 'exact', 'cancionId'];
 
   function hash(text) {
     let a = 0xdeadbeef, b = 0x41c6ce57;
@@ -88,7 +88,7 @@
     q.onupgradeneeded = () => q.result.createObjectStore('kv');
     q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); q.onblocked = () => rej(new Error('ocupado'));
   }).catch((e) => { opening = null; throw e; }));
-  const run = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', mode), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); }); };
+  const run = async (mode, fn) => { const d = await db(); return new Promise((res, rej) => { const t = d.transaction('kv', mode, { durability: 'strict' }), q = fn(t.objectStore('kv')); t.oncomplete = () => res(q.result); t.onerror = t.onabort = () => rej(t.error); }); };
   const keep = (rev, text) => run('readwrite', (s) => s.put({ rev, text }, 'libreria'));
   const restore = () => run('readonly', (s) => s.get('libreria'));
 

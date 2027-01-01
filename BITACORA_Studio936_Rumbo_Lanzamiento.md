@@ -1563,13 +1563,13 @@ Botón «Conectar» en la barra de la canción, al lado de «Exportar». Con el 
 - Karaokes (letra, tiempos y canales), audios de la Librería, portadas propias, álbumes, listas de la Rockola y de la Radio, y el audio de los canales que nacieron de un karaoke o de un audio.
 - **Del Estudio, el trabajo y no el sonido:** mezcla, cortes, notas, arreglos, vistos buenos y una copia de cómo era la canción al pasarla (unos 11 KB en la prueba; el sonido de una de 4:30 ocupa unos 400 MB). El otro equipo lo arma de nuevo con las grabaciones, que ya están en la nube.
 
-**Qué no sube:** el sonido ya armado del Estudio, los sonidos y juegos propios de la Caja de ritmos, los pedales guardados y el máster pagado de RoEx. Una toma de más de 24 MB sigue subiendo en 16 bits; la de 24 queda en el equipo.
+**Qué no sube:** el sonido ya armado del Estudio y el máster pagado de RoEx. Lo que entonces tampoco subía (Caja, pedales, tomas largas completas) está en «Nada se pierde».
 
 **Para que nada se pierda**
 - Que algo falte en un equipo nunca lo borra de la nube. Solo se quita cuando la persona lo quita, y queda 30 días en la papelera.
 - Dos equipos cambian cosas distintas: se juntan. Cambian lo mismo: quedan las dos, y una dice «(versión de este equipo)».
 - Sin internet se sigue trabajando y sube solo al volver, desde donde iba. Mientras se graba, espera.
-- Lo pesado se baja al tocarlo, o con «Traer todo». «Dejar en la nube» libera el equipo, solo si la copia ya está completa.
+- Lo pesado se baja al tocarlo, o con «Traer todo». «Solo en la nube» (antes «Dejar en la nube») libera el equipo, solo si la copia ya está completa.
 - Con datos del celular, los audios grandes esperan wifi si el equipo lo deja saber (Safari no lo dice).
 - Cada cuenta ve solo lo suyo. Nada de aquí es público.
 
@@ -1597,8 +1597,38 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - Archivos: `libreria/src/Tiendas.jsx`, `Revision.jsx`, `tiendas.css`; en el servidor, `src/tiendas.js` y `src/toolost.js`. Prueba: `pruebas/pantalla/retirar.pantalla.js`. El manual lo cuenta en «Enviar a revisión».
 - **Sin probar:** Too Lost de verdad y un iPad de verdad. El Owner no lo puede ensayar con una canción suya hasta que haya claves y contrato, porque solo se retira lo que de verdad salió.
 
-### «Canción nueva» ya no borra lo de la persona — en borrador (1 ene 2027)
+### «Canción nueva» ya no borra lo de la persona — publicada con el sí del Owner (1 ene 2027)
 - **El daño:** al hacer una canción nueva se borraba todo lo que el estudio guardaba en el navegador, menos la Librería. Se iban los pedales guardados, la medida de la tarjeta (Flow 8), la entrada elegida, los loops del Looper, los ajustes de la consola y la lista que protege las tomas del Estudio. Las canciones y las grabaciones no se borraban.
 - **El arreglo:** solo se limpia lo de la canción, con una lista (`SONG_KEYS` en `js/song-voz.js`). Si alguien olvida anotar un dato nuevo, se queda; antes se perdía.
 - **Prueba:** `pruebas/cancion-nueva.prueba.js`. Un dato nuevo del navegador tiene que anotarse: de la canción o de la persona. Comprobado también en Chromium con el estudio abierto.
 - **Lo ya borrado no vuelve:** hay que medir la tarjeta otra vez y volver a guardar esos pedales.
+
+### Nada se pierde — en borrador (1 ene 2027)
+**Por qué.** El Owner va a grabar en la aplicación de Windows y pidió que todo esté sincronizado: «tiene que ser perfecto, porque yo no puedo perder el trabajo». Se revisó y se encontraron cinco formas de perder algo. Están cerradas.
+
+| Qué pasaba | Cómo queda |
+|---|---|
+| La toma vivía en memoria: si el programa moría grabando, se perdía entera | `js/rescate.js` escribe cada dos segundos lo que entra. Al abrir, vuelve a su canal; si la canción ya no está, queda en Audios |
+| El navegador demora en pasar al disco lo de localStorage: al matarlo faltaban más de 7 segundos de trabajo | Un «diario» en IndexedDB, escrito de verdad. Al abrir, el estudio se pone al día con él |
+| Una grabación solo subía al darle Guardar | La canción se guarda sola después de cada grabación, y sube |
+| Dos equipos con la misma canción: el último pisaba al otro | El servidor responde `cambio` y quedan las dos versiones. Si aquí no se tocó, se actualiza sola |
+| Borrar una toma la quitaba de la nube | Papelera de 30 días, también para las tomas. Recuperarla la deja en Audios |
+
+**También**
+- **La original completa en la nube.** Una toma de más de 24 MB va en FLAC de 24 bits, idéntica muestra por muestra (`exact` en `js/grabar.js`). Si ni así cabe, sube la copia liviana para sonar enseguida y la original por pedazos.
+- **Ahora suben** los pedales guardados, los sonidos y juegos propios de la Caja, lo que hay en el Looper y las capas de la práctica.
+- **El aviso de arriba** (`libreria/src/Sincronia.jsx`), siempre a la vista junto al idioma: «Sincronizado», «Subiendo», «3 por subir», «Sin internet», «Sin guardar» (tocarlo guarda), «Escoge», «Nube llena» o «Solo aquí» si no hay cuenta.
+- **Lo que no cambió no se vuelve a subir**, y «Mi nube» lo dice.
+- **Lo muy grande (200 MB o más) pregunta:** «Solo en este computador» o «También en la nube», con su peso y el espacio que queda. La elección es de cada equipo (`s936_nube_solo_aqui`). Lo que se queda aquí dice que no tiene copia.
+
+**Cuánto pesa.** Un canal en calidad completa son unos 9 MB por minuto. Una canción de 4 minutos con 6 canales, unos 210 MB; en 50 GB caben unas 240.
+
+**Probado**
+- `pruebas/pantalla/rescate.pantalla.js`: programa muerto a los 7 segundos, vuelven 6,1.
+- `sincronizar.pantalla.js` y `nube-todo.pantalla.js`: dos equipos contra el servidor completo, en memoria; sin internet, con cortes a mitad de una subida y guardando en el mismo instante. Una toma de 3 minutos llega idéntica, byte por byte.
+- `safari-nube.js`: motor de Safari; abre el FLAC de 24 bits sin diferencia.
+- La aplicación de escritorio (PR 99 unido en una copia), en Linux, con una tarjeta simulada de 10 entradas: tres canales a la vez sin internet, cerrada, muerta a mitad de una toma; al volver la red suben las nueve y suenan en otro equipo, cada una con lo suyo.
+
+**Sin probar:** un Windows, un iPad y un Flow 8 de verdad, un corte de luz real, la nube real de Cloudflare y un internet lento. El Looper cambiado en dos equipos a la vez guarda los dos, pero el segundo queda aparte y todavía no tiene botón para abrirlo.
+
+**Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.

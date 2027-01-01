@@ -48,8 +48,8 @@ export const TERMINOS = { id: 'terminos', n: 'Términos de uso', d: 'Las reglas 
     'Reversión del pago: si pagaste por internet y hubo fraude, no pediste la compra, no recibiste el servicio, o llegó defectuoso o distinto, puedes pedir que se reverse el pago. Avísanos a nosotros y a tu banco dentro de los cinco días hábiles siguientes a cuando lo supiste.',
     'Si cambiamos un precio, te avisamos antes y el nuevo vale desde tu siguiente compra o renovación.' ] },
   { id: 'guardar', n: 'Tus archivos y sus copias', c: 'Cuidamos lo que guardas, pero ten siempre una copia tuya.', p: [
-    'Sin cuenta, tu música queda solo en el navegador de ese equipo. Si borras los datos del navegador o pierdes el equipo, se pierde. Con cuenta, tus canciones, grabaciones, karaokes, audios y el trabajo del Estudio suben solos a la nube.',
-    'Unas pocas cosas no suben: los sonidos propios de la Caja de ritmos, los pedales guardados y algunos archivos terminados. «Mi nube» te muestra el espacio, lo que falta por subir y la papelera, que guarda 30 días lo que borras de ahí.',
+    'Sin cuenta, tu música queda solo en el navegador de ese equipo. Si borras los datos del navegador o pierdes el equipo, se pierde. Con cuenta, tus canciones, grabaciones, karaokes, audios y el trabajo del Estudio suben solos a la nube. También los pedales guardados, los loops y los sonidos propios de la Caja de ritmos.',
+    'Unas pocas cosas no suben: los archivos muy grandes que dejes solo en tu computador y algunos archivos terminados. «Mi nube» te muestra el espacio, lo que falta por subir y la papelera, que guarda 30 días lo que borras de ahí.',
     'El estudio no es tu único archivo. Descarga una copia de lo importante con «Exportar».' ] },
   { id: 'terceros', n: 'Servicios de otras empresas', c: 'YouTube, las radios y las tiendas tienen sus propias reglas.', p: [
     'Los videos de YouTube, las emisoras de radio y las tiendas de música son de otras empresas. Los ves u oyes bajo las condiciones de ellas, y pueden cambiar o dejar de funcionar sin que dependa de nosotros.' ] },
@@ -88,7 +88,7 @@ export const PRIVACIDAD = { id: 'privacidad', n: 'Política de privacidad', d: '
     'Tu voz es un dato personal. La usamos para grabarla, limpiarla, afinarla, pasarla a notas o a texto y guardarla. No hacemos con ella una huella para reconocerte ni una copia artificial de tu voz. No estás obligado a grabarla: puedes componer con instrumentos, teclado o archivos.' ] },
   { id: 'equipo', n: 'Lo que queda en tu equipo y lo que sube', c: 'Sin cuenta, tu música no sube. Con cuenta, sube sola.', p: [
     'Sin cuenta, lo que haces queda en el navegador de tu equipo.',
-    'Cuando entras con tu cuenta, suben solos a tu nube privada tus canciones, las grabaciones de los canales, los karaokes, los audios, los álbumes, las portadas, los enlaces guardados y el trabajo del Estudio. También sube lo que ya estaba en ese equipo antes de entrar. Si no quieres que algo suba, no entres con tu cuenta en ese equipo.',
+    'Cuando entras con tu cuenta, suben solos a tu nube privada tus canciones, las grabaciones de los canales, los karaokes, los audios, los álbumes, las portadas, los enlaces guardados, los pedales guardados, los loops, los sonidos propios de la Caja de ritmos y el trabajo del Estudio. También sube lo que ya estaba en ese equipo antes de entrar. Si no quieres que algo suba, no entres con tu cuenta en ese equipo.',
     'Tu nube es privada: ninguna otra cuenta la ve. Quienes administran el servidor podrían técnicamente llegar a los archivos, pero solo lo hacen si nos pides ayuda, para arreglar una falla o si una autoridad lo ordena conforme a la ley.' ] },
   { id: 'ia', n: 'Cuando usas inteligencia artificial', c: 'Sale solo lo que hace falta, y solo cuando tú la usas.', p: [
     { l: [
@@ -122,7 +122,7 @@ export const PRIVACIDAD = { id: 'privacidad', n: 'Política de privacidad', d: '
   { id: 'tiempo', n: 'Cuánto tiempo los guardamos', c: 'Mientras tengas la cuenta. Lo que borras, se borra.', p: [
     { t: [['Qué', 'Hasta cuándo'],
       ['Tu cuenta y tu música', 'Mientras tengas la cuenta o hasta que la borres'],
-      ['Una composición que borras', 'Sale de la nube en la siguiente conexión. Sus grabaciones salen después, cuando ninguna otra canción las usa'],
+      ['Una composición que borras', 'Sale de la nube en la siguiente conexión. Sus grabaciones, cuando ninguna otra canción las usa, pasan 30 días en la papelera de «Mi nube» y se borran'],
       ['Karaokes, audios y trabajo del Estudio que borras', '30 días en la papelera de «Mi nube». También la puedes vaciar antes'],
       ['Audio que se pasa a texto', 'No lo guardamos'],
       ['Máster profesional', 'Lo puedes bajar durante 30 días. Después se borra cuando pides otra muestra o cierras la cuenta'],

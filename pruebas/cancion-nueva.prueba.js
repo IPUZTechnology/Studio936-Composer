@@ -1,10 +1,10 @@
 // «Canción nueva» limpia la canción y nada más. Todo dato que el estudio guarda en el navegador tiene que estar anotado: o es de la canción, o es de la persona.
 const fs = require('fs'), path = require('path'), assert = require('assert'), root = path.join(__dirname, '..');
-const PERSONA = ['s936_pedales_mios_v1', 's936_consola_retraso_v1', 's936_equipo_v1', 's936_entrada_v1', 's936_entrada_vista_v1', 's936_escritorio_colchon_v1', 's936_capas_gusto_v1', 's936_afinar_gusto_v1', 's936_estudio_tomas', 's936_nube_datos',
+const PERSONA = ['s936_diario', 's936_pedales_mios_v1', 's936_consola_retraso_v1', 's936_equipo_v1', 's936_entrada_v1', 's936_entrada_vista_v1', 's936_escritorio_colchon_v1', 's936_capas_gusto_v1', 's936_afinar_gusto_v1', 's936_estudio_tomas', 's936_nube_datos', 's936_nube_solo_aqui',
   's936_consola_v1', 's936_consola_midi_v1', 's936_consola_voz_v1', 's936_looper_v1', 's936_looper_cancion_v1', 's936_looper_como_v1', 's936_looper_pedal_v1', 's936_caliope_equipo', 's936_caliope_modo', 's936_caliope_vio', 's936_caliope_voz',
   's936_escenario_equipo', 's936_visual_v1', 's936_app_v1', 's936_hoja_melodia_v1', 's936_ckpt_add_open', 's936_suite_area_v3', 's936_suite_fret_position_v33', 's936_suite_fret_positions_v34', 's936_suite_harmonic_view_v32', 's936_suite_harmonic_view_v33', 's936_suite_mode_v3'];
 // Bases de datos y datos de la pestaña (sessionStorage): «Canción nueva» no los toca.
-const APARTE = ['s936_bienvenida', 's936_caja', 's936_estudio', 's936_karaoke', 's936_libreria', 's936_motor', 's936_notas', 's936_nube', 's936_entro', 's936_new_author', 's936_new_title', 's936_open_template', 's936_repetir_v1'];
+const APARTE = ['s936_bienvenida', 's936_diario_ya', 's936_grabando', 's936_caja', 's936_estudio', 's936_karaoke', 's936_libreria', 's936_motor', 's936_notas', 's936_nube', 's936_entro', 's936_new_author', 's936_new_title', 's936_open_template', 's936_repetir_v1'];
 
 const store = new Map(), localStorage = { getItem: (k) => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: (k) => store.delete(k) }, window = {};
 new Function('window', 'localStorage', fs.readFileSync(path.join(root, 'js/song-voz.js'), 'utf8'))(window, localStorage);
