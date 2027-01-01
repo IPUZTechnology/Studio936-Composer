@@ -1544,8 +1544,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Límites:** la banda que se arma en otro equipo varía un poco, como ya varía cada vez que se arma. Una canción pasada al Estudio antes de esto, y cambiada después, hay que pasarla otra vez para seguirla en otro equipo; su mezcla no se pierde. Una ventana privada de Safari no guarda archivos: ahora la pantalla lo dice en vez de darlos por guardados.
 - **Sin probar:** la cuenta real de Cloudflare, dos aparatos de verdad, un iPad, internet lento y canciones reales del Owner. El oído es el suyo.
 
-### Retirar una canción de las tiendas — en borrador, espera el sí del Owner para publicar (1 ene 2027)
-El Owner dijo que sí a construirlo en borrador. Publicarlo necesita otro sí.
+### Retirar una canción de las tiendas — publicada con el sí del Owner (1 ene 2027)
 - **El artista**, en «Mis lanzamientos»: una canción que está en las tiendas trae «Retirarla de las tiendas». Cuenta por qué, si quiere, y ve en qué va: pedida, saliendo y fuera, con la fecha. Mientras nadie la haya pedido a la distribuidora, se puede arrepentir.
 - **Los dueños**, en «Revisión», «Por revisar»: sale «Retiros» con lo que hay que sacar y los pasos. También pueden retirar una canción ellos mismos, pero tienen que escribir el motivo, porque el artista lo lee. Las que ya salieron quedan en «Respondidas».
 - **El retiro se hace a mano en la página de Too Lost.** Su ayuda explica cómo: «Releases», el círculo con una raya y confirmar; de 2 a 7 días hábiles según la tienda, y si a las dos semanas sigue, se escribe a su soporte (help.toolost.com, «How do I takedown a release», leído el 1 ene 2027). No se encontró que se pueda pedir desde otro programa: la librería conocida solo borra borradores. Por eso el dueño lo pide allá y lo marca aquí.
