@@ -47,6 +47,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Energía: bombeo, subidas y cambios dibujados** (1 ene): construida, sin publicar. Falta su oído y su sí. Después, el sintetizador, el arpegiador y los loops. Sección «Energía».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
@@ -957,6 +958,21 @@ Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para pub
 - **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
 - **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
 - **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
+
+## Energía: bombeo, subidas y cambios dibujados (1 ene 2027, construida, sin publicar)
+Pedido del Owner: que la música electrónica sea «mejor que cualquiera», con los cinco puntos que faltaban. Dijo que sí a construirlos por partes. Esta es la primera: el bombeo, dibujar cambios en el tiempo y las subidas. **Publicar necesita su sí, después de oírla.**
+
+- **Qué había:** en lo electrónico los acordes ya se empujaban en cada tiempo, siempre igual y sin el bajo. Las canciones que no usen «Energía» siguen sonando como antes.
+- **Pantalla «Energía»** (`energia/`, React), en el botón de arriba de los canales: la canción entera dibujada, con «Antes» y «Ahora», y deshacer.
+  - **Subida y caída:** se toca la parte donde pega y se escoge Club, Festival, Oscuro o Suave. En un ritmo electrónico, la primera vez también pone bombeo fuerte y batería de club, y lo dice.
+  - **Bombeo:** sigue al bombo de verdad (o a cada tiempo), con el bajo, y se escoge quién se agacha. La batería puede ser «De club», con platillos y palma más adelante.
+  - **Dibujar:** filtro, volumen, eco y espacio, de todos o de un músico, parte por parte.
+- **Por dentro:** las cuentas y los sonidos están en `js/energia.js`; `js/orquesta.js` los aplica paso a paso (`move`), con una cadena por músico (`rich`). `drumsAt` en `app.js` dice qué piezas tocan sin que suenen. Se guarda en `orquesta.energia` y viaja con la canción. Todos los sonidos son fabricados por nosotros.
+- **Sale en todo:** en vivo, al exportar, en el Estudio como el canal «Subidas y golpes» y, en el MIDI, el redoble.
+- **Pruebas:** `pruebas/energia.prueba.js`; de pantalla, `energia` (1864, 1194 y 390) y `energia-sonido`, que mide el audio: el colchón baja unos 12 dB con cada bombo y en el silencio la batería desaparece.
+- **Límites:** no mueve las grabaciones de la persona; una batería grabada sigue sonando en la subida. Los invitados de la cabina no la usan. Calíope todavía no la maneja.
+- **Sin probar:** el oído del Owner, y un iPad o un celular de verdad.
+- **Lo que sigue:** el sintetizador con perillas, el arpegiador y, al final, los loops que se ajustan al tempo y al tono.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 

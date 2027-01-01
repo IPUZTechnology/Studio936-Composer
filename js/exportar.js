@@ -75,7 +75,7 @@
     const mine = document.getElementById('instrumentSelect')?.value || 'piano', band = !!orq()?.on(), cast = band ? orq().castNow() : { tu: mine }, mix = bridge().getChannelMix(), P = { title: bridge().getTitle?.() || 'Canción', steps, bpm, beat, total: steps.length * beat, spans: spans.map((s) => ({ ...s, label: names.get(s.key) || s.label })), band, cast, mine, ...T().songLanes(spans) };
     // Cada pista que saldría por separado: los músicos del Chart, la melodía y los canales grabados.
     const tracks = []; if (P.chart.on) {
-      if (band) orq().ROLES.forEach(([role]) => { if (role !== 'drums' && cast[role] && orq().heard(role)) tracks.push({ role, name: role === 'perc' ? 'Percusión' : label(cast[role]) + (role === 'adorno' && cast.turno ? ' y ' + label(cast.turno).toLowerCase() : '') }); }); else tracks.push({ role: 'tu', name: label(mine) });
+      if (band) orq().ROLES.forEach(([role]) => { if (role !== 'drums' && cast[role] && orq().heard(role)) tracks.push({ role, name: role === 'perc' ? 'Percusión' : role === 'efectos' ? 'Subidas y golpes' : label(cast[role]) + (role === 'adorno' && cast.turno ? ' y ' + label(cast.turno).toLowerCase() : '') }); }); else tracks.push({ role: 'tu', name: label(mine) });
       if (!mix.drums?.mute) tracks.push({ role: 'drums', name: 'Batería' });
     }
     if (P.melody.gain > 0 && P.melody.notes.length) tracks.push({ melody: true, name: 'Melodía guía' }); P.lanes.forEach((l) => tracks.push({ lane: l, name: l.label + ' (grabación)' }));
@@ -86,6 +86,7 @@
     const missing = [], E = root.Studio936SampleEngine, S = root.Studio936Sintes, need = new Set([...(P.chart.on ? (P.role ? [P.cast[P.role], P.role === 'adorno' && P.cast.turno] : Object.values(P.cast)) : []), P.melody.gain > 0 && P.melody.notes.length ? P.melody.inst : null].filter((i) => typeof i === 'string' && i !== 'drums' && !(S && S.has(i))));
     await Promise.all([...need].map(async (id) => { if (!await E.load(ctx(), id)) missing.push('El sonido de «' + label(id) + '» necesita internet: salió con el de respaldo.'); }));
     if (P.chart.on && root.Studio936Bateria) for (const kit of new Set(P.role === 'perc' ? ['electronic'] : !P.role || P.role === 'drums' ? dressed(P, () => P.steps.map((s) => bridge().drumKit(s.section))) : [])) await root.Studio936Bateria.loadKit(ctx(), kit).catch(() => { missing.push('La batería grabada no cargó: salió con la de respaldo.'); });
+    if (P.chart.on && (P.cast.efectos || orq()?.energia.kit()) && root.Studio936Bateria) await root.Studio936Bateria.loadKit(ctx(), 'club').catch(() => {}); // el redoble y el golpe de «Energía»
     P.buffers = new Map(); let lost = 0;
     for (const l of P.lanes) for (const h of l.hits) if (!P.buffers.has(h.take.id)) { const b = await T().getTakeBuffer(h.take); P.buffers.set(h.take.id, b); if (!b) lost++; }
     if (lost) missing.push(lost === 1 ? 'Una grabación no tiene su audio en este equipo y no salió.' : lost + ' grabaciones no tienen su audio en este equipo y no salieron.');
@@ -133,7 +134,7 @@
   // Todos los canales para la sala de producción (js/produccion.js): enteros, al centro y sin su volumen, que va aparte en gain y pan.
   // Los pedales de una grabación, para volver a pasarla después de limpiarla, afinarla o cortarla.
   const passOf = (id, fx, bpm) => async (chans, rate) => { const D = root.Studio936Pedales, off = new OfflineAudioContext(2, chans[0].length + Math.ceil((D?.tail(id, fx, bpm) || 0) * rate), rate), b = off.createBuffer(chans.length, chans[0].length, rate), s = off.createBufferSource(), p = off.createStereoPanner(); chans.forEach((x, i) => b.copyToChannel(x, i)); s.buffer = b; p.connect(off.destination); s.connect(D?.offline(off, id, fx, bpm, p) || p); s.start(); return off.startRendering(); };
-  const listed = (P) => P.tracks.map((t) => { const l = t.lane, m = l || (t.melody ? P.melody : P.chart), id = l ? 'canal:' + l.id : t.melody ? 'melodia' : 'banda:' + t.role; return { t, id, name: l ? l.label : t.name, sound: l ? l.id : t.melody ? P.melody.inst : t.role === 'drums' || t.role === 'perc' ? 'bateria' : t.role === 'bajo' ? 'bajo' : P.cast[t.role] || P.mine, gain: m.gain, pan: Math.max(-1, Math.min(1, m.pan + (t.role && P.band ? orq().side(t.role) : 0))) }; });
+  const listed = (P) => P.tracks.map((t) => { const l = t.lane, m = l || (t.melody ? P.melody : P.chart), id = l ? 'canal:' + l.id : t.melody ? 'melodia' : 'banda:' + t.role; return { t, id, name: l ? l.label : t.name, sound: l ? l.id : t.melody ? P.melody.inst : t.role === 'drums' || t.role === 'perc' ? 'bateria' : t.role === 'bajo' ? 'bajo' : t.role === 'efectos' ? 'stab' : P.cast[t.role] || P.mine, gain: m.gain, pan: Math.max(-1, Math.min(1, m.pan + (t.role && P.band ? orq().side(t.role) : 0))) }; });
   const channels = () => { const P = plan(); return { title: P.title, list: listed(P).map(({ id, name, sound }) => ({ id, name, sound })) }; };
   // Si en un canal quedaron varias grabaciones en los mismos compases, cada una es una toma: el Estudio las recibe también por separado.
   function layers(l) { const out = [], by = new Map(); l.hits.forEach((h) => by.set(h.take.id, [...(by.get(h.take.id) || []), h])); for (const hits of by.values()) { const free = out.find((o) => hits.every((h) => o.every((q) => h.at >= q.at + q.dur - .03 || q.at >= h.at + h.dur - .03))); free ? free.push(...hits) : out.push([...hits]); } return out.length > 1 ? out.slice(0, 8) : []; }
@@ -325,5 +326,5 @@
     }
     if (!D.busy) { const x = button('✕', close); x.setAttribute('aria-label', 'Cerrar'); top.append(x); } D.box.replaceChildren(inn);
   }
-  root.Studio936Exportar = { open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, channels, invite, crew, choices, styles: STYLES, passOf, wav, zip, fileName };
+  root.Studio936Exportar = { render, ready, open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, channels, invite, crew, choices, styles: STYLES, passOf, wav, zip, fileName };
 })(typeof window !== 'undefined' ? window : globalThis);

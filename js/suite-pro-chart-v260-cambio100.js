@@ -534,11 +534,13 @@ window.Studio936SuiteProChart = (() => {
     beat: (steps, i, at, bpm) => songAside(() => { _chartRhythmSteps = steps; _exportAt = at; scheduleChartPracticeGroove(steps[i], steps[i].rhythm, { bpm: bpm || getSongBpm(), style: getCurrentChartStyle() }); })
   };
   // «Solo el ritmo» (empezar/): la canción nació sin acordes y la batería y la percusión suenan igual. Un silencio puesto sobre un acorde sigue siendo silencio.
+  // En qué lugar de la canción va un paso, para «Energía» (js/energia.js): la parte, su vuelta y las semicorcheas desde que empezó.
+  const songPlace = (step, step16) => ({ parte: { key: step?.instance || step?.section, turn: step?.sectionRepeatTurn || 1, turns: step?.sectionRepeatTotal || 1, at: (Number(step?.bar) || 0) * (window.Studio936Compas?.pasos?.() || 16) + step16 }, ruta: _chartRhythmSteps });
   function scheduleBareRhythm(step, bridgeState) {
     const orq = window.Studio936Orquesta; if (!orq?.ritmo?.() || !hasMainAudioEngine()) return false;
     const bpm = Number(bridgeState?.bpm || getCurrentChartBpm()) || 95, style = String(bridgeState?.style || getCurrentChartStyle() || "pop").toLowerCase(), beat = Math.max(0, Math.min(3, Number(step?.beat) || 0)), bar = Number(step?.bar) || 0;
     for (let sub = 0; sub < 4; sub += 1) {
-      const step16 = beat * 4 + sub, offset = sub * 15 / bpm, late = orq.on() ? orq.step({ style, bpm, step: step16, bar, section: step?.section, chord: "", next: "", left: 16 - step16, since: step16, notes: [], when: mainEngineWhen(offset), ritmo: true }) : 0;
+      const step16 = beat * 4 + sub, offset = sub * 15 / bpm, late = orq.on() ? orq.step({ ...songPlace(step, step16), style, bpm, step: step16, bar, section: step?.section, chord: "", next: "", left: 16 - step16, since: step16, notes: [], when: mainEngineWhen(offset), ritmo: true }) : 0;
       if (!(orq.on() && orq.silent("drums")) && !_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset + late, bar);
       if (_chartRhythmPulse && sub === 0) playEngineClick(beat === 0, offset);
     }
@@ -582,7 +584,7 @@ window.Studio936SuiteProChart = (() => {
       const span = chordSpanFrom(step);
       for (let sub = 0; sub < 4; sub += 1) {
         const step16 = beatIndex * 4 + sub, offset = sub * sixteenth;
-        const late = orq.step({ style: styleName, bpm, step: step16, bar: Number(step?.bar) || 0, section: step?.section, chord: chordName, next: span.next, left: span.left - sub, since: span.since + sub, notes: chordMidis, when: mainEngineWhen(offset), first: span.first });
+        const late = orq.step({ ...songPlace(step, step16), style: styleName, bpm, step: step16, bar: Number(step?.bar) || 0, section: step?.section, chord: chordName, next: span.next, left: span.left - sub, since: span.since + sub, notes: chordMidis, when: mainEngineWhen(offset), first: span.first });
         if (!orq.silent("drums") && !_quiet.bateria && !ownDrums(step, step16)) playEngineDrumStep(step?.section, step16, offset + late, Number(step?.bar) || 0);
         if (_chartRhythmPulse && sub === 0) playEngineClick(beatIndex === 0, offset);
       }
@@ -6325,6 +6327,7 @@ body.s936-chart-stage main{
       const out = document.createElement("button"); out.type = "button"; out.className = "s936-ch-export"; out.title = "Exportar: audio, canales, MIDI o proyecto"; out.setAttribute("aria-label", "Exportar");
       out.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.500 8.500L12 4l4.500 4.500M5 14v5h14v-5"/></svg><span>Exportar</span>';
       out.onclick = () => window.Studio936Exportar.open(); instWrap.insertBefore(out, viewToggleWrap);
+      if (window.Studio936Energia) instWrap.insertBefore(window.Studio936Energia.button(), out);
       // «Conectar mi equipo» (conectar/): llega después de esta pantalla la primera vez.
       const plug = () => { const C = window.Studio936Conectar; if (C && !instWrap.querySelector('.s936-ch-gear')) instWrap.insertBefore(C.button(), out); }; if (window.Studio936Conectar) plug(); else window.addEventListener('studio936:conectar', plug, { once: true });
     }
