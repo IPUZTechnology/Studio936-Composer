@@ -47,9 +47,9 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
-- **Energía: bombeo, subidas y cambios dibujados** (1 ene): construida, sin publicar. Falta su oído y su sí. Sección «Energía».
-- **Sintetizador y arpegiador** (1 ene): construido, sin publicar, en el mismo pedido. Los 16 sonidos le gustaron; falta su sí. Sección «Sintetizador».
-- **Loops que se ajustan solos** (1 ene): construidos, sin publicar, en el mismo pedido. Falta su oído y su sí. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
+- **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
+- **Sintetizador y arpegiador** (1 ene): publicado con su sí, en el mismo pedido. Los 16 sonidos le gustaron. Sección «Sintetizador».
+- **Loops que se ajustan solos** (1 ene): publicados con su sí, en el mismo pedido. Las bases le gustaron. Con esto quedan hechos los cinco puntos de la electrónica. Sección «Loops».
 - **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
@@ -995,7 +995,7 @@ El Owner lo probó publicado: en Rock a 95 le sonó «como una cantidad de plato
 - **Límite del Owner:** no agregar más patrones de golpe; con el instrumento, cada quien los construye.
 - **Prueba:** `pruebas/tiple.prueba.js`, en todos los estilos. **Falta:** su oído, estilo por estilo.
 
-## Energía: bombeo, subidas y cambios dibujados (1 ene 2027, construida, sin publicar)
+## Energía: bombeo, subidas y cambios dibujados (1 ene 2027, publicada con el sí del Owner)
 Pedido del Owner: que la música electrónica sea «mejor que cualquiera», con los cinco puntos que faltaban. Dijo que sí a construirlos por partes. Esta es la primera: el bombeo, dibujar cambios en el tiempo y las subidas. **Publicar necesita su sí, después de oírla.**
 
 - **Qué había:** en lo electrónico los acordes ya se empujaban en cada tiempo, siempre igual y sin el bajo. Las canciones que no usen «Energía» siguen sonando como antes.
@@ -1757,7 +1757,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
 
-## Loops que se ajustan solos (1 ene 2027, construidos, sin publicar)
+## Loops que se ajustan solos (1 ene 2027, publicados con el sí del Owner)
 
 **Pedido.** El punto 4 de la electrónica: loops que se ajusten solos al tempo y al tono de la canción.
 
@@ -1783,7 +1783,7 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Orden al publicar:** primero el servidor, que debe conocer la clase `loop`; después el estudio.
 
-## Sintetizador y arpegiador (1 ene 2027, construido, sin publicar)
+## Sintetizador y arpegiador (1 ene 2027, publicado con el sí del Owner)
 
 **Pedido.** La segunda parte de la electrónica: poder crear sonidos con perillas, y arpegios. «Mejor que cualquiera», sencillo a la vista y lo avanzado aparte.
 
