@@ -249,5 +249,11 @@
     const m = await get('estudio', 'canciones', id); let p = m && await recipeOf(m); if (m?.far) { const r = await get('libro', 'libro', page(who()?.id, 'estudio', id)), f = r?.files?.proyecto; if (f) { const got = []; for (const s of f.parts) { const b = await call('GET', '/pieza/' + s, undefined, 'trae'); if (await hex(b) !== s) throw { code: 'huella' }; got.push(b); } p = JSON.parse(await new Blob(got).text()); } for (const n of Object.keys(r?.files || {})) if (n.startsWith('toma:') && !await T().localAudio(n.slice(5))) await file('estudio', id, n); }
     if (p) takesIn(p).forEach((t) => { const k = m.marks?.[t.id]; if (k && !t.cloudFileUrl) Object.assign(t, { savedToCloud: true, cloudTrackId: k[0], cloudFileUrl: k[1] }); }); return p;
   }
-  root.Studio936Respaldo = { state: S, setting, now, soon, gone, touch, file, isFar, farSize, bringAll, stopBring, free, pushAgain, back, empty, recipe, takesIn, mark: (kind, id) => (who() ? S.marks[key(kind, id)] || '' : ''), decide, merge };
+  // La cuenta se borró: se olvida lo anotado de ella. Los archivos de este equipo no se tocan.
+  async function forget(me) {
+    clearTimeout(timer); Object.assign(S, { things: [], space: null, marks: {}, far: {}, why: '', at: 0 });
+    for (const s of ['libro', 'quitadas']) for (const k of await keys('libro', s)) if (String(k).startsWith(me + '|')) await cut('libro', s, k);
+    for (const m of await all('estudio', 'canciones')) if (m.marks && Object.keys(m.marks).length) await put('estudio', 'canciones', { ...m, marks: {} });
+  }
+  root.Studio936Respaldo = { forget, state: S, setting, now, soon, gone, touch, file, isFar, farSize, bringAll, stopBring, free, pushAgain, back, empty, recipe, takesIn, mark: (kind, id) => (who() ? S.marks[key(kind, id)] || '' : ''), decide, merge };
 })();
