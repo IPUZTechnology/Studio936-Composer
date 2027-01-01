@@ -753,6 +753,14 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
 - **Unida con Calíope (1 ene 2027):** Calíope señalaba los botones del editor viejo; ahora señala los de esta pantalla por su `data-guia`, hasta «Aplicar». Su franja y su panel quedan al lado y se pueden usar con los acordes abiertos. Si ella cambia la canción, la pantalla la vuelve a leer. En pantallas angostas su botón flotante se esconde mientras tanto, para no tapar «Aplicar». El acomodo depende del espacio que queda, no del tamaño del navegador (`@container`).
 - **Sí del Owner para publicar** el 1 de enero de 2027. **Sin probar:** iPad y celular de verdad, y su oído. En el celular acostado hay que bajar para ver todo el mástil.
 
+### Dentro del estudio (1 ene 2027, en borrador, sin publicar)
+Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es que cuando le doy clic, él me tapa todo el aplicativo». El diseño es el mismo; lo que cambia es dónde vive.
+- **Los mandos quedan a la vista y vivos.** La pantalla empieza donde termina el encabezado (`--s936ac-top`, medido con ResizeObserver) y deja de atrapar el teclado. ▶ toca la canción desde el acorde abierto (`chordMaker.point`) y en la fila se prende el que va sonando. Si se oye la parte aquí, la canción para, y al revés: nunca dos músicas.
+- **Las partes, sin salir.** La fila de colores pasa de Verso a Coro. Los cambios se guardan por parte, compás y tiempo, así que «Aplicar» los deja todos juntos y «Deshacer» los devuelve todos. Las partes repetidas comparten acordes y salen una sola vez.
+- **Lo de arriba se sigue.** Cambiar el instrumento, la parte o la clave se ve de una; lo pendiente cambia de tono con la clave. Grabar, Componer, Studio, Practicar, consola, piano y Librería cierran los acordes, con «Seguir con mis cambios» si había algo pendiente.
+- **Donde falta alto** se recoge lo que no sirve para hacer acordes y vuelve al cerrar: acostado (menos de 860 de alto), el título y los menús de la canción; parado y en celular quedan solo los mandos.
+- **Prueba:** `pruebas/pantalla/acordes-dentro.pantalla.js`, en seis tamaños. **Sin probar:** iPad y celular de verdad, y la aplicación de Windows instalada (se probó su tamaño de ventana).
+
 ## Con qué suena la melodía (31 dic 2026, publicada)
 
 - El canal «Letra y melodía» tenía su propia lista, corta, con «Acordeón» repetido y sin la gaita macho. Ahora usa la misma de la práctica (`escoger/src/catalogo.mjs`): un instrumento nuevo aparece en los dos lados.
