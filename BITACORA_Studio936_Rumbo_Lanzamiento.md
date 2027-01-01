@@ -892,6 +892,18 @@ Rafael dijo que sí a construir la parte administrativa. Publicar necesita otro 
 - **Sin probar:** los servicios reales, la base real, conectar la cuenta de Too Lost y un iPad de verdad. Falta la pantalla para pagos sin dueño y para mandar una canción a tiendas.
 - Orden al publicar: primero el servidor, después el estudio.
 
+### Mandar a las tiendas y «Mis ganancias» (2027-01-01, en borrador, sin publicar)
+Rafael pidió construirlo. Publicarlo necesita su sí, con capturas.
+- **El camino:** el equipo aprueba en Revisión; el artista ve el reparto en «Mis lanzamientos» y lo acepta; el dueño manda la canción desde Revisión, en «Respondidas», con fecha, género, idioma y su confirmación. La barra del artista llega hasta «En tiendas», con los códigos UPC e ISRC.
+- **El porcentaje del estudio no está decidido.** Se pone en los nueve puntos, «Ganancias». Mientras esté vacío, el artista ve lo mismo de hoy y nada sale de verdad. Lo que un artista ya aceptó no cambia si después se mueve la comisión.
+- **«Mis ganancias»** (dentro de «Mis lanzamientos»): por cobrar, ganado y pagado; por canción y por tienda, cuánto pagó, la parte del estudio y lo suyo; por mes; y los pagos recibidos.
+- **«Ganancias»** (dueños): se carga el CSV de la distribuidora. Como no se conoce el formato de Too Lost, la pantalla propone las columnas y el dueño las confirma, compara la suma y solo entonces guarda. Un mes escrito de forma dudosa (05/12/2026) no se adivina. El mismo archivo no entra dos veces y un reporte se puede deshacer si no se ha pagado ya.
+- **Los pagos se hacen por fuera y se anotan aquí.** Del estudio no sale dinero, y no deja anotar más de lo que se debe.
+- Una canción que ya está en las tiendas no se puede borrar: primero se retira.
+- Archivos: `libreria/src/Tiendas.jsx`, `Ganancias.jsx`, `reporte.mjs`, `tiendas.css`; en el servidor, `src/ganancias.js` y `src/tiendas.js`. Pruebas: `pruebas/reporte.prueba.mjs` y `pruebas/pantalla/tiendas.pantalla.js`.
+- **Sin probar:** Too Lost de verdad, un reporte suyo de verdad y un iPad de verdad. Falta retirar una canción de las tiendas desde aquí, y los impuestos y datos para pagarle a cada artista.
+- Orden al publicar: el servidor primero; antes van el menú de los dueños y los conectores.
+
 ### Negocio (2027-01-01, maqueta, sin aprobar)
 Rafael pidió ver ahí el modelo de negocio: cuánto se invierte, cuánto entra, dónde está el equilibrio y lo máximo que se puede regalar para hacer comunidad. El resto del panel sí tiene su sí para construirse; publicarlo necesita otro.
 - «Planes» pasa a ser una vista de «Negocio», junto a «Hoy» (lo que pasó) y «Simular» (se mueven cuentas gratis, Músico, Pro, créditos de regalo, uso y comisión).
