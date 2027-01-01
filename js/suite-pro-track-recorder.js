@@ -950,10 +950,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     });
   }
   async function saveLocalAudio(takeId, blob) {
-    try { await audioStore('readwrite', (s) => s.put(blob, takeId)); navigator.storage?.persist?.().catch(() => {}); return true; }
+    try {
+      // Safari en ventana privada no deja guardar archivos, pero sí sus bytes.
+      try { await audioStore('readwrite', (s) => s.put(blob, takeId)); } catch (_) { const bytes = await blob.arrayBuffer(); await audioStore('readwrite', (s) => s.put({ bytes, type: blob.type }, takeId)); }
+      navigator.storage?.persist?.().catch(() => {}); return true; }
     catch (e) { console.warn('[Pistas] no se pudo guardar el audio en el navegador', e); return false; }
   }
-  async function loadLocalAudio(takeId) { try { return (await audioStore('readonly', (s) => s.get(takeId))) || null; } catch (_) { return null; } }
+  async function loadLocalAudio(takeId) { try { const x = await audioStore('readonly', (s) => s.get(takeId)); return x && !(x instanceof Blob) ? new Blob([x.bytes], { type: x.type }) : x || null; } catch (_) { return null; } }
   async function deleteLocalAudio(takeId) { try { await audioStore('readwrite', (s) => s.delete(takeId)); } catch (_) {} }
 
   // Una toma borrada puede seguir en la versión guardada de la canción (o en una

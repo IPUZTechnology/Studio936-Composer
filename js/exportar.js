@@ -106,12 +106,12 @@
     }); });
     const band = P.chart.on && (!solo || solo.role) ? channel(P.chart.gain, P.chart.pan) : null, tune = P.melody.gain > 0 && (!solo || solo.melody) ? channel(P.melody.gain, P.melody.pan) : null, bag = { solo: solo && solo.role, flat: !!P.flat, open: !!P.open };
     const other = { ctx: off, chart: band, bus, skip: solo && !P.band ? (role) => (role === 'drums') !== (solo.role === 'drums') : null }, STEP = 8, play = (i0) => bridge().onOtherAudio(other, () => {
-      if (band) { const run = () => { for (let i = i0; i < Math.min(i0 + STEP, P.steps.length); i++) chart().songExport.beat(P.steps, i, i * P.beat); }; if (P.open) loud(() => orq().aside(bag, run)); else if (P.band) orq().aside(bag, run); else run(); }
+      if (band) { const run = () => { for (let i = i0; i < Math.min(i0 + STEP, P.steps.length); i++) { const s = P.steps[i]; if (s.three) three(P, i, solo.role); else chart().songExport.beat(P.steps, i, s.t ?? i * P.beat, s.bpm); } }; if (P.open) loud(() => orq().aside(bag, run)); else if (P.band) orq().aside(bag, run); else run(); }
       if (tune) P.melody.notes.forEach((n) => { const b = n.at / P.beat + 1e-6; if (b >= i0 && b < i0 + STEP) bridge().playNoteTo(tune, P.melody.inst, n.midi, n.dur, n.at, .75); });
     });
     // Se va programando por tramos: con todo de una vez, una canción larga se vuelve lentísima. Sin suspend (Firefox), todo junto.
     const live = band || tune, cancelled = new Promise((_, no) => { job.stop = () => no(new Error('cancelado')); }); cancelled.catch(() => {}); if (live) play(0);
-    if (off.suspend) for (let i = STEP; i < P.steps.length; i += STEP) off.suspend(Math.max(.05, i * P.beat - .5)).then(() => { if (job.off) return; if (live) play(i); tell(i / P.steps.length); go(); }); else if (live) for (let i = STEP; i < P.steps.length; i += STEP) play(i);
+    if (off.suspend) for (let i = STEP; i < P.steps.length; i += STEP) off.suspend(Math.max(.05, (P.steps[i].t ?? i * P.beat) - .5)).then(() => { if (job.off) return; if (live) play(i); tell(i / P.steps.length); go(); }); else if (live) for (let i = STEP; i < P.steps.length; i += STEP) play(i);
     return Promise.race([off.startRendering(), cancelled]);
   }
   // Un pedazo de la canción, canal por canal, para el Looper. want: [{ key, from, bars }] seguidos; hears(id): si eso se oye en la práctica y a qué volumen (null: apagado).
@@ -152,9 +152,32 @@
     await Promise.all([hand(), hand(), hand()]); const out = done.filter(Boolean);
     if (!out.length) throw new Error('muda'); return { title: P.title, bpm: P.bpm, dur: P.total, spans: P.spans, notes, tracks: out, tune: P.melody.notes.map((n) => ({ start: n.at, dur: n.dur, midi: n.midi, word: n.word || '' })) };
   }
-  // Un músico de la banda que no estaba tocando (bajo o batería), con los acordes de la canción. Para los puestos vacíos de la cabina.
-  async function invite(role, job, tell) {
-    const P = plan(), O = orq(), style = document.getElementById('styleSelect')?.value || 'pop', cast = O.castFor(O.BANDS[style] ? style : 'pop', P.mine, {}); P.band = P.flat = true; P.open = true; P.cast = cast; P.chart = { on: true, gain: 1, pan: 0 }; P.melody.gain = 0; P.lanes = []; if (!P.steps.some((s) => s.chord)) throw new Error('vacia');
+  // Lo que toca un invitado que sigue una grabación (ear, de js/pulso.js) o el Chart a otra velocidad. Cada tiempo lleva su segundo (t) y su tempo.
+  // La fuerza se pide como la pediría una parte: suave, la de una entrada; normal, la de un verso; fuerte, la de un coro.
+  const FORCE = { suave: 'intro', normal: 'verse', fuerte: 'chorus' };
+  function follow(P, role, plays, ear) {
+    const mine = plays.from === 'grabacion', e = mine ? ear : { beats: P.steps.map((_, i) => i * P.beat).concat(P.total), first: 0, meter: 4 }, at = (t) => P.steps[Math.min(P.steps.length - 1, Math.floor(t / P.beat + .05))], heard = ear?.chords || []; let k = 0;
+    const chord = (t) => { if (!mine) return at(t).chord; while (k + 1 < heard.length && heard[k + 1][0] <= t) k++; return heard[k]?.[1] || ''; }, g = root.Studio936Pulso.grid(e, { ...plays, meter: mine ? plays.meter || e.meter : 4 }).filter((b) => b.at < (mine ? Math.min(ear.to, P.total) : P.total) - .05); let was = '';
+    return g.map((b) => { const c = chord(b.at + 15 / b.bpm) || was || (role === 'drums' ? 'C' : ''), s = { section: plays.force === 'partes' ? at(b.at).section : FORCE[plays.force] || 'verse', instance: 'sigue', label: '', bar: b.bar, beat: b.beat, chord: c, rhythm: !c ? 'rest' : c !== was || !b.beat ? 'hit' : 'hold', t: b.at, bpm: b.bpm, three: mine && (plays.meter || e.meter) === 3 }; was = c; return s; });
+  }
+  // De a tres: el estudio cuenta de a cuatro, así que estos compases se tocan aquí. Rápido se siente en dos (6/8); despacio, como vals.
+  function three(P, i, role) {
+    const s = P.steps[i], quick = P.pace >= 105, b = s.beat, odd = s.bar % 2, soft = /^(intro|outro)/.test(s.section), loud1 = /^(chorus|solo)/.test(s.section), d = 60 / s.bpm, close = s.bar % 8 === 7;
+    if (role === 'drums') {
+      const kit = bridge().drumKit(s.section), hit = (lane, v, at = 0) => bridge().playDrum(lane, v * (soft ? .7 : 1) * .8, { kit }, s.t + at * d), back = soft ? 'aro' : 'snare';
+      if (close && !soft && (!quick || odd) && b) { hit(b === 1 ? 'tomHigh' : 'tomLow', .7); hit(b === 1 ? 'tomMid' : 'tomLow', .6, .5); if (b === 1) return; }
+      hit(loud1 ? 'ride' : 'hatClosed', b ? .42 : .62); if (!quick) hit(loud1 ? 'ride' : 'hatClosed', .26, .5);
+      if (quick) { if (!b) hit(odd ? back : 'kick', .9); else if (b === 2 && odd && s.bar % 4 === 3) hit('kick', .6); } else if (!b) hit('kick', .9); else hit(back, b === 2 ? .72 : .5);
+      if (!b && loud1 && s.bar % 8 === 0) hit('crash', .7); return;
+    }
+    const A = root.Studio936Acordes, c = A.parse(s.chord), low = A.parse(String(s.chord).split('/')[1] || ''); if (!c) return; const next = A.parse(P.steps[i + 1]?.chord || ''), mod = (n) => ((n % 12) + 12) % 12, R = 28 + mod((low ? low.root : c.root) - 4), five = R + ([...c.tones].map((p) => mod(p - c.root)).find((p) => p >= 6 && p <= 8) ?? 7), turn = next && next.root !== c.root, style = document.getElementById('styleSelect')?.value || 'pop';
+    const play = (m, beats, v) => orq().tocar({ role: 'bajo', inst: P.cast.bajo, midi: m, dur: beats * 4 * .92, vel: v * (soft ? .8 : 1), off: 0 }, s.t, 15 / s.bpm, style, 1, s.bpm);
+    if (!b) play(quick && odd && s.rhythm === 'hold' ? five : R, soft ? 2.9 : 2, .88); else if (s.rhythm === 'hit') play(R, 3 - b, .8); else if (b === 2 && !soft) play(turn ? R + (mod(next.root - c.root) > 6 ? -1 : 2) : quick ? R : five, 1, .62);
+  }
+  // Un músico de la banda que no estaba tocando (bajo o batería). plays: { from: 'chart' | 'grabacion', speed, meter, shift, force }. Para los puestos vacíos de la cabina.
+  async function invite(role, job, tell, plays = {}, ear = null) {
+    const P = plan(), O = orq(), style = document.getElementById('styleSelect')?.value || 'pop', cast = O.castFor(O.BANDS[style] ? style : 'pop', P.mine, {}); P.band = P.flat = true; P.open = true; P.cast = cast; P.chart = { on: true, gain: 1, pan: 0 }; P.melody.gain = 0; P.lanes = []; P.pace = (ear?.bpm || P.bpm) * (plays.speed || 1);
+    if (plays.from === 'grabacion' || (plays.speed || 1) !== 1 || (plays.force && plays.force !== 'partes')) P.steps = follow(P, role, plays, ear); if (!P.steps.some((s) => s.chord)) throw new Error('vacia');
     const t = { role, name: role === 'drums' ? 'Batería' : 'Bajo' }; await ready(P); const b = await render(P, t, job, tell); if (peak(b) < .0005) throw new Error('muda');
     return { id: 'banda:' + role, name: t.name, sound: role === 'drums' ? 'bateria' : 'bajo', gain: 1, pan: 0, guest: true, buffer: slim(b) };
   }

@@ -1,7 +1,7 @@
 // La página que abre un enlace del Escenario: ?c= una canción, ?a= el escenario de una persona. No pide cuenta.
 import { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Stage, Song, Hear, Clap, Share, Face, Yt, Sign, Art, call, says, show, useVideos, asSong, channelUrl } from './escena.jsx';
+import { Stage, Song, Hear, Clap, Share, Name, artOf, Yt, Sign, Art, call, says, show, useVideos, asSong, channelUrl } from './escena.jsx';
 
 const Q = new URLSearchParams(location.search), here = (q) => new URL('./?' + q, location.href.split('?')[0]).href;
 const Made = () => <a className="e-made" href="../">Hecho en Studio 9:36 · <b>Crea la tuya</b></a>;
@@ -19,7 +19,7 @@ function App() {
   useEffect(() => { if (!song && who) document.title = who.person.name + ' · Studio 9:36'; }, [who]);
   if (bad) return <main className="e-lost"><h1>{bad}</h1><p>Puede que la persona la haya quitado o cambiado de enlace.</p><a className="l-btn is-main" href="../">Ir a Studio 9:36</a></main>; if (!song && !who) return <main className="e-lost"><p role="status">Encendiendo las luces…</p></main>;
   const put = (s) => { setSong(s); if (!show.is(s)) scrollTo({ top: 0, behavior: 'smooth' }); show.play(s); if (!s.local) history.replaceState(null, '', here('c=' + s.id)); }, rest = (who?.songs || []).filter((s) => s.id !== song?.id), p = who?.person;
-  return <main className="e-page">{song ? <div className="e-solo"><Stage s={song}><Hear s={song} />{!song.local && <><Clap s={song} /><Share url={here('c=' + song.id)} title={song.title} /></>}</Stage><Made /></div> : <div className="e-me l-keep"><div className="e-cover"><Art s={{ id: p.id, title: p.name, art: who.songs[0]?.art }} /></div><Face n={p.name} big /><div className="e-name"><h1>{p.name}</h1><p>{p.about}</p></div><div className="e-do"><Share url={here('a=' + p.id)} title={p.name + ' en Studio 9:36'} /></div><Made /></div>}
+  return <main className="e-page">{song ? <div className="e-solo"><Stage s={song}><Hear s={song} />{!song.local && <><Clap s={song} /><Share url={here('c=' + song.id)} title={song.title} /></>}</Stage><Made /></div> : <div className="e-me l-keep"><div className="e-cover"><Art s={artOf(p, who.songs)} /></div><div className="e-name"><Name p={p} /><p>{p.about}</p></div><div className="e-do"><Share url={here('a=' + p.id)} title={p.name + ' en Studio 9:36'} /></div><Made /></div>}
     <div className="e-below">{song && (song.story || song.looks) && <section className="e-row"><h2>La historia</h2>{song.looks && <em className="e-looks">Busca {song.looks.replace(/^busc\S*\s+/i, '')}</em>}{song.story && <p className="e-story">{song.story}</p>}</section>}
       {rest.length > 0 && <section className="e-row"><div className="e-h"><h2>{song ? 'Más de ' + p.name : 'Canciones'}</h2>{song && <a className="l-link" href={here('a=' + p.id)}>Ver su escenario</a>}</div><Songs list={rest} put={put} /></section>}{!song && !rest.length && <p className="e-note">Todavía no hay canciones aquí.</p>}
       {p?.channel && <Videos person={p} put={put} />}{song && !song.local && !song.mine && <Report s={song} key={song.id} />}</div></main>;

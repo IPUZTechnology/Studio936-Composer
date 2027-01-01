@@ -1,8 +1,8 @@
 // QUE=acordes node pruebas/pantalla/safari.js — la pantalla de acordes en el motor de Safari: al cambiar de instrumento no queda uno montado sobre otro, y cada nota cae en su cuerda o su tecla.
 module.exports = async ({ js, click, ok, foto, size, wait }) => {
   const d = (n) => click(`.s936ac [data-guia="${n}"]`);
-  await js(`document.querySelectorAll('.s936-ch-cont-cell.chord .s936-ch-cont-seg')[2].click();await hay(()=>document.querySelector('.s936ac .nota'));await S(300)`);
-  const ve = () => js(`const q=s=>[...document.querySelectorAll('.s936ac '+s)],R=e=>e.getBoundingClientRect(),v=q('.escena>*').map(R),z=[...q('.toque[aria-pressed=true]'),...q('.tecla[aria-pressed=true]>rect:first-child')].map(R),n=q('.nota .bola').map(R);
+  await js(`document.querySelectorAll('.s936-ch-cont-cell.chord .s936-ch-cont-seg')[2].click();await hay(()=>document.querySelector('.s936ac .dedo'));await S(300)`);
+  const ve = () => js(`const q=s=>[...document.querySelectorAll('.s936ac '+s)],R=e=>e.getBoundingClientRect(),v=q('.escena>*').map(R),z=[...q('.toque[aria-pressed=true]'),...q('.tecla[aria-pressed=true]>rect:first-child')].map(R),n=q('.dedo .bola').map(R);
 return {hay:q('.mastil>svg').map(e=>e.dataset.inst).join(),rieles:q('.riel').length,encima:v.some((a,i)=>i&&a.top<v[i-1].bottom-1),notas:n.length>0&&n.length===z.length&&n.every(b=>z.some(t=>{const x=b.left+b.width/2,y=b.top+b.height/2;return x>t.left&&x<t.right&&y>t.top&&y<t.bottom}))}`);
   for (const [w, h] of [[1376, 1032], [1194, 790], [834, 1150]]) {
     const s = await size(w, h); let mal = ''; await wait(300);
