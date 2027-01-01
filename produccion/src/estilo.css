@@ -360,3 +360,7 @@
 @media(max-width:700px){.pd .cb-corner{align-self:stretch}}
 
 @media(max-width:1100px) and (min-width:701px){.pd .cb-window{height:max(430px,42vh)}}
+
+/* Un músico invitado: a quién sigue, velocidad y fuerza. */
+.pd .cb-unit.is-follow{flex:1 0 auto;gap:8px}.pd .is-follow header{display:flex;align-items:center;justify-content:space-between;gap:10px}.pd .is-follow header b{color:#fff;font-size:15px}.pd .is-follow header small{color:#ffd9a0;font-size:13px;text-align:right}
+.pd .is-follow .pd-seg{width:100%;background:#28343a}.pd .is-follow .pd-seg button{flex:1 1 auto;height:36px;padding:0 5px;font-size:13px}.pd .cb-pair{display:flex;gap:6px}.pd .cb-pair .pd-seg{flex:1 1 0;min-width:0}.pd .cb-pair .pd-b{flex:none;height:42px;padding:0 10px;font-size:13px}.pd .cb-unit.is-blank.is-out{flex:0 0 auto}

@@ -40,14 +40,14 @@
   const PMAJ = [6.35, 2.23, 3.48, 2.33, 4.38, 4.09, 2.52, 5.19, 2.39, 3.66, 2.29, 2.88], PMIN = [6.33, 2.68, 3.52, 5.38, 2.6, 3.53, 2.54, 4.75, 3.98, 2.69, 3.34, 3.17];
   function keyOf(h) { let best = null; const mean = h.reduce((a, b) => a + b, 0) / 12; [PMAJ, PMIN].forEach((p, minor) => { const mp = p.reduce((a, b) => a + b, 0) / 12; for (let r = 0; r < 12; r++) { let s = 0, x = 0, y = 0; for (let i = 0; i < 12; i++) { const u = h[mod(i + r)] - mean, v = p[i] - mp; s += u * v; x += u * u; y += v * v; } s /= Math.sqrt(x * y) || 1; if (!best || s > best.s) best = { s, pc: r, minor: !!minor }; } }); return best; }
 
-  // parts: [{ x: audio a 11025 Hz, kind: 'armonia' | 'bajo' | 'todo', gain }]. grid: { lead, bar, bars } en segundos.
+  // parts: [{ x: audio a 11025 Hz, kind: 'armonia' | 'bajo' | 'todo', gain }]. grid: { lead, bar, bars } en segundos; marks: dónde empieza cada medio compás, si el pulso se mueve.
   // Devuelve { key, half: [{ name, sure, others } o null] }, dos por compás.
   function chords(parts, grid, hint) {
     const heard = parts.map((p) => ({ ...p, P: peaks(p.x) })), off = tuning(heard.map((p) => p.P)), count = grid.bars * 2, half = grid.bar / 2, C = [], B = [], D = [], loud = [], total = new Float64Array(12);
     for (let i = 0; i < count; i++) {
-      const a = i * half - grid.lead, b = a + half, c = new Float64Array(12), low = new Float64Array(12); let all = 0;
+      const a = grid.marks ? grid.marks[i] : i * half - grid.lead, b = grid.marks ? grid.marks[i + 1] : a + half, c = new Float64Array(12), low = new Float64Array(12); let all = 0;
       heard.forEach((p) => { const s = notesIn(p.P, off, a, b); for (let m = LOW; m <= HIGH; m++) { const v = s[m]; if (!v) continue; if (p.kind !== 'bajo') { const w = v * (m < 40 ? .5 : m > 76 ? .55 : 1); c[mod(m)] += w; all += w; } if (p.kind === 'bajo' ? m < 60 : p.kind === 'todo' ? m < 52 : m < 50) low[mod(m)] += v * (p.kind === 'bajo' ? 1 : .35) * (m < 45 ? 1 : .6); if (p.kind === 'bajo') all += v * .25; } });
-      const early = new Float64Array(12); heard.forEach((p) => { const s = notesIn(p.P, off, a, a + half * .45); for (let m = LOW; m < (p.kind === 'bajo' ? 60 : 50); m++) early[mod(m)] += s[m] * (p.kind === 'bajo' ? 1 : .35); }); const e = early.reduce((x, y) => x + y, 0) || 1; D.push(early.map((v) => v / e));
+      const early = new Float64Array(12); heard.forEach((p) => { const s = notesIn(p.P, off, a, a + (b - a) * .45); for (let m = LOW; m < (p.kind === 'bajo' ? 60 : 50); m++) early[mod(m)] += s[m] * (p.kind === 'bajo' ? 1 : .35); }); const e = early.reduce((x, y) => x + y, 0) || 1; D.push(early.map((v) => v / e));
       const l = low.reduce((x, y) => x + y, 0) || 1, m0 = Math.hypot(...c); low.forEach((v, k) => { low[k] = v / l; c[k] = (m0 ? c[k] / m0 : 0) + BASS * low[k]; }); const n = Math.hypot(...c) || 1; C.push(c.map((v) => v / n)); B.push(low); loud.push(all); c.forEach((v, k) => { total[k] += v / n; });
     }
     const top = loud.slice().sort((a, b) => a - b)[Math.floor(count * .8)] || 0, quiet = loud.map((v) => v < Math.max(top * .06, 1e-3)), key = hint || keyOf(total), scale = new Set((key.minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]).map((i) => mod(key.pc + i)));

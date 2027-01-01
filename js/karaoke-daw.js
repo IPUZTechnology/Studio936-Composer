@@ -26,9 +26,9 @@
     if (sure) top = { ...agree(all, mid), bpm: mid }; else { look(mid - 1.2, mid + 1.2, .04); look(top.bpm - .04, top.bpm + .04, .005); if (top.force < .06) top = { ...agree(all, mid), bpm: mid }; }
     // De a tres (6/8, 3/4): el DAW cuenta de a cuatro. Con otro tempo, cada compás suyo dura justo lo que dura uno de la canción.
     const accent = (d) => agree(all, top.bpm / d).force + agree(low, top.bpm / d).force, three = accent(3) + accent(1.5), four = accent(2) + accent(4), waltz = !sure && three > four * 1.25;
-    if (waltz) { const bpm = top.bpm * (top.bpm * 2 / 3 >= 60 ? 2 / 3 : 4 / 3); top = { ...agree(all, bpm), bpm }; }
+    const raw = top.bpm; if (waltz) { const bpm = top.bpm * (top.bpm * 2 / 3 >= 60 ? 2 / 3 : 4 / 3); top = { ...agree(all, bpm), bpm }; }
     const beat = 60 / top.bpm, sums = [0, 0, 0, 0]; for (let t = top.at, k = 0; t * FPS < low.length; t += beat, k++) { const c = Math.round(t * FPS); let v = 0; for (let j = c - 4; j <= c + 5; j++) v = Math.max(v, low[j] || 0); sums[k % 4] += v; }
-    return { bpm: Math.round(top.bpm * 1000) / 1000, one: top.at + sums.indexOf(Math.max(...sums)) * beat, force: top.force, waltz };
+    return { bpm: Math.round(top.bpm * 1000) / 1000, one: top.at + sums.indexOf(Math.max(...sums)) * beat, force: top.force, waltz, raw };
   }
 
   // ── Las partes ──
