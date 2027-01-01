@@ -47,6 +47,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Registrar la canción** (pedido del Owner, 1 ene): investigado y con maqueta; falta su sí para construir. Sección «Registrar la canción».
 - **Bambuco y pasillo** (1 ene): construidos, con el estudio contando en 6/8 y 3/4. Faltan su oído y su sí para publicar. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
@@ -1734,3 +1735,14 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Probado.** `pruebas/pantalla/arriba.pantalla.js` en cinco tamaños (`VP=ancho,alto` corre uno).
 
 **Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), la orquesta, traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
+
+## Registrar la canción (1 ene 2027, propuesta; nada construido)
+- **Pedido del Owner:** al terminar una canción, armar un paquete para que cada quien la registre en la oficina de derecho de autor de su país, empezando por Colombia.
+- **API:** no encontramos ninguna para mandar registros a la oficina de Colombia, ni a las de México, España y Argentina. La de Estados Unidos dice que planea una, sin fecha. Por eso: paquete listo y enlace a la página oficial. Safe Creative sí ofrece API, pero es un registro privado, no el del Estado.
+- **Colombia (DNDA), leído en su página:** gratis, en registroenlinea.gov.co, de 6 a. m. a 11 p. m. La obra musical pide **un solo PDF** con la partitura, o la partitura y la letra, y el nombre del archivo todo en mayúsculas. El título tiene que ser igual en el formulario y en la hoja, o la devuelven. Solo letra va como obra literaria inédita; solo audio, como fonograma. Cada autor va con su cédula. Una página dice 15 días hábiles y otra 30. Un extranjero no puede hacerlo en línea a su nombre.
+- **IA:** el formulario de obra musical de agosto de 2026 pide declarar cuál fue el aporte de la herramienta. Lo que la IA hace sola no se registra.
+- **Lo que ya hay:** la hoja para imprimir (melodía, acordes y sílabas, en `js/hoja.js`), el audio y los créditos de la entrega; en Revisión, quién hizo la letra, quién la música y el uso de IA.
+- **Lo que falta:** partitura y letra en un solo PDF que salga sin pasar por la ventana de imprimir; los autores con su papel en la hoja (hoy sale un solo nombre); armadura y silencios en la partitura, que hoy no se dibujan; MP3 de la canción; el reparto entre autores («Mis ganancias» solo reparte entre el estudio y el artista); y guardar el número de registro.
+- **No se pide ni se guarda** la cédula ni el certificado, que puede traerla.
+- **Para un abogado:** el acuerdo entre autores, la autorización para hacer el trámite por otro, cómo declarar lo que hacen la IA y la banda automática, y si «Publicada» incluye el Escenario.
+- **Maqueta:** `maquetas/registrar/` (`sh armar.sh <carpeta>`; `#datos`, `#paquete`, `#registro`, `#listo`). Nombres, letra y melodía inventados.
