@@ -942,6 +942,9 @@ Aprobada en la maqueta (`maquetas/produccion/`). Se entra con «Producir», al l
   3. Tres rasgueos lentos hacia abajo y tres hacia arriba con las cuerdas al aire, y el golpe apagado («aplatillado»).
   4. Todo en WAV, sin efectos, y al comienzo decir con qué afinación está.
 - **Tres videos de referencia del Owner** (1 ene 2027, solo para estudiar; no se suben ni se usa su sonido): se ve el tiple solo, pero tocan unos cuatro golpes por segundo y casi nunca queda una nota sola sonando; no sirven para recortar notas. Los tres repiten en grupos de tres (tipo 6/8 o 3/4): para que el tiple suene a bambuco y pasillo, el estudio tiene que contar en tres. Lo que más suena son rasgueos: conviene grabarlos, no armarlos nota por nota.
+- **Cómo es el tiple** (explicado por el Owner, 1 ene 2027): 12 cuerdas en cuatro órdenes de tres, como las cuatro primeras de la guitarra. Afinación normal: Re Sol Si Mi. Afinación por Re, un tono abajo: Do Fa La Re. En los tres órdenes de arriba la cuerda del medio va una octava abajo; las tres del primero van iguales ([Wikipedia](https://en.wikipedia.org/wiki/Tiple)).
+- **Al grabar:** cada nota se toca con las tres cuerdas del orden juntas, no cuerda por cuerda. Basta una de las dos afinaciones; la otra queda a un tono.
+- **Muestra armada, sin aprobar** (1 ene 2027): cuatro órdenes de tres con nuestras cuerdas de acero, en las dos afinaciones, con un rasgueo en 6/8. Está fuera del repositorio; espera el oído del Owner. No es un tiple grabado.
 - Con eso se hace en `herramientas/` igual que los demás instrumentos grabados, y se quita el «Pronto» de `escoger/src/catalogo.mjs`.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
