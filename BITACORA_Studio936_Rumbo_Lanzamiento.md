@@ -1568,6 +1568,7 @@ Pedido del Owner: que un DJ grabe una sesión larga en su computador, la oiga si
 - **Con «Mi nube»:** la ficha del audio lleva `disk: { id, path, size }`. «También la original» solo aparece cuando exista `Studio936Respaldo.choose`, que llega con el cambio de la nube: **ese cambio se publica antes que este, o juntos.** Sin él, la ficha de una sesión subiría sola, sin su sonido.
 - **Pruebas:** `escritorio/pruebas/sesiones.prueba.js` (sin pantalla) y `sesion-consola.prueba.js` (la aplicación de verdad en Linux: dos horas metidas de corrido en la cinta, cierre a la fuerza y vuelta).
 - **Sin probar:** tres horas de reloj seguidas, un Windows o un Mac, una carpeta real de Google Drive u OneDrive, un disco externo que se desconecta y la subida a la nube.
+- **Probado junto con el cambio de la nube (PR 114):** `escritorio/pruebas/sesion-nube.prueba.js`, la aplicación de verdad y otro equipo contra el servidor completo en memoria. «Solo en este computador» no sube nada; «También la original» llega idéntica al otro equipo y la ruta del disco no viaja; al devolverla a «solo aquí» sale de la nube y el archivo sigue; la copia liviana sube sola. Falta verlo contra Cloudflare y con una de varios GB.
 - **Con las actualizaciones solas:** mientras hay una sesión, la aplicación no baja nada ni deja reabrirla (`enSesion()` en `escritorio/src/principal.js`), y al salir espera a que el archivo quede cerrado antes de poner un instalador nuevo.
 - La maqueta de la que salió está en `maquetas/sesiones/`.
 
