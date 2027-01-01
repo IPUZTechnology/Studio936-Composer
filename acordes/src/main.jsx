@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { ACC, GRUPOS, INST, ROOTS, decir, formas, formula, libreria, lindo, llave, mod, nom, nombra, parte, raiz, suena, usa } from './musica.js';
 import { calla, prepara, toca } from './suena.js';
 import { Mastil, Mini, Riel, trastesQueCaben, useMide } from './Mastil.jsx';
+import { Notas } from './Notas.jsx';
 import { MiniPiano, RielTeclas, Teclado, octavasQueCaben } from './Teclado.jsx';
 
 const Ico = ({ d, lleno }) => <svg width="20" height="20" viewBox="0 0 24 24" fill={lleno ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={lleno ? 0 : 2.2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
@@ -137,4 +138,6 @@ function Raiz({ manda }) {
   return <>{o && <Pantalla key={o.id} o={o} salir={salir} />}{aviso && <div className="s936ac-aviso" role="status"><span>{aviso.t}</span><button type="button" onClick={aviso.f}>{aviso.b}</button></div>}</>;
 }
 let manda = null;
-window.Studio936AcordesApp = { open(o) { if (!manda) { manda = {}; const box = document.createElement('div'); box.id = 's936Acordes'; document.body.append(box); createRoot(box).render(<Raiz manda={manda} />); } const w = () => (manda.abre ? manda.abre(o) : setTimeout(w, 10)); w(); } };
+// El mástil suelto, para otra pantalla: devuelve { enciende(m, sí), quitar() }.
+const mastil = (caja, o) => { const r = createRoot(caja), manda = {}; caja.classList.add('s936ac-notas'); r.render(<Notas {...o} manda={manda} />); return { enciende: (m, si) => manda.enciende?.(m, si), quitar: () => r.unmount() }; };
+window.Studio936AcordesApp = { mastil, open(o) { if (!manda) { manda = {}; const box = document.createElement('div'); box.id = 's936Acordes'; document.body.append(box); createRoot(box).render(<Raiz manda={manda} />); } const w = () => (manda.abre ? manda.abre(o) : setTimeout(w, 10)); w(); } };

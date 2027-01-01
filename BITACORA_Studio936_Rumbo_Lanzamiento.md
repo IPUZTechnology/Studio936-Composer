@@ -974,9 +974,11 @@ Sigue del «constrúyelo, lo mejor del tiple»: que no muestre el piano. Publica
 - **Cómo se ve:** cuatro órdenes de tres cuerdas, con el bordón al centro; el primero lleva tres iguales. La nota escrita es la del bordón.
 - **Afinación:** la escogida en `js/tiple.js`, la misma en todo el estudio. También se cambia en la pantalla de acordes, junto a las formas. Una forma guardada lleva su afinación (`tuning`): con la otra no se usa, y vuelve cuando vuelva ella. Solo cabe una por acorde: si se guarda otra, reemplaza a la anterior.
 - **Suena lo que se ve:** el Chart le avisa al tiple qué forma está dibujada (`keep`), y el tiple toca esa. El solista toca sus tres notas de arriba.
-- **Formas:** la base es la de `Studio936Tiple.shape`; las demás las busca `js/mapas-acordes.js`.
-- **Pruebas:** `pruebas/tiple.prueba.js` (120 acordes en cada afinación) y `pruebas/pantalla/tiple-mastil.pantalla.js`.
-- **Falta:** que un tiplista revise las digitaciones, que están calculadas y no copiadas de un método; y probarlo en un iPad y un celular de verdad.
+- **Formas:** como pidió el Owner («los acordes son todos iguales a la guitarra en las 4 primeras cuerdas»), la primera forma de los mayores, menores, 7, m7 y maj7 es la figura de guitarra (`FIGURAS` en `js/tiple.js`). Por re es la misma figura y suena un tono abajo: para oír Do se pisa Re. Donde la guitarra deja la raíz en la quinta o la sexta cuerda va la figura móvil que sí la trae. Los demás acordes y las otras posiciones se calculan (`js/mapas-acordes.js`).
+- **Cuello:** más delgado que el de la guitarra, oscuro y con filo claro.
+- **Escribir melodía:** con un tiple escogido arriba o para la melodía, «Tocar la melodía» muestra su mástil en lugar del piano, con el nombre de cada nota; «En el tiple» y «En el piano» lo cambian. Es el mismo dibujo de la pantalla de acordes (`acordes/src/Notas.jsx`), por `Studio936PantallaAcordes.mastil(caja, …)`. Si nadie ha escogido con qué suena la melodía, la primera nota la deja en «Tiple, solista» sin prender el canal.
+- **Pruebas:** `pruebas/tiple.prueba.js` (120 acordes en cada afinación), `pruebas/pantalla/tiple-mastil.pantalla.js` y `tiple-melodia.pantalla.js`.
+- **Falta:** que un tiplista revise las digitaciones calculadas; saber si en el tiple por re el acorde se escribe como suena (así está) o con el nombre de la figura; y probarlo en un iPad y un celular de verdad.
 
 ## El tiple que sonaba a platos (1 ene 2027, en borrador)
 El Owner lo probó publicado: en Rock a 95 le sonó «como una cantidad de platos», y el solista en Cumbia, «muy raro». También dijo: «el tiple puede tocar cualquier cosa, hasta rock».

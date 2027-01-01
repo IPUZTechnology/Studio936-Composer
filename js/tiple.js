@@ -10,10 +10,19 @@
   const open = () => TUNINGS[tuning()].open;
   function tune(id) { if (!TUNINGS[id]) return; own = id; mine.clear(); try { store()?.setItem(KEY, id); } catch (_) {} try { root.dispatchEvent?.(new Event('s936-tiple')); } catch (_) {} }
 
-  // El acorde en el mástil: un traste por orden, del cuarto al primero. Que estén todas las notas, que la mano alcance y lo más cerca de la cejuela.
+  // Las figuras de la guitarra en sus cuatro primeras cuerdas (Re Sol Si Mi), de Do a Si: las que un guitarrista ya sabe. Por re es la misma figura y suena un tono abajo, así que para oír Do se pisa la de Re.
+  // Donde la guitarra deja la raíz en la quinta o la sexta cuerda, que el tiple no tiene (Do con séptima mayor, La con séptima), va la figura móvil que sí la trae.
+  const FIGURAS = {
+    '0,4,7': '2010 3121 0232 1343 2100 3211 4322 0003 1114 2220 3331 4442', '0,3,7': '5543 2120 0231 1342 2000 3111 4222 5333 6444 2210 3321 4432', '0,4,7,10': '2313 3424 0212 1323 0100 1211 2322 0001 1112 2223 3334 1202',
+    '0,3,7,10': '1313 2424 0211 1322 0000 1111 2222 3333 4444 2213 3324 0202', '0,4,7,11': '5557 6668 0222 1333 1100 3210 4321 0002 1113 2224 3335 4446'
+  };
+  const figura = (pcs, r) => { const l = FIGURAS[pcs.map((p) => mod(p - r)).sort((a, b) => a - b).join()]; return l ? [...l.split(' ')[mod(r + 64 - open()[3])]].map(Number) : null; };
+
+  // El acorde en el mástil: un traste por orden, del cuarto al primero. Lo que no es figura de guitarra se calcula. Que estén todas las notas, que la mano alcance y lo más cerca de la cejuela.
   const cache = new Map();
   function shape(notes) {
     const pcs = [...new Set(notes.map(mod))], low = mod(Math.min(...notes)), key = tuning() + low + ':' + pcs.slice().sort((a, b) => a - b).join(); if (cache.has(key)) return cache.get(key);
+    for (const r of [low, ...pcs]) { const f = figura(pcs, r); if (f) { cache.set(key, f); return f; } }
     const O = open(), ways = O.map((m) => Array.from({ length: 10 }, (_, f) => f).filter((f) => pcs.includes(mod(m + f)))); let best = null;
     for (const a of ways[0]) for (const b of ways[1]) for (const c of ways[2]) for (const d of ways[3]) {
       const fr = [a, b, c, d], on = fr.filter(Boolean), span = on.length ? Math.max(...on) - Math.min(...on) : 0; if (span > 4) continue;
