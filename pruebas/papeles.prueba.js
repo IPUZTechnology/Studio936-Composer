@@ -21,7 +21,7 @@ ok('reconoce los canales de músicos', R.isPlayer('musico') && R.isPlayer('music
 // ── Los acordes, como los toca cada uno ──
 const steps = []; CH.forEach((chord, bar) => [0, 1, 2, 3].forEach((beat) => steps.push({ instance: 'v', section: 'verse1', bar, beat, chord })));
 for (const style of Object.keys(O.BANDS).filter((s) => RH[s])) for (const inst of ['tiple', 'tipleSolo', 'guitar', 'piano', 'violin', 'trumpet', 'bass', 'cuerdas']) {
-  const l = R.chords(steps, inst, style, 95, O, RH[style]).v || [], out = l.filter((x) => inst !== 'bass' && !pcs[x.bar].includes(mod(x.midi)) && !pcs[Math.min(3, x.bar + 1)].includes(mod(x.midi)));
+  const n = (O.BANDS[style].pasos || 16) / 4, l = R.chords(steps.filter((s) => s.beat < n), inst, style, 95, O, RH[style]).v || [], out = l.filter((x) => inst !== 'bass' && !pcs[x.bar].includes(mod(x.midi)) && !pcs[Math.min(3, x.bar + 1)].includes(mod(x.midi)));
   if (!l.length || out.length || l.some((x) => !(x.duration > 0) || !(x.v > 0) || !Number.isFinite(x.midi))) ok(style + ' / ' + inst, false, [l.length, out.slice(0, 3)]);
 }
 const b = R.chords(steps, 'bass', 'pop', 95, O, RH.pop).v, v = R.chords(steps, 'violin', 'pop', 95, O, RH.pop).v; ok('el bajo toca grave y de a una', b.every((x) => x.midi < 60)); ok('el violín sostiene una nota por acorde, sin saltar', v.length === 4 && v.every((x, i) => !i || Math.abs(x.midi - v[i - 1].midi) <= 7), v.map((x) => x.midi));

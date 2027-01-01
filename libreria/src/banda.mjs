@@ -5,7 +5,9 @@ export const GROUPS = [
   ['Banda', 350, [['rock', 'Rock', 120], ['metal', 'Metal', 140], ['pop', 'Pop', 108], ['funk', 'Funk', 102], ['jazz', 'Jazz', 130], ['blues', 'Blues', 84], ['ballad', 'Balada', 72], ['reggae', 'Reggae', 78]]],
   ['Electrónica', 185, [['house', 'House', 124], ['deephouse', 'Deep house', 120], ['techno', 'Techno', 130], ['trance', 'Trance', 138], ['eurotrance', 'Eurotrance', 142], ['electro', 'Electro', 128], ['dnb', 'Drum & bass', 170], ['dubstep', 'Dubstep', 140]]],
 ];
-const ALL = Object.fromEntries(GROUPS.flatMap((g) => g[2]).map((s) => [s[0], s]));
+// Los que cuentan de a tres no van en la consola, que mezcla de a cuatro: aquí solo está su tempo, en negras. El bambuco se cuenta a 100 (negra con puntillo).
+const DE_TRES = [['bambuco', 'Bambuco', 150], ['pasillo', 'Pasillo', 130]];
+const ALL = Object.fromEntries([...GROUPS.flatMap((g) => g[2]), ...DE_TRES].map((s) => [s[0], s]));
 export const nameOf = (id) => ALL[id]?.[1] || id, bpmFor = (id) => ALL[id]?.[2] || 110;
 export const FORCE = ['Suave', 'Normal', 'Fuerte'], ACTS = ['Redoble', 'Corte', 'Subida', 'Final'];
 const PART = ['verse', 'solo', 'chorus'], mod = (n, m = 12) => ((n % m) + m) % m;
@@ -47,7 +49,7 @@ export function place(C, T, six) {
 // b: { style, force, cast, mem, act: { kind, bar } }. bar: compases desde que arrancó. c: { chord, next, left, since }.
 export function play(b, bar, s, c, O, R) {
   const B = O.BANDS[b.style], act = b.act, out = [], on = act && bar - act.bar, kit = !B.sinKit, id = R.GENRES.some((g) => g.id === b.style) ? b.style : R.genreFor(b.style), all = R.GENRES.find((g) => g.id === id).variants;
-  const drums = (fillIn, crash) => { const p = R.preset(id, all[kit ? Math.min(b.force, all.length - 1, 2) : Math.min(1, all.length - 1)]), last = fillIn || (b.force && bar % 4 === 3); return R.at({ ...p, fill: fillIn ? 2 : b.force ? (bar % 8 === 7 ? 2 : 1) : 0, crash }, (last ? 3 : bar % 4 === 3 ? 2 : bar % 4) * 16 + s, 4).map((h) => ({ role: PERCS.has(h.id) && !kit ? 'perc' : 'drums', kit: p.kit, lane: h.id, vel: h.vel * (b.style === 'jazz' ? 1 : .74), off: 0, late: h.late })); };
+  const drums = (fillIn, crash) => { const p = R.preset(id, all[kit ? Math.min(b.force, all.length - 1, 2) : Math.min(1, all.length - 1)]), last = fillIn || (b.force && bar % 4 === 3); return R.at({ ...p, fill: fillIn ? 2 : b.force ? (bar % 8 === 7 ? 2 : 1) : 0, crash }, (last ? 3 : bar % 4 === 3 ? 2 : bar % 4) * (B.pasos || 16) + s, 4).map((h) => ({ role: PERCS.has(h.id) && !kit ? 'perc' : 'drums', kit: p.kit, lane: h.id, vel: h.vel * (b.style === 'jazz' ? 1 : .74), off: 0, late: h.late })); };
   const band = (more) => O.events({ style: b.style, step: s, bar: bar % 16, section: PART[b.force], ...c, cast: b.cast, mem: b.mem, first: !bar, ...more }), hit = (lane, vel) => out.push({ role: 'drums', kit: kit ? R.preset(id, all[0]).kit : 'studio', lane, vel, off: 0 });
   // Un golpe todos juntos y silencio; al final del compás, el redoble que devuelve.
   if (act?.kind === 'Corte' && on === 0) { if (!s) { out.push(...band({ since: 0 }).map((e) => ({ ...e, dur: e.lane ? undefined : 1.6 }))); hit('crash', .9); if (kit) hit('kick', .95); } else if (s > 11) out.push(...drums(true)); return out; }

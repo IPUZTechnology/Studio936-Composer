@@ -25,10 +25,10 @@
   }
   // notes: [{ bar, beat, duration, midi }]. chord(nota): sus notas (0 a 11), o nada. Devuelve las mismas notas, con otra altura.
   function second(notes, chord, key) {
-    let prev = null, was = null;
+    let prev = null, was = null; const pulse = (root.Studio936Compas?.ahora?.().pulso || 4) / 4;
     return notes.map((n) => {
       const c = [...new Set((chord(n) || []).map(mod))], inChord = (m) => c.includes(mod(m)), all = new Set(key); c.forEach((p) => { if (all.has(p)) return; [1, -1].forEach((d) => { const q = mod(p + d); if (!c.includes(q)) all.delete(q); }); all.add(p); });
-      const strong = n.duration >= 1 || Math.abs(n.beat - Math.round(n.beat)) < .01; let best = null;
+      const strong = n.duration >= 1 || Math.abs(n.beat / pulse - Math.round(n.beat / pulse)) < .01; let best = null;
       for (let d = 3; d <= 9; d++) {
         const m = n.midi - d; if (!all.has(mod(m))) continue;
         const cost = Math.abs(d - 3.5) + (d === 5 ? 1 : d === 6 ? 2 : d === 7 ? 3 : 0) + (c.length && !inChord(m) ? (!strong ? .8 : inChord(n.midi) ? 4 : 1.5) : 0) + (prev == null ? 0 : Math.abs(m - prev) * .12) + (prev != null && n.midi !== was && m === prev ? .3 : 0);

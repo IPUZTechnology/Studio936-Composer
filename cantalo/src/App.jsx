@@ -1,7 +1,7 @@
 // Cántalo — la pantalla, en React. Todo el acomodo es con flexbox (cantalo.css).
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { act, store, read, INSTRUMENTS as I, VISUAL as V, IDEAS } from './sesion.js';
+import { act, store, read, seVe, INSTRUMENTS as I, VISUAL as V, IDEAS } from './sesion.js';
 
 const Btn = ({ on, children, ...p }) => <button type="button" className={on ? 'on' : undefined} aria-pressed={on} {...p}>{children}</button>;
 
@@ -9,7 +9,7 @@ const Btn = ({ on, children, ...p }) => <button type="button" className={on ? 'o
 function Commit({ value, onCommit, ...p }) {
   const [v, set] = useState(value), ref = useRef(null), done = useRef(onCommit); done.current = onCommit;
   useEffect(() => set(value), [value]);
-  useEffect(() => { const el = ref.current, f = () => { done.current(+el.value); set(read().S && el.type === 'number' ? read().S.bpm : +el.value); }; el.addEventListener('change', f); return () => el.removeEventListener('change', f); }, []);
+  useEffect(() => { const el = ref.current, f = () => { done.current(+el.value); set(read().S && el.type === 'number' ? seVe(read().S.bpm) : +el.value); }; el.addEventListener('change', f); return () => el.removeEventListener('change', f); }, []);
   return <input ref={ref} value={v} onChange={(e) => set(e.target.value)} {...p} />;
 }
 const Slide = ({ label, low, high, value, ...p }) => <label className="ct-slide"><b>{label}</b><span>{low}</span><Commit type="range" min="0" max="100" value={value} {...p} /><span>{high}</span></label>;
@@ -32,14 +32,14 @@ function Top({ m, made }) {
       {m.inHome ? <button type="button" id="back" className="ct-b" onClick={act.back}><Ico n="atras" />Volver al estudio</button> : null}
       <h1>Cántalo</h1>{made && <Pill art={m.t.inst} v={m.c.nombre} aria-label={'Instrumento: ' + m.c.nombre + '. Cambiar'} {...P('inst')} />}
       <div className="ct-end">
-        <Pill k="Tempo" v={S.bpm} {...P('tempo')} /><Pill k="Tonalidad" v={key} {...P('tono')} />
+        <Pill k="Tempo" v={seVe(S.bpm)} {...P('tempo')} /><Pill k="Tonalidad" v={key} {...P('tono')} />
         {m.inHome && !ui.panel && m.section && <Pill k="Dónde queda" v={m.section.label + ' · compás ' + (Math.floor(ui.at) + 1)} {...P('lugar')} />}
         {m.inHome && <button type="button" id="dock" className="ct-b is-sq" aria-pressed={ui.abajo} aria-label={ui.abajo ? 'Pantalla completa' : 'Abajo, con mis canales a la vista'} title={ui.abajo ? 'Pantalla completa' : 'Abajo, con mis canales a la vista'} onClick={act.dock}><Ico n="abajo" /></button>}
       </div>
     </div>
     {ui.open && <div className="ct-open">
       {ui.open === 'inst' && <Insts m={m} />}
-      {ui.open === 'tempo' && <><b>Tempo</b><div className="ct-step"><button type="button" id="slower" aria-label="Más lento" onClick={() => act.tempo(S.bpm - 2)}><Ico n="menos" /></button><Commit id="bpm" aria-label="Tempo" type="number" min="40" max="220" inputMode="numeric" value={S.bpm} onCommit={act.tempo} /><button type="button" id="faster" aria-label="Más rápido" onClick={() => act.tempo(S.bpm + 2)}><Ico n="mas" /></button></div>{m.inHome && m.song.bpm !== S.bpm && <button type="button" className="ct-b" onClick={() => act.tempo(m.song.bpm)}>Volver al de la canción: {m.song.bpm}</button>}</>}
+      {ui.open === 'tempo' && <><b>Tempo</b><div className="ct-step"><button type="button" id="slower" aria-label="Más lento" onClick={() => act.tempo(seVe(S.bpm) - 2)}><Ico n="menos" /></button><Commit id="bpm" aria-label="Tempo" type="number" min="40" max="220" inputMode="numeric" value={seVe(S.bpm)} onCommit={act.tempo} /><button type="button" id="faster" aria-label="Más rápido" onClick={() => act.tempo(seVe(S.bpm) + 2)}><Ico n="mas" /></button></div>{m.inHome && m.song.bpm !== S.bpm && <button type="button" className="ct-b" onClick={() => act.tempo(seVe(m.song.bpm))}>Volver al de la canción: {seVe(m.song.bpm)}</button>}</>}
       {ui.open === 'tono' && <><b>Tonalidad</b><select id="key" aria-label="Tonalidad" value={S.key} onChange={(e) => act.key(e.target.value)}><option value="auto">{'Automática' + (f ? ': ' + auto : '')}</option><option value="libre">Libre, sin ajustar a escala</option>{Array.from({ length: 12 }, (_, r) => [<option key={r + 'M'} value={r + '.M'}>{name(r, false)}</option>, <option key={r + 'm'} value={r + '.m'}>{name(r, true)}</option>])}</select><span>La oigo de lo que cantas. Si no es, escógela tú.</span></>}
       {ui.open === 'lugar' && m.section && <><label>Sección <select id="ssec" value={ui.sec} onChange={(e) => act.section(e.target.value)}>{m.song.sections.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.bars} compases)</option>)}</select></label><label>Desde el compás <select id="sat" value={Math.floor(ui.at)} onChange={(e) => act.at(+e.target.value)}>{Array.from({ length: m.section.bars }, (_, i) => <option key={i} value={i}>{i + 1}</option>)}</select></label><label>Canal <select id="slane" value={ui.lane} onChange={(e) => act.lane(e.target.value)}>{m.lanes.map((k) => <option key={k.id} value={k.id}>{k.label}</option>)}</select></label></>}
     </div>}

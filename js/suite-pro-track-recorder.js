@@ -359,7 +359,8 @@
   // `bar` en qué compás de su sección empiezan. Se guarda en compases para que, si cambia el tempo,
   // el pedazo siga en su lugar. Sin `bar` va donde se grabó.
   const chartApi = () => window.Studio936SuiteProChart || {};
-  function barSec() { return 240 / (Number(chartApi().getCurrentChartBpm?.()) || Number(window.Studio936AppBridge?.getBpm?.()) || 95); }
+  const N = () => window.Studio936Compas?.n?.() || 4; // negras por compás
+  function barSec() { return N() * 60 / (Number(chartApi().getCurrentChartBpm?.()) || Number(window.Studio936AppBridge?.getBpm?.()) || 95); }
   function songMarks() {
     const marks = (chartApi().getSongSectionBoundaries?.() || []).map(b => ({ key: b.instanceKey || b.section, type: b.section, at: b.startSec, dur: b.endSec - b.startSec }));
     if (marks.length) return marks;
@@ -527,7 +528,7 @@
     return m ? { key: m.key, pos: Math.max(0, sec - m.at) } : null;
   }
   function duplicateClip(s) {
-    const mark = markOf(s.key), beat = barSec() / 4, end = clipPos(s.take, s.clip, barSec(), mark && mark.at) + s.clip.endSec - s.clip.startSec;
+    const mark = markOf(s.key), beat = barSec() / N(), end = clipPos(s.take, s.clip, barSec(), mark && mark.at) + s.clip.endSec - s.clip.startSec;
     const next = Math.ceil(end / beat - 0.12) * beat, spot = mark ? spotInSong(mark.at + next) : { key: s.key, pos: next };
     if (!spot) { toast('No cabe otra copia: ahí termina la canción.'); return; }
     return placeClip(s, { key: spot.key, instrument: takeInstrument(s.take) }, spot.pos, false);
@@ -858,7 +859,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
         joinSeams(hits.map((h) => Object.assign(h, { a: h.at, z: h.at + h.dur, in: seamOf(h.take, h.from).from, src: seamOf(h.take, 0).src }))); if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
       });
-      const beat = spb / 4, P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
+      const beat = spb / N(), P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * N() + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
       const c = chartState();
       return { lanes: out, players: playersOf().map((id) => { const { gain, pan } = level(id), st = getLaneState('', id); return { id, label: infoOf(id).label, inst: st.inst, gain, pan, fx: st.fx, notes: gain > 0 ? R().plain(() => playerNotes(id, spans)) : [] }; }).filter((l) => l.notes.length), chart: { on: chartAudible(), gain: (c.volume ?? .8) / .8, pan: Number(c.pan) || 0 }, melody: { notes: words, inst: guideState().inst || 'piano', ...level(GUIA) } };
     } finally { [only, practiceMix] = was; }
@@ -2061,8 +2062,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   const lead = () => (front && !front.extra ? front : null), frontNotes = (spans) => { const n = window.Studio936Compas?.n?.() || 4, beat = barSec() / n; return spans.flatMap(s => front.notes(s.key).map(q => ({ midi: q.midi, v: .8, at: s.at + (q.bar * n + q.beat) * beat, dur: q.duration * beat, end: s.at + s.dur })).filter(q => q.at < q.end - .01)).sort((a, b) => a.at - b.at); };
   function stopGuide() { clearInterval(guideTimer); guideTimer = 0; guidePlaying.splice(0).forEach(h => h && h.stop()); }
   function guideNotes(spans) {
-    const beat = barSec() / 4, P = window.Studio936Pentagram, tone = chartApi().practice?.tone?.() || 0;
-    return !P ? [] : spans.flatMap(s => (lead() ? front.notes(s.key) || [] : P.getNotes(s.key)).map(n => ({ midi: n.midi + tone + (lead()?.up || 0), v: n.v, at: s.at + (n.bar * 4 + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
+    const beat = barSec() / N(), P = window.Studio936Pentagram, tone = chartApi().practice?.tone?.() || 0;
+    return !P ? [] : spans.flatMap(s => (lead() ? front.notes(s.key) || [] : P.getNotes(s.key)).map(n => ({ midi: n.midi + tone + (lead()?.up || 0), v: n.v, at: s.at + (n.bar * N() + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur })).filter(n => n.at < n.end - 0.01)).sort((a, b) => a.at - b.at);
   }
   // Cada nota se pide al reloj de audio un poco antes: sirve cambiar de instrumento o de volumen mientras suena.
   function startGuide(run) {

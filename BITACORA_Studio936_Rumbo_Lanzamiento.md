@@ -44,9 +44,23 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - `recorrido.pantalla.js` ahora vigila los tres.
 - **La voz en el segundo equipo:** sale idéntica, muestra por muestra. La diferencia de 0,02 dB era de la prueba `nube-estudio`: en un equipo ocupado medía antes de que la voz terminara de limpiarse. Ahora espera más.
 
+## Un instrumento en su propio canal, con su papel (1 ene 2027, en borrador)
+Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un instrumento no se entendía si era el que acompaña, la voz principal o la segunda. Lo quiere para componer: poner un solo donde la canción lo pida.
+- **Por qué se perdía:** el «+» solo ofrecía canales para grabar. Nada que tocara el estudio, y sin tiple.
+- **En los canales:** «+», «Agregar instrumento». Se escoge cualquiera del estudio, qué va a tocar y dónde entra. Cada parte puede tener otro papel o quedar callada, y se apagan compases sueltos. Tiene volumen, silencio, solo, pedales y deshacer, como los demás.
+- **Los papeles:** «Acordes», «Melodía», «Segunda voz» y «Mis notas», que se tocan en el teclado de siempre (`js/teclado-guia.js`) y quedan en su canal, no en la melodía. También se puede partir de la melodía o de la segunda voz y cambiarlas.
+- **En Practicar:** los mismos tres papeles en lugar de «Acompaño» y «Soy el líder». En «Segunda voz» la guía lleva la melodía. Sin melodía escrita, lo explica y ofrece tocarla, cantarla o escribirla.
+- **La segunda voz** (`js/papeles.js`): una tercera por debajo, en la escala de la canción; en las notas largas y en los golpes busca una nota del acorde, así que a veces es cuarta o sexta. No usa inteligencia artificial.
+- **Dónde se guarda:** la ficha de cada uno (`musico`, `musico2`…) va en la mezcla (`canales.mix`) y sus notas, con las de la melodía, en la llave `parte~canal`. Viaja con la canción, y al mover o duplicar una parte se va con ella.
+- **Sale en todo:** en la canción, en cada canal por separado, en el MIDI y en la cabina del Estudio como un canal más. Donde la persona graba en ese canal se oye su grabación y el estudio calla.
+- **Cuenta con `js/compas.js`:** sirve igual en bambuco y pasillo.
+- **Pruebas:** `pruebas/papeles.prueba.js`, `pruebas/pantalla/papeles.pantalla.js` y `papeles-practica.pantalla.js`.
+- Sin probar: el oído de Rafael, un teclado MIDI de verdad y un iPad de verdad. El violín, el saxo y los demás de una sola nota, en «Acordes», sostienen una nota por acorde.
+
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Bambuco y pasillo** (1 ene): construidos, con el estudio contando en 6/8 y 3/4. Faltan su oído y su sí para publicar. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
@@ -64,7 +78,7 @@ Rafael empezó con un ritmo, cantó con Cántalo y la banda no sonó; el silenci
 - **Publicar en tiendas por medio de un distribuidor con API** (en vez de una carta de propuesta). El Owner quiere intermediarios que cobren comisión, sin cuota fija. Falta confirmar con cada uno su porcentaje, si pagan a Colombia y si aceptan música hecha con IA. Too Lost (30 dic, leído por buscador; su portal no deja entrar a programas): OAuth 2.0 con autorización de la persona, base `api.toolost.com/v1`, permisos `read:catalog`, `read:earnings` y `write:releases`, audio WAV, FLAC o MP3. **Decidido por el Owner (30 dic): una sola cuenta de Studio 9:36** publica por todos los artistas; el estudio revisa, recibe, descuenta su comisión y le paga a cada uno. Falta que el distribuidor lo confirme por escrito. No se publica nada de verdad hasta tener ese acuerdo. **Precio de la API (documentación, 30 dic):** gratis hasta 5.000 llamadas al mes (60 por minuto; al llegar al tope se bloquea), 99 USD con 250.000 y 999 USD con 3.000.000. Ambiente de pruebas gratis y sin medir en `api-sandbox.toolost.com/v1`, con sus propias credenciales. Falta la lista de operaciones y leer el «API Agreement».
 - **Autotune en vivo** en la consola y en la entrada del micrófono, guiado por la clave. Pequeño retraso; se mide con el Flow 8.
 - **Bateristas reales**: publicada (30 dic); falta el oído del Owner. Sección «Bateristas reales».
-- Tiple y bandola colombianos; pasillo en 3/4 y bambuco en 6/8 (hoy el estudio solo cuenta en 4/4).
+- Bandola colombiana. (El tiple, el bambuco en 6/8 y el pasillo en 3/4 ya están construidos.)
 - **Estudio final** (pedido del Owner, 31 dic): publicado el 31 de diciembre con su sí. Falta: su oído con voces reales, cuenta y clave de RoEx, cobros, y decidir si cada persona aprueba desde su propia cuenta. Sección «Estudio final».
 - **La cabina del Estudio** (pedido del Owner, 31 dic): publicada con su mesa de edición (PR 84). Falta el oído del Owner con voces reales y probarla en su iPad con una canción larga. Sección «La cabina del Estudio».
 
@@ -792,7 +806,7 @@ Pedido del Owner después de usarla: «fantástico como te quedó. Lo único es 
 - **El reguetón ya estaba, escondido:** se llamaba «Dembow». Ahora dice «Reguetón» en todas partes (por dentro sigue siendo `dembow`, para no dañar canciones guardadas). Además, la canción tocaba una batería vieja, distinta de la que se oía al escogerlo: bombo en tres golpes y caja en dos. Ya suena igual en los dos lados, con la batería Urbana. **Cambia también en las canciones de dembow ya guardadas**, menos donde la persona escribió su propia batería.
 - **Norteña** (Sol mayor, 112): contrabajo en cada tiempo, bajo sexto en medio, tarola y acordeón a dos voces que contesta al final de cada frase. El bajo sexto es la guitarra de acero: no hay uno grabado.
 - **Despecho** (La menor, 120): bajo y guitarra derechos, requinto a dos voces, cuerdas y trompetas que contestan en el coro (`coro` y `dos` en `js/orquesta.js`). El requinto es la guitarra española.
-- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 esperan a que el estudio cuente en tres.
+- **Solo en 4/4:** los valses norteños y las rancheras en 3/4 no están. El estudio ya cuenta en tres (sección «Bambuco y pasillo»): para agregarlos falta su banda y su ritmo.
 - `nivel` en `js/orquesta.js` sube a un músico que queda por debajo; se midió con la banda de la consola.
 - La batería que se baja al exportar es la que suena (`drumKit`), no la que decía el estilo viejo.
 - **Sin probar:** al oído. Acordes, tempos y melodías los juzga el Owner.
@@ -965,7 +979,7 @@ Sí del Owner para construirlo («constrúyelo, lo mejor del tiple») y para pub
 - **Cómo toca** (`js/tiple.js`): arma el acorde en sus cuatro órdenes, cerca de la cejuela y sin notas de fuera. El solista pica las tres de arriba.
 - **Sin disonancias:** un acorde nuevo apaga todo el anterior, y una nota suelta apaga solo su orden; el bordón sigue debajo de la melodía.
 - **Medido con el motor del estudio** contra las muestras aprobadas: caída, brillo y bordón a 1 o 2 dB (solista, medios 4 dB arriba). Prueba: `pruebas/tiple.prueba.js`; pantalla: `pruebas/pantalla/tiple.pantalla.js`.
-- **Falta:** su oído; el bambuco y el pasillo como estilos (el estudio cuenta en cuatro), y con ellos el golpe apagado; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
+- **Falta:** su oído; el mástil del tiple en la práctica, que hoy muestra el piano; y un tiple grabado de verdad.
 
 ## Limpieza del motor de ritmos (2026-12-31, publicada)
 
@@ -1677,6 +1691,19 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 
 **Orden al publicar:** primero el servidor, después el estudio, y volver a empacar la aplicación.
 
+## Bambuco y pasillo: el estudio cuenta en 6/8 y 3/4 (1 ene 2027, construido; espera el sí del Owner)
+
+**Pedido del Owner:** los dos ritmos, con el tiple, y a varios tempos (bambuco 90, 100 y 120; pasillo hasta 130 o 140). También que se vean junto a la cumbia: van en «Latinos», en Estilo y en «Empezar una canción». Se propuso un grupo «Colombianos» y el Owner prefirió dejarlos todos en «Latinos» (1 ene 2027).
+
+- **El compás lo manda el estilo** (`js/compas.js`): bambuco en 6/8, pasillo en 3/4 y los demás en 4/4. No se guarda nada nuevo en la canción. Por dentro todo sigue en negras: los dos duran tres (doce semicorcheas) y solo cambia dónde cae el pulso. Quien necesite el compás pregunta ahí; nadie vuelve a escribir un 4 o un 16 a mano.
+- **El tempo:** `project.bpm` siempre va en negras. En 6/8 se muestra la negra con puntillo, como la cuenta el músico: 100 en pantalla son 150 por dentro. Topes: 60 a 160 pulsos en el bambuco y 60 a 220 en el pasillo.
+- **Lo que separa a los dos es el bajo.** En el bambuco calla el primer golpe y entra en la tercera y la quinta corchea; en el pasillo cae en el uno. Fuentes: el estudio de ACMUS en ISMIR 2020 (program.ismir2020.net, artículo 156), el método de bambuco de la Universidad del Valle y el trabajo sobre el pasillo de la UIS. El Owner recuerda un mismo patrón a distinto tempo: se le mandó el audio comparado para que decida.
+- **La banda:** contrabajo, tiple de golpe, guitarra, tiple solista que contesta, y chucho, tambora y guacharaca, suaves. El golpe del bambuco es el de «Bambuco 2», que él aprobó, con el cuarto golpe apagado; el del pasillo es el que se midió en su video. El rasgueo está en `golpe`, dentro de cada estilo en `js/orquesta.js`.
+- **Cuentan de a tres** los canales, la partitura, la tablatura, la letra, la práctica, el karaoke, la cuadrícula de tambores, la Caja, Cántalo, Calíope, el Estudio, la hoja y el MIDI. Un ritmo de cuatro que se ponga en una canción de tres se pasa a doce pasos (`medida` en `js/ritmos.js`).
+- **No se mezclan compases:** el estilo de práctica, la banda invitada y el MIDI solo ofrecen estilos que cuentan igual. En Estilo los otros se ven y se oyen, y ofrecen empezar una canción nueva. Los bateristas reales y el Looper en grande se esconden en las canciones de tres, y la consola DJ no trae estas dos bandas, porque todo eso va en 4/4.
+- **Límites:** en 6/8 un acorde solo puede entrar en una negra, no en la mitad exacta del compás. Si una canción de cuatro se pasa a bambuco, el cuarto tiempo se esconde: no se borra, y vuelve al volver a un estilo de cuatro.
+- **Probado:** los golpes que tocan la banda y los ritmos en los estilos de cuatro son idénticos a los de antes, uno por uno; `pruebas/compas.prueba.js` y `pruebas/pantalla/compas.pantalla.js`. **Sin probar:** cómo suena (es el oído del Owner) y un iPad o un celular de verdad.
+
 ## Calíope arma la banda con los músicos del estudio (1 ene 2027, publicada con el sí del Owner)
 
 **Pedido.** Que Calíope, conversando, cree instrumentos que sigan la canción. Escogió hacerlo primero con los músicos del estudio; la IA de pago queda para cuando la oiga.
@@ -1700,3 +1727,23 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 **Orden al publicar:** primero el servidor, después el estudio.
 
 **IA que crea el sonido, para después.** Aiode (beta) oye la pista y agrega instrumentos; falta su permiso por escrito, oírla y saber si trae estilos latinos. Suno solo abre su conexión a socios escogidos.
+
+## La fila de arriba del Composer, como en Practicar (1 ene 2027, construida; falta el sí del Owner para publicar)
+
+**Pedido.** «Los filtros de arriba de instrumentos y de ritmos no están como en el player, están en HTML puro». Y el logo 9:36, «un poquito más pequeño y más centrado».
+
+**Qué cambió**
+- Estilo, Instrumento, Parte y Clave son cuatro botones iguales, con las ventanas de Practicar (`escoger/`). Estilo e Instrumento se oyen con ▶ antes de escogerlos; también la batería, con el estilo de la canción. Si la canción está sonando se para, y grabando no se deja.
+- **Parte** muestra solo las partes de esta canción, con su nombre, su color, sus compases y cuántas veces sale. La lista vieja traía doce fijas («Verso 4», «Puente») aunque la canción no las tuviera. No repite los botones de colores de abajo: esos escogen qué se ve, y al tocar suena una vez; «Parte» deja una sola repitiéndose.
+- **Clave** son las doce, en mayor o menor según la canción, con el mismo «Deshacer» de siempre.
+- En el celular caben los cuatro en una fila, sin correrla.
+- Las ventanas se leen en inglés (`escoger/src/ingles.mjs`). Un estilo o instrumento nuevo lleva ahí su traducción: la prueba avisa.
+- **Era un error:** Practicar decía «F original» en una canción en Fm, y «A#» donde el Composer dice «Bb». Ahora los dos leen el nombre del mismo sitio.
+- En pantallas medianas, al cambiar el tono en Practicar, el nombre del artista quedaba encima de «Dejar así» y no se podía tocar. Ahora se esconde mientras salen esos dos botones.
+- **Logo:** mide 222 de ancho en un monitor de 1920 (antes 256) y 128 en el iPad acostado (antes 150), centrado entre el borde y los mandos. Igual en Composer y Practicar. En iPad parado y celular sigue como estaba.
+
+**Dónde.** `escoger/src/arriba.jsx` (la fila), `escoger/src/piezas.jsx` (las ventanas, antes en `main.jsx`). Las cuatro listas de `index.html` siguen ahí, sin verse: guardan lo escogido y el resto del estudio las usa igual. Si `escoger/app.js` no carga, se ven ellas. El logo, en `identidad/src/encabezado.css`. Calíope señala los botones nuevos.
+
+**Probado.** `pruebas/pantalla/arriba.pantalla.js` en cinco tamaños (`VP=ancho,alto` corre uno).
+
+**Otras listas del navegador que quedan** (sin tocar, esperan decisión del Owner): agregar una parte (+), la orquesta, traer archivo, teclado, tambores y caja de ritmos; en el Estudio, el estilo de la banda y «Qué toca»; en la Librería, el orden y los formularios; Consola DJ, Looper, Conectar, Cántalo y karaoke.
