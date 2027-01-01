@@ -1,7 +1,8 @@
 // Lee la tarjeta de sonido con todos sus canales. Corre en su propio proceso y manda cada bloque directo al reloj de la página.
 const path = require('path'), { escoge } = require('./aparatos.js'), EMPACADO = path.join(process.resourcesPath || '', 'sonido/audify.node');
-const { RtAudio } = require('fs').existsSync(EMPACADO) ? require(EMPACADO) : require('audify'), A = { MACOSX_CORE: 1, LINUX_PULSE: 4, WINDOWS_ASIO: 6, WINDOWS_WASAPI: 7 }, F = { RTAUDIO_FLOAT32: 16 }, G = { RTAUDIO_MINIMIZE_LATENCY: 2 };
+const { RtAudio } = require('fs').existsSync(EMPACADO) ? require(EMPACADO) : require('audify'), A = { MACOSX_CORE: 1, LINUX_PULSE: 4, WINDOWS_ASIO: 6, WINDOWS_WASAPI: 7 }, F = { RTAUDIO_FLOAT32: 16 };
 const MIO = process.parentPort, APIS = { win32: [A.WINDOWS_ASIO, A.WINDOWS_WASAPI], darwin: [A.MACOSX_CORE], linux: [A.LINUX_PULSE] }[process.platform] || [], BLOQUE = 256;
+// Sin RTAUDIO_MINIMIZE_LATENCY: en Mac y en ASIO cambia BLOQUE por el mínimo del aparato (15 muestras en BlackHole) y se pierde sonido.
 // La tarjeta va primero que los demás programas.
 try { const os = require('os'); os.setPriority(0, os.constants.priority.PRIORITY_HIGH); } catch (_) {}
 const motores = new Map(), abiertas = new Map(); let turno = 0;
@@ -15,7 +16,7 @@ function abre(id, tasa, puerto) {
   let t = [...abiertas.values()].find((x) => x.id === id);
   if (!t) {
     const d = aparatos().find((x) => x.id === id); if (!d) return { mal: 'no-esta' }; const r = d.tasas.includes(tasa) ? tasa : d.tasa || d.tasas.at(-1) || 48000, m = new RtAudio(d.api); t = { toma: ++turno, id, m, canales: d.canales, tasa: r, puertos: [], ultimo: Date.now() + 2000, mudo: 0 };
-    const bloque = m.openStream(null, { deviceId: d.num, nChannels: d.canales, firstChannel: 0 }, F.RTAUDIO_FLOAT32, r, BLOQUE, 'Studio 9:36', (b) => { t.ultimo = Date.now(); t.mudo = 0; const x = new Float32Array(b.byteLength / 4); Buffer.from(x.buffer).set(b); for (const p of t.puertos) p.postMessage(x); }, null, G.RTAUDIO_MINIMIZE_LATENCY, (tipo, msg) => { if (tipo > 1) { MIO.postMessage({ corte: t.toma, msg }); cierra(t.toma); } });
+    const bloque = m.openStream(null, { deviceId: d.num, nChannels: d.canales, firstChannel: 0 }, F.RTAUDIO_FLOAT32, r, BLOQUE, 'Studio 9:36', (b) => { t.ultimo = Date.now(); t.mudo = 0; const x = new Float32Array(b.byteLength / 4); Buffer.from(x.buffer).set(b); for (const p of t.puertos) p.postMessage(x); }, null, 0, (tipo, msg) => { if (tipo > 1) { MIO.postMessage({ corte: t.toma, msg }); cierra(t.toma); } });
     t.bloque = bloque || BLOQUE; m.start(); let lat = 0; try { lat = m.getStreamLatency(); } catch (_) {} t.retraso = Math.max(lat, t.bloque) / r; abiertas.set(t.toma, t);
   }
   t.puertos.push(puerto); puerto.on('close', () => { t.puertos = t.puertos.filter((p) => p !== puerto); if (!t.puertos.length) cierra(t.toma); }); puerto.start(); return { toma: t.toma, canales: t.canales, tasa: t.tasa, bloque: t.bloque, retraso: t.retraso };
