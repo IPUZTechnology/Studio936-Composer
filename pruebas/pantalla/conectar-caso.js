@@ -5,7 +5,8 @@ module.exports = async () => {
   const press = async (t) => { for (let i = 0; i < 80; i++) { const b = [...document.querySelectorAll('.s936cn button')].find((q) => q.textContent.trim() === t && !q.disabled); if (b) { b.click(); return S(250); } await S(50); } throw new Error('no está «' + t + '»: ' + ($('.cn-do')?.textContent || 'cerrado')); };
   const see = async (t, n = 200) => { for (let i = 0; i < n; i++) { if ($('.cn-do')?.textContent.includes(t)) return true; await S(50); } return $('.cn-do')?.textContent || false; };
   const sec = (l) => l.map(([name, bars]) => ({ name, bars }));
-  Studio936AppBridge.loadProject({ title: 'Luna de enero', author: 'Lucía Mar', bpm: 120, sections: { verse1: sec([['Am7', 1], ['D7', 1]]), chorus: sec([['Dm9', 1], ['G13', 1]]) }, arrangement: [['verse1', 'Verso 1', 2], ['chorus', 'Coro', 2]].map(([section, label, bars]) => ({ section, label, bars })) });
+  // Verso largo: en un equipo lento la grabación no alcanza a pasar al Coro, que la partiría en dos.
+  Studio936AppBridge.loadProject({ title: 'Luna de enero', author: 'Lucía Mar', bpm: 120, sections: { verse1: sec([['Am7', 4], ['D7', 4]]), chorus: sec([['Dm9', 1], ['G13', 1]]) }, arrangement: [['verse1', 'Verso 1', 8], ['chorus', 'Coro', 2]].map(([section, label, bars]) => ({ section, label, bars })) });
   await S(900); Studio936Practica.close?.(); await S(400); await c.resume(); ['s936_equipo_v1', 's936_entrada_v1', 's936_consola_retraso_v1'].forEach((k) => localStorage.removeItem(k));
   // El aparato
   const FLOW = { kind: 'audioinput', deviceId: 'flow', label: 'Line (FLOW 8)', groupId: 'f' }, OWN = { kind: 'audioinput', deviceId: 'own', label: 'Micrófono integrado', groupId: 'o' }, media = window.__media = navigator.mediaDevices, LATE = .09;
