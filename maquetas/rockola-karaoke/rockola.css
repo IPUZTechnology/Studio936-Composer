@@ -1,0 +1,104 @@
+/* Karaoke en la Rockola (propuesta). Se suma a libreria/src/estilo.css; todo con flexbox. */
+body{margin:0;background:#07090c}
+#s936LibraryPanel{
+  & .yk-lists{padding:4px 0 14px}
+  & .yk-lists button{display:flex;align-items:center;gap:6px;min-height:44px;border-radius:22px;padding:0 18px}
+  & .yk-lists .l-ico{width:17px;height:17px}
+  & .yk-hero{min-height:236px;gap:32px;padding:26px 32px}
+  & .yk-four{display:flex;flex-wrap:wrap;flex:none;width:320px;border-radius:18px;overflow:hidden;box-shadow:0 22px 54px rgba(0,0,0,.5)}
+  & .yk-four .l-cov{width:50%;aspect-ratio:16/9;border-radius:0}
+  & .yk-thumb{display:flex;flex:none;width:96px;border-radius:10px;overflow:hidden}
+  & .l-tracks .yk-thumb .l-cov,& .yk-thumb .l-cov{width:100%;aspect-ratio:16/9;border-radius:0}
+  & .yk-tracks .l-btn,& .yk-ok{width:168px;flex:none}
+  & .yk-ok{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;font-weight:600;color:var(--luz)}
+  & .l-tracks .l-dots{width:44px;height:44px}
+
+  & .yk-full{gap:14px}
+  & .yk-full>.l-wash::after{background:linear-gradient(180deg,rgba(6,7,14,.72),rgba(6,7,14,.64) 40%,rgba(6,7,14,.86))}
+  & .yk-full>.l-top{flex:none}
+  & .yk-video{position:relative;display:flex;width:100%;aspect-ratio:16/9;flex:none;border-radius:18px;overflow:hidden;background:#000;box-shadow:0 22px 60px rgba(0,0,0,.55)}
+  & .yk-video .l-cov{height:100%;aspect-ratio:auto;border-radius:0}
+  & .yk-demo{position:absolute;left:16px;bottom:14px;padding:7px 13px;border-radius:10px;background:rgba(5,8,12,.78);font-size:14px;font-weight:600;color:#fff}
+  & .yk-soft{color:rgba(255,255,255,.8);font-size:16px}
+  & .yk-steps{display:flex;gap:22px;list-style:none;font-weight:650;color:rgba(255,255,255,.72)}
+  & .yk-steps li{display:flex;align-items:center;gap:9px}
+  & .yk-steps b{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.14);font-size:15px}
+  & .yk-steps b .l-ico{width:17px;height:17px;stroke-width:2.6}
+  & .yk-steps .is-on{color:#fff}
+  & .yk-steps .is-on b{background:var(--luz);color:#03292b}
+  & .yk-work,& .yk-show{display:flex;flex:1;min-height:0;align-items:center;gap:clamp(24px,3vw,56px)}
+  & .yk-left{display:flex;flex-direction:column;gap:14px;flex:0 1 min(56%,calc((100vh - 250px)*16/9))}
+  & .yk-left>:not(.yk-video){position:relative}
+  & .yk-left h2{font-size:26px}
+  & .yk-card{display:flex;flex-direction:column;gap:16px;flex:1;align-self:stretch;margin:10px 0 6px;padding:24px;border-radius:24px;background:rgba(7,11,16,.66);box-shadow:inset 0 0 0 1px rgba(255,255,255,.13)}
+  & .yk-paste{display:flex;flex-direction:column;flex:1;gap:10px;min-height:0;font-weight:650;color:rgba(255,255,255,.86)}
+  & .yk-paste textarea{flex:1;min-height:120px;resize:none;border:0;border-radius:16px;padding:18px 20px;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14);color:#fff;font:500 19px/1.65 Inter,system-ui,sans-serif;outline:0}
+  & .yk-paste textarea:focus{box-shadow:inset 0 0 0 2px var(--luz)}
+  & .yk-end{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;color:rgba(255,255,255,.84);font-weight:600}
+  & .yk-tap .yk-end .l-btn{flex:1}
+  & .yk-line{display:flex;align-items:center;gap:14px}
+  & .yk-line .l-wave{height:28px}
+  & .yk-count{display:flex;flex-direction:column;gap:10px;font-weight:650;color:rgba(255,255,255,.86)}
+  & .yk-count i{display:flex;height:6px;border-radius:3px;background:rgba(255,255,255,.16);overflow:hidden}
+  & .yk-count b{background:var(--luz);border-radius:3px;transition:width .25s}
+  & .yk-now{display:flex;flex-direction:column;flex:1;min-height:0;justify-content:center;gap:18px;text-align:center;text-wrap:balance}
+  & .yk-now p{font-size:21px;font-weight:650;line-height:1.3;color:rgba(255,255,255,.6);min-height:1.3em}
+  & .yk-now .is-cur{font-size:clamp(28px,2.7vw,50px);font-weight:800;line-height:1.14;letter-spacing:-.02em;color:#fff}
+  & .yk-hit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;flex:none;min-height:116px;border-radius:22px;background:linear-gradient(180deg,#5ff5ee,#1cd3cc);color:#03292b;box-shadow:0 10px 34px rgba(38,232,224,.28);touch-action:manipulation}
+  & .yk-hit:active{transform:translateY(3px);filter:brightness(1.1)}
+  & .yk-hit strong{font-size:28px;font-weight:800;letter-spacing:-.02em}
+  & .yk-hit span{font-size:15px;font-weight:600}
+  & .yk-hit em{font-style:normal}
+
+  & .yk-see{display:flex;padding:4px;border-radius:14px;background:rgba(6,8,14,.5);box-shadow:inset 0 0 0 1px rgba(255,255,255,.14)}
+  & .yk-see button{min-height:38px;padding:0 15px;border-radius:10px;font-weight:650;color:rgba(255,255,255,.82)}
+  & .yk-see .is-on{background:rgba(255,255,255,.2);color:#fff}
+  & .yk-show .yk-left{flex-basis:min(54%,calc((100vh - 360px)*16/9))}
+  & .yk-words{display:flex;flex-direction:column;flex:1 1 0;min-height:0;align-self:stretch}
+  & .yk-words .s936ka-line.n1{font-size:max(18px,calc(var(--L)*.57*var(--f,1)))}
+  & .yk-words .s936ka-line.n2{font-size:max(15px,calc(var(--L)*.42*var(--f,1)))}
+  & .yk-title{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+  & .yk-title span{flex:none;color:rgba(255,255,255,.84);font-weight:600}
+  & .yk-queue{display:flex;align-items:center;gap:12px;color:rgba(255,255,255,.84);font-weight:600}
+  & .yk-queue button{display:flex;align-items:center;gap:10px;flex:1 1 0;min-height:56px;padding:6px;border-radius:13px;background:rgba(6,8,14,.5);text-align:left;color:#fff;font-size:14px;line-height:1.25}
+  & .yk-queue button:hover{background:rgba(255,255,255,.16)}
+  & .yk-queue .yk-thumb{width:74px;border-radius:8px}
+  & .yk-queue strong{font-weight:650}
+  & .yk-foot{display:flex;flex-direction:column;gap:6px;flex:none}
+  & .yk-deck{display:flex;align-items:center;justify-content:space-between}
+  & .yk-deck .l-vol{flex:0 0 300px;justify-content:flex-end}
+  & .yk-sync{display:flex;align-items:center;gap:4px;flex:0 0 300px}
+  & .yk-sync button{width:84px;min-height:44px;border-radius:12px;font-weight:650;color:#fff;background:rgba(255,255,255,.12)}
+  & .yk-sync span{flex:1;text-align:center;font-size:14px;font-weight:600;white-space:nowrap;color:rgba(255,255,255,.86);font-variant-numeric:tabular-nums}
+  & .is-big-words .yk-show{flex-direction:column;gap:8px}
+  & .is-big-words .yk-left{flex:none;flex-direction:row;align-items:center;gap:20px}
+  & .is-big-words .yk-left .yk-video{width:clamp(360px,40vh*16/9,480px)}
+  & .is-big-words .yk-title{flex-direction:column;gap:4px}
+  & .yk-next{display:flex;flex-direction:column;align-items:flex-start;gap:14px;flex:1;font-size:18px;font-weight:600;color:rgba(255,255,255,.88)}
+  & .yk-next .yk-thumb{width:min(340px,80%);border-radius:16px;box-shadow:0 18px 44px rgba(0,0,0,.5)}
+  & .yk-next .l-go{margin-top:8px}
+}
+/* iPad acostado */
+@media(max-width:1300px){#s936LibraryPanel{& .yk-full{padding-inline:22px}& .yk-four{width:260px}& .yk-tracks .l-btn,& .yk-ok{width:150px;padding:0 10px}& .yk-queue button:nth-of-type(3){display:none}& .yk-deck .l-vol,& .yk-sync{flex-basis:290px}}}
+/* iPad parado y celular: el video arriba y la letra debajo */
+@media(max-width:900px){#s936LibraryPanel{
+  & .yk-work,& .yk-show{flex-direction:column;align-items:stretch;gap:14px}
+  & .yk-work .yk-left,& .yk-show .yk-left{flex:none;width:100%;gap:10px}
+  & .yk-card{margin:0}
+  & .yk-hero{flex-direction:row;align-items:center}
+  & .yk-deck .l-vol,& .yk-sync{flex-basis:280px}
+}}
+@media(max-width:600px){#s936LibraryPanel{
+  & .yk-full{padding:8px 14px 12px;gap:8px}& .yk-full>.l-top{gap:8px}& .yk-full>.l-top .l-back{padding:0}& .yk-full>.l-top .l-btn{padding:0 12px}& .yk-full>.l-top .l-btn span{display:none}
+  & .yk-see{display:none} /* en celular el video ya va a lo ancho: más chico no lo permite YouTube (200 px) */
+  & .yk-steps{gap:10px}& .yk-steps li:not(.is-on){font-size:0;gap:0}
+  & .yk-left>:not(.yk-video){position:relative}
+  & .yk-left h2{font-size:20px}& .yk-soft{display:none}& .yk-video{border-radius:12px}& .yk-demo{left:8px;bottom:8px;font-size:13px;padding:4px 9px}
+  & .yk-queue{display:none}& .yk-card{padding:14px;gap:12px;border-radius:18px}& .yk-now{gap:10px}& .yk-now p{font-size:17px}& .yk-now .is-cur{font-size:27px}& .yk-hit{min-height:104px}& .yk-hit em{display:none}
+  & .yk-tap .yk-end .l-btn{padding:0 8px;font-size:14px}& .yk-paste textarea{font-size:17px;padding:14px}
+  & .yk-deck{flex-wrap:wrap;justify-content:center;gap:4px}& .yk-deck .l-vol{display:none}& .yk-deck .l-keys{order:-1;flex-basis:100%}& .yk-sync{flex-basis:100%}
+  & .yk-hero{flex-direction:column;align-items:flex-start;gap:16px;padding:18px}& .yk-four{display:none}& .yk-hero h1{font-size:30px}
+  & .yk-tracks li{flex-wrap:wrap;gap:8px 10px;padding:8px 4px}& .yk-ord,& .l-tracks .l-n{display:none}& .yk-tracks .yk-thumb{width:84px}& .yk-tracks .l-name{flex:1 1 40%}& .yk-tracks .yk-ok{width:28px;padding:0}& .yk-ok>span{display:none}& .yk-tracks .l-btn{order:5;width:calc(100% - 94px);margin-left:94px}
+  & .yk-lists{flex-wrap:nowrap;overflow-x:auto}& .yk-lists button{flex:none}
+  & .yk-next{align-items:center;text-align:center;justify-content:center;gap:10px}& .yk-next .yk-thumb{width:200px}& .yk-full .yk-next .l-go .l-btn{padding:0 11px;font-size:15px;gap:7px}& .yk-full .yk-next .l-go .l-btn span{display:inline}& .yk-next .l-go{justify-content:center}
+}}
