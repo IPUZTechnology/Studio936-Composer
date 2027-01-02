@@ -1,5 +1,5 @@
 # Prepara la percusión latina (js/baterias/latina.mp3) y los vientos (js/guitarras/) a partir de grabaciones de dominio público (CC0).
-# Uso: python3 herramientas/latinos.py <VCSL> <VSCO-2-CE> <button-accordion-hn> [percusion|vientos|acordeon|tres|contrabajo|solistas]     Agrega lo suyo a los dos mapa.js; lo demás no se toca.
+# Uso: python3 herramientas/latinos.py <VCSL> <VSCO-2-CE> <button-accordion-hn> [percusion|vientos|acordeon|tres|contrabajo|tuba|solistas]     Agrega lo suyo a los dos mapa.js; lo demás no se toca.
 # No hay grabaciones libres de gaitas, flauta de millo ni guacharaca: las gaitas salen de flautas de pico, el millo de un saxelo y la
 # guacharaca se arma con las rayas de un güiro. Cuando haya grabaciones propias, se cambian aquí y el resto de la aplicación queda igual.
 import glob, json, os, re, subprocess, sys
@@ -159,8 +159,13 @@ def acordeon():
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HOHNER, os.path.basename(f)), '-ac', '1', '-f', 'f32le', '-'], capture_output=True, check=True).stdout; x = np.frombuffer(raw, np.float32).astype(float); a, b = int(a), int(b) + 1
         while len(x) < b: b = len(x)
         y = np.concatenate([x[:b]] + [x[a:b]] * int(np.ceil(4 * SR / (b - a)))); i = max(0, int(np.argmax(np.abs(y) > np.abs(y).max() * .05)) - 66); y = y[i:i + int(3.2 * SR)]; q = hear(y)
-        # Los pitos: nasales, brillantes y con el golpe del fuelle al abrir.
-        y = norm(y); y = eq(hp(np.tanh(1.5 * y), 190), (1500, 3, .5), (2900, 7, .6), (5200, 7, .6), (420, -3, .8)); y *= 1 + .55 * np.exp(-np.arange(len(y)) / SR / .035); notes.append((int(round(q)), q, y))
+        # Pito de tres coronas. Las medidas son de un acordeón vallenato de botones: la nota manda, los armónicos quedan unos 23 dB abajo y todos los pitos asoman alrededor de los 2750 Hz, que es lo nasal. Tres lengüetas separadas (-14, +2 y +17 centésimas) le dan el temblor.
+        y = norm(hp(y, 150)); f0 = 440 * 2 ** ((q - 69) / 12); n = len(y); F = np.abs(np.fft.rfft(y[6000:6000 + 65536] * np.hanning(65536))); H = [h for h in range(1, 31) if f0 * h < 15000]; pk = [20 * np.log10(F[max(0, int(f0 * h * .985 * 65536 / SR)):int(f0 * h * 1.015 * 65536 / SR) + 2].max()) for h in H]
+        quiero = lambda h: 0 if h == 1 else -23 + 9.5 * np.exp(-(np.log2(f0 * h / 2750) / .5) ** 2) - 14 * max(0, np.log2(f0 * h / 3600)); g = [max(-26, min(16, quiero(h) - (p - pk[0]))) for h, p in zip(H, pk)]
+        y = spec(y, lambda f: 10 ** (np.interp(f, [f0 * h for h in H], g) / 20)); t = np.zeros(n)
+        for c, k, d in ((-14, .8, 0), (2, 1, 90), (17, .8, 210)): z = speed(y, 2 ** (c / 1200)); z = np.pad(z, (d, max(0, n - len(z))))[:n]; t += k * z
+        y = norm(t)
+        y *= 1 + .6 * np.exp(-np.arange(len(y)) / SR / .018); notes.append((int(round(q)), q, y))
     write('acordeon', sorted(notes, key=lambda n: n[0]))
 
 
@@ -187,6 +192,16 @@ def contrabajo():
         # La fundamental baila mientras la cuerda se asienta: la afinación es la del medio entre el segundo, el tercero y el cuarto armónico.
         peak = [(lambda i: 12 * np.log2(f[i] / f0 / h))(int(np.argmax(F * ((f > f0 * h * .97) & (f < f0 * h * 1.03))))) for h in (2, 3, 4)]; q = k + float(np.median(peak)); notes.append((k, q, eq(hp(x, 34), (110, 2, .9), (900, 3, .8), (2600, 3, .8))[:int(3.2 * SR)]))
     write('contrabajo', notes)
+
+
+def tuba():
+    """Tuba de banda, golpe de lengua y nota corta. La biblioteca cuenta las octavas una más abajo."""
+    notes = []
+    for p in sorted(glob.glob(W + '/Brass/Tuba/sus/*_rr1_Mid.wav')):
+        n, o, v = re.search(r'sus_([A-G]#?)(\d)_v(\d)', p).groups(); k = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'].index(n) + 12 * (int(o) + 2)
+        if (n + o, v) not in (('A#0', '3'), ('A#1', '3'), ('A#2', '3'), ('D#1', '3'), ('D2', '3'), ('F1', '3'), ('F2', '3'), ('D3', '1'), ('F0', '1')): continue
+        x = read(p); y = eq(np.tanh(1.3 * norm(x)), (160, 2, .8), (700, 4, .8), (1600, 3, .8)); y *= 1 + .5 * np.exp(-np.arange(len(y)) / SR / .05); notes.append((k, hear(x), y[:int(2.4 * SR)]))
+    write('tuba', sorted(notes, key=lambda n: n[0]))
 
 
 def solistas():
@@ -251,5 +266,6 @@ if WHAT in ('', 'vientos'): vientos()
 if WHAT in ('', 'acordeon'): acordeon()
 if WHAT in ('', 'tres'): tres()
 if WHAT in ('', 'contrabajo'): contrabajo()
+if WHAT in ('', 'tuba'): tuba()
 if WHAT in ('', 'solistas'): solistas()
 if WHAT in ('', 'solistas', 'lead'): lead()

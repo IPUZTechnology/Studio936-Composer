@@ -8,7 +8,7 @@
   const ARTIST = { cuerdas: 'a-cuerdas', cello: 'a-cello', piano: 'a-piano', guitarra: 'a-guitarra', acustica: 'a-guitarra', violin: 'a-violin', bajo: 'a-bajo', teclado: 'a-teclado', pads: 'a-teclado', bateria: 'a-bateria' };
   const KIND = {
     epiano: 'teclado', rhodes: 'teclado', organ: 'teclado', synth: 'teclado', pluck: 'teclado', colchon: 'teclado', tecladomidi: 'teclado', sintetizador: 'teclado', stab: 'pads', setelectronico: 'pads', rhodes70: 'teclado', rhodesFase: 'teclado', clavi: 'teclado', cuerdas70: 'teclado', metales80: 'teclado', cristal80: 'teclado', campanas80: 'teclado', colchon80: 'teclado', lider80: 'teclado', bajo70: 'bajo', bajo80: 'bajo',
-    guitar: 'acustica', guitarSteel: 'acustica', guitarElectric: 'guitarra', lead: 'guitarra', bass: 'bajo', contrabajo: 'bajo', bajoSub: 'bajo', bajoAcido: 'bajo', bajoReese: 'bajo', bajoWobble: 'bajo',
+    guitar: 'acustica', guitarSteel: 'acustica', guitarElectric: 'guitarra', lead: 'guitarra', bass: 'bajo', contrabajo: 'bajo', tuba: 'trompeta', bajoSub: 'bajo', bajoAcido: 'bajo', bajoReese: 'bajo', bajoWobble: 'bajo',
     drums: 'bateria', sax: 'saxo', trumpet: 'trompeta', metales: 'trompeta', sordina: 'trompeta', sordinaRecta: 'trompeta', trombones: 'trompeta', tres: 'acustica', tipleSolo: 'tiple', gaita: 'gaita', gaitaMacho: 'gaita', millo: 'gaita', percusion: 'congas', organo: 'teclado', sinteAncho: 'teclado'
   };
   const rep = (l, f) => l.map(f).join(''), P = (d) => '<path d="' + d + '"/>', C = (x, y, r) => '<circle cx="' + x + '" cy="' + y + '" r="' + r + '"/>', E = (x, y, a, b) => '<ellipse cx="' + x + '" cy="' + y + '" rx="' + a + '" ry="' + b + '"/>', R = (x, y, w, h, r) => '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="' + (r || 0) + '"/>';

@@ -1944,3 +1944,48 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## Vallenato, bachata y corrido tumbado, y un afrobeats mejor (2 ene 2027, construido, SIN publicar)
+El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nombró los cuatro aires (puya, paseo, merengue y son) y dejó escoger: van paseo, merengue y son. La puya no se hizo. También pidió los africanos «de buena calidad»: el afrobeats ya existía y se mejoró. Son treinta y tres estilos, todos los nuevos en «Latinos».
+
+| Estilo | Por dentro | Cuenta | Tempo | Qué lo hace |
+|---|---|---|---|---|
+| Paseo vallenato | `vallenato` | 4/4 | 140 | bajo con adornos, con silencio en el 3; guacharaca sin parar, abajo y arriba; guitarra con pulgar y rasgueo; acordeón de pitos que responde |
+| Merengue vallenato | `merenguev` | 6/8 | 118 | bajo en corcheas 1, 2, 3 y 5; guacharaca con acento en la 1 y la 3; la caja fondea en la 1 y contesta en la 3 y la 5 |
+| Son vallenato | `sonv` | 4/4 | 108 | bajo de negra con puntillo, corchea y dos negras; la caja fondea después del 2 y los quemados contestan |
+| Bachata | `bachata` | 4/4 | 126 | requinto punteado también en el verso, segunda a contratiempo, bongó derecho y majao en el coro |
+| Corrido tumbado | `tumbado` | 3/4 | 148 | requinto a dos voces, contrabajo, trombones en el coro y cajón suave; casi sin percusión |
+
+- **La caja vallenata no existía** en el estudio. `js/baterias/vallenata.mp3` se fabrica con `herramientas/vallenata.py` a partir del alegre que ya había (CC0). Cuatro golpes: abierto, quemado, fondo y canto. No es la grabación de una caja de verdad.
+- **Afrobeats:** batería «Club», bombo en el 1 y después del 3, shekere, yembé y tambor hablador con medida. En la banda la percusión sube unos 8 decibeles y todo el conjunto 2. **Las canciones que ya estaban en afrobeats también cambian.**
+- `sigue: 1` en `orquesta.js`: el adorno toca también debajo del verso. Lo usa la bachata.
+- **Fuentes.** Paseo, merengue y son: trabajos de grado de la USFQ, la Pedagógica Nacional, la UIS y la Reformada. De ahí salen el bajo, el tempo, la guacharaca y los acentos. Los golpes de la caja salen de las partituras de dos trabajos de la Universidad Pedagógica Nacional: el paseo (canteo, fondeo, dos quemados, canteo, dos quemados y silencio), y el merengue y el son, que siguen la transcripción de Egberto Bermúdez. El merengue está escrito de a dos y aquí se llevó a 6/8. El remate y los golpes abiertos del coro son nuestros. Bachata: las lecciones de Rocksmith. Corrido tumbado: notas de género, tempo y compás. Afrobeats: guía de producción. Ningún acorde ni melodía sale de una canción.
+
+**Segunda vuelta, con el oído del Owner (2 ene).** Dijo: la percusión del vallenato, muy mal (faltan la guacharaca y la caja con su parche de lámina de radiografía); un vallenato con piano suena mal; en la bachata no se oye el punteo; al corrido le falta la banda, con la tuba de vez en cuando. El bajo del vallenato y los tempos, bien.
+- **Acordeón:** mandó una grabación para aprender. Está en las notas de la bemol mayor, casi siempre a una voz, en notas de 0,1 a 0,3 segundos, con la fundamental muy por encima de los armónicos. El acordeón del estudio se ajustó a eso (`latinos.py acordeon`) y sus frases del paseo van en semicorcheas. La grabación solo se midió: no está aquí. **El acordeón es uno solo, así que también cambia en la norteña y donde la persona lo haya puesto.**
+- **Guacharaca nueva**, raya por raya, larga y dos cortas. Suena también en la cumbia y en la bachata. **Caja nueva**, medida en tres videos que mandó el Owner (un tutorial, un chandé y una presentación en vivo). Fondeo en 154 Hz, seco; abierto en 365 y 434; canteo en 530 y 748, con brillo entre 1300 y 2300 y cola de dos décimas; quemado ancho y corto. Los videos solo se midieron: no hay audio de ellos aquí.
+- **Redobles y descargas:** el Owner pidió el «trrr» y los bajos seguidos, en la batería y no en la caja. Van en `descarga` (`orquesta.js`), cada ocho compases y al final de la intro: redoble con tom antes del coro, descarga de bombos dentro del coro. La `r` son dos golpes por semicorchea. Solo en los tres vallenatos.
+- **Sin piano:** si la persona tiene el piano, estos cinco estilos nacen con la guitarra (`TOCA` en `plantillas.mjs`). Si tenía otro instrumento, se respeta.
+- **Bachata:** el requinto pasa a la guitarra de acero, se deja sonar (`suena`) y sube; el bongó baja.
+- **Corrido tumbado:** metales cortos que pican (`marca`, y `marcaVerso` cuando alguien canta) y una **tuba** grabada, de uso libre (VSCO 2, CC0), que contesta en el coro. La tuba queda también entre los bajos.
+
+**Tercera vuelta (2 ene).** El Owner dijo que el vallenato seguía muy mal: oía un acordeón de teclas, «tipo piano», y pidió pitos, guacharaca limpia «uno arriba, uno abajo», y el bajo de sus videos. La guitarra, «absolutamente importante». Lo que fallaba:
+- **El acordeón tocaba siempre a dos notas** y con armónicos parejos: eso es lo de teclas. Ahora pica una nota a la vez y vuelve a una de apoyo (`pitos: 1`; a dos voces solo las largas). El pito se ajustó a las medidas de su grabación: armónicos unos 23 dB abajo, realce alrededor de 2750 Hz y tres lengüetas a -14, +2 y +17 centésimas. En el verso contesta al final de los compases 2 y 4. También cambia en la norteña.
+- **La guitarra tocaba bloques secos a contratiempo**, como un piano. Ahora el pulgar lleva el bordón y la mano rasguea abajo y arriba (`golpe`, con un sexto dato: la cuerda sola). Falta el ritmo de guitarra que ofreció el Owner.
+- **Guacharaca:** pasada corta, cortada en seco, unas 160 rayas por segundo y centro en 3500 Hz (medido en su video de caña). Abajo en el tiempo; arriba y abajo en las dos últimas semicorcheas, como en su video de la metálica. También cambia en la cumbia y la bachata.
+- **Bajo del paseo:** cuatro compases que se turnan en el verso y otros cuatro en el coro (`bajoCoro`), con subidas a la tercera y la quinta altas. Los golpes y el silencio del 3 salen de medir sus videos; las notas las pone cada acorde.
+- **Mezcla:** `vol` en cada estilo dice cuánto va cada músico. Acordeón y bajo suben, guitarras bajan. Paseo a 130: sus videos van entre 127 y 130.
+
+Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se explica hablando no se usó nada, porque Claude no oye.
+
+**Cuarta vuelta (2 ene), solo el acordeón.** El Owner: «mejoró mucho», pero suena chillón y le faltan los pitos de bajo de la mano izquierda, a veces en octavas, «muy suavecito». Se agregó `zurda` en `orquesta.js`: bordón, octava y quinta, cada uno con su octava, solo mientras la derecha frasea; en los tres vallenatos. En su grabación casi no hay bajos de la izquierda, así que el dibujo es nuestro. Al pito se le bajó un poco el realce de 2750 Hz y lo que va de 3600 para arriba (también cambia en la norteña).
+
+**La guitarra del paseo es la del Owner (2 ene).** Grabó unos tres compases en do, en un canal del estudio, a unos 143. Se midió golpe por golpe: la raíz con su octava, larga, en el 1; la quinta en la corchea 4; la tercera en el 3; un rasgueo corto en la corchea 6; un toque apagado en el 4 y la quinta en la última corchea. Es el `golpe` del paseo; `cuerda` acepta 'R', '5' y '3', que buscan esas notas en cada acorde. La segunda guitarra calla en el verso y rasguea en el coro (`golpeCoro`). El paseo vuelve a 140, porque él lo toca a esa velocidad. Su grabación no está aquí. El merengue y el son siguen con la guitarra de la tercera vuelta.
+
+**Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
+
+**Sin probar.** Cómo suena: lo dice el oído del Owner, sobre todo la caja. Un iPad y un celular de verdad, y Safari.
+
+**Ojo al unir.** El reguetón (PR 132) y los bongós (PR 133) tocan los mismos archivos. La bachata usa las piezas `bongo`, `bongoBajo` y `bongoTapado`, así que toma las grabaciones nuevas al unirse; falta agregar los estilos nuevos al libro de `js/bongos.js`.
+
+**Pruebas.** `vallenato.pantalla.js`, nueva. Se pusieron al día `empezar`, `banda` y `compas`.

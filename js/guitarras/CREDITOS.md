@@ -5,7 +5,8 @@ Todos estos instrumentos son grabaciones de dominio público (CC0 1.0). No oblig
 - `electrica-*`: Emilyguitar, de D. Smolken / Karoryfer (https://github.com/sfzinstruments/karoryfer.emilyguitar). Grabada directa; se le agregó un amplificador suave.
 - `ukelele-1`: Ukulele, de FreePats (https://github.com/freepats/ukulele1). Una sola fuerza.
 - `piano-*` y `bajo-1`: Meta Piano y Meta Electric Bass, de Meta Open Sound. El bajo tiene una sola fuerza.
-- `acordeon-1`: acordeón diatónico de botones Hohner, grabado por Jeff Stauffer y preparado por FreePats (https://github.com/freepats/button-accordion-HN). Dos lengüetas por nota.
+- `acordeon-1`: acordeón diatónico de botones Hohner, grabado por Jeff Stauffer y preparado por FreePats (https://github.com/freepats/button-accordion-HN). Dos lengüetas por nota. Su timbre se ajustó a las medidas de un acordeón vallenato de tres coronas; no lleva audio de otra grabación.
+- `tuba-1`: VSCO 2 Community Edition, de Versilian Studios (https://github.com/sgossner/VSCO-2-CE), CC0 1.0.
 - `tres-1`: tres cubano armado con las cuerdas de `acero-3`, en órdenes dobles. No es un tres grabado.
 - `tiple-*` (golpe) y `tipleSolo-*` (solista): tiple colombiano armado con las cuerdas de `acero-*`, en órdenes de tres. No es un tiple grabado. Se rehacen con `herramientas/tiple.py`.
 - `trompeta-*`, `sordina-*` (sordina Harmon), `sordinaRecta-*`, `violin-*` (solista), `chelo-*` (sección) y `cuerdas-*`: VSCO 2 CE, de Versilian Studios (https://github.com/sgossner/VSCO-2-CE).

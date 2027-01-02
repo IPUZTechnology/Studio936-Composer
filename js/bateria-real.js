@@ -1,21 +1,22 @@
 // Baterías grabadas de verdad (js/baterias/). Las usan el ritmo de la app, el editor de batería y Cántalo.
 // Cada batería se descarga por su lado, sin hacer fila con los demás instrumentos.
 (function () {
-  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=3';
+  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=5';
   const bufs = {}, loads = {}, last = {}, open = new WeakMap(), rooms = new WeakMap();
   const map = () => window.Studio936BateriasMapa || {};
   // Qué tan fuerte va cada pieza en la mezcla, en decibeles.
   const MIX = { kick: 1, snare: 0, aro: -5, hatClosed: -13, hatOpen: -11, tomHigh: -2, tomMid: -2, tomLow: -1, crash: -7, ride: -13, conga: -4, tumba: -3, bongo: -5, cowbell: -9, claves: -9, shaker: -13, guiro: -10, tambourine: -10, clap: -4,
-    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -11, guacharacaCorta: -12, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12,
-    yembeBajo: -5, yembe: -3, yembePalmada: -4, dundun: -2, sangban: -3, kenkeni: -5, hierro: -15, shekere: -12, agogo: -14, agogoBajo: -14, hablador: -6 };
+    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -9, guacharacaCorta: -9.5, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12,
+    yembeBajo: -5, yembe: -3, yembePalmada: -4, dundun: -2, sangban: -3, kenkeni: -5, hierro: -15, shekere: -12, agogo: -14, agogoBajo: -14, hablador: -6, cajaAbierto: -5, cajaQuemado: -8, cajaFondo: -4, cajaCanto: -11.5 };
   const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
   // Los de la cumbia se sientan como en una rueda: cada tambor en su lado, la tambora al centro.
   const SIDE = { llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6,
-    yembeBajo: .08, yembe: .12, yembePalmada: .12, sangban: -.22, kenkeni: -.42, hierro: .45, shekere: -.55, agogo: .6, agogoBajo: .5, hablador: -.25 };
+    yembeBajo: .08, yembe: .12, yembePalmada: .12, sangban: -.22, kenkeni: -.42, hierro: .45, shekere: -.55, agogo: .6, agogoBajo: .5, hablador: -.25, cajaAbierto: -.15, cajaQuemado: -.15, cajaFondo: -.15, cajaCanto: -.15 };
   const AFRICA = ['yembeBajo', 'yembe', 'yembePalmada', 'dundun', 'sangban', 'kenkeni', 'hierro', 'shekere', 'agogo', 'agogoBajo', 'hablador']; // los fabrica herramientas/africa.py
+  const CAJA = ['cajaAbierto', 'cajaQuemado', 'cajaFondo', 'cajaCanto', 'guacharaca', 'guacharacaCorta']; // la caja vallenata y la guacharaca (herramientas/vallenata.py)
   const CAJON = ['cajonGrave', 'cajonAgudo', 'cajonSuave', 'palmaSeca', 'palmaSorda'], MACHINE = { urban: 'urbana', club: 'club' };
   // La batería «electrónica» sigue con su sonido de máquina: esa es su gracia.
-  const fileOf = (lane, kit) => (CAJON.includes(lane) ? 'cajon' : AFRICA.includes(lane) ? 'africa' : LATIN.includes(lane) ? 'latina' : MACHINE[kit] && map()[MACHINE[kit]]?.[lane] ? MACHINE[kit] : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
+  const fileOf = (lane, kit) => (CAJON.includes(lane) ? 'cajon' : CAJA.includes(lane) ? 'vallenata' : AFRICA.includes(lane) ? 'africa' : LATIN.includes(lane) ? 'latina' : MACHINE[kit] && map()[MACHINE[kit]]?.[lane] ? MACHINE[kit] : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
 
   function load(ctx, file) {
     if (!map()[file]) return Promise.reject(new Error('Batería desconocida'));
@@ -35,10 +36,10 @@
     }
     return loads[file];
   }
-  const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion', 'latina', map().cajon && 'cajon'].filter(Boolean).map((f) => load(ctx, f)));
+  const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion', 'latina', map().cajon && 'cajon', map().vallenata && 'vallenata'].filter(Boolean).map((f) => load(ctx, f)));
 
   // Los tambores africanos pesan aparte: se traen solo cuando hay algo que los toca.
-  const trae = (ctx, lanes) => (lanes.some((l) => AFRICA.includes(l)) ? load(ctx, 'africa') : Promise.resolve());
+  const trae = (ctx, lanes) => Promise.all([lanes.some((l) => AFRICA.includes(l)) && 'africa', lanes.some((l) => /^(kick|snare|tom)/.test(l)) && 'studio'].filter(Boolean).map((f) => load(ctx, f)));
 
   function room(ctx, out) {
     let r = rooms.get(out); if (r) return r;
@@ -52,7 +53,7 @@
     const file = fileOf(lane, o.kit); if (!file || !map()[file]) return null;
     const b = bufs[file]; if (!b || !b.lanes[lane]) { load(ctx, file).catch(() => {}); return null; }
     const soft = o.kit === 'soft', vel = Math.max(.03, Math.min(1, (o.vel == null ? .8 : o.vel) * (soft ? .72 : 1) * (.95 + Math.random() * .1)));
-    const layers = b.lanes[lane], takes = layers[Math.min(layers.length - 1, Math.floor(Math.pow(vel, 1.15) * layers.length))], key = file + lane; let i = Math.floor(Math.random() * takes.length);
+    const layers = b.lanes[lane], takes = layers[Math.min(layers.length - 1, Math.floor(Math.pow(vel, 1.15) * layers.length))], key = file + lane; let i = lane === 'guacharacaCorta' ? (takes.indexOf(last[key]) + 1) % takes.length : Math.floor(Math.random() * takes.length); // la guacharaca va una arriba y una abajo, no al azar
     if (takes.length > 1 && takes[i] === last[key]) i = (i + 1) % takes.length; const s = last[key] = takes[i];
     const when = Math.max(o.when || 0, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b.buf; src.playbackRate.value = .992 + Math.random() * .016;
     g.gain.value = s.gain * Math.pow(10, (MIX[lane] || 0) / 20) * Math.pow(vel, 1.25) * (o.volume == null ? 1 : o.volume);
