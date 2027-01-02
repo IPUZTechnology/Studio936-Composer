@@ -172,7 +172,7 @@
     const manos = (en) => { descarga(); if (S.perc) percAt(o.style, o.section, o.bar || 0, s).filter(([lane]) => (o.cast || {})[quien(lane)]).forEach(([lane, v]) => out.push({ role: quien(lane), lane, vel: clamp(v * (.8 + en * .2) * (S.mano ? 1 + .07 * Math.sin((o.bar || 0) * 7.3 + s * 2.1 + lane.length) : 1), .05, 1), off: S.mano ? Math.max(0, .007 + (S.mano[lane] || 0) + .004 * Math.sin((o.bar || 0) * 5.1 + s * 3.7 + lane.length)) : 0 })); };
     // La batería entra solo entre partes: un redoble («trrr», r son dos golpes por semicorchea) o una descarga de bajos seguidos, por turnos.
     function descarga() {
-      const bar = o.bar || 0; if (!S.descarga || !(o.cast || {}).perc || o.section === 'outro' || !(bar % 8 === 7 || o.section === 'intro' && bar % 4 === 3)) return; const V = { o: .25, x: .36, X: .46, r: .26, R: .35 }, half = 7.5 / (o.bpm || 95);
+      const bar = o.bar || 0; if (!S.descarga || !(o.cast || {}).perc || o.section === 'outro' || !(bar % 8 === 7 || o.section === 'intro' && bar % 4 === 3)) return; const V = { o: .2, x: .29, X: .37, r: .26, R: .34 }, half = 7.5 / (o.bpm || 95);
       Object.entries(S.descarga[o.section === 'intro' || energy(o.section) < 1 ? 0 : 1]).forEach(([lane, l]) => { const k = l[s], v = V[k]; if (!v) return; const sube = 1 + .5 * s / N16; out.push({ role: 'perc', lane, vel: v * sube, off: .004 }); if (k === 'r' || k === 'R') out.push({ role: 'perc', lane, vel: v * sube * .82, off: .004 + half }); });
     }
     if (!c) { if (o.ritmo) manos(energy(o.section)); return out; } // «Solo el ritmo»: sin acorde, las manos siguen
