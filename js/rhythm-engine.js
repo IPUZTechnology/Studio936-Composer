@@ -132,7 +132,7 @@ window.Studio936Rhythms = {
     },
     sonv:{
         label:'Son vallenato', swing:0, bass:[0,6,8,12], chord:[4,6,12,14], ghost:[], arp:false,
-        help:'Son vallenato: más lento que el paseo. La caja carga en el dos y en el cuatro, y el acordeón canta notas largas.'
+        help:'Son vallenato: más lento que el paseo. La caja fondea después del dos, y el acordeón canta notas largas.'
     },
     bachata:{
         label:'Bachata', swing:0, bass:[0,6,8,12], chord:[2,4,6,10,14], ghost:[], arp:false,

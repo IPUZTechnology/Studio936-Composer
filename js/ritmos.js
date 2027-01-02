@@ -37,17 +37,17 @@
       verso: { hierro: 'o..o..og..o.o..o', dundun: ['........x.x.....', '........x.x...o.'] },
       coro: { hierro: 'x..x..xo..x.x..x', dundun: ['......o.X.x.....', '......o.X.x...x.'], sangban: ['....x.......x...', '....x.......x..x'], agogo: 'x.....x.....x...', agogoBajo: '...x.....x......', yembe: ['..xo......xo....', '..xoo.....xoxoxo'] },
       remate: { yembeBajo: 'X...x...X.......', yembe: '..xox.xo..xoxoxX', yembePalmada: 'X..X..X...X...X.', hablador: '........X...x...' } },
-    // Vallenato. La guacharaca raya larga y dos cortas. En el paseo la caja va en corcheas y descansa en la última: pega en el uno y canta donde el bajo calla, al final del compás.
+    // Vallenato. La guacharaca raya larga y dos cortas. En el paseo la caja va en corcheas y descansa en la última: canteo, fondeo, dos quemados, canteo y dos quemados (Universidad Pedagógica Nacional).
     vallenato: {
       siempre: { guacharaca: 'X.......X.......', guacharacaCorta: '....x.o.....x.o.' },
-      verso: { cajaQuemado: ['X.......o.......', 'X.......o.......', 'X.......o.......', 'X...o...o.......'], cajaCanto: '..o.x.o.........', cajaAbierto: ['..........x.X...', '..........x.X...', '......o...x.X...', '..........x.X...'] },
-      coro: { cajaQuemado: ['X...x...X.......', 'X...x...X.......'], cajaCanto: '..o.............', cajaFondo: '........o.......', cajaAbierto: ['......x...X.X...', '......x...x.X.x.'], conga: '............x.x.', congaTapada: 'o.o...o.o.o.....', campana: 'x.......x.......' },
+      verso: { cajaCanto: 'X.......X.......', cajaFondo: '..x.............', cajaQuemado: ['....x.x...x.x...', '....x.x...x.x...', '....x.x...x.x...', '....x.x...x.....'], cajaAbierto: ['................', '................', '................', '............X.o.'] },
+      coro: { cajaCanto: 'X.......X.......', cajaFondo: '..X.............', cajaQuemado: '....X.x...X.x...', cajaAbierto: ['............x...', '............X.x.'], conga: '............x.x.', congaTapada: 'o.o...o.o.o.....', campana: 'x.......x.......' },
       remate: { cajaAbierto: '......x.x.xxX.X.', cajaQuemado: 'X...x........x..' } },
-    // Son vallenato: más lento; la caja carga en el dos y en el cuatro, que son los tiempos flojos.
+    // Son vallenato: más lento. El fondeo cae después del dos, y cada dos compases también en el cuatro; los quemados contestan al final del primero (transcripción de Bermúdez). En el coro la caja abre en los tiempos flojos.
     sonv: {
-      siempre: { guacharaca: 'X.......X.......', guacharacaCorta: '....x.o.....x.o.', cajaFondo: '....x.......x...' },
-      verso: { cajaQuemado: 'X.......x.......', cajaCanto: '..o...o...o.....', cajaAbierto: ['..............x.', '......o.......x.'] },
-      coro: { cajaQuemado: 'X.......X.......', cajaCanto: '..o.......o.....', cajaAbierto: ['....X.x.....X.x.', '....X.x.....X.xx'], conga: '............x.x.', campana: 'x.......x.......' },
+      siempre: { guacharaca: 'X.......X.......', guacharacaCorta: '....x.o.....x.o.', cajaFondo: ['......X.........', '......X.....X...'] },
+      verso: { cajaQuemado: ['..........oox.x.', '................'], cajaCanto: 'o.......o.......' },
+      coro: { cajaQuemado: ['..........xxX.x.', '..........o...x.'], cajaCanto: 'x.......x.......', cajaAbierto: ['....X...........', '....X.......X...'], conga: '............x.x.', campana: 'x.......x.......' },
       remate: { cajaAbierto: '....x.x...xxX.X.' } },
     // Bachata: en el verso (derecho) el bongó y la güira llevan las ocho corcheas, agudo en el uno y el tres y grave en el cuatro. En el coro (majao) la güira solo raya los cuatro tiempos.
     bachata: {
@@ -60,11 +60,11 @@
       siempre: { shekere: 'o.g.o.X.o.g.o.X.', yembeBajo: '........x.......', yembe: ['......o.......oo', '...o..o.......ox'] },
       verso: {}, coro: { agogo: 'x.......x.......', agogoBajo: '......x.......x.', yembePalmada: '....o.......x...', yembe: ['..o...xo......xx', '..o...xo..o..xox'] },
       remate: { hablador: '..........x..X..' } },
-    // Doce semicorcheas. Merengue vallenato, en 6/8: la guacharaca acentúa la primera y la tercera corchea; la caja, la primera y la quinta.
+    // Doce semicorcheas. Merengue vallenato, en 6/8: la guacharaca acentúa la primera y la tercera corchea; la caja fondea en la primera y contesta en la tercera y la quinta; cada dos compases parte la segunda mitad en dos golpes iguales (transcripción de Bermúdez).
     merenguev: {
       siempre: { guacharaca: 'X...x.......', guacharacaCorta: '..o...x.o.x.' },
-      verso: { cajaQuemado: 'X.....o.....', cajaCanto: '..o.x.....o.', cajaAbierto: ['........X...', '........X...', '........X...', '....o...X.x.'] },
-      coro: { cajaQuemado: 'X.....x.....', cajaCanto: '..o.........', cajaAbierto: ['....x...X.x.', '....x...X.xx'], conga: '........x.x.', campana: 'x.....x.....' }, remate: { cajaAbierto: '....x.x.X.xX' } },
+      verso: { cajaFondo: 'X...........', cajaQuemado: ['....x...x...', '..x.x.x..x..'], cajaCanto: ['......o...o.', '............'] },
+      coro: { cajaFondo: 'X...........', cajaQuemado: ['....X.......', '..x.X.x..x..'], cajaCanto: ['..o...o...o.', '............'], cajaAbierto: ['........X...', '............'], conga: '........x.x.', campana: 'x.....x.....' }, remate: { cajaAbierto: '....x.x.X.xX' } },
     // Corrido tumbado, en 3/4: no lleva batería. Un cajón suave marca el dos y el tres, detrás de las guitarras.
     tumbado: { siempre: { cajonGrave: 'o...........', cajonSuave: '..g.x.g.x.g.' }, coro: { cajonGrave: 'x.........o.', cajonAgudo: '....o...o...' }, remate: { cajonAgudo: '....o...x.x.' } },
     // Bambuco, en 6/8: el chucho marca los dos pulsos y la tambora calla el uno y entra con el bajo, en la tercera y la quinta corchea.

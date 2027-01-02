@@ -1951,15 +1951,15 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 | Estilo | Por dentro | Cuenta | Tempo | Qué lo hace |
 |---|---|---|---|---|
 | Paseo vallenato | `vallenato` | 4/4 | 140 | bajo en 1, 2 y 4, con silencio en el 3; guacharaca larga y dos cortas; acordeón que responde |
-| Merengue vallenato | `merenguev` | 6/8 | 118 | bajo en corcheas 1, 2, 3 y 5; guacharaca con acento en la 1 y la 3; caja en la 1 y la 5 |
-| Son vallenato | `sonv` | 4/4 | 108 | bajo de negra con puntillo, corchea y dos negras; la caja carga los tiempos flojos |
+| Merengue vallenato | `merenguev` | 6/8 | 118 | bajo en corcheas 1, 2, 3 y 5; guacharaca con acento en la 1 y la 3; la caja fondea en la 1 y contesta en la 3 y la 5 |
+| Son vallenato | `sonv` | 4/4 | 108 | bajo de negra con puntillo, corchea y dos negras; la caja fondea después del 2 y los quemados contestan |
 | Bachata | `bachata` | 4/4 | 126 | requinto punteado también en el verso, segunda a contratiempo, bongó derecho y majao en el coro |
 | Corrido tumbado | `tumbado` | 3/4 | 148 | requinto a dos voces, contrabajo, trombones en el coro y cajón suave; casi sin percusión |
 
 - **La caja vallenata no existía** en el estudio. `js/baterias/vallenata.mp3` se fabrica con `herramientas/vallenata.py` a partir del alegre que ya había (CC0). Cuatro golpes: abierto, quemado, fondo y canto. No es la grabación de una caja de verdad.
 - **Afrobeats:** batería «Club», bombo en el 1 y después del 3, shekere, yembé y tambor hablador con medida. En la banda la percusión sube unos 8 decibeles y todo el conjunto 2. **Las canciones que ya estaban en afrobeats también cambian.**
 - `sigue: 1` en `orquesta.js`: el adorno toca también debajo del verso. Lo usa la bachata.
-- **Fuentes.** Paseo, merengue y son: trabajos de grado de la USFQ, la Pedagógica Nacional, la UIS y la Reformada. De ahí salen el bajo, el tempo, la guacharaca y los acentos. Los golpes exactos de la caja están solo en dibujos que no se pudieron abrir: esa parte se armó con los acentos descritos. Bachata: las lecciones de Rocksmith. Corrido tumbado: notas de género, tempo y compás. Afrobeats: guía de producción. Ningún acorde ni melodía sale de una canción.
+- **Fuentes.** Paseo, merengue y son: trabajos de grado de la USFQ, la Pedagógica Nacional, la UIS y la Reformada. De ahí salen el bajo, el tempo, la guacharaca y los acentos. Los golpes de la caja salen de las partituras de dos trabajos de la Universidad Pedagógica Nacional: el paseo (canteo, fondeo, dos quemados, canteo, dos quemados y silencio), y el merengue y el son, que siguen la transcripción de Egberto Bermúdez. El merengue está escrito de a dos y aquí se llevó a 6/8. El remate y los golpes abiertos del coro son nuestros. Bachata: las lecciones de Rocksmith. Corrido tumbado: notas de género, tempo y compás. Afrobeats: guía de producción. Ningún acorde ni melodía sale de una canción.
 
 **Medido.** Cada banda completa queda entre -17,8 y -18,7 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 
