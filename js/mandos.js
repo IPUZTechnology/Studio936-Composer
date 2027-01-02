@@ -106,10 +106,10 @@ body:is(#s936deck,*) .s936util>#langBtn{order:1}body:is(#s936deck,*) .s936util>#
 }
 /* Celular acostado: solo la pletina y la canción. */
 @media (max-width:1050px) and (max-height:500px){body.s936-chart-stage:is(#s936deck,*) header .song-center,body.s936-chart-stage:is(#s936deck,*) header .tempo-zone.tempo-zone{display:none!important}}
-/* Las partes y el cambio de vista van primero; las figuras bajan a su renglón. */
+/* Las partes, en su propio renglón: con Sintetizador, Loops y Energía al lado no cabía ninguna. Después los botones y las figuras. */
 @media (max-width:900px){
   body.s936-chart-stage .s936-ch-head{flex-wrap:wrap!important;row-gap:6px!important}
-  body.s936-chart-stage .s936-ch-head .s936sc{flex:1 1 0!important}
+  body.s936-chart-stage .s936-ch-head .s936sc{flex:1 1 100%!important}
   body.s936-chart-stage .s936-ch-head .s936-ch-inst-wrap{flex:none!important;margin-left:auto!important}
   body.s936-chart-stage .s936-ch-head .s936pg-toolbar{order:2;max-width:100%;overflow-x:auto;scrollbar-width:none}
 }

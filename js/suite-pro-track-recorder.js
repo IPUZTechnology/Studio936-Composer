@@ -569,8 +569,12 @@
     }
   }
 
+  // Las partes se dibujan una por una, y cada una cree ser la última hasta que llega la que sigue: al terminar se corrige.
+  let lastWait = 0;
+  const lastSoon = () => { if (!lastWait) lastWait = setTimeout(() => { lastWait = 0; document.querySelectorAll('.s936tr-lanetrack').forEach(t => { const i = trackInfo(t); if (t.classList.contains('is-last') !== (i.max > 0 && restOf(i.key) > 0)) fillTrack(t); }); }, 0); };
   function fillTrack(track) {
     const i = trackInfo(track), takes = listTakesForSection(i.key).filter(t => takeInstrument(t) === i.instrument);
+    track.classList.toggle('is-last', i.max > 0 && restOf(i.key) > 0); lastSoon();
     track.querySelectorAll('.s936tr-clipbox:not(.is-recording-live)').forEach(b => b.remove());
     if (isPlayer(i.instrument)) { drawPlayer(track, i, takes); if (i.max > 0) { track.style.setProperty('width', i.max + 'px', 'important'); track.style.flexShrink = '0'; } return; }
     const live = track.querySelector('.is-recording-live'), empty = !takes.some(t => visibleClips(t).length) && !live;
@@ -619,7 +623,7 @@
     box._clip = s; box.style.backgroundColor = LANE_COLORS[kindOf(i.instrument)] || LANE_COLORS.otro;
     box.style.opacity = laneOpacity(getLaneState(i.key, i.instrument), i.instrument);
     box.title = 'Arrastra para mover · Doble clic para partir · Clic derecho para cortar, copiar y pegar';
-    const lay = (p, d) => { box.style.left = Math.round(p * i.px) + 'px'; box.style.width = Math.max(8, Math.round(d * i.px)) + 'px'; };
+    const most = track.classList.contains('is-last') ? i.max / i.px + REST : Infinity, lay = (p, d) => { box.style.left = Math.round(p * i.px) + 'px'; box.style.width = Math.max(8, Math.round(Math.min(d, most - p) * i.px)) + 'px'; }; // se ve hasta donde suena
     lay(pos, dur); canvas.className = 's936tr-clip-wave'; box.appendChild(canvas);
     let buffer = null;
     const paint = (c) => { if (buffer) drawSlice(canvas, buffer, c, Math.max(8, Math.round((c.endSec - c.startSec) * i.px))); };
@@ -631,12 +635,12 @@
       h.addEventListener('pointerdown', (e) => {
         if (e.button) return; e.stopPropagation(); e.preventDefault(); pickClip(i.key, take, clip);
         const x0 = e.clientX, all = buffer ? buffer.duration : Number(take.durationSec) || clip.endSec; let next = null;
-        const edge = side === 'left' ? pos : pos + dur;
+        const edge = side === 'left' ? pos : Math.min(pos + dur, most), over = pos + dur - edge;
         followPointer(e, (ev) => {
           const d = snap(track, (edge * i.px) + ev.clientX - x0, box) / i.px - edge;
           next = { ...clip };
           if (side === 'left') { const m = Math.max(-clip.startSec, -pos, Math.min(dur - 0.1, d)); next.startSec = clip.startSec + m; next.bar = (pos + m) / i.spb; lay(pos + m, dur - m); }
-          else { next.endSec = Math.max(clip.startSec + 0.1, Math.min(all, clip.endSec + d)); lay(pos, next.endSec - clip.startSec); }
+          else { next.endSec = Math.max(clip.startSec + 0.1, Math.min(all, clip.endSec - over + d)); lay(pos, next.endSec - clip.startSec); }
           paint(next);
         }, () => { if (next) editTake(i.key, take.id, t => { t.clips = t.clips.map(c => c.id === clip.id ? next : c); }); });
       });
@@ -850,13 +854,13 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   }
   // ── Exportar (js/exportar.js) ── Cada canal con lo suyo, puesto en el tiempo y con el volumen, el lado y los silencios de la mezcla.
   // spans: las partes en orden, { key, at, dur }. Quien arma el audio pide cada grabación con getTakeBuffer.
-  // everything: también los que están en silencio, parejos (para oírlos y sacar los acordes).
-  function songLanes(spans, everything) {
+  // rest: lo que pasa del final de la canción también sale (REST). everything: también los que están en silencio, parejos (para oírlos y sacar los acordes).
+  function songLanes(spans, everything, rest) {
     const was = [only, practiceMix]; only = practiceMix = null;
     try {
-      const spb = barSec(), level = (id) => ({ gain: everything ? 1 : computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
+      const end = rest && spans[spans.length - 1], spb = barSec(), level = (id) => ({ gain: everything ? 1 : computeRealGain('', id), pan: Number(getLaneState('', id).pan) || 0 }), out = [];
       lanesOfSong().forEach((id) => {
-        const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(c.endSec - c.startSec, s.dur - pos) }; }))).filter((h) => h.dur > .01);
+        const { gain, pan } = level(id), hits = !(gain > 0) ? [] : spans.flatMap((s) => listTakesForSection(s.key).filter((t) => takeInstrument(t) === id).flatMap((take) => visibleClips(take).map((c) => { const pos = clipPos(take, c, spb, markOf(s.key)?.at ?? s.at); const len = c.endSec - c.startSec, most = s.dur - pos + (s === end ? REST : 0); return { take, at: s.at + pos, from: c.startSec, dur: Math.min(len, most), fade: s === end && len > most ? FADE : 0 }; }))).filter((h) => h.dur > .01);
         joinSeams(hits.map((h) => Object.assign(h, { a: h.at, z: h.at + h.dur, in: seamOf(h.take, h.from).from, src: seamOf(h.take, 0).src }))); if (hits.length) out.push({ id, label: infoOf(id).label, gain, pan, hits, fx: getLaneState('', id).fx });
       });
       const beat = spb / N(), P = window.Studio936Pentagram, words = !P ? [] : spans.flatMap((s) => P.getNotes(s.key).map((n) => ({ midi: n.midi, at: s.at + (n.bar * N() + n.beat) * beat, dur: n.duration * beat, end: s.at + s.dur, word: n.syllable || '' })).filter((n) => n.at < n.end - .01)).sort((a, b) => a.at - b.at);
@@ -1634,6 +1638,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-lanemenu-row input[type=range]{width:120px;accent-color:#5be8c9;margin:0;}
       .s936tr-lanemore-wrap{position:relative;flex-shrink:0;}
       .s936tr-lanetrack{height:54px;border-radius:4px;cursor:default;flex:1;min-width:0;position:relative;overflow:hidden;}
+      .s936tr-lanetrack.is-last{overflow:visible;}
       .s936tr-clipbox{position:absolute;top:0;height:100%;border-radius:5px;overflow:hidden;box-sizing:border-box;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;user-select:none;font-size:.68rem;color:#fff;}
       .s936tr-clipbox.is-picked{opacity:1 !important;box-shadow:inset 0 0 0 2px #fff;}
       .s936tr-clipbox.is-moving{opacity:.25 !important;}
@@ -1658,7 +1663,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       .s936tr-live-wave{position:absolute;top:0;left:0;height:100%;pointer-events:none;}
       .s936tr-live-timerlabel{position:absolute;right:6px;bottom:4px;font-size:.62rem;font-weight:700;color:rgba(255,255,255,.92);text-shadow:0 1px 2px rgba(0,0,0,.6);z-index:6;pointer-events:none;white-space:nowrap;}
       .s936tr-laneadd{display:flex;align-items:flex-start;gap:6px;width:248px;box-sizing:border-box;margin-top:2px;}
-      .s936tr-laneaddbtn{width:20px;height:20px;padding:0;border-radius:50%;border:1px solid rgba(91,232,201,.35);background:rgba(91,232,201,.1);color:#5be8c9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:11px;line-height:1;}
+      .s936tr-laneaddbtn{flex:none;width:36px;height:36px;margin-left:10px;padding:0;border-radius:50%;border:1px solid rgba(91,232,201,.35);background:rgba(91,232,201,.1);color:#5be8c9;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;line-height:1;}
       .s936tr-lanepicker{display:none;flex:1;background:#0d1a1a;border:1px solid rgba(91,232,201,.3);border-radius:8px;padding:3px;gap:2px;z-index:20;flex-wrap:wrap;box-sizing:border-box;min-width:0;box-shadow:0 8px 24px rgba(0,0,0,.5);}
       .s936tr-lanepicker .s936tr-addplayer{width:100%;height:34px;margin-bottom:3px;padding:0 8px;background:#26e8e0;color:#04211f;font:700 13px/1 Inter,system-ui,sans-serif;border-radius:7px}.s936tr-lanepicker .s936tr-addplayer:hover{background:#74f5ef}.s936tr-addlabel{display:flex;width:100%;padding:3px 4px;color:#a9bcb8;font:500 12px/1 Inter,system-ui,sans-serif}
       .s936tr-lanetrack.is-player{background:none!important}
@@ -1817,10 +1822,11 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   let playingSources = [];
   let currentPlaybackSection = null;
 
-  function stopSources() { playingSources.splice(0).forEach(src => { try { src.stop(); } catch (_) {} }); stopGuide(); stopPlayers(); }
-  function stopSyncedPlayback() {
+  // rest: la canción llegó sola a su final, y lo que pasa del último compás termina de sonar.
+  function stopSources(rest) { const all = playingSources; playingSources = rest ? all.filter(src => src.s936Rest) : []; all.forEach(src => { if (!playingSources.includes(src)) try { src.stop(); } catch (_) {} }); stopGuide(); stopPlayers(); }
+  function stopSyncedPlayback(rest) {
     const ended = playRun && playRun.onEnd;
-    playRun = null; currentPlaybackSection = null; stopSources();
+    playRun = null; currentPlaybackSection = null; stopSources(rest);
     if (ended) ended();
   }
   // Las tomas suenan donde se ven: en su sección y en su compás, en toda la canción.
@@ -1847,6 +1853,10 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     Object.values(by).forEach(l => { l.sort((x, y) => x.a - y.a); l.forEach((h, i) => { const n = l[i + 1]; if (n && Math.abs(n.a - h.z) < 0.002 && Math.abs(n.in - h.in - (h.z - h.a)) < 0.002) { h.tied = true; n.held = true; } }); });
     return hits;
   }
+  // La última nota no se corta donde termina el último compás: lo grabado sigue sonando hasta REST segundos más, y si todavía seguía se va apagando.
+  // Solo en la última parte: en las demás, ahí mismo empieza lo de la parte que sigue.
+  const REST = 3, FADE = 1;
+  const restOf = (key) => { const l = window.Studio936Pentagram?.parts?.() || songMarks(); return l.length && l[l.length - 1].key === key ? REST : 0; }; // las partes de la canción, no las que ya se dibujaron
   function schedulePlayback() {
     const run = playRun, ctx = getPlaybackAudioCtx(), spb = barSec();
     if (!run || !ctx) return;
@@ -1854,8 +1864,9 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     // Una grabación no se puede tocar más lenta: en práctica lenta solo suenan los músicos y la guía.
     if ((chartApi().practice?.rate() || 1) < 1) return;
     const moved = !!chartApi().practice?.tone?.(); // en otro tono, de lo grabado solo sirve la batería
+    const end = run.spans[run.spans.length - 1], room = (span) => span.dur + (span === end ? restOf(span.key) : 0);
     const hits = joinSeams(run.spans.flatMap(span => { const mark = markOf(span.key); return listTakesForSection(span.key).flatMap(take => visibleClips(take).map(clip => {
-      const pos = clipPos(take, clip, spb, mark ? mark.at : span.at), dur = Math.min(clip.endSec - clip.startSec, span.dur - pos);
+      const pos = clipPos(take, clip, spb, mark ? mark.at : span.at), dur = Math.min(clip.endSec - clip.startSec, room(span) - pos);
       return { span, clip, a: span.at + pos, z: span.at + pos + dur, from: clip.startSec, take, in: seamOf(take, clip.startSec).from, src: takeInstrument(take) + '/' + seamOf(take, 0).src };
     })); }));
     run.spans.forEach(span => listTakesForSection(span.key).forEach(take => {
@@ -1867,7 +1878,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
         const out = window.Studio936Pedales?.tap(ctx, instrument, bus, run.only ? 'solo ' : '') || bus; // sus pedales, antes del volumen y del lado
         visibleClips(take).forEach(clip => {
           const pos = clipPos(take, clip, spb, mark ? mark.at : span.at);
-          let when = run.t0 + span.at + pos, from = clip.startSec, dur = Math.min(clip.endSec - clip.startSec, span.dur - pos, buffer.duration - from);
+          let when = run.t0 + span.at + pos, from = clip.startSec, whole = Math.min(clip.endSec - clip.startSec, buffer.duration - from), dur = Math.min(whole, room(span) - pos);
+          const fades = dur < whole - 0.01 && room(span) > span.dur;
           const late = ctx.currentTime + 0.005 - when;
           if (late > 0) { when += late; from += late; dur -= late; }
           if (!(dur > 0.01)) return;
@@ -1875,8 +1887,8 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
           source.buffer = buffer; source.connect(edge); edge.connect(out);
           const seam = hits.find(h => h.span === span && h.clip.id === clip.id && h.take.id === take.id && h.from === clip.startSec) || {};
           if (seam.held && late <= 0) edge.gain.setValueAtTime(1, when); else { edge.gain.setValueAtTime(0, when); edge.gain.linearRampToValueAtTime(1, when + f); }
-          if (!seam.tied) { edge.gain.setValueAtTime(1, when + dur - f); edge.gain.linearRampToValueAtTime(0, when + dur); }
-          source.start(when, from, dur); playingSources.push(source);
+          if (!seam.tied) { edge.gain.setValueAtTime(1, when + dur - (fades ? Math.min(FADE, dur / 2) : f)); edge.gain.linearRampToValueAtTime(0, when + dur); }
+          source.start(when, from, dur); source.s936Rest = when + dur > run.t0 + span.at + span.dur + 0.01; playingSources.push(source);
           source.onended = () => { edge.disconnect(); playingSources = playingSources.filter(q => q !== source); };
         });
       });
@@ -1923,7 +1935,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
   window.addEventListener('studio936:chart-practice-loop', () => { if (playRun && playRun.detail) startSyncedPlayback(playRun.detail.again || playRun.detail); markTape(); });
   // Mientras se graba, la canción arrancó (se prendió ● y después ▶) o volvió a empezar: desde aquí lo grabado va en otro lugar.
   function markTape() { const m = tape && songClock(); if (!m) return; if (!tape.marks.length) recordStartSongSec = m.song; tape.marks.push(m); }
-  window.addEventListener('studio936:chart-practice-stop', () => { stopSyncedPlayback(); stopPlayhead(); });
+  window.addEventListener('studio936:chart-practice-stop', (e) => { stopSyncedPlayback(!!e.detail?.ended); stopPlayhead(); });
 
   // Cambio 514: al elegir una sección distinta arriba (sin darle Play),
   // el playhead se ubica ahí como referencia visual, quieto — no arranca
@@ -2356,7 +2368,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
       const f = document.createElement('button'); f.type = 'button'; f.title = 'Traer archivo: audio o MIDI'; f.setAttribute('aria-label', 'Traer archivo'); f.textContent = '📂';
       f.onclick = (e) => { e.stopPropagation(); picker.style.display = 'none'; window.Studio936Traer.open({ key: sectionKey }); }; picker.appendChild(f);
     }
-    addBtn.onclick = (e) => { e.stopPropagation(); picker.style.display = picker.style.display === 'none' ? 'flex' : 'none'; };
+    addBtn.onclick = (e) => { e.stopPropagation(); picker.style.display = picker.style.display === 'none' ? 'flex' : 'none'; if (picker.style.display === 'flex') picker.scrollIntoView({ block: 'nearest' }); };
     wrap.append(addBtn, picker);
     return wrap;
   }

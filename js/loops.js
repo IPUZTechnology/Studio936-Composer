@@ -236,7 +236,7 @@
   const audiosDe = (p) => (Array.isArray(p?.orquesta?.loops) ? p.orquesta.loops : []).map((l) => l?.audio).filter(esAudio);
 
   // ── La puerta de la pantalla ──
-  const V = '?v=1'; let loading = null, isOpen = false, back = null;
+  const V = '?v=2'; let loading = null, isOpen = false, back = null;
   const load = () => loading || (loading = new Promise((ok, no) => { const css = document.createElement('link'), js = document.createElement('script'); css.rel = 'stylesheet'; css.href = 'loops/loops.css' + V; js.src = 'loops/app.js' + V; css.onload = () => document.head.append(js); js.onload = ok; css.onerror = js.onerror = () => { css.remove(); js.remove(); loading = null; no(new Error('red')); }; document.head.append(css); }));
   async function open() { if (isOpen) return; isOpen = true; back = document.activeElement; try { await load(); if (isOpen) root.Studio936LoopsApp.open(); } catch (_) { isOpen = false; T()?.say?.('No pude abrir esta parte. Revisa el internet y prueba otra vez.'); } }
   function close() { if (!isOpen) return; isOpen = false; root.Studio936LoopsApp?.close(); if (back?.isConnected) back.focus({ preventScroll: true }); back = null; }
