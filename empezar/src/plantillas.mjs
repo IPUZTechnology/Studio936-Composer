@@ -22,6 +22,10 @@ const FORMAS = {
 FORMAS.gaitas = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Gaitas', 8, 'c'] : p));
 FORMAS.andina = [['intro', 'Introducción', 4, 'intro'], ['verse', 'Primera parte', 8, 'a'], ['chorus', 'Segunda parte', 8, 'b'], ['solo', 'Interludio', 8, 'c'], ['verse2', 'Primera parte 2', 8, 'a'], ['chorus2', 'Final', 8, 'b']];
 FORMAS.norte = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Acordeón', 8, 'c'] : p));
+// Con acordeón y con dos guitarras. El corrido tumbado va en compases de tres, cortos: por eso sus partes llevan el doble.
+FORMAS.vallenato = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Acordeón', 8, 'c'] : p));
+FORMAS.bachata = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Mambo', 8, 'c'] : p));
+FORMAS.tumbado = [['intro', 'Intro', 8, 'intro'], ['verse', 'Verso', 16, 'a'], ['chorus', 'Coro', 16, 'b'], ['solo', 'Requinto', 8, 'intro'], ['verse2', 'Verso 2', 16, 'a'], ['chorus2', 'Coro final', 16, 'b'], ['outro', 'Cierre', 8, 'fin']];
 FORMAS.popular = FORMAS.son.map((p) => (p[0] === 'solo' ? ['solo', 'Requinto', 8, 'c'] : p));
 
 const SON = ['Verso', 'Coro'], TEMA = ['Tema A', 'Tema B'], PISTA = ['Golpe', 'Respiro'], PARTES = ['Primera parte', 'Segunda parte'];
@@ -32,13 +36,21 @@ export const PLANTILLAS = {
   salsa: { arte: ['lluvia', 'fuego'], tono: [9, 1], dice: 'Piano en tumbao, metales y coro que responde', forma: 'son', ver: SON, intro: 'Am | Dm | E7 | Am', a: 'Am | Dm | G7 | C | F | Bm7b5 | E7 | E7', b: 'Am | G | F | E7 x2', c: 'Am | Dm | E7 | Am x2', fin: 'Am | Dm | E7 | Am' },
   // Tónica y dominante, como se toca con gaitas; el coro sube al cuarto grado.
   cumbia: { arte: ['rio', 'menta'], tono: [2, 1], dice: 'Tambores, gaita y acordeón', forma: 'gaitas', ver: SON, intro: 'Dm | Dm | A7 | Dm', a: 'Dm | A7 | A7 | Dm x2', b: 'Gm | Dm | A7 | Dm x2', c: 'Dm | Dm | A7 | A7 | A7 | A7 | Dm | Dm', fin: 'Gm | Dm | A7 | Dm' },
+  // Los tres vallenatos. El paseo, en mayor y con el coro en el cuarto grado; el merengue, en menor; el son, de dos acordes y sin afán.
+  vallenato: { arte: ['sol', 'atardecer'], tono: [10, 0], dice: 'Acordeón, caja y guacharaca: el vallenato más cantado', forma: 'vallenato', ver: SON, intro: 'Eb | Bb | F7 | Bb', a: 'Bb | Bb | F7 | F7 | F7 | F7 | Bb | Bb7', b: 'Eb | Eb | Bb | Gm | Cm | F7 | Bb | Bb', c: 'Bb | F7 | F7 | Bb | Eb | Bb | F7 | Bb', fin: 'Eb | Bb | F7 | Bb' },
+  merenguev: { arte: ['rio', 'atardecer'], tono: [7, 1], dice: 'En 6/8: el vallenato que galopa, distinto del dominicano', forma: 'vallenato', ver: SON, intro: 'Cm | Gm | D7 | Gm', a: 'Gm | Gm | D7 | D7 | Cm | D7 | Gm | Gm', b: 'Bb | F7 | F7 | Bb | Cm | Gm | D7 | Gm', c: 'Gm | D7 | D7 | Gm | Cm | Gm | D7 | Gm', fin: 'Cm | Gm | D7 | Gm' },
+  sonv: { arte: ['rio', 'cafe'], tono: [5, 0], dice: 'Vallenato despacio: la caja carga y el acordeón canta', forma: 'vallenato', ver: SON, intro: 'F | C7 | C7 | F', a: 'F | F | C7 | C7 | C7 | C7 | F | F', b: 'Bb | F | C7 | F x2', c: 'F | C7 | C7 | F | Bb | F | C7 | F', fin: 'Bb | F | C7 | F' },
   // El tema B abre en el cuarto grado y pasa a menor (fa, fa menor), que es el suspiro del bolero.
   bolero: { arte: ['mar', 'oceano'], tono: [0, 0], dice: 'Lento, con guitarra, cuerdas y trompeta con sordina', forma: 'tema', ver: TEMA, intro: 'Cmaj7 | Am7 | Dm7 | G7', a: 'Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 | G7', b: 'Fmaj7 | Fm6 | Em7 | A7 | Dm7 | Fm6 | C | G7', fin: 'Cmaj7 | Am7 | Dm7 | G7 | Em7 | A7 | Dm7 G7 | C6' },
+  // Menor con dominante, y un coro que sale al relativo mayor antes de volver a sufrir.
+  bachata: { arte: ['guitarra', 'neon'], tono: [4, 1], dice: 'Requinto que no para, bongó, güira y bajo', forma: 'bachata', ver: SON, intro: 'Em | C | D | B7', a: 'Em | C | D | G | Am | Em | C | B7', b: 'Am | D7 | G | C | Am | B7 | Em | Em', c: 'Em | Am | D | G | C | Am | B7 | Em', fin: 'Am | Em | B7 | Em' },
   bossa: { arte: ['cordillera', 'atardecer'], tono: [5, 0], dice: 'Guitarra suave y acordes de jazz', forma: 'tema', ver: TEMA, intro: 'Gm7 | C7 | Fmaj7 | D7', a: 'Fmaj7 | D7 | Gm7 | C7 | Am7 | D7 | Gm7 | C7', b: 'Bbmaj7 | Bbm6 | Am7 | D7 | Gm7 | Bbm6 | Fmaj7 | C7', fin: 'Fmaj7 | D7 | Gm7 | C7 | Am7 | D7 | Gm7 C7 | Fmaj7' },
   reggae: { arte: ['sol', 'selva'], tono: [7, 0], dice: 'Bajo grande y guitarra a contratiempo', forma: 'cancion', ver: SON, intro: 'G | C | G | D', a: 'G | C | G | D x2', pre: 'Am | C | D | D', b: 'Em | C | G | D x2', c: 'Am | Bm | C | D' },
   dembow: { arte: ['ciudad', 'neon'], tono: [9, 1], dice: 'Ritmo de reguetón, para rapear o cantar', forma: 'cancion', ver: SON, intro: 'Am | F | C | G', a: 'Am | F | C | G x2', pre: 'Dm | Dm | Em | Em', b: 'F | G | Em | Am x2', c: 'Dm | Am | F | E7' },
   // De tónica y dominante, cuatro compases en cada una, como los corridos; el coro abre en el cuarto grado.
   nortena: { arte: ['ruta', 'atardecer'], tono: [7, 0], dice: 'Acordeón, bajo sexto y contrabajo, para corridos', forma: 'norte', ver: SON, intro: 'C | G | D7 | G', a: 'G | G | G | D7 | D7 | D7 | D7 | G', b: 'C | C | G | G | D7 | D7 | G | G', c: 'G | G | D7 | D7 | D7 | D7 | G | G', fin: 'C | G | D7 | G' },
+  // Dos compases de tres por acorde. El verso da vueltas sin cerrar; el coro cae en la dominante.
+  tumbado: { arte: ['ruta', 'noche'], tono: [4, 1], dice: 'En 3/4, sin batería: requinto, guitarra, tololoche y trombones', forma: 'tumbado', ver: SON, intro: 'C | C | D | D | Em | Em | B7 | B7', a: 'Em | Em | D | D | C | C | G | G | Am | Am | Em | Em | D | D | B7 | B7', b: 'C | C | D | D | G | G | Em | Em | C | C | D | D | B7 | B7 | Em | Em', fin: 'C | C | B7 | B7 | Em | Em | Em | Em' },
   // El verso sufre en menor; el coro pasa por el relativo mayor y vuelve a caer.
   despecho: { arte: ['guitarra', 'cereza'], tono: [9, 1], dice: 'Popular colombiana: requinto, trompetas y cuerdas', forma: 'popular', ver: SON, intro: 'Dm | Am | E7 | Am', a: 'Am | Am | Dm | Dm | E7 | E7 | Am | Am', b: 'Dm | G7 | C | F | Dm | Am | E7 | Am', c: 'Dm | Am | E7 | Am x2', fin: 'Dm | Am | E7 | Am' },
   // Los dos andinos: la primera parte en menor y la segunda se abre al relativo mayor antes de volver.

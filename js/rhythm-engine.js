@@ -126,6 +126,26 @@ window.Studio936Rhythms = {
         label:'Despecho', swing:0, bass:[0,8], chord:[4,12], ghost:[6,14], arp:false,
         help:'Despecho: música popular colombiana. Bajo y guitarra derechos, requinto que contesta a dos voces y trompetas en el coro.'
     },
+    vallenato:{
+        label:'Paseo vallenato', swing:0, bass:[0,4,12], chord:[2,6,10,14], ghost:[], arp:false,
+        help:'Paseo vallenato: el bajo cae en el uno, el dos y el cuatro, y calla en el tres. Caja, guacharaca y un acordeón que contesta.'
+    },
+    sonv:{
+        label:'Son vallenato', swing:0, bass:[0,6,8,12], chord:[4,6,12,14], ghost:[], arp:false,
+        help:'Son vallenato: más lento que el paseo. La caja carga en el dos y en el cuatro, y el acordeón canta notas largas.'
+    },
+    bachata:{
+        label:'Bachata', swing:0, bass:[0,6,8,12], chord:[2,4,6,10,14], ghost:[], arp:false,
+        help:'Bachata: el requinto toca ocho corcheas por compás, la segunda guitarra contesta y el bongó cae grave en el cuatro. En el coro la güira solo marca los tiempos.'
+    },
+    merenguev:{
+        label:'Merengue vallenato', swing:0, bass:[0,2,4,8], chord:[2,4,8,10], ghost:[], arp:false,
+        help:'Merengue vallenato, en 6/8: no es el dominicano. El bajo toca las tres primeras corcheas y la quinta.'
+    },
+    tumbado:{
+        label:'Corrido tumbado', swing:0, bass:[0], chord:[4,8], ghost:[10], arp:false,
+        help:'Corrido tumbado, en 3/4 y sin batería: tololoche en el uno, guitarra en el dos y el tres, requinto de acero y trombones en el coro.'
+    },
     // Los dos de tres tiempos: doce pasos por compás (js/compas.js).
     bambuco:{
         label:'Bambuco', swing:0, bass:[4,8], chord:[2,6,10], ghost:[], arp:false,

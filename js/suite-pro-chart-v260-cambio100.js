@@ -507,9 +507,9 @@ window.Studio936SuiteProChart = (() => {
     if (style === "blues") return step16 % 6 === 0 ? fifth : root;
     if (style === "bossa") return (step16 === 0 || step16 === 8) ? root : fifth;
     if (style === "funk") return (step16 === 6 || step16 === 14) ? fifth : root;
-    if (style === "bolero" || style === "despecho") return step16 === 8 ? fifth : root;
+    if (style === "bolero" || style === "despecho" || style === "bachata" || style === "sonv") return step16 === 8 ? fifth : root;
     if (style === "salsa") return (step16 === 7 || step16 === 14) ? fifth : (step16 === 10 ? octave : root);
-    if (style === "cumbia" || style === "nortena") return (step16 === 4 || step16 === 12) ? fifth : root;
+    if (style === "cumbia" || style === "nortena" || style === "vallenato") return (step16 === 4 || step16 === 12) ? fifth : root;
     if (style === "reggae") return step16 === 8 ? fifth : root;
     return root;
   }

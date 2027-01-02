@@ -69,7 +69,7 @@
     swing: { golpe: [[0, .65], [4, .85], [8, .65], [12, .85], [14, .4, 1]], solo: [[0, [0], .85], [4, [2, 3], .65], [8, [1], .8], [12, [2, 3], .65], [14, [2], .5]] },
     reggae: { golpe: [[4, .85], [12, .85]], solo: [[0, [0], .8], [4, [2, 3], .7], [8, [1], .7], [12, [2, 3], .7]] }
   };
-  const FAMILIA = { rock: 'rock', metal: 'rock', ballad: 'lento', bolero: 'lento', despecho: 'lento', dubstep: 'lento', techno: 'lento', cumbia: 'contratiempo', nortena: 'contratiempo', salsa: 'sincopa', bossa: 'sincopa', dembow: 'sincopa', afrobeats: 'sincopa', afrohouse: 'sincopa', funk: 'sincopa', jazz: 'swing', blues: 'swing', reggae: 'reggae' };
+  const FAMILIA = { rock: 'rock', metal: 'rock', ballad: 'lento', bolero: 'lento', despecho: 'lento', dubstep: 'lento', techno: 'lento', cumbia: 'contratiempo', nortena: 'contratiempo', vallenato: 'contratiempo', bachata: 'contratiempo', sonv: 'lento', salsa: 'sincopa', bossa: 'sincopa', dembow: 'sincopa', afrobeats: 'sincopa', afrohouse: 'sincopa', funk: 'sincopa', jazz: 'swing', blues: 'swing', reggae: 'reggae' };
   // Qué toca en esta semicorchea: [{ midi, off, dur (en semicorcheas), vel }]. fresh: el acorde acaba de cambiar y tiene que oírse.
   function hand(inst, style, step, notes, fresh, bar) {
     const M = MANO[FAMILIA[style] || 'recto'], v = form(notes), solo = inst === 'tipleSolo', list = solo ? M.solo : bar % 2 && M.otro || M.golpe; let h = list.find((x) => x[0] === step);

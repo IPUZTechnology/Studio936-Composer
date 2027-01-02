@@ -49,6 +49,11 @@ window.Studio936DrumPatterns = (() => {
     ["deephouse","Deep House"],
     ["afrohouse","Afro House"],
     ["afrobeats","Afrobeats"],
+    ["vallenato","Paseo vallenato"],
+    ["merenguev","Merengue vallenato"],
+    ["sonv","Son vallenato"],
+    ["bachata","Bachata"],
+    ["tumbado","Corrido tumbado"],
     ["dembow","Reguetón"]
   ];
 

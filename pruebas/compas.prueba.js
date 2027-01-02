@@ -1,7 +1,7 @@
 // node pruebas/compas.prueba.js — en cuánto cuenta la canción: 4/4 como siempre, 3/4 en el pasillo y 6/8 en el bambuco.
 const assert = require('assert'); global.window = global; const C = require('../js/compas.js'), R = require('../js/ritmos.js'), O = require('../js/orquesta.js'), A = require('../js/acordes-guia.js'), M = require('../js/mapas-acordes.js'); O.use(A.parse, (n, i) => M.find(n, i, A.parse));
 // Solo dos estilos cuentan de a tres; los demás, y lo que no se conozca, de a cuatro.
-assert.deepStrictEqual(Object.keys(O.BANDS).filter((s) => C.de(s).id !== '4/4').sort(), ['bambuco', 'pasillo', 'pasillolento']); assert.strictEqual(C.de('bambuco').id, '6/8'); assert.strictEqual(C.de('pasillo').id, '3/4'); assert.strictEqual(C.de('').id, '4/4'); assert.strictEqual(C.ahora().id, '4/4');
+assert.deepStrictEqual(Object.keys(O.BANDS).filter((s) => C.de(s).id !== '4/4').sort(), ['bambuco', 'merenguev', 'pasillo', 'pasillolento', 'tumbado']); assert.strictEqual(C.de('bambuco').id, '6/8'); assert.strictEqual(C.de('pasillo').id, '3/4'); assert.strictEqual(C.de('').id, '4/4'); assert.strictEqual(C.ahora().id, '4/4');
 Object.keys(O.BANDS).forEach((s) => assert.strictEqual(O.BANDS[s].pasos || 16, C.de(s).pasos, s)); R.GENRES.forEach((g) => g.variants.forEach((v) => assert.strictEqual(R.pasos(R.preset(g.id, v)), C.de(g.id).pasos, g.id + v)));
 // El tempo: en 6/8 se ve la negra con puntillo; en los otros dos, lo mismo que se guarda.
 const [cuatro, tres, seis] = ['pop', 'pasillo', 'bambuco'].map(C.de); assert.strictEqual(C.vista(95, cuatro), 95); assert.strictEqual(C.vista(130, tres), 130); assert.strictEqual(C.vista(150, seis), 100); assert.strictEqual(C.real(120, seis), 180);

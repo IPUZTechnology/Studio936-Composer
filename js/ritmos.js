@@ -6,8 +6,9 @@
   const PIECES = [['crash', 'Crash'], ['ride', 'Ride'], ['hatOpen', 'Hi-hat abierto'], ['hatClosed', 'Hi-hat'], ['tomHigh', 'Tom alto'], ['tomMid', 'Tom medio'], ['tomLow', 'Tom de piso'], ['snare', 'Redoblante'], ['aro', 'Aro'], ['kick', 'Bombo'],
     ['conga', 'Conga'], ['tumba', 'Tumba'], ['bongo', 'Bongó'], ['cowbell', 'Campana'], ['claves', 'Claves'], ['shaker', 'Maraca'], ['guiro', 'Güiro'], ['tambourine', 'Pandereta'], ['clap', 'Palmas'],
     ['congaQuemado', 'Conga quemada'], ['congaTapada', 'Conga tapada'], ['bongoBajo', 'Bongó hembra'], ['bongoTapado', 'Bongó tapado'], ['timbal', 'Timbal'], ['timbalBajo', 'Timbal bajo'], ['cascara', 'Cáscara'], ['campana', 'Campana de mano'], ['llamador', 'Llamador'], ['alegre', 'Alegre'], ['alegreQuemado', 'Alegre quemado'], ['alegreTapado', 'Alegre tapado'], ['alegreBajo', 'Alegre bajo'], ['tambora', 'Tambora'], ['tamboraPalo', 'Tambora, palo'], ['guacharaca', 'Guacharaca'], ['guacharacaCorta', 'Guacharaca corta'], ['maracon', 'Maracón'], ['cajonGrave', 'Cajón grave'], ['cajonAgudo', 'Cajón seco'], ['cajonSuave', 'Cajón suave'], ['palmaSeca', 'Palma seca'], ['palmaSorda', 'Palma sorda'],
-    ['yembeBajo', 'Yembé grave'], ['yembe', 'Yembé'], ['yembePalmada', 'Yembé palmada'], ['dundun', 'Dundún'], ['sangban', 'Sangbán'], ['kenkeni', 'Kenkení'], ['hierro', 'Campana de hierro'], ['shekere', 'Shékere'], ['agogo', 'Agogó'], ['agogoBajo', 'Agogó bajo'], ['hablador', 'Tambor que habla']];
-  const IDS = PIECES.map((p) => p[0]), KIT = IDS.slice(0, 10), PERC = IDS.slice(10), LATIN = IDS.slice(19, 37), CAJON = IDS.slice(37, 42), AFRICA = IDS.slice(42);
+    ['yembeBajo', 'Yembé grave'], ['yembe', 'Yembé'], ['yembePalmada', 'Yembé palmada'], ['dundun', 'Dundún'], ['sangban', 'Sangbán'], ['kenkeni', 'Kenkení'], ['hierro', 'Campana de hierro'], ['shekere', 'Shékere'], ['agogo', 'Agogó'], ['agogoBajo', 'Agogó bajo'], ['hablador', 'Tambor que habla'],
+    ['cajaAbierto', 'Caja vallenata'], ['cajaQuemado', 'Caja, quemado'], ['cajaFondo', 'Caja, fondo'], ['cajaCanto', 'Caja, canto']];
+  const IDS = PIECES.map((p) => p[0]), KIT = IDS.slice(0, 10), PERC = IDS.slice(10), LATIN = [...IDS.slice(19, 37), ...IDS.slice(-4)], CAJON = IDS.slice(37, 42), AFRICA = IDS.slice(42, -4);
   const KITS = [['studio', 'Acústica'], ['rock', 'Rock'], ['soft', 'Suave'], ['electronic', 'Electrónica'], ['urban', 'Urbana'], ['club', 'Club']], MACHINE = ['electronic', 'urban', 'club'];
   // Fuerzas: g fantasma, o suave, x normal, X fuerte.
   const V = { g: .24, o: .42, x: .68, X: .94 };
@@ -36,7 +37,37 @@
       verso: { hierro: 'o..o..og..o.o..o', dundun: ['........x.x.....', '........x.x...o.'] },
       coro: { hierro: 'x..x..xo..x.x..x', dundun: ['......o.X.x.....', '......o.X.x...x.'], sangban: ['....x.......x...', '....x.......x..x'], agogo: 'x.....x.....x...', agogoBajo: '...x.....x......', yembe: ['..xo......xo....', '..xoo.....xoxoxo'] },
       remate: { yembeBajo: 'X...x...X.......', yembe: '..xox.xo..xoxoxX', yembePalmada: 'X..X..X...X...X.', hablador: '........X...x...' } },
-    // Doce semicorcheas. Bambuco, en 6/8: el chucho marca los dos pulsos y la tambora calla el uno y entra con el bajo, en la tercera y la quinta corchea.
+    // Vallenato. La guacharaca raya larga y dos cortas. En el paseo la caja va en corcheas y descansa en la última: pega en el uno y canta donde el bajo calla, al final del compás.
+    vallenato: {
+      siempre: { guacharaca: 'X.......X.......', guacharacaCorta: '....x.o.....x.o.' },
+      verso: { cajaQuemado: ['X.......o.......', 'X.......o.......', 'X.......o.......', 'X...o...o.......'], cajaCanto: '..o.x.o.........', cajaAbierto: ['..........x.X...', '..........x.X...', '......o...x.X...', '..........x.X...'] },
+      coro: { cajaQuemado: ['X...x...X.......', 'X...x...X.......'], cajaCanto: '..o.............', cajaFondo: '........o.......', cajaAbierto: ['......x...X.X...', '......x...x.X.x.'], conga: '............x.x.', congaTapada: 'o.o...o.o.o.....', campana: 'x.......x.......' },
+      remate: { cajaAbierto: '......x.x.xxX.X.', cajaQuemado: 'X...x........x..' } },
+    // Son vallenato: más lento; la caja carga en el dos y en el cuatro, que son los tiempos flojos.
+    sonv: {
+      siempre: { guacharaca: 'X.......X.......', guacharacaCorta: '....x.o.....x.o.', cajaFondo: '....x.......x...' },
+      verso: { cajaQuemado: 'X.......x.......', cajaCanto: '..o...o...o.....', cajaAbierto: ['..............x.', '......o.......x.'] },
+      coro: { cajaQuemado: 'X.......X.......', cajaCanto: '..o.......o.....', cajaAbierto: ['....X.x.....X.x.', '....X.x.....X.xx'], conga: '............x.x.', campana: 'x.......x.......' },
+      remate: { cajaAbierto: '....x.x...xxX.X.' } },
+    // Bachata: en el verso (derecho) el bongó y la güira llevan las ocho corcheas, agudo en el uno y el tres y grave en el cuatro. En el coro (majao) la güira solo raya los cuatro tiempos.
+    bachata: {
+      siempre: { bongoBajo: ['............X...', '............X...', '............X...', '............X.o.'] },
+      verso: { bongo: 'X...o...X.......', bongoTapado: '..o...o...o...o.', guacharaca: 'x...x...x...x...', guacharacaCorta: '..x...x...x...x.' },
+      coro: { bongo: ['X...X...X.......', 'X...X...X.....x.'], bongoTapado: '..g...g...g.....', guacharaca: 'X...X...X...X...', conga: '............o.x.' },
+      remate: { bongo: 'X...x...X.x...xx' } },
+    // El afrobeats de Nigeria: la batería lleva el bombo y el aro; aquí, lo que la rodea. El shékere pesa en el «y» del dos y del cuatro, y el tambor que habla solo contesta al final.
+    afrobeats: {
+      siempre: { shekere: 'o.g.o.X.o.g.o.X.', yembeBajo: '........x.......', yembe: ['......o.......oo', '...o..o.......ox'] },
+      verso: {}, coro: { agogo: 'x.......x.......', agogoBajo: '......x.......x.', yembePalmada: '....o.......x...', yembe: ['..o...xo......xx', '..o...xo..o..xox'] },
+      remate: { hablador: '..........x..X..' } },
+    // Doce semicorcheas. Merengue vallenato, en 6/8: la guacharaca acentúa la primera y la tercera corchea; la caja, la primera y la quinta.
+    merenguev: {
+      siempre: { guacharaca: 'X...x.......', guacharacaCorta: '..o...x.o.x.' },
+      verso: { cajaQuemado: 'X.....o.....', cajaCanto: '..o.x.....o.', cajaAbierto: ['........X...', '........X...', '........X...', '....o...X.x.'] },
+      coro: { cajaQuemado: 'X.....x.....', cajaCanto: '..o.........', cajaAbierto: ['....x...X.x.', '....x...X.xx'], conga: '........x.x.', campana: 'x.....x.....' }, remate: { cajaAbierto: '....x.x.X.xX' } },
+    // Corrido tumbado, en 3/4: no lleva batería. Un cajón suave marca el dos y el tres, detrás de las guitarras.
+    tumbado: { siempre: { cajonGrave: 'o...........', cajonSuave: '..g.x.g.x.g.' }, coro: { cajonGrave: 'x.........o.', cajonAgudo: '....o...o...' }, remate: { cajonAgudo: '....o...x.x.' } },
+    // Bambuco, en 6/8: el chucho marca los dos pulsos y la tambora calla el uno y entra con el bajo, en la tercera y la quinta corchea.
     bambuco: {
       siempre: { maracon: 'x.o.o.x.o.o.', tambora: ['....x...x...', '....x...x.o.'], tamboraPalo: 'o.....o.....' },
       coro: { tambora: ['....X...x...', '....X...x.x.'], tamboraPalo: 'x.o...x...o.', guacharaca: 'x.....x.....', guacharacaCorta: '..o.x...o.x.' }, remate: { tambora: '....X.x.X.xx' } },
@@ -47,7 +78,7 @@
       siempre: { maracon: 'x...o.o.x...', tambora: 'x...........', tamboraPalo: '......o.x...' },
       coro: { tambora: ['X...........', 'X.........o.'], tamboraPalo: '....o.x.x...', guacharaca: 'x.......x...', guacharacaCorta: '..o.o.x...o.' }, remate: { tambora: 'X.....x.X.x.' } }
   };
-  const DOCE = { bambuco: 1, pasillo: 1, pasillolento: 1 };
+  const DOCE = { bambuco: 1, pasillo: 1, pasillolento: 1, merenguev: 1, tumbado: 1 };
   const linea = (l, bar) => (Array.isArray(l) ? l[bar % l.length] : l), juntas = (id, big, bar) => ({ ...MANOS[id].siempre, ...(big ? MANOS[id].coro : MANOS[id].verso), ...(bar % 4 === 3 ? MANOS[id].remate : null) });
   // Lo que suena en un paso: [[pieza, fuerza]].
   const manos = (id, big, bar, s) => Object.entries(juntas(id, big, bar)).map(([lane, l]) => [lane, V[linea(l, bar)[s]]]).filter((x) => x[1]);
@@ -161,12 +192,29 @@
       Suave: { maracon: 'x...o.o.x...', tambora: 'o.......g...' },
       Normal: listo('pasillo', false, 1),
       Fiesta: listo('pasillo', true, 4) }],
+    ['vallenato', 'Paseo vallenato', { kit: 'soft' }, {
+      Suave: { guacharaca: 'x.......x.......', guacharacaCorta: '....o.o.....o.o.', cajaQuemado: 'x...............', cajaAbierto: '..........o.x...' },
+      Normal: listo('vallenato', false, 4),
+      Parranda: listo('vallenato', true, 4) }],
+    ['merenguev', 'Merengue vallenato', { kit: 'soft', pasos: 12 }, {
+      Suave: { guacharaca: 'x...o.......', guacharacaCorta: '..o...o.o.o.', cajaQuemado: 'x...........', cajaAbierto: '........x...' },
+      Normal: listo('merenguev', false, 4),
+      Parranda: listo('merenguev', true, 4) }],
+    ['sonv', 'Son vallenato', { kit: 'soft' }, {
+      Suave: { guacharaca: 'x.......x.......', guacharacaCorta: '....o.o.....o.o.', cajaQuemado: 'x...............', cajaFondo: '....x.......x...' },
+      Normal: listo('sonv', false, 4),
+      Parranda: listo('sonv', true, 4) }],
+    ['tumbado', 'Corrido tumbado', { kit: 'soft', pasos: 12 }, {
+      Suave: { cajonGrave: 'o...........', cajonSuave: '..g.x.g.x.g.' },
+      Normal: { cajonGrave: 'x.........o.', cajonAgudo: '....o...o...', cajonSuave: '..g...g...g.' },
+      Fuerte: listo('tumbado', true, 4) }],
     ['trap', 'Trap', { kit: 'urban' }, {
       Suave: { kick: 'X.........x.....', snare: '........X.......', hatClosed: H8 },
       Normal: { kick: 'X.....x...X.....X..x......x.....', snare: '........X...............X.......', hatClosed: 'x.o.x.o.x.o.xooox.o.xoo.x.o.xoxo', clap: '........x...............x.......' } }],
-    ['afro', 'Afrobeats', { kit: 'electronic' }, {
-      Suave: { kick: 'x.....x...x.....', aro: '...x..x....x..x.', shaker: H16 },
-      Normal: { kick: 'X..x..x...x..x..', aro: 'x..x..x...x..x..', shaker: H16, conga: '..x...x..x....xx', clap: '........x.......' } }],
+    ['afro', 'Afrobeats', { kit: 'club' }, {
+      Suave: { kick: 'x.........x.....', aro: '...x..x....x..x.', shaker: 'o.g.o.g.o.g.o.g.', shekere: '......o.......o.' },
+      Normal: { kick: 'X.........X...X.X.....x...X.....', aro: '...x..x....x..x.', snare: '............o...', hatClosed: 'o.g.o.x.o.g.o.x.', ...listo('afrobeats', false, 2) },
+      Fuerte: { kick: 'X.....x...X...X.X.....x...X..x..', aro: 'x..x..x...x..x..', clap: '....o.......x...', hatClosed: 'xgogxgogxgogxgog', hatOpen: '..............o.', ...listo('afrobeats', true, 4) } }],
     ['afrohouse', 'Afro house', { kit: 'club' }, {
       Suave: { kick: 'x...x...x...x...', shekere: 'o.x.o.x.o.x.o.x.', kenkeni: '..oo..oo..oo..oo', yembeBajo: 'o.......o.......', yembe: '..oo......oo....', hierro: 'o..o..og..o.o..o' },
       Normal: { kick: FOUR, hatOpen: '..o...o...o...o.', ...listo('afrohouse', false, 4) },
@@ -305,6 +353,7 @@
     if (pasos(p) === 12) { if (p.hits.tambora && !p.hits.kick) return s < (p.fill === 1 ? 8 : 4) ? null : s % 2 ? [] : [[s % 4 ? 'tamboraPalo' : 'tambora', .5 + .45 * s / 11]]; s += 4; } // en tres, el remate es el mismo: los últimos dos tiempos, o el último
     const up = (from) => .5 + .45 * (s - from) / (15 - from), has = (id) => !!p.hits[id];
     // Cada familia remata con lo suyo: el timbal en la salsa, el alegre en la cumbia.
+    if (has('cajaAbierto')) return s < 10 ? null : [[s % 2 ? 'cajaQuemado' : s === 10 ? 'cajaFondo' : 'cajaAbierto', up(8)]];
     if (has('cajonGrave')) return s < 8 ? null : p.swing === 'shuffle' && s % 4 === 3 ? [] : [[s === 8 || s === 14 ? 'cajonGrave' : 'cajonAgudo', up(8)]];
     if (has('cascara') || has('campana')) return s < 10 ? null : [[s === 10 ? 'timbalBajo' : 'timbal', up(8)]];
     if (has('kenkeni')) return s < 12 ? null : [[s % 2 ? 'yembe' : s === 14 ? 'yembePalmada' : 'yembeBajo', up(8)]];

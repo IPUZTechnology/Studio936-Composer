@@ -1,12 +1,12 @@
 // La banda de la consola: los mismos músicos y ritmos del estudio (js/orquesta.js y js/ritmos.js), tocando en vivo en un plato.
 // Primero qué toca cada quien en cada semicorchea (sin sonido: se prueba en pruebas/banda.prueba.mjs) y después el sonido.
 export const GROUPS = [
-  ['Latinos', 38, [['salsa', 'Salsa', 92], ['cumbia', 'Cumbia', 95], ['bolero', 'Bolero', 84], ['bossa', 'Bossa nova', 120], ['dembow', 'Reguetón', 92], ['nortena', 'Norteña', 112], ['despecho', 'Despecho', 120], ['afrobeats', 'Afrobeats', 105]]],
+  ['Latinos', 38, [['salsa', 'Salsa', 92], ['cumbia', 'Cumbia', 95], ['vallenato', 'Paseo vallenato', 140], ['sonv', 'Son vallenato', 108], ['bolero', 'Bolero', 84], ['bachata', 'Bachata', 126], ['bossa', 'Bossa nova', 120], ['dembow', 'Reguetón', 92], ['nortena', 'Norteña', 112], ['despecho', 'Despecho', 120], ['afrobeats', 'Afrobeats', 105]]],
   ['Banda', 350, [['rock', 'Rock', 120], ['metal', 'Metal', 140], ['pop', 'Pop', 108], ['funk', 'Funk', 102], ['jazz', 'Jazz', 130], ['blues', 'Blues', 84], ['ballad', 'Balada', 72], ['reggae', 'Reggae', 78]]],
   ['Electrónica', 185, [['house', 'House', 124], ['deephouse', 'Deep house', 120], ['afrohouse', 'Afro house', 120], ['techno', 'Techno', 130], ['trance', 'Trance', 138], ['eurotrance', 'Eurotrance', 142], ['electro', 'Electro', 128], ['dnb', 'Drum & bass', 170], ['dubstep', 'Dubstep', 140]]],
 ];
 // Los que cuentan de a tres no van en la consola, que mezcla de a cuatro: aquí solo está su tempo, en negras. El bambuco se cuenta a 100 (negra con puntillo).
-const DE_TRES = [['bambuco', 'Bambuco', 150], ['pasillolento', 'Pasillo lento', 86], ['pasillo', 'Pasillo fiestero', 150]];
+const DE_TRES = [['bambuco', 'Bambuco', 150], ['pasillolento', 'Pasillo lento', 86], ['pasillo', 'Pasillo fiestero', 150], ['merenguev', 'Merengue vallenato', 177], ['tumbado', 'Corrido tumbado', 148]];
 const ALL = Object.fromEntries([...GROUPS.flatMap((g) => g[2]), ...DE_TRES].map((s) => [s[0], s]));
 export const nameOf = (id) => ALL[id]?.[1] || id, bpmFor = (id) => ALL[id]?.[2] || 110;
 export const FORCE = ['Suave', 'Normal', 'Fuerte'], ACTS = ['Redoble', 'Corte', 'Subida', 'Final'];
@@ -62,11 +62,11 @@ export function play(b, bar, s, c, O, R) {
   out.push(...band().filter((e) => !(roll && !kit && e.role === 'perc'))); return out;
 }
 // Cómo se ve su onda: cuatro compases, en graves, medios y agudos.
-const LOW = /kick|dundun|yembeBajo|tumba|tambora$|alegreBajo|tomLow/, HIGH = /hat|ride|crash|shaker|guiro|guacharaca|maracon|claves|tambourine|cascara|campana|cowbell|hierro|shekere|agogo/;
+const LOW = /kick|dundun|yembeBajo|tumba|tambora$|alegreBajo|cajaFondo|tomLow/, HIGH = /hat|ride|crash|shaker|guiro|guacharaca|maracon|claves|tambourine|cascara|campana|cowbell|hierro|shekere|agogo/;
 export function look(b, O, R) {
   const k = { style: b.live, force: b.force, cast: { ...b.cast, tu: null }, mem: {} }; return Array.from({ length: 64 }, (_, i) => { const v = [0, 0, 0]; play(k, Math.floor(i / 16) + 1, i % 16, { chord: 'Am', next: 'Am', left: 16 - i % 16, since: i % 16 }, O, R).forEach((e) => { const j = e.lane ? (LOW.test(e.lane) ? 0 : HIGH.test(e.lane) ? 2 : 1) : e.role === 'bajo' ? 0 : 1; if (!b.off[e.role]) v[j] = Math.max(v[j], (e.vel || 0) * (e.lane ? .9 : .55)); }); return v; });
 }
-const PERCS = new Set(['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap', 'congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon', 'yembeBajo', 'yembe', 'yembePalmada', 'dundun', 'sangban', 'kenkeni', 'hierro', 'shekere', 'agogo', 'agogoBajo', 'hablador']);
+const PERCS = new Set(['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap', 'congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon', 'yembeBajo', 'yembe', 'yembePalmada', 'dundun', 'sangban', 'kenkeni', 'hierro', 'shekere', 'agogo', 'agogoBajo', 'hablador', 'cajaAbierto', 'cajaQuemado', 'cajaFondo', 'cajaCanto', 'cajonGrave', 'cajonAgudo', 'cajonSuave']);
 // Cuándo empieza lo que se le pide: el redoble en este compás si alcanza; lo demás en el que viene.
 export const ask = (kind, bar, s) => ({ kind, bar: kind === 'Redoble' ? (s > 9 ? bar + 1 : bar) : bar + 1 });
 

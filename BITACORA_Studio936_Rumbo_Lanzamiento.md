@@ -1944,3 +1944,27 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## Vallenato, bachata y corrido tumbado, y un afrobeats mejor (2 ene 2027, construido, SIN publicar)
+El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nombró los cuatro aires (puya, paseo, merengue y son) y dejó escoger: van paseo, merengue y son. La puya no se hizo. También pidió los africanos «de buena calidad»: el afrobeats ya existía y se mejoró. Son treinta y tres estilos, todos los nuevos en «Latinos».
+
+| Estilo | Por dentro | Cuenta | Tempo | Qué lo hace |
+|---|---|---|---|---|
+| Paseo vallenato | `vallenato` | 4/4 | 140 | bajo en 1, 2 y 4, con silencio en el 3; guacharaca larga y dos cortas; acordeón que responde |
+| Merengue vallenato | `merenguev` | 6/8 | 118 | bajo en corcheas 1, 2, 3 y 5; guacharaca con acento en la 1 y la 3; caja en la 1 y la 5 |
+| Son vallenato | `sonv` | 4/4 | 108 | bajo de negra con puntillo, corchea y dos negras; la caja carga los tiempos flojos |
+| Bachata | `bachata` | 4/4 | 126 | requinto punteado también en el verso, segunda a contratiempo, bongó derecho y majao en el coro |
+| Corrido tumbado | `tumbado` | 3/4 | 148 | requinto a dos voces, contrabajo, trombones en el coro y cajón suave; casi sin percusión |
+
+- **La caja vallenata no existía** en el estudio. `js/baterias/vallenata.mp3` se fabrica con `herramientas/vallenata.py` a partir del alegre que ya había (CC0). Cuatro golpes: abierto, quemado, fondo y canto. No es la grabación de una caja de verdad.
+- **Afrobeats:** batería «Club», bombo en el 1 y después del 3, shekere, yembé y tambor hablador con medida. En la banda la percusión sube unos 8 decibeles y todo el conjunto 2. **Las canciones que ya estaban en afrobeats también cambian.**
+- `sigue: 1` en `orquesta.js`: el adorno toca también debajo del verso. Lo usa la bachata.
+- **Fuentes.** Paseo, merengue y son: trabajos de grado de la USFQ, la Pedagógica Nacional, la UIS y la Reformada. De ahí salen el bajo, el tempo, la guacharaca y los acentos. Los golpes exactos de la caja están solo en dibujos que no se pudieron abrir: esa parte se armó con los acentos descritos. Bachata: las lecciones de Rocksmith. Corrido tumbado: notas de género, tempo y compás. Afrobeats: guía de producción. Ningún acorde ni melodía sale de una canción.
+
+**Medido.** Cada banda completa queda entre -17,8 y -18,7 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
+
+**Sin probar.** Cómo suena: lo dice el oído del Owner, sobre todo la caja. Un iPad y un celular de verdad, y Safari.
+
+**Ojo al unir.** El reguetón (PR 132) y los bongós (PR 133) tocan los mismos archivos. La bachata usa las piezas `bongo`, `bongoBajo` y `bongoTapado`, así que toma las grabaciones nuevas al unirse; falta agregar los estilos nuevos al libro de `js/bongos.js`.
+
+**Pruebas.** `vallenato.pantalla.js`, nueva. Se pusieron al día `empezar`, `banda` y `compas`.
