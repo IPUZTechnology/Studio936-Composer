@@ -8,10 +8,10 @@
     ['congaQuemado', 'Conga quemada'], ['congaTapada', 'Conga tapada'], ['bongoBajo', 'Bongó hembra'], ['bongoTapado', 'Bongó tapado'], ['timbal', 'Timbal'], ['timbalBajo', 'Timbal bajo'], ['cascara', 'Cáscara'], ['campana', 'Campana de mano'], ['llamador', 'Llamador'], ['alegre', 'Alegre'], ['alegreQuemado', 'Alegre quemado'], ['alegreTapado', 'Alegre tapado'], ['alegreBajo', 'Alegre bajo'], ['tambora', 'Tambora'], ['tamboraPalo', 'Tambora, palo'], ['guacharaca', 'Guacharaca'], ['guacharacaCorta', 'Guacharaca corta'], ['maracon', 'Maracón'], ['cajonGrave', 'Cajón grave'], ['cajonAgudo', 'Cajón seco'], ['cajonSuave', 'Cajón suave'], ['palmaSeca', 'Palma seca'], ['palmaSorda', 'Palma sorda'],
     ['yembeBajo', 'Yembé grave'], ['yembe', 'Yembé'], ['yembePalmada', 'Yembé palmada'], ['dundun', 'Dundún'], ['sangban', 'Sangbán'], ['kenkeni', 'Kenkení'], ['hierro', 'Campana de hierro'], ['shekere', 'Shékere'], ['agogo', 'Agogó'], ['agogoBajo', 'Agogó bajo'], ['hablador', 'Tambor que habla']];
   const IDS = PIECES.map((p) => p[0]), KIT = IDS.slice(0, 10), PERC = IDS.slice(10), LATIN = IDS.slice(19, 37), CAJON = IDS.slice(37, 42), AFRICA = IDS.slice(42);
-  const KITS = [['studio', 'Acústica'], ['rock', 'Rock'], ['soft', 'Suave'], ['electronic', 'Electrónica'], ['urban', 'Urbana'], ['club', 'Club']], MACHINE = ['electronic', 'urban', 'club'];
+  const KITS = [['studio', 'Acústica'], ['rock', 'Rock'], ['soft', 'Suave'], ['electronic', 'Electrónica'], ['urban', 'Urbana'], ['club', 'Club'], ['perreo', 'Reguetón']], MACHINE = ['electronic', 'urban', 'club', 'perreo'];
   // Fuerzas: g fantasma, o suave, x normal, X fuerte.
   const V = { g: .24, o: .42, x: .68, X: .94 };
-  const H8 = 'x.o.x.o.x.o.x.o.', H16 = 'xgogxgogxgogxgog', H4 = 'x...x...x...x...', B24 = '....X.......X...', R24 = '....x.......x...', FOUR = 'X...X...X...X...';
+  const H8 = 'x.o.x.o.x.o.x.o.', H16 = 'xgogxgogxgogxgog', H4 = 'x...x...x...x...', B24 = '....X.......X...', R24 = '....x.......x...', FOUR = 'X...X...X...X...', DEMBOW = '...X..X....X..X.';
   // Doce pulsos (flamenco y Perú) en un compás a tresillos: tres pulsos por tiempo. Va con vaivén «shuffle».
   const P12 = (s) => s.replace(/(...)/g, '$1.');
   const BULERIA = { _swing: 'shuffle', palmaSeca: P12('x..x..x.x.x.'), palmaSorda: P12('.oo.oo.o.o.o') };
@@ -134,10 +134,11 @@
     ['techno', 'Techno', { kit: 'club' }, {
       Normal: { kick: FOUR, hatClosed: 'gogogogogogogogo', hatOpen: '..x...x...x...x.' },
       Fuerte: { kick: 'X...X...X...X..x', clap: B24, hatClosed: H16, hatOpen: '..X...X...X...X.', tomLow: '...x..x....x..x.' } }],
-    ['dembow', 'Reguetón', { kit: 'urban' }, {
-      Suave: { kick: 'x...x...x...x...', aro: '...x..x....x..x.', shaker: H8 },
-      Normal: { kick: FOUR, snare: '...X..X....X..X.', hatClosed: H8 },
-      Fuerte: { kick: FOUR, snare: '...X..X....X..X.', clap: '...x..x....x..x.', hatClosed: H16, tomLow: '..............xx' } }],
+    // Reguetón: el bombo no se mueve; lo que cambia es la caja, los platillos y los timbales. Cuatro compases para que no suene a un pedazo repetido.
+    ['dembow', 'Reguetón', { kit: 'perreo' }, {
+      Suave: { kick: 'x...x...x...x...', aro: '...x..x....x..x....x..x....x.ox.', shaker: H8 },
+      Normal: { kick: 'X...x...X...x...', snare: '...x..X....x..X....x..X....x..Xo...x..X....x..X....x..X.o..x..Xo', hatClosed: 'o...o...o...o...o...o...o...o.o.', aro: '........................' + '........' + '......o...o.....' + '..........o.....' },
+      Fuerte: { kick: FOUR, snare: DEMBOW + '...X..X....X..Xo' + DEMBOW + '...X..Xo...X..Xx', clap: DEMBOW, hatOpen: '..x...x...x...x.', shaker: H16, tomHigh: '................' + '..............x.' + '................' + '.........x......', tomLow: '................' + '...............x' + '................' + '..........x.....' } }],
     // Norteña: el contrabajo cae en cada tiempo y la tarola contesta en medio, como en la polca. El verso va al aro para dejar cantar.
     ['nortena', 'Norteña', { kit: 'studio' }, {
       Suave: { kick: 'x...x...x...x...', aro: '..x...x...x...x.' },
@@ -310,6 +311,8 @@
     if (has('kenkeni')) return s < 12 ? null : [[s % 2 ? 'yembe' : s === 14 ? 'yembePalmada' : 'yembeBajo', up(8)]];
     if (has('llamador')) return s < 8 ? null : [[s % 3 === 2 ? 'alegreQuemado' : 'alegre', up(8)], ...(s % 4 === 2 ? [['llamador', .9]] : [])];
     if (!KIT.some((id) => id !== 'kick' && id !== 'aro' && has(id)) && PERC.some(has)) return s < 12 && p.fill === 1 ? null : [[s % 4 < 2 ? 'bongo' : 'conga', up(8)]].concat(s === 8 || s === 12 ? [['tumba', .8]] : []);
+    // El reguetón calla el bombo y remata de a tres, con timbales.
+    if (p.kit === 'perreo') return s < (p.fill === 1 ? 12 : 8) ? null : ({ 8: [['snare', .8]], 11: [['snare', .85]], 12: p.fill === 1 ? [['snare', .8]] : [], 13: [['tomHigh', .75]], 14: [['snare', .94], ['tomMid', .8]], 15: [['tomLow', .9]] })[s] || [];
     if (MACHINE.includes(p.kit)) return p.fill === 2 && s < 12 && s % 2 ? [] : [['snare', up(8)]].concat(s % 4 === 0 ? [['kick', .85]] : []);
     if (p.fill === 1) return [[['snare', 'snare', 'tomHigh', 'tomLow'][s - 12], up(12)]].concat(s === 12 ? [['kick', .85]] : []);
     return [[['snare', 'snare', 'tomHigh', 'tomHigh', 'tomMid', 'tomMid', 'tomLow', 'tomLow'][s - 8], up(8)]].concat(s % 4 === 0 ? [['kick', .85]] : []);

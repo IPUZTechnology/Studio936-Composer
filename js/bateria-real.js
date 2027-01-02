@@ -13,7 +13,7 @@
   const SIDE = { llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6,
     yembeBajo: .08, yembe: .12, yembePalmada: .12, sangban: -.22, kenkeni: -.42, hierro: .45, shekere: -.55, agogo: .6, agogoBajo: .5, hablador: -.25 };
   const AFRICA = ['yembeBajo', 'yembe', 'yembePalmada', 'dundun', 'sangban', 'kenkeni', 'hierro', 'shekere', 'agogo', 'agogoBajo', 'hablador']; // los fabrica herramientas/africa.py
-  const CAJON = ['cajonGrave', 'cajonAgudo', 'cajonSuave', 'palmaSeca', 'palmaSorda'], MACHINE = { urban: 'urbana', club: 'club' };
+  const CAJON = ['cajonGrave', 'cajonAgudo', 'cajonSuave', 'palmaSeca', 'palmaSorda'], MACHINE = { urban: 'urbana', club: 'club', perreo: 'perreo' }, FRENTE = { perreo: 1.35 }; // en el reguetón la batería va adelante
   // La batería «electrónica» sigue con su sonido de máquina: esa es su gracia.
   const fileOf = (lane, kit) => (CAJON.includes(lane) ? 'cajon' : AFRICA.includes(lane) ? 'africa' : LATIN.includes(lane) ? 'latina' : MACHINE[kit] && map()[MACHINE[kit]]?.[lane] ? MACHINE[kit] : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
 
@@ -55,7 +55,7 @@
     const layers = b.lanes[lane], takes = layers[Math.min(layers.length - 1, Math.floor(Math.pow(vel, 1.15) * layers.length))], key = file + lane; let i = Math.floor(Math.random() * takes.length);
     if (takes.length > 1 && takes[i] === last[key]) i = (i + 1) % takes.length; const s = last[key] = takes[i];
     const when = Math.max(o.when || 0, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b.buf; src.playbackRate.value = .992 + Math.random() * .016;
-    g.gain.value = s.gain * Math.pow(10, (MIX[lane] || 0) / 20) * Math.pow(vel, 1.25) * (o.volume == null ? 1 : o.volume);
+    g.gain.value = s.gain * (FRENTE[file] || 1) * Math.pow(10, (MIX[lane] || 0) / 20) * Math.pow(vel, 1.25) * (o.volume == null ? 1 : o.volume);
     let end = src; if (soft) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500; src.connect(lp); end = lp; }
     if (SIDE[lane] && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = SIDE[lane]; end.connect(p); end = p; }
     end.connect(g); g.connect(dest); if (o.roomOut && !MACHINE[o.kit]) { const w = ctx.createGain(); w.gain.value = file === 'rock' ? .16 : .1; g.connect(w); w.connect(room(ctx, o.roomOut)); }

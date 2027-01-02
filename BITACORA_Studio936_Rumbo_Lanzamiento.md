@@ -70,6 +70,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 - **Pasillo lento y fiestero** (1 ene): publicados con el sí del Owner. Falta su oído. Sección con ese nombre.
 - **Bambuco y pasillo** (1 ene): publicados, con el estudio contando en 6/8 y 3/4. Falta su oído. Sección «Bambuco y pasillo».
 - **Reguetón, norteña y despecho** (1 ene): publicados con su sí. Falta su oído. Sección «Reguetón, norteña y despecho».
+- **Reguetón mejorado** (pedido del Owner, 2 ene): construido, sin publicar. Espera su oído (audios de antes y después) y su sí. Sección «El reguetón, mejorado».
 - **«Empezar una canción»**: publicada (1 ene 2027). Falta el oído del Owner.
 - **Cuentas y permisos**: publicada (30 dic) y funcionando: el Owner cargó `STUDIO_OWNERS` y mostró la pantalla con sus cuentas.
 - **Vender Studio 9:36** (página y precios aprobados, 30 dic): falta su sí para construir la activación del plan al pagar, verificar correos y recuperar la contraseña. Sección «Vender el estudio».
@@ -1944,3 +1945,15 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## El reguetón, mejorado (2 ene 2027, construido, sin publicar)
+- **Pedido del Owner:** «El reggaetón tiene que mejorarlo». No dijo qué le falta; esto sale de medir el de antes.
+- **Qué tenía:** un solo compás de batería repetido toda la canción, un bajo que casi todo lo daba por debajo de 60 Hz (un celular o un iPad no lo muestran), notas cortas amontonadas donde va la voz y el coro apenas un decibel más fuerte que el verso.
+- **Batería propia** (`perreo.mp3`, botón «Reguetón» en el panel de batería): bombo corto, caja con cuerpo y chasquido, palmas, platillos y timbales. Fabricada en `herramientas/maquinas.py`, sin grabaciones de nadie. Va adelante en la mezcla (`FRENTE` en `bateria-real.js`).
+- **Ritmo de cuatro compases:** el bombo no se mueve y la caja cae donde manda el género; cambian los golpes de paso, el aro y los timbales. El remate calla el bombo y cae de a tres.
+- **Bajo urbano** (`bajoUrbano` en `sintes.js`): con armónicos, para que se oiga en parlantes chicos. Queda en la lista de bajos de la banda. En el verso canta largo (`calma`); en el coro va pegado a la caja, con dos compases distintos.
+- **Guitarra española** picada de a tres en vez de los sonidos cortos, y un **gancho** que contesta en el verso y se toma el coro: primero las notas con eco, después las campanas.
+- El bombo empuja un poco a los demás (`bombea`: .66; en los otros electrónicos es .4).
+- **Cambia también en las canciones de reguetón ya guardadas**, menos donde la persona puso su propia batería o su propio músico. Los acordes y la velocidad no cambian.
+- El volumen en la consola se volvió a medir (`LOUD`). Medido: los medios graves que tapaban bajaron unos 3 decibeles, los agudos del coro subieron entre 3 y 7, según la franja, y el coro entra más fuerte y más brillante que el verso.
+- **Sin probar:** al oído, y en un iPad o un celular de verdad. Otros estilos no se tocaron.
