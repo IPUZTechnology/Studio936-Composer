@@ -1939,8 +1939,8 @@ Todo lo que entró el 1 de enero, probado junto, con énfasis en lo que se cruza
 
 **Pruebas.** `final-suena.pantalla.js` y `instrumentos-solo.pantalla.js`, nuevas. Cuatro viejas se pusieron al día: `arriba`, `escoger`, `sin-internet` y `cajon`.
 
-## Dos percusiones que casi no se oían (1 ene 2027, en borrador)
-Salió de la segunda revisión y el Owner dijo que sí a subirlas. Falta su oído, con los audios de antes y después.
+## Dos percusiones que casi no se oían (1 ene 2027, publicada con el sí del Owner)
+Salió de la segunda revisión. El Owner recibió los audios de antes y después y dijo que se publicara.
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
