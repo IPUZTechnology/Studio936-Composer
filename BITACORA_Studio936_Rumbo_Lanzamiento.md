@@ -79,6 +79,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 - **Caja de ritmos, sonidos de los 70 y los 80 y videos MP4**: publicada (30 dic); falta el oído del Owner y probar un MP4 de iPhone. Sección «Caja de ritmos».
 - **La batería puesta no sigue un cambio de velocidad** (pregunta del Owner, 30 dic): el audio queda a la velocidad con la que se puso y hay que volver a ponerla. Se puede rehacer sola, porque su ritmo está guardado. Tampoco se mueven con la clave los pads de bajo, la kalimba ni el balafón.
 - **Bandas de los 70 y los 80 en Estilo** (disco, synthpop, boogie): hoy hay sonidos y ritmos, pero la banda automática no tiene esos estilos.
+- **Flamenco y cajón, pulidos** (2 ene): en borrador. Falta el oído del Owner y su sí para publicar. Sección con ese nombre.
 - **Cajón, bongó y electrónica**: publicada (30 dic) junto con «Bateristas reales»; falta el oído del Owner. Sección «Cajón, bongó y electrónica».
 - **Sala de producción (Mezclar y Masterizar)**: publicada (30 dic); falta que el Owner la oiga. Sección «Sala de producción». El tercer paso, Publicar, espera al distribuidor.
 - **Entrada en video**: publicada con el video del Owner (30 dic); falta verla en un iPhone y un iPad de verdad. Sección «Entrada en video».
@@ -1944,3 +1945,14 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## Flamenco y cajón, pulidos (2 ene 2027, en borrador)
+Pedido del Owner: «lo del cajón peruano es muy importante para mí. Están buenos los ritmos de flamenco, pero hay que pulirlos». Se pulieron los cuatro que había; no se agregó ni se quitó ninguno.
+- **Frases, no un compás repetido:** rumba, tangos y bulería duran cuatro compases: plantean, contestan, crecen y cierran. «Remate» sigue de dos y termina en el 10, con el 11 en silencio.
+- **El compás es el mismo:** los tangos callan el uno y suenan en 2, 3 y 4. La bulería acentúa 12, 3, 6, 8 y 10; en su segundo compás el cajón pasa el 6 al 7, la variante moderna. Consultado en Wikipedia («Bulerías») y en ravennaflamenco.com.
+- **Redobles con los dedos:** en `js/ritmos.js`, `_fino` escribe al doble de detalle (fusas, o medios pulsos en la bulería) y usa la demora (`lag`) que ya tenían los bateristas reales. `_mano` corre unos milisegundos los golpes suaves. En la cuadrícula se ven en el paso más cercano.
+- **«Redoble al final» con cajón** cierra como remate flamenco y deja un silencio. El festejo y el landó conservan el suyo.
+- **El sonido** (`herramientas/cajon.py`, sobre las mismas grabaciones CC0): el grave era casi todo de 80 Hz, que un iPad o un portátil no da; se le subió la madera entre 160 y 640 Hz. Dos de los cuatro golpes suaves retumbaban y los otros no; ahora van parejos y son ocho. Las palmas eran un chasquido; ahora son de a dos palmeros, a los lados del cajón. Los golpes suaves suben 4 dB. Este sonido también lo usan el festejo, el landó y el loop «Cajón y palmas».
+- **Velocidad:** un compás de la canción son los doce tiempos de la bulería. Va mejor entre 60 y 85, como ya lo decía el panel; a 100 corre demasiado. Ahora está también en el manual.
+- **Pruebas:** `ritmos.prueba.js` y `pantalla/cajon.pantalla.js`. **Sin probar:** cómo suena. Eso lo juzga el Owner.
+- **Al unir con los bongós (PR 133) o el vallenato (PR 134):** si choca `js/baterias/mapa.js`, dejar el de ellos y correr `python3 herramientas/cajon.py`.

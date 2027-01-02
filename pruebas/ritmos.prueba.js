@@ -7,6 +7,15 @@ R.GENRES.forEach((g) => { assert(g.variants.length >= 2, g.id); g.variants.forEa
 }); });
 // La bulería: doce tiempos en un compás, con los acentos en 12, 3, 6, 8 y 10.
 { const b = R.expand(R.preset('flamenco', 'Bulería'), 1).filter((h) => h.id === 'palmaSeca').map((h) => Math.round(h.at * 3 / 4 * 100) / 100); assert.deepStrictEqual(b, [0, 3, 6, 8, 10]); assert(R.expand({ ...R.preset('flamenco', 'Bulería'), fill: 1 }, 2).filter((h) => h.at >= 28).every((h) => /^cajon/.test(h.id))); }
+// El flamenco, frase de cuatro compases: los redobles caen en medio del paso, el cierre se calla y nada se pierde al guardar.
+{ const pulso = (v, bars, k) => R.expand(R.preset('flamenco', v), bars).map((h) => [h.id, Math.round(h.at * k * 10) / 10]), de = (l, id) => l.filter((h) => h[0] === id).map((h) => h[1]);
+  ['Rumba', 'Tangos', 'Bulería'].forEach((v) => assert.strictEqual(R.preset('flamenco', v).bars, 4, v));
+  const bu = pulso('Bulería', 4, .75), ta = pulso('Tangos', 4, 1), ru = pulso('Rumba', 4, 1), re = pulso('Remate', 2, .75);
+  assert(de(bu, 'cajonSuave').includes(38.5) && de(re, 'cajonAgudo').includes(13.5)); [bu, re].forEach((l) => assert(Math.max(...l.map((h) => h[1])) < (l === bu ? 46.1 : 22.1)));
+  assert([60, 60.5, 61, 61.5, 62].every((k) => l60(k))); function l60(k) { return ru.some((h) => /^cajon/.test(h[0]) && Math.abs(h[1] - k) < .11); }
+  assert([0, 1, 2, 3].every((b) => !de(ta, 'cajonAgudo').includes(b * 16) && [4, 8, 12].every((s) => de(ta, 'cajonAgudo').includes(b * 16 + s)))); // los tangos callan el uno
+  const fin = (v) => R.expand({ ...R.preset('flamenco', v), fill: 2 }, 4).filter((h) => h.at >= 56); assert(Math.max(...fin('Bulería').map((h) => h.at)) < 61.4 && fin('Rumba').every((h) => h.at <= 62 && /^cajon/.test(h.id)));
+  assert(R.expand({ ...R.preset('peru', 'Festejo'), fill: 2 }, 1).some((h) => h.at >= 14)); }
 const p = R.preset('rock', 'Normal');
 // El redoble solo cambia el final de la parte, y el platillo solo el comienzo.
 const f = { ...p, fill: 2, crash: true }, a = R.expand(p, 4), b = R.expand(f, 4), cut = (l) => l.filter((h) => h.at > 0 && h.at < 56);

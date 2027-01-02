@@ -14,7 +14,7 @@
   const H8 = 'x.o.x.o.x.o.x.o.', H16 = 'xgogxgogxgogxgog', H4 = 'x...x...x...x...', B24 = '....X.......X...', R24 = '....x.......x...', FOUR = 'X...X...X...X...';
   // Doce pulsos (flamenco y Perú) en un compás a tresillos: tres pulsos por tiempo. Va con vaivén «shuffle».
   const P12 = (s) => s.replace(/(...)/g, '$1.');
-  const BULERIA = { _swing: 'shuffle', palmaSeca: P12('x..x..x.x.x.'), palmaSorda: P12('.oo.oo.o.o.o') };
+  // «_fino» va al doble de detalle (fusas en 4/4, medios pulsos en la bulería): ahí caben los redobles con los dedos. «_mano»: lo suave no cae clavado, como lo tocan las manos.
   // El libro de las manos: la percusión de los ritmos sin batería. Lo leen la banda (js/orquesta.js), la consola y los ritmos listos de aquí abajo; un arreglo se hace una sola vez.
   // siempre, verso, coro y remate (el cuarto compás). Una lista son compases distintos que se van turnando.
   const MANOS = {
@@ -111,11 +111,19 @@
       Suave: { guiro: 'x...o.o.x...o.o.', shaker: 'x.o.x.o.x.o.x.o.', congaTapada: 'o.o...o.o.o.....', congaQuemado: '....x...........', conga: '............x.x.' },
       Normal: { cowbell: 'X...X...X...X...', guiro: 'X...x.x.X...x.x.', congaTapada: 'o.o...o.o.o.....', congaQuemado: '....X...........', conga: '............X.X.', bongo: 'x...o...x...o...', bongoBajo: '......x.......x.' },
       Fuerte: { campana: 'X...X...X...X...', guiro: 'X...x.x.X...x.x.', congaTapada: 'o.o...o.o.o.....', congaQuemado: '....X...........', conga: '............X.X.', timbal: '..............................xx', kick: 'x.......x.......', cascara: 'x.x.x.x.x.x.x.x.' } }],
+    // Cada uno es una frase de cuatro compases: se plantea, contesta, crece y cierra. El cajón nunca da el grave y el seco a la vez, salvo en un cierre.
+    // Los tangos callan el uno y cantan en 2, 3 y 4. La bulería cuenta 12, 3, 6, 8 y 10; su segundo compás pasa el 6 al 7, como se toca hoy, y el cierre cae en el 10 y deja el 11 en silencio.
     ['flamenco', 'Flamenco', { kit: 'studio' }, {
-      Rumba: { cajonGrave: 'X.......X.....x.', cajonAgudo: '...x..X....x..X.', cajonSuave: '.go.og.o.go.og.o', palmaSorda: '..o...o...o...o.' },
-      Tangos: { cajonGrave: 'X.....x...x.....', cajonAgudo: '....X...x...X...', cajonSuave: '..o..o.o.o.o..og', palmaSeca: '....x...x...x...', palmaSorda: '..o...o...o...o.' },
-      Bulería: { ...BULERIA, cajonGrave: P12('X......x....'), cajonAgudo: P12('...X..X.X.X.'), cajonSuave: P12('.go.go...o.o') },
-      Remate: { ...BULERIA, cajonGrave: P12('X......x....X..x..x.....'), cajonAgudo: P12('...X..X.X.X....X.xX.XxX.'), cajonSuave: P12('.go.go...o.o.go.o..o...x') } }],
+      Rumba: { _mano: 1, cajonGrave: 'X.......X.......' + 'X.......X.x.....' + 'X......xX.......' + 'X.......X.....x.', cajonAgudo: '...x..X....x..X.' + '...x..X....x..X.' + '...x..X....x..Xo' + '...x..X....X....',
+        _fino: { cajonSuave: '..g.o...o.g...o...g.o...o.g...o.' + '..g.o...o.g...o...g.....o.g...oo' + '..g.o...o.g.......g.o...o.g.....' + '..g.o...o.g...o...g.o...o.x.....', cajonAgudo: '.'.repeat(96) + '.........................o.xX...' },
+        palmaSorda: '..o...o...o...o.', palmaSeca: '................' + '......o.......o.' + '..o...x...o...x.' + '..o...x...o.x...' },
+      Tangos: { _mano: 1, cajonGrave: 'X.....x...x.....' + 'X.....x...x...o.' + 'X..x..x...x.....' + 'X.....x.........', cajonAgudo: '....X...x...X...' + '....X...x...X..o' + '....X..ox...X...' + '....X...X..xX...',
+        _fino: { cajonSuave: '....o.g...o...o...g...o...g.o.g.' + '....o.g...o...o...g...o...g.....' + '....o.....o...g...g...o...g.ogo.' + '....o.g...o...g...ogo...........' },
+        palmaSeca: '....x...x...x...' + '....x...x...x...' + '....x...x...x...' + '....X...X...X...', palmaSorda: '..o...o...o...o.' + '..o...o...o...o.' + '..o..oo..oo..oo.' + '..o...o...o.....' },
+      Bulería: { _swing: 'shuffle', _mano: 1, cajonGrave: P12('X......x....' + 'X......X....' + 'X.x....x....' + 'X...x..x..x.'), cajonAgudo: P12('...X..X.X.X.' + '...X.o..X.X.' + '...X..X.X.X.' + '...X.xX.XxX.'), palmaSeca: P12('x..x..x.x.x.' + 'x..x..x.x.x.' + 'x..x..x.x.x.' + 'X..X..X.X.X.'),
+        _fino: { cajonSuave: '..g.o...g.o.......o...o.' + '..g.o...g...g.....o...og' + '..g....og.o.......o...o.' + '..g.og...o...g...o......', palmaSorda: '..o.o...o.o...o...o...o.' + '..o.o...o.o...o...o...o.' + '.o.o.o.o.o.o.o.o.o.o.o.o' + '.o.o.o.o.o.o.o.o.o......' } },
+      Remate: { _swing: 'shuffle', _mano: 1, cajonGrave: P12('X......x....' + 'X..x......x.'), palmaSeca: P12('x..x..x.x.x.' + 'X..X..X.X.X.'), palmaSorda: P12('.oo.oo.o.o.o' + '.oo.oo.o.o..'),
+        _fino: { cajonAgudo: '......X.....X...X...X...' + '...o.xX..o.xX..xX.x.X...', cajonSuave: '..g.o...g.o.......o...og' + '..o.x...o.x...o....x....' } } }],
     ['peru', 'Afroperú', { kit: 'studio', swing: 'shuffle' }, {
       Festejo: { cajonGrave: P12('X....xX.....'), cajonAgudo: P12('..x.X...x.X.'), cajonSuave: P12('.o.o.....o.o'), cowbell: P12('x..x..x..x..'), palmaSeca: P12('...x.....x..') },
       Landó: { cajonGrave: P12('X......x....'), cajonAgudo: P12('....x.....X.'), cajonSuave: P12('..o..go.o..o'), cowbell: P12('x.o.x.x.o.x.'), palmaSorda: P12('...o.....o..') } }],
@@ -269,8 +277,15 @@
 
   function preset(genre, variant) {
     const g = G.find((x) => x[0] === genre), lanes = g && g[3][variant]; if (!lanes) return null;
-    const size = Math.max(...Object.entries(lanes).map(([k, s]) => (k === '_swing' ? 16 : s.length))), out = blank({ ...g[2], bars: size / pasos(g[2]), name: g[1] + ' · ' + variant });
-    if (lanes._swing) out.swing = lanes._swing; Object.entries(lanes).forEach(([id, s]) => { if (id === '_swing') return; for (let i = 0; i < size; i++) { const v = V[s[i % s.length]]; if (v) (out.hits[id] = out.hits[id] || {})[i] = v; } });
+    const fino = lanes._fino || {}, bar = pasos(g[2]), swing = lanes._swing || g[2].swing || 'recto', fine = swing === 'shuffle' ? 24 : 2 * bar, rows = Object.entries(lanes).filter(([id]) => id[0] !== '_');
+    const size = Math.max(...rows.map((l) => l[1].length), ...Object.values(fino).map((l) => l.length * bar / fine)), out = blank({ ...g[2], bars: size / bar, swing, name: g[1] + ' · ' + variant });
+    const put = (id, i, v, lag) => { (out.hits[id] = out.hits[id] || {})[i] = v; if (lag) ((out.lag = out.lag || {})[id] = out.lag[id] || {})[i] = Math.round(lag * 1000) / 1000; };
+    rows.forEach(([id, l]) => { for (let i = 0; i < size; i++) { const v = V[l[i % l.length]]; if (v) put(id, i, v); } });
+    // Lo que no cae en un paso usa el paso libre más cercano, con su demora. Primero lo que sí cae.
+    Object.entries(fino).forEach(([id, l]) => { const all = [...l].map((c, k) => { const at = k * bar / fine; let s = 0, lag = 9; for (let i = Math.max(0, Math.floor(at) - 1); i <= at + 1 && i < size; i++) { const d = at - i - late(swing, i % bar); if (Math.abs(d) < Math.abs(lag)) { s = i; lag = d; } } return { v: V[c], at, s, lag }; }).filter((h) => h.v);
+      all.filter((h) => Math.abs(h.lag) < .01).forEach((h) => put(id, h.s, h.v));
+      all.filter((h) => Math.abs(h.lag) >= .01).forEach((h) => { let s = -1, lag = 1.01; for (let i = Math.max(0, Math.floor(h.at) - 1); i <= h.at + 1 && i < size; i++) { const d = h.at - i - late(swing, i % bar); if (!(out.hits[id] && out.hits[id][i]) && Math.abs(d) < Math.abs(lag)) { s = i; lag = d; } } if (s >= 0) put(id, s, h.v, lag); }); });
+    if (lanes._mano) ['cajonSuave', 'palmaSorda'].forEach((id, k) => Object.entries(out.hits[id] || {}).forEach(([i, v]) => { const was = out.lag && out.lag[id] && out.lag[id][i] || 0; if (+i) put(id, +i, v, was + [.03, -.04, .05, -.02, .04, -.05, .02][(+i * 3 + k) % 7]); }));
     return out;
   }
   // Lo tocado por una persona trae además su demora (lag, en pasos: -1 a 1) y puede traer un remate (tail): los golpes del último o de los dos últimos compases de la parte.
@@ -305,6 +320,9 @@
     if (pasos(p) === 12) { if (p.hits.tambora && !p.hits.kick) return s < (p.fill === 1 ? 8 : 4) ? null : s % 2 ? [] : [[s % 4 ? 'tamboraPalo' : 'tambora', .5 + .45 * s / 11]]; s += 4; } // en tres, el remate es el mismo: los últimos dos tiempos, o el último
     const up = (from) => .5 + .45 * (s - from) / (15 - from), has = (id) => !!p.hits[id];
     // Cada familia remata con lo suyo: el timbal en la salsa, el alegre en la cumbia.
+    // El cajón flamenco cierra como un remate: redobla y deja un silencio antes de lo que sigue. En la bulería, en el 10.
+    if (has('cajonGrave') && !has('cowbell')) { if (s < (p.fill === 1 ? 12 : 8)) return null; const k = s - 8; return p.swing === 'shuffle' ? [[['cajonAgudo', .85]], [['cajonGrave', .7]], [['cajonAgudo', .9]], [['cajonSuave', .6]], [['cajonAgudo', .7]], [['cajonAgudo', 1], ['cajonGrave', .9]], [], []][k]
+      : [[['cajonGrave', .8]], [['cajonSuave', .5]], [['cajonAgudo', .7]], [['cajonSuave', .6]], [['cajonAgudo', .5], ['cajonSuave', .6, .5]], [['cajonAgudo', .65], ['cajonSuave', .7, .5]], [['cajonAgudo', 1], ['cajonGrave', .9]], []][k]; }
     if (has('cajonGrave')) return s < 8 ? null : p.swing === 'shuffle' && s % 4 === 3 ? [] : [[s === 8 || s === 14 ? 'cajonGrave' : 'cajonAgudo', up(8)]];
     if (has('cascara') || has('campana')) return s < 10 ? null : [[s === 10 ? 'timbalBajo' : 'timbal', up(8)]];
     if (has('kenkeni')) return s < 12 ? null : [[s % 2 ? 'yembe' : s === 14 ? 'yembePalmada' : 'yembeBajo', up(8)]];
@@ -318,7 +336,7 @@
   function at(p, step, bars) {
     const N = pasos(p), s = step % N, i = step % (p.bars * N), out = [], add = (id, vel, lag) => out.push({ id, vel, late: late(p.swing, s) + (lag || 0) }), t = p.tail, k = t ? step - (bars - t.bars) * N : -1;
     if (t && k >= t.from) { IDS.forEach((id) => { const v = t.hits[id] && t.hits[id][k]; if (v) out.push({ id, vel: v, late: t.lag[id] && t.lag[id][k] || 0 }); }); return out; }
-    if (!t && p.fill && Math.floor(step / N) === bars - 1 && s >= N - (p.fill === 1 ? 4 : 8)) { const f = fillAt(p, s); if (f) { f.forEach(([id, v]) => add(id, v)); return out; } }
+    if (!t && p.fill && Math.floor(step / N) === bars - 1 && s >= N - (p.fill === 1 ? 4 : 8)) { const f = fillAt(p, s); if (f) { f.forEach(([id, v, l]) => add(id, v, l)); return out; } }
     IDS.forEach((id) => { const v = p.hits[id] && p.hits[id][i]; if (v) add(id, v, p.lag && p.lag[id] && p.lag[id][i]); });
     if (p.crash && step === 0 && !out.some((h) => h.id === 'crash')) add('crash', .88);
     return out;
