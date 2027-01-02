@@ -37,9 +37,9 @@
       verso: { hierro: 'o..o..og..o.o..o', dundun: ['........x.x.....', '........x.x...o.'] },
       coro: { hierro: 'x..x..xo..x.x..x', dundun: ['......o.X.x.....', '......o.X.x...x.'], sangban: ['....x.......x...', '....x.......x..x'], agogo: 'x.....x.....x...', agogoBajo: '...x.....x......', yembe: ['..xo......xo....', '..xoo.....xoxoxo'] },
       remate: { yembeBajo: 'X...x...X.......', yembe: '..xox.xo..xoxoxX', yembePalmada: 'X..X..X...X...X.', hablador: '........X...x...' } },
-    // Vallenato. La guacharaca raya larga y dos cortas. En el paseo la caja va en corcheas y descansa en la última: canteo, fondeo, dos quemados, canteo y dos quemados (Universidad Pedagógica Nacional).
+    // Vallenato. La guacharaca del paseo no para: baja en el tiempo, sube y baja en las dos últimas semicorcheas. En el paseo la caja va en corcheas y descansa en la última: canteo, fondeo, dos quemados, canteo y dos quemados (Universidad Pedagógica Nacional).
     vallenato: {
-      siempre: { guacharaca: 'X.......X.......', guacharacaCorta: '....x.o.....x.o.' },
+      siempre: { guacharaca: 'X...x...X...x...', guacharacaCorta: '..ox..ox..ox..ox' },
       verso: { cajaCanto: 'X.......X.......', cajaFondo: '..x.............', cajaQuemado: ['....x.x...x.x...', '....x.x...x.x...', '....x.x...x.x...', '....x.x...x.....'], cajaAbierto: ['................', '................', '................', '............X.o.'] },
       coro: { cajaCanto: 'X.......X.......', cajaFondo: '..X.............', cajaQuemado: '....X.x...X.x...', cajaAbierto: ['............x...', '............X.x.'], conga: '............x.x.', congaTapada: 'o.o...o.o.o.....', campana: 'x.......x.......' },
       remate: { cajaAbierto: '......x.x.xxX.X.', cajaQuemado: 'X...x........x..' } },

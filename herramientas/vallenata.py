@@ -35,17 +35,17 @@ def golpes():
     def quemado(v, i): return arma(.15, QUEMADO, v, (cae(toma('alegreQuemado', v, i, 1.2), .02), .35), .4, (mano(v, .011), 2))
     def fondo(v, i): return arma(.24, FONDEO, v, (cae(toma('alegreBajo', v, i, 1.1), .04), .25), .05, (mano(v, .003, 3000), .6))
     def canto(v, i): return arma(.42, CANTEO, v, (cae(toma('alegreTapado', v, i, 1.9), .015), .15), .2, (mano(v, .004), .9))
-    return dict(cajaAbierto=(capas(4, abierto), .32), cajaQuemado=(capas(4, quemado), .15), cajaFondo=(capas(4, fondo), .24), cajaCanto=(capas(4, canto), .42), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .24), guacharacaCorta=(capas(5, lambda v, i: raspa(v, False)), .13))
+    return dict(cajaAbierto=(capas(4, abierto), .32), cajaQuemado=(capas(4, quemado), .15), cajaFondo=(capas(4, fondo), .24), cajaCanto=(capas(4, canto), .42), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .135), guacharacaCorta=(capas(4, lambda v, i: raspa(v, False, i)), .1))
 
-# La guacharaca: el trinche, de alambres, pasa por las rayas juntas de la caña. «Chiiic» largo y dos cortos: cada alambre salta raya por raya y la caña hueca le da el color.
-def raspa(v, larga):
-    d, rayas = (.19, (26, 30, 34)[v]) if larga else (.085, (12, 14, 16)[v]); y = np.zeros(int((d + .05) * SR)); n = 170
-    for alambre in range(4):
-        corre = rng.uniform(0, d / rayas)
+# La guacharaca, limpia: el trinche baja y sube por las rayas de la caña. Cada pasada se corta en seco, con unas 160 rayas por segundo y el centro en 3500 Hz (medido en una guacharaca de caña; aquí no hay audio de ella).
+# La larga es hacia abajo, en el tiempo. Las cortas se turnan: arriba, que aclara al subir, y abajo, que se oscurece.
+def raspa(v, larga, i=0):
+    d, rayas = (.105, 17) if larga else (.07, 11); arriba = not larga and i % 2 == 0; y = np.zeros(int((d + .03) * SR)); n = 260
+    for alambre in range(2):
         for k in range(rayas):
-            u = (k + rng.normal(0, .07)) / rayas; at = int((corre + d * max(0, u) ** (.86 if larga else .95)) * SR); g = (.35 + .65 * np.sin(np.pi * min(1, .12 + u * .95)) ** .7) * (1 + .5 * (larga and u > .8)) * (1 + rng.normal(0, .22)); m = min(n, len(y) - at)
-            if m > 0: y[at:at + m] += (rng.normal(size=n) * np.exp(-np.arange(n) / 26) * g)[:m]
-    return eq(lp(hp(y, 1500, 3), (9500, 12500, 15000)[v]), (2500, 5, .25), (4300, 9, .35), (7200, 6, .4))
+            u = (k + alambre * .28 + rng.normal(0, .025)) / rayas; at = int(d * max(0, u) * SR); g = (.75 + .25 * np.sin(np.pi * min(1, .1 + u))) * (1 + .35 * (k == 0)) * (1 + rng.normal(0, .08)) * (1, .6)[alambre]; m = min(n, len(y) - at); tono = 3500 * (1 + (.16 if arriba else -.14) * (u - .5) * 2) * (1.07 if arriba else .97)
+            if m > 0: a = np.arange(n); y[at:at + m] += ((rng.normal(size=n) * .55 * np.exp(-a / 22) + np.sin(2 * np.pi * tono * a / SR + rng.uniform(0, 6.28)) * np.exp(-a / 48) + .4 * np.sin(2 * np.pi * tono * 1.86 * a / SR) * np.exp(-a / 30)) * g)[:m]
+    return eq(lp(hp(y, 1700, 3), (9000, 11500, 13500)[v]), (3500, 4, .5))
 
 if __name__ == '__main__':
     MAPA['vallenata'] = save('vallenata', golpes(), '96k'); open(P, 'w').write(S[:M.start()] + '= ' + json.dumps(MAPA, separators=(',', ':')) + S[M.end() - 1:]); print(os.path.getsize(os.path.join(JS, 'vallenata.mp3')) // 1024, 'KB')

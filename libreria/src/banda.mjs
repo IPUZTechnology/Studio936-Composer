@@ -1,7 +1,7 @@
 // La banda de la consola: los mismos músicos y ritmos del estudio (js/orquesta.js y js/ritmos.js), tocando en vivo en un plato.
 // Primero qué toca cada quien en cada semicorchea (sin sonido: se prueba en pruebas/banda.prueba.mjs) y después el sonido.
 export const GROUPS = [
-  ['Latinos', 38, [['salsa', 'Salsa', 92], ['cumbia', 'Cumbia', 95], ['vallenato', 'Paseo vallenato', 140], ['sonv', 'Son vallenato', 108], ['bolero', 'Bolero', 84], ['bachata', 'Bachata', 126], ['bossa', 'Bossa nova', 120], ['dembow', 'Reguetón', 92], ['nortena', 'Norteña', 112], ['despecho', 'Despecho', 120], ['afrobeats', 'Afrobeats', 105]]],
+  ['Latinos', 38, [['salsa', 'Salsa', 92], ['cumbia', 'Cumbia', 95], ['vallenato', 'Paseo vallenato', 130], ['sonv', 'Son vallenato', 108], ['bolero', 'Bolero', 84], ['bachata', 'Bachata', 126], ['bossa', 'Bossa nova', 120], ['dembow', 'Reguetón', 92], ['nortena', 'Norteña', 112], ['despecho', 'Despecho', 120], ['afrobeats', 'Afrobeats', 105]]],
   ['Banda', 350, [['rock', 'Rock', 120], ['metal', 'Metal', 140], ['pop', 'Pop', 108], ['funk', 'Funk', 102], ['jazz', 'Jazz', 130], ['blues', 'Blues', 84], ['ballad', 'Balada', 72], ['reggae', 'Reggae', 78]]],
   ['Electrónica', 185, [['house', 'House', 124], ['deephouse', 'Deep house', 120], ['afrohouse', 'Afro house', 120], ['techno', 'Techno', 130], ['trance', 'Trance', 138], ['eurotrance', 'Eurotrance', 142], ['electro', 'Electro', 128], ['dnb', 'Drum & bass', 170], ['dubstep', 'Dubstep', 140]]],
 ];
@@ -85,7 +85,7 @@ export function group(c, out) {
   const O = w().Studio936Orquesta; let rows = {}, bus = null, pump = null, cut = null; const room = c.createGain(); room.connect(out);
   const open = () => { bus = c.createGain(); cut = c.createGain(); pump = c.createGain(); pump.connect(cut); cut.connect(bus); bus.connect(out); };
   const row = (style, role, off) => { const dirt = O.BANDS[style].sucio?.[role] || 0, r = rows[role]; if (r && r.dirt === dirt) return r; const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = off ? 0 : gain(style, role); p.pan.value = O.PAN[role] || 0; g.connect(p); p.connect(role === 'drums' || role === 'perc' || role === 'bajo' || role === 'efecto' ? cut : pump); return (rows[role] = { g, p, dirt, in: dirt ? O.dirty(c, g, dirt) : g }); };
-  const gain = (style, role) => (O.LEVEL[role] ?? .5) * (role === 'perc' && O.BANDS[style].percVol || 1);
+  const gain = (style, role) => (O.LEVEL[role] ?? .5) * (role === 'perc' && O.BANDS[style].percVol || O.BANDS[style].vol?.[role] || 1);
   return {
     hush() { if (!bus) return; const b = bus; b.gain.setTargetAtTime(0, c.currentTime, .02); setTimeout(() => b.disconnect(), 400); bus = null; rows = {}; },
     level(style, off) { Object.entries(rows).forEach(([r, x]) => x.g.gain.setTargetAtTime(off[r] ? 0 : gain(style, r), c.currentTime, .015)); },

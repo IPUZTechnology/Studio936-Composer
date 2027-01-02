@@ -1950,7 +1950,7 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 
 | Estilo | Por dentro | Cuenta | Tempo | Qué lo hace |
 |---|---|---|---|---|
-| Paseo vallenato | `vallenato` | 4/4 | 140 | bajo en 1, 2 y 4, con silencio en el 3; guacharaca larga y dos cortas; acordeón que responde |
+| Paseo vallenato | `vallenato` | 4/4 | 130 | bajo con adornos, con silencio en el 3; guacharaca sin parar, abajo y arriba; guitarra con pulgar y rasgueo; acordeón de pitos que responde |
 | Merengue vallenato | `merenguev` | 6/8 | 118 | bajo en corcheas 1, 2, 3 y 5; guacharaca con acento en la 1 y la 3; la caja fondea en la 1 y contesta en la 3 y la 5 |
 | Son vallenato | `sonv` | 4/4 | 108 | bajo de negra con puntillo, corchea y dos negras; la caja fondea después del 2 y los quemados contestan |
 | Bachata | `bachata` | 4/4 | 126 | requinto punteado también en el verso, segunda a contratiempo, bongó derecho y majao en el coro |
@@ -1968,6 +1968,15 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 - **Sin piano:** si la persona tiene el piano, estos cinco estilos nacen con la guitarra (`TOCA` en `plantillas.mjs`). Si tenía otro instrumento, se respeta.
 - **Bachata:** el requinto pasa a la guitarra de acero, se deja sonar (`suena`) y sube; el bongó baja.
 - **Corrido tumbado:** metales cortos que pican (`marca`, y `marcaVerso` cuando alguien canta) y una **tuba** grabada, de uso libre (VSCO 2, CC0), que contesta en el coro. La tuba queda también entre los bajos.
+
+**Tercera vuelta (2 ene).** El Owner dijo que el vallenato seguía muy mal: oía un acordeón de teclas, «tipo piano», y pidió pitos, guacharaca limpia «uno arriba, uno abajo», y el bajo de sus videos. La guitarra, «absolutamente importante». Lo que fallaba:
+- **El acordeón tocaba siempre a dos notas** y con armónicos parejos: eso es lo de teclas. Ahora pica una nota a la vez y vuelve a una de apoyo (`pitos: 1`; a dos voces solo las largas). El pito se ajustó a las medidas de su grabación: armónicos unos 23 dB abajo, realce alrededor de 2750 Hz y tres lengüetas a -14, +2 y +17 centésimas. En el verso contesta al final de los compases 2 y 4. También cambia en la norteña.
+- **La guitarra tocaba bloques secos a contratiempo**, como un piano. Ahora el pulgar lleva el bordón y la mano rasguea abajo y arriba (`golpe`, con un sexto dato: la cuerda sola). Falta el ritmo de guitarra que ofreció el Owner.
+- **Guacharaca:** pasada corta, cortada en seco, unas 160 rayas por segundo y centro en 3500 Hz (medido en su video de caña). Abajo en el tiempo; arriba y abajo en las dos últimas semicorcheas, como en su video de la metálica. También cambia en la cumbia y la bachata.
+- **Bajo del paseo:** cuatro compases que se turnan en el verso y otros cuatro en el coro (`bajoCoro`), con subidas a la tercera y la quinta altas. Los golpes y el silencio del 3 salen de medir sus videos; las notas las pone cada acorde.
+- **Mezcla:** `vol` en cada estilo dice cuánto va cada músico. Acordeón y bajo suben, guitarras bajan. Paseo a 130: sus videos van entre 127 y 130.
+
+Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se explica hablando no se usó nada, porque Claude no oye.
 
 **Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 

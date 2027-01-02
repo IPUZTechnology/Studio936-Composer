@@ -159,10 +159,13 @@ def acordeon():
         raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(HOHNER, os.path.basename(f)), '-ac', '1', '-f', 'f32le', '-'], capture_output=True, check=True).stdout; x = np.frombuffer(raw, np.float32).astype(float); a, b = int(a), int(b) + 1
         while len(x) < b: b = len(x)
         y = np.concatenate([x[:b]] + [x[a:b]] * int(np.ceil(4 * SR / (b - a)))); i = max(0, int(np.argmax(np.abs(y) > np.abs(y).max() * .05)) - 66); y = y[i:i + int(3.2 * SR)]; q = hear(y)
-        # Tres coronas: pitos redondos. Las medidas son de un acordeón vallenato: la nota manda, los armónicos van bastante por debajo y el cuarto y el quinto asoman. Una tercera lengüeta, apenas corrida, le da el temblor.
-        y = norm(hp(y, 150)); f0 = 440 * 2 ** ((q - 69) / 12); n = len(y); F = np.abs(np.fft.rfft(y[6000:6000 + 65536] * np.hanning(65536))); pk = [20 * np.log10(F[max(0, int(f0 * h * .985 * 65536 / SR)):int(f0 * h * 1.015 * 65536 / SR) + 2].max()) for h in range(1, 11) if f0 * h < 14000]
-        quiero = (0, -13, -15, -13, -9, -16, -15, -19, -23, -28); y = eq(y, *[(f0 * h, max(-16, min(14, (quiero[h - 1] - (p - pk[0])) * .75)), .5 / h) for h, p in enumerate(pk, 1)]); z = speed(y, 2 ** (7 / 1200)); z = np.pad(z, (0, max(0, n - len(z))))[:n]; y = norm(y + .55 * np.concatenate([np.zeros(300), z[:-300]]))
-        y *= 1 + .7 * np.exp(-np.arange(len(y)) / SR / .03); notes.append((int(round(q)), q, y))
+        # Pito de tres coronas. Las medidas son de un acordeón vallenato de botones: la nota manda, los armónicos quedan unos 23 dB abajo y todos los pitos asoman alrededor de los 2750 Hz, que es lo nasal. Tres lengüetas separadas (-14, +2 y +17 centésimas) le dan el temblor.
+        y = norm(hp(y, 150)); f0 = 440 * 2 ** ((q - 69) / 12); n = len(y); F = np.abs(np.fft.rfft(y[6000:6000 + 65536] * np.hanning(65536))); H = [h for h in range(1, 31) if f0 * h < 15000]; pk = [20 * np.log10(F[max(0, int(f0 * h * .985 * 65536 / SR)):int(f0 * h * 1.015 * 65536 / SR) + 2].max()) for h in H]
+        quiero = lambda h: 0 if h == 1 else -23 + 14 * np.exp(-(np.log2(f0 * h / 2750) / .5) ** 2) - 11 * max(0, np.log2(f0 * h / 4200)); g = [max(-26, min(16, quiero(h) - (p - pk[0]))) for h, p in zip(H, pk)]
+        y = spec(y, lambda f: 10 ** (np.interp(f, [f0 * h for h in H], g) / 20)); t = np.zeros(n)
+        for c, k, d in ((-14, .8, 0), (2, 1, 90), (17, .8, 210)): z = speed(y, 2 ** (c / 1200)); z = np.pad(z, (d, max(0, n - len(z))))[:n]; t += k * z
+        y = norm(t)
+        y *= 1 + .6 * np.exp(-np.arange(len(y)) / SR / .018); notes.append((int(round(q)), q, y))
     write('acordeon', sorted(notes, key=lambda n: n[0]))
 
 

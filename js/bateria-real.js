@@ -1,7 +1,7 @@
 // Baterías grabadas de verdad (js/baterias/). Las usan el ritmo de la app, el editor de batería y Cántalo.
 // Cada batería se descarga por su lado, sin hacer fila con los demás instrumentos.
 (function () {
-  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=4';
+  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=5';
   const bufs = {}, loads = {}, last = {}, open = new WeakMap(), rooms = new WeakMap();
   const map = () => window.Studio936BateriasMapa || {};
   // Qué tan fuerte va cada pieza en la mezcla, en decibeles.
@@ -53,7 +53,7 @@
     const file = fileOf(lane, o.kit); if (!file || !map()[file]) return null;
     const b = bufs[file]; if (!b || !b.lanes[lane]) { load(ctx, file).catch(() => {}); return null; }
     const soft = o.kit === 'soft', vel = Math.max(.03, Math.min(1, (o.vel == null ? .8 : o.vel) * (soft ? .72 : 1) * (.95 + Math.random() * .1)));
-    const layers = b.lanes[lane], takes = layers[Math.min(layers.length - 1, Math.floor(Math.pow(vel, 1.15) * layers.length))], key = file + lane; let i = Math.floor(Math.random() * takes.length);
+    const layers = b.lanes[lane], takes = layers[Math.min(layers.length - 1, Math.floor(Math.pow(vel, 1.15) * layers.length))], key = file + lane; let i = lane === 'guacharacaCorta' ? (takes.indexOf(last[key]) + 1) % takes.length : Math.floor(Math.random() * takes.length); // la guacharaca va una arriba y una abajo, no al azar
     if (takes.length > 1 && takes[i] === last[key]) i = (i + 1) % takes.length; const s = last[key] = takes[i];
     const when = Math.max(o.when || 0, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b.buf; src.playbackRate.value = .992 + Math.random() * .016;
     g.gain.value = s.gain * Math.pow(10, (MIX[lane] || 0) / 20) * Math.pow(vel, 1.25) * (o.volume == null ? 1 : o.volume);
