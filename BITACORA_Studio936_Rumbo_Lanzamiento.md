@@ -1978,6 +1978,8 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 
 Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se explica hablando no se usó nada, porque Claude no oye.
 
+**Cuarta vuelta (2 ene), solo el acordeón.** El Owner: «mejoró mucho», pero suena chillón y le faltan los pitos de bajo de la mano izquierda, a veces en octavas, «muy suavecito». Se agregó `zurda` en `orquesta.js`: bordón, octava y quinta, cada uno con su octava, solo mientras la derecha frasea; en los tres vallenatos. En su grabación casi no hay bajos de la izquierda, así que el dibujo es nuestro. Al pito se le bajó un poco el realce de 2750 Hz y lo que va de 3600 para arriba (también cambia en la norteña).
+
 **Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 
 **Sin probar.** Cómo suena: lo dice el oído del Owner, sobre todo la caja. Un iPad y un celular de verdad, y Safari.
