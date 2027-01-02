@@ -1963,12 +1963,13 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 
 **Segunda vuelta, con el oído del Owner (2 ene).** Dijo: la percusión del vallenato, muy mal (faltan la guacharaca y la caja con su parche de lámina de radiografía); un vallenato con piano suena mal; en la bachata no se oye el punteo; al corrido le falta la banda, con la tuba de vez en cuando. El bajo del vallenato y los tempos, bien.
 - **Acordeón:** mandó una grabación para aprender. Está en las notas de la bemol mayor, casi siempre a una voz, en notas de 0,1 a 0,3 segundos, con la fundamental muy por encima de los armónicos. El acordeón del estudio se ajustó a eso (`latinos.py acordeon`) y sus frases del paseo van en semicorcheas. La grabación solo se midió: no está aquí. **El acordeón es uno solo, así que también cambia en la norteña y donde la persona lo haya puesto.**
-- **Guacharaca nueva**, raya por raya, larga y dos cortas. Suena también en la cumbia y en la bachata. **Caja nueva**, con parche de lámina que zumba al pegarle duro.
+- **Guacharaca nueva**, raya por raya, larga y dos cortas. Suena también en la cumbia y en la bachata. **Caja nueva**, medida en tres videos que mandó el Owner (un tutorial, un chandé y una presentación en vivo). Fondeo en 154 Hz, seco; abierto en 365 y 434; canteo en 530 y 748, con brillo entre 1300 y 2300 y cola de dos décimas; quemado ancho y corto. Los videos solo se midieron: no hay audio de ellos aquí.
+- **Redobles y descargas:** el Owner pidió el «trrr» y los bajos seguidos, en la batería y no en la caja. Van en `descarga` (`orquesta.js`), cada ocho compases y al final de la intro: redoble con tom antes del coro, descarga de bombos dentro del coro. La `r` son dos golpes por semicorchea. Solo en los tres vallenatos.
 - **Sin piano:** si la persona tiene el piano, estos cinco estilos nacen con la guitarra (`TOCA` en `plantillas.mjs`). Si tenía otro instrumento, se respeta.
 - **Bachata:** el requinto pasa a la guitarra de acero, se deja sonar (`suena`) y sube; el bongó baja.
 - **Corrido tumbado:** metales cortos que pican (`marca`, y `marcaVerso` cuando alguien canta) y una **tuba** grabada, de uso libre (VSCO 2, CC0), que contesta en el coro. La tuba queda también entre los bajos.
 
-**Medido.** Cada banda completa queda entre -17,4 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
+**Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 
 **Sin probar.** Cómo suena: lo dice el oído del Owner, sobre todo la caja. Un iPad y un celular de verdad, y Safari.
 

@@ -17,20 +17,25 @@ def junta(d, *partes):
     for x, g in partes: n = min(len(x), len(y)); y[:n] += x[:n] * g
     return y
 def cae(x, t): return x * np.exp(-np.arange(len(x)) / SR / t)
-# El parche es una lámina de radiografía, bien templada: canta metálico y, al pegarle duro, la lámina zumba contra el borde.
-MODOS = ((1, 1, 1), (1.59, .62, .7), (2.14, .42, .5), (2.3, .36, .46), (2.65, .3, .36), (3.16, .22, .28), (3.6, .18, .22), (4.15, .13, .16))
-def lamina(d, f, t, brillo): r = rng.uniform(.985, 1.015, len(MODOS)); return sum(g * brillo ** k * np.sin(2 * np.pi * np.cumsum(f * m * r[k] * (1 + .05 * np.exp(-T_(d) / .012))) / SR) * env(d, t * q, .0004) for k, (m, g, q) in enumerate(MODOS))
+# El parche es una lámina de radiografía, bien templada. Las notas, lo que duran y el brillo de cada golpe se midieron en cajas vallenatas de verdad (solo se midieron: aquí no hay audio de ellas).
+# Cada golpe: (frecuencia, fuerza en decibeles, cuánto dura).
+FONDEO = ((154, 0, .03), (363, -5, .018), (420, -7, .018), (92, -14, .03))
+ABIERTO = ((365, -1, .05), (434, 0, .062), (611, -6, .035), (152, -12, .03), (979, -14, .02), (1124, -13, .018))
+CANTEO = ((530, 0, .1), (748, -1, .1), (425, -11, .06), (1285, -9, .07), (1372, -8, .065), (1417, -7, .07), (1952, -9, .05), (2212, -5, .055), (2254, -4, .055), (2444, -9, .045))
+QUEMADO = ((711, -3, .022), (817, 0, .022), (1106, -1, .02), (633, -6, .02), (1587, -4, .016), (2091, -6, .014), (2196, -7, .014), (154, -7, .02))
 def T_(d): return np.arange(int(d * SR)) / SR
-def zumba(x, fuerza, t): y = np.tanh(9 * x) - np.tanh(2.2 * x); return eq(hp(lp(y, 8500), 1300), (2300, 4, .5), (4200, 6, .5)) * np.exp(-np.arange(len(x)) / SR / t) * fuerza
-def mano(v, t, abajo=1600): return eq(lp(hp(noise(.06), abajo), 9500), (3200, 5, .6)) * env(.06, t, .0002) * (.16, .28, .42)[v]
+def lamina(d, modos, a, duro): return sum(10 ** ((g + (duro if f > 1000 else 0)) / 20) * np.sin(2 * np.pi * np.cumsum(f * a * rng.uniform(.997, 1.003) * (1 + .035 * np.exp(-T_(d) / .01))) / SR + rng.uniform(-.4, .4)) * env(d, t * rng.uniform(.92, 1.08), .0005) for f, g, t in modos)
+def zumba(x, fuerza, t): y = np.tanh(7 * x) - np.tanh(2 * x); return eq(hp(lp(y, 6000), 1300), (2300, 5, .5)) * np.exp(-np.arange(len(x)) / SR / t) * fuerza
+def mano(v, t, alto=6000): return eq(lp(hp(noise(.06), 900), alto), (2200, 5, .6)) * env(.06, t, .0003) * (.1, .17, .26)[v]
 
 def golpes():
-    capas = lambda n, fn: [[norm(fn(v, i)) for i in range(n)] for v in range(3)]; a = lambda: rng.uniform(.99, 1.01)
-    def abierto(v, i): x = junta(.36, (lamina(.36, 262 * a(), .11, (.8, .95, 1.08)[v]), .6), (cae(toma('alegre', v, i, 1.3), .1), .75)); x = norm(x); return warm(junta(.36, (x, 1), (zumba(x, (.1, .2, .34)[v], .05), 1), (mano(v, .004), 1)), 1.3)
-    def quemado(v, i): x = norm(junta(.17, (lamina(.17, 410 * a(), .03, (.95, 1.1, 1.2)[v]), .7), (cae(toma('alegreQuemado', v, i, 1.2), .03), .7))); return warm(junta(.17, (x, .8), (zumba(x, (.3, .5, .75)[v], .026), 1), (mano(v, .009, 1300), 1.2)), 1.6)
-    def fondo(v, i): x = norm(junta(.4, (lamina(.4, 118 * a(), .13, .55), .9), (cae(toma('alegreBajo', v, i, 1.1), .12), .7))); return junta(.4, (x, 1), (zumba(x, (.05, .1, .18)[v], .035), 1), (mano(v, .003), .5))
-    def canto(v, i): x = norm(junta(.2, (lamina(.2, 540 * a(), .05, (.95, 1.05, 1.15)[v]), 1), (cae(toma('alegreTapado', v, i, 1.9), .02), .4))); return warm(junta(.2, (hp(x, 380), 1), (zumba(x, (.15, .28, .45)[v], .03), 1), (mano(v, .004, 2200), .9)), 1.3)
-    return dict(cajaAbierto=(capas(4, abierto), .36), cajaQuemado=(capas(4, quemado), .17), cajaFondo=(capas(3, fondo), .4), cajaCanto=(capas(4, canto), .2), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .24), guacharacaCorta=(capas(5, lambda v, i: raspa(v, False)), .13))
+    capas = lambda n, fn: [[norm(fn(v, i)) for i in range(n)] for v in range(3)]; a = lambda: rng.uniform(.988, 1.012); duro = (-4, 0, 3)
+    def arma(d, modos, v, piel, zum, mn): x = norm(junta(d, (norm(lamina(d, modos, a(), duro[v])), 1), piel)); return warm(junta(d, (x, 1), (zumba(x, zum * (.4, .7, 1)[v], .03), 1), mn), 1.15)
+    def abierto(v, i): return arma(.32, ABIERTO, v, (cae(toma('alegre', v, i, 1.5), .05), .25), .16, (mano(v, .004), 1))
+    def quemado(v, i): return arma(.15, QUEMADO, v, (cae(toma('alegreQuemado', v, i, 1.2), .02), .35), .4, (mano(v, .011), 2))
+    def fondo(v, i): return arma(.24, FONDEO, v, (cae(toma('alegreBajo', v, i, 1.1), .04), .25), .05, (mano(v, .003, 3000), .6))
+    def canto(v, i): return arma(.42, CANTEO, v, (cae(toma('alegreTapado', v, i, 1.9), .015), .15), .2, (mano(v, .004), .9))
+    return dict(cajaAbierto=(capas(4, abierto), .32), cajaQuemado=(capas(4, quemado), .15), cajaFondo=(capas(4, fondo), .24), cajaCanto=(capas(4, canto), .42), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .24), guacharacaCorta=(capas(5, lambda v, i: raspa(v, False)), .13))
 
 # La guacharaca: el trinche, de alambres, pasa por las rayas juntas de la caña. «Chiiic» largo y dos cortos: cada alambre salta raya por raya y la caña hueca le da el color.
 def raspa(v, larga):

@@ -39,7 +39,7 @@
   const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion', 'latina', map().cajon && 'cajon', map().vallenata && 'vallenata'].filter(Boolean).map((f) => load(ctx, f)));
 
   // Los tambores africanos pesan aparte: se traen solo cuando hay algo que los toca.
-  const trae = (ctx, lanes) => (lanes.some((l) => AFRICA.includes(l)) ? load(ctx, 'africa') : Promise.resolve());
+  const trae = (ctx, lanes) => Promise.all([lanes.some((l) => AFRICA.includes(l)) && 'africa', lanes.some((l) => /^(kick|snare|tom)/.test(l)) && 'studio'].filter(Boolean).map((f) => load(ctx, f)));
 
   function room(ctx, out) {
     let r = rooms.get(out); if (r) return r;
