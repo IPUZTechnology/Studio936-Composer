@@ -1961,7 +1961,14 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 - `sigue: 1` en `orquesta.js`: el adorno toca también debajo del verso. Lo usa la bachata.
 - **Fuentes.** Paseo, merengue y son: trabajos de grado de la USFQ, la Pedagógica Nacional, la UIS y la Reformada. De ahí salen el bajo, el tempo, la guacharaca y los acentos. Los golpes de la caja salen de las partituras de dos trabajos de la Universidad Pedagógica Nacional: el paseo (canteo, fondeo, dos quemados, canteo, dos quemados y silencio), y el merengue y el son, que siguen la transcripción de Egberto Bermúdez. El merengue está escrito de a dos y aquí se llevó a 6/8. El remate y los golpes abiertos del coro son nuestros. Bachata: las lecciones de Rocksmith. Corrido tumbado: notas de género, tempo y compás. Afrobeats: guía de producción. Ningún acorde ni melodía sale de una canción.
 
-**Medido.** Cada banda completa queda entre -17,8 y -18,7 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
+**Segunda vuelta, con el oído del Owner (2 ene).** Dijo: la percusión del vallenato, muy mal (faltan la guacharaca y la caja con su parche de lámina de radiografía); un vallenato con piano suena mal; en la bachata no se oye el punteo; al corrido le falta la banda, con la tuba de vez en cuando. El bajo del vallenato y los tempos, bien.
+- **Acordeón:** mandó una grabación para aprender. Está en las notas de la bemol mayor, casi siempre a una voz, en notas de 0,1 a 0,3 segundos, con la fundamental muy por encima de los armónicos. El acordeón del estudio se ajustó a eso (`latinos.py acordeon`) y sus frases del paseo van en semicorcheas. La grabación solo se midió: no está aquí. **El acordeón es uno solo, así que también cambia en la norteña y donde la persona lo haya puesto.**
+- **Guacharaca nueva**, raya por raya, larga y dos cortas. Suena también en la cumbia y en la bachata. **Caja nueva**, con parche de lámina que zumba al pegarle duro.
+- **Sin piano:** si la persona tiene el piano, estos cinco estilos nacen con la guitarra (`TOCA` en `plantillas.mjs`). Si tenía otro instrumento, se respeta.
+- **Bachata:** el requinto pasa a la guitarra de acero, se deja sonar (`suena`) y sube; el bongó baja.
+- **Corrido tumbado:** metales cortos que pican (`marca`, y `marcaVerso` cuando alguien canta) y una **tuba** grabada, de uso libre (VSCO 2, CC0), que contesta en el coro. La tuba queda también entre los bajos.
+
+**Medido.** Cada banda completa queda entre -17,4 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 
 **Sin probar.** Cómo suena: lo dice el oído del Owner, sobre todo la caja. Un iPad y un celular de verdad, y Safari.
 

@@ -6,7 +6,7 @@
 - `cajon.mp3` (cajón y palmas): VCSL, de Versilian Studios (https://github.com/sgossner/VCSL), CC0 1.0. Cambios: se escogieron golpes, se ecualizaron y se acortaron.
 - `urbana.mp3` y `club.mp3`: fabricadas por el estudio, onda por onda. No llevan grabaciones de nadie.
 - `africa.mp3` (yembé, dundunes, campana de hierro, shékere, agogó y tambor que habla): fabricada por el estudio, onda por onda. No lleva grabaciones de nadie. Se rehace con `herramientas/africa.py`.
-- `vallenata.mp3` (caja vallenata): sale del alegre de `latina.mp3` (VCSL, CC0 1.0), más agudo y más seco, con el chasquido del parche fabricado por el estudio. No es la grabación de una caja de verdad. Se rehace con `herramientas/vallenata.py`.
+- `vallenata.mp3` (caja vallenata y guacharaca): la caja suma el alegre de `latina.mp3` (VCSL, CC0 1.0) y un parche de lámina fabricado por el estudio; la guacharaca se fabrica entera. No son grabaciones de una caja ni de una guacharaca de verdad. Se rehace con `herramientas/vallenata.py`.
 - `caja-*.mp3` (Caja de ritmos): fabricadas por el estudio, onda por onda, sin muestras de otras máquinas. La Latina y las palmas de la África reúsan las grabaciones CC0 de `percusion.mp3`, `latina.mp3` y `cajon.mp3`. Se rehacen con `herramientas/cajas.py`.
 
 Se rehacen con `herramientas/baterias.py`; la latina, con `herramientas/latinos.py`. El cajón, la urbana y la club, con `herramientas/maquinas.py`.

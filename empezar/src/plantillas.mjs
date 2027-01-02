@@ -93,13 +93,16 @@ export const forma = (id) => FORMAS[PLANTILLAS[id].forma];
 // Los dos renglones que se muestran, sin repetir la vuelta: [[nombre, 'Am · Dm · E7 · Am'], …]
 export const renglones = (id, semi, tono) => ['a', PLANTILLAS[id].b ? 'b' : 'fin'].map((q, i) => { const t = PLANTILLAS[id][q].replace(/ x\d+$/, ''), n = compases(t).length; return [PLANTILLAS[id].ver[i], acordes(id, q, semi, tono).slice(0, n).map((b) => b.map(bonito).join(' '))]; });
 
+// Estilos donde el piano no va en el ritmo: si la persona tiene el piano, la canción nace con la guitarra. Si escogió otro instrumento, se respeta.
+const TOCA = { vallenato: 'guitar', merenguev: 'guitar', sonv: 'guitar', bachata: 'guitar', tumbado: 'guitar' };
+
 const USUAL = ['intro', 'verse', 'verse1', 'verse2', 'verse3', 'prechorus', 'chorus', 'interlude', 'solo', 'bridge', 'outro'];
 // El proyecto, como lo guarda el estudio (igual que js/karaoke-daw.js). now: { instrument, viewMode, fretMode } de quien toca. Sin id: una hoja en blanco.
 export function proyecto({ id, title, author = '', bpm, semi = 0, solo = false, partes, now = {}, tono = T() }) {
   const parts = (id ? forma(id).map(([section, label, bars, que]) => ({ section, label, bars, que })) : partes || [{ section: 'intro', label: 'Intro', bars: 4 }]), keys = [...new Set([...USUAL, ...parts.map((p) => p.section)])], line = parts.map(({ section, label, bars }) => ({ section, label, bars }));
-  const style = id || 'pop', tempo = cabe(style, Math.round(bpm || (id ? tempoDe(id) : 95))), tiempos = [0, 1, 2, 3].slice(0, compasDe(style).n), beats = {}, rhythm = {};
+  const suyo = (now.instrument || 'piano') === 'piano' && !solo ? TOCA[id] : null, style = id || 'pop', tempo = cabe(style, Math.round(bpm || (id ? tempoDe(id) : 95))), tiempos = [0, 1, 2, 3].slice(0, compasDe(style).n), beats = {}, rhythm = {};
   if (id && !solo) parts.forEach((p) => { const B = beats[p.section] = {}, R = rhythm[p.section] = {}; acordes(id, p.que, semi, tono).forEach((c, bar) => tiempos.forEach((t) => { const k = bar + '_' + t, n = t === 0 ? c[0] : t === 2 ? c[1] : ''; if (n) B[k] = n; R[k] = n ? 'hit' : 'hold'; })); });
-  return { isNewSong: true, title, author, bpm: tempo, style, instrument: now.instrument || 'piano', viewMode: now.viewMode || 'piano', ...(now.fretMode ? { fretMode: now.fretMode } : {}), grooveVol: 7,
+  return { isNewSong: true, title, author, bpm: tempo, style, instrument: suyo || now.instrument || 'piano', viewMode: suyo ? 'fretboard' : now.viewMode || 'piano', ...(suyo ? { fretMode: 'guitar' } : now.fretMode ? { fretMode: now.fretMode } : {}), grooveVol: 7,
     sections: Object.fromEntries(keys.map((k) => [k, []])), lyrics: Object.fromEntries(keys.map((k) => [k, ''])), sectionSolos: {}, arrangement: line.map((x) => ({ id: 'a_' + x.section, ...x })), ...(id ? { clave: clave(id, semi) } : {}),
     chart: { version: 1, beats, rhythm, voicings: {}, heard: {} }, estructura: { meta: { title, style, bpm: tempo }, parts: line, clones: {}, notes: {} }, canales: { version: 1, takes: {}, lanes: {}, mix: {} }, ...(id && solo ? { orquesta: { ritmo: true } } : {}) };
 }

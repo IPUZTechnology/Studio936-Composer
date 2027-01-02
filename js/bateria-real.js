@@ -1,19 +1,19 @@
 // Baterías grabadas de verdad (js/baterias/). Las usan el ritmo de la app, el editor de batería y Cántalo.
 // Cada batería se descarga por su lado, sin hacer fila con los demás instrumentos.
 (function () {
-  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=3';
+  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=4';
   const bufs = {}, loads = {}, last = {}, open = new WeakMap(), rooms = new WeakMap();
   const map = () => window.Studio936BateriasMapa || {};
   // Qué tan fuerte va cada pieza en la mezcla, en decibeles.
   const MIX = { kick: 1, snare: 0, aro: -5, hatClosed: -13, hatOpen: -11, tomHigh: -2, tomMid: -2, tomLow: -1, crash: -7, ride: -13, conga: -4, tumba: -3, bongo: -5, cowbell: -9, claves: -9, shaker: -13, guiro: -10, tambourine: -10, clap: -4,
-    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -11, guacharacaCorta: -12, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12,
+    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -9, guacharacaCorta: -9.5, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12,
     yembeBajo: -5, yembe: -3, yembePalmada: -4, dundun: -2, sangban: -3, kenkeni: -5, hierro: -15, shekere: -12, agogo: -14, agogoBajo: -14, hablador: -6, cajaAbierto: -5, cajaQuemado: -8, cajaFondo: -4, cajaCanto: -11.5 };
   const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
   // Los de la cumbia se sientan como en una rueda: cada tambor en su lado, la tambora al centro.
   const SIDE = { llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6,
     yembeBajo: .08, yembe: .12, yembePalmada: .12, sangban: -.22, kenkeni: -.42, hierro: .45, shekere: -.55, agogo: .6, agogoBajo: .5, hablador: -.25, cajaAbierto: -.15, cajaQuemado: -.15, cajaFondo: -.15, cajaCanto: -.15 };
   const AFRICA = ['yembeBajo', 'yembe', 'yembePalmada', 'dundun', 'sangban', 'kenkeni', 'hierro', 'shekere', 'agogo', 'agogoBajo', 'hablador']; // los fabrica herramientas/africa.py
-  const CAJA = ['cajaAbierto', 'cajaQuemado', 'cajaFondo', 'cajaCanto']; // la caja vallenata (herramientas/vallenata.py)
+  const CAJA = ['cajaAbierto', 'cajaQuemado', 'cajaFondo', 'cajaCanto', 'guacharaca', 'guacharacaCorta']; // la caja vallenata y la guacharaca (herramientas/vallenata.py)
   const CAJON = ['cajonGrave', 'cajonAgudo', 'cajonSuave', 'palmaSeca', 'palmaSorda'], MACHINE = { urban: 'urbana', club: 'club' };
   // La batería «electrónica» sigue con su sonido de máquina: esa es su gracia.
   const fileOf = (lane, kit) => (CAJON.includes(lane) ? 'cajon' : CAJA.includes(lane) ? 'vallenata' : AFRICA.includes(lane) ? 'africa' : LATIN.includes(lane) ? 'latina' : MACHINE[kit] && map()[MACHINE[kit]]?.[lane] ? MACHINE[kit] : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');

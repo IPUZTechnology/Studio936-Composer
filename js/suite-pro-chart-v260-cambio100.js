@@ -31,7 +31,7 @@ window.Studio936SuiteProChart = (() => {
     guitarelectric: "guitar",
     ukulele: "ukulele",
     tiple: "tiple", tipleSolo: "tiple",
-    bass: "bass", contrabajo: "bass",
+    bass: "bass", contrabajo: "bass", tuba: "bass",
     bajoSub: "bass", bajoAcido: "bass", bajoReese: "bass", bajoWobble: "bass", bajo70: "bass", bajo80: "bass"
   };
 
