@@ -16,3 +16,18 @@ assert.equal(txt(L.give(l.concat(n(1.5)), syl, [1.5], 2)), 'Qui-|zás|no|pue-|da
 assert.equal(L.next([n(0, 'Qui-'), n(1, 'zás')], syl, 9), 2, 'reconoce lo escrito antes'); assert.equal(txt(L.give([n(0, 'La'), n(1)], syl, [1], 0)), 'La|Qui-', 'no toca lo escrito a mano');
 assert.equal(txt(L.give([n(0), n(1)], L.syllables('Sol'), [0, 1], 0)), 'Sol|', 'si sobra melodía, queda sin sílaba');
 console.log('TODO BIEN');
+// Un tarareo nunca queda en otro alfabeto
+for (const [a, b] of [['گابابابا برا', 'gabababa bra'], ['تارارارا', 'tarararara'.slice(0, 8)], ['بببب', 'babababa'.slice(0, 7)], ['ла-ла-ла', 'la-la-la'], ['ラララ', 'rarara'], ['ババパ', 'babapa'], ['라라라', 'rarara'], ['बाबाबा', 'bababa'], ['λαλα', 'lala'], ['啦啦', 'lala'], ['Canción ñandú', 'Canción ñandú']]) { const r = L.latin(a); assert(!L.foreign(r), a + ' ' + r); assert.equal(r, b); }
+assert(L.hummed('گابابابابابابابابابابا برا')); assert(!L.hummed('Я помню чудное мгновенье передо мной явилась ты'), 'una letra de verdad no es un tarareo');
+const r0 = [n(0, 'گابابابابابابابابابابا'), n(1, 'برا'), n(2), n(3), n(4)], r1 = L.repair(r0); assert.equal(txt(r1), 'ga-|ba-|ba-|ba|bra'); assert.deepEqual(r1.map((x) => [x.bar, x.beat, x.duration, x.midi]), r0.map((x) => [x.bar, x.beat, x.duration, x.midi]), 'las notas no se mueven');
+assert.equal(txt(L.repair([n(0, 'Luna'), n(1, 'لالالالا'), n(2), n(3, 'ven')])), 'Luna|la-|la|ven', 'lo que ya estaba bien no se toca');
+assert.equal(L.repair(r1), null); assert.equal(L.repair(r0.map((x) => ({ ...x, asis: 1 }))), null, 'si se deshizo, no insiste'); assert.equal(L.repair([n(0, 'Я'), n(1, 'помню'), n(2, 'чудное')]), null);
+// La puerta de la IA: Cántalo pregunta otra vez en el idioma del estudio; un karaoke en otro idioma queda como es
+(async () => {
+  const vm = require('vm'), asked = [], go = async (answers, lang, own) => { asked.length = 0; const w = { Studio936Letra: L }; vm.runInNewContext(require('fs').readFileSync(__dirname + '/../js/ia.js', 'utf8'), { window: w, document: { documentElement: { lang: 'es' } }, URLSearchParams, AbortSignal, fetch: async (u) => { asked.push(new URL(u).searchParams.get('lang')); const a = answers.shift(); return a ? { ok: true, json: async () => ({ lang: a[0], words: a[1].map((t, i) => [t, i, i + 1]) }) } : { ok: false, json: async () => ({ error: 'no_respondio' }) }; } }); return (await w.Studio936IA.lyrics(null, lang, '', own)).words.map((x) => x[0]).join(' '); };
+  assert.equal(await go([['fa', ['گابابابا', 'برا']], ['es', ['Tararara', 'ra']]], '', true), 'Tararara ra'); assert.deepEqual(asked, [null, 'es']);
+  assert.equal(await go([['fa', ['گابابابا', 'برا']], null], '', true), 'gabababa bra', 'si la segunda vez falla, no se pierde'); assert.equal(await go([['fa', ['گابابابا', 'برا']], ['es', []]], '', true), 'gabababa bra');
+  assert.equal(await go([['es', ['Luna', 'ven']]], '', true), 'Luna ven'); assert.equal(asked.length, 1, 'lo normal se oye una sola vez');
+  assert.equal(await go([['ru', ['Я', 'помню', 'чудное']]], '', false), 'Я помню чудное'); assert.equal(await go([['ru', ['Я', 'помню', 'чудное', 'мгновенье']]], '', true), 'Я помню чудное мгновенье', 'quien canta de verdad en otro idioma lo conserva'); assert.equal(asked.length, 1); assert.equal(await go([['fa', ['ترا', 'ری', 'را']], null], '', true), 'tra ri ra'); assert.equal(await go([['fa', ['بابابابا']]], '', false), 'babababa');
+  console.log('NUESTRAS LETRAS BIEN');
+})().catch((e) => { console.error(e); process.exit(1); });

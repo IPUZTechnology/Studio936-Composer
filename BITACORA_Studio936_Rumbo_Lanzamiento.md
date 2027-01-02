@@ -1944,3 +1944,11 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## El tarareo que salía en árabe (2 ene 2027, construido, espera el sí del Owner)
+El Owner tarareó una melodía y en la letra salió «گابابابا… برا». Él no canta ni escribe en árabe.
+- **Por qué.** Cántalo manda la voz a la IA sin decirle el idioma, para que lo adivine. Con un «ba ba ba» no hay palabras que la orienten, y lo que contestaba se ponía sin revisar. La falla está vista en el código; con la grabación de él no se probó.
+- **El idioma se sigue adivinando** (al Owner le parece bien). Una letra de verdad se respeta en el idioma que sea. Solo cambia el tarareo: casi todo la misma sílaba, o tres o cuatro sueltas (`hummed` en `js/letra.js`).
+- **Al cantar.** Si el tarareo llega en otro alfabeto, Cántalo pregunta otra vez en el idioma del estudio. Si sigue igual, se pasa por su sonido a nuestras letras (`latin`). Esa segunda vez también cuenta en los minutos de letra del mes. Un karaoke no pregunta dos veces: solo se pasa.
+- **Las canciones que ya quedaron así** se corrigen al abrirlas: una sílaba por nota, sin mover ninguna nota, y si sobran sílabas repetidas se quitan (`repair`). Lo dice un aviso con «Deshacer», y si se deshace no insiste (`asis` en la nota). Hay que guardar la canción.
+- **Pruebas:** `pruebas/letra.prueba.js` y `pruebas/pantalla/tarareo.pantalla.js`, con una IA de mentira. **Sin probar:** qué contesta la IA de verdad a un tarareo cuando se le pide en español.

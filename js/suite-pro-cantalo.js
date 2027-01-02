@@ -53,7 +53,7 @@
       box = document.createElement('div'); box.id = 's936Cantalo';
       box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex;border-top:1px solid #333';
       frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
-      frame.src = 'cantalo/index.html?estudio=1&v=16'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      frame.src = 'cantalo/index.html?estudio=1&v=17'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
       box.appendChild(frame); document.body.appendChild(box);
     } else { box.style.display = 'flex'; dock(abajo); tell('abrir'); }
     try { frame.focus(); } catch (_) {}
@@ -74,5 +74,5 @@
 
   // Con la batería hecha desde su panel (js/tambores.js), los golpes vuelven allá en vez de ir al canal.
   const toPanel = (o) => { close(); window.Studio936Tambores.receive(o); };
-  window.Studio936Cantalo = { toPanel, open, close, dock, free: (lane, key) => TR().freeBar(key, lane), where: (key, id) => TR().takeBar(key, id), drop: (key, id) => TR().dropTake(key, id), song, voz, setVoz, deliver, deliverVoice, canHear, hear: (wav, lang) => window.Studio936IA.lyrics(wav, lang), ai, lanes: () => [{ id: 'guia', label: 'Letra y melodía' }, ...TR().listInstruments()], guide: () => TR().guideInstrument(), want: () => { const w = wanted; wanted = null; return w; } };
+  window.Studio936Cantalo = { toPanel, open, close, dock, free: (lane, key) => TR().freeBar(key, lane), where: (key, id) => TR().takeBar(key, id), drop: (key, id) => TR().dropTake(key, id), song, voz, setVoz, deliver, deliverVoice, canHear, hear: (wav, lang) => window.Studio936IA.lyrics(wav, lang, '', true), ai, lanes: () => [{ id: 'guia', label: 'Letra y melodía' }, ...TR().listInstruments()], guide: () => TR().guideInstrument(), want: () => { const w = wanted; wanted = null; return w; } };
 })();

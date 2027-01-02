@@ -30,7 +30,14 @@
     if (last && d.credits) last.d = { ...last.d, credits: { used: d.credits.used, limit: d.credits.limit } }; return d.data;
   }
   // Un pedazo de canción (WAV de 16 kHz, un canal, hasta 40 s) y devuelve { lang, words: [[palabra, empieza, termina]] }, en segundos. El servidor no guarda el audio.
-  async function lyrics(wav, lang, uso) {
+  // El idioma lo adivina la IA y una letra de verdad se respeta, en el que sea. Un tarareo no tiene palabras que la orienten: si lo escribió en otro alfabeto, queda en nuestras letras.
+  // own: es la propia voz de la persona (Cántalo), y entonces primero se le pregunta otra vez en el idioma del estudio.
+  async function lyrics(wav, lang, uso, own) {
+    const L = root.Studio936Letra, r = await once(wav, lang, uso), text = (x) => x.words.map((w) => w[0]).join(' '); if (!L?.foreign(text(r)) || !L.hummed(text(r), own)) return r;
+    const again = own && !lang ? await once(wav, document.documentElement.lang === 'en' ? 'en' : 'es', uso).catch(() => null) : null, best = again?.words.length ? again : r;
+    return { ...best, words: best.words.map(([t, ...at]) => [L.latin(t), ...at]) };
+  }
+  async function once(wav, lang, uso) {
     let r, d; try { r = await fetch(URL_AI + '/letra?' + new URLSearchParams({ ...(lang ? { lang } : {}), ...(uso ? { uso } : {}) }), { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'audio/wav' }, body: wav, signal: AbortSignal.timeout(90000) }); d = await r.json(); } catch (_) { throw fail('red'); }
     if (!r.ok) { last = null; throw fail(d && d.error); } return d;
   }
