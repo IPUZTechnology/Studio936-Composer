@@ -48,7 +48,7 @@
     const S = L.sube; if (!S || x < S.from || role === 'efectos') return s;
     const q = clamp((x - S.from) / (S.end - S.from), 0, 1), f = S.g.filtro;
     if (role === 'bajo') { s.hp = geo(LOW, 30 + 260 * f, ease(q)); if (S.g.bombo < 1) s.vol *= 1 - f * ease(clamp((q - S.g.bombo + .1) / .25, 0, 1)); }
-    else if (role === 'drums' || role === 'perc' || role === 'loopsRitmo') s.hp = geo(LOW, 30 + 520 * f, clamp(q * 1.6 - .6, 0, 1));
+    else if (role === 'drums' || role === 'perc' || role === 'raspa' || role === 'loopsRitmo') s.hp = geo(LOW, 30 + 520 * f, clamp(q * 1.6 - .6, 0, 1));
     else { s.lp = Math.min(s.lp, geo(OPEN * Math.pow(.05, f), OPEN, Math.pow(q, .8))); s.hp = geo(LOW, 30 + 470 * f, ease(q)); s.sala = Math.max(s.sala, .3 * f * q); s.eco = Math.max(s.eco, .2 * f * q * q); s.vol *= 1 - .32 * f * ease(q); }
     if (x >= S.end && role !== 'aire') s.vol = 0;
     return s;
@@ -104,7 +104,7 @@
   function caja(c, out, v, when) { const B = root.Studio936Bateria, S = root.Studio936Sintes; ['snare', 'clap'].forEach((lane, i) => { const k = { vel: v, volume: i ? .5 : .8, when, kit: 'club' }; if (!(B && B.hit(c, out, lane, k))) S && S.drum(c, out, lane, { ...k, volume: k.volume * .6 }); }); }
 
   // ── La puerta de la pantalla ──
-  const V = '?v=2'; let loading = null, isOpen = false, back = null;
+  const V = '?v=3'; let loading = null, isOpen = false, back = null;
   const load = () => loading || (loading = new Promise((ok, no) => { const css = document.createElement('link'), js = document.createElement('script'); css.rel = 'stylesheet'; css.href = 'energia/energia.css' + V; js.src = 'energia/app.js' + V; css.onload = () => document.head.append(js); js.onload = ok; css.onerror = js.onerror = () => { css.remove(); js.remove(); loading = null; no(new Error('red')); }; document.head.append(css); }));
   async function open() { if (isOpen) return; isOpen = true; back = document.activeElement; try { await load(); if (isOpen) root.Studio936EnergiaApp.open(); } catch (_) { isOpen = false; root.Studio936TrackRecorder?.say?.('No pude abrir esta parte. Revisa el internet y prueba otra vez.'); } }
   function close() { if (!isOpen) return; isOpen = false; root.Studio936EnergiaApp?.close(); if (back?.isConnected) back.focus({ preventScroll: true }); back = null; }

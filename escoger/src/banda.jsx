@@ -8,7 +8,7 @@ import { tr } from './ingles.mjs';
 import { hush } from './oir.js';
 import { Art, Sound, Svg } from './piezas.jsx';
 
-const W = window, AKA = { organ: 'organo', synth: 'sinteAncho' }, DIBUJO = { perc: 'percusion', drums: 'bateria', efectos: 'pads', loops: 'pads', loopsRitmo: 'pads' };
+const W = window, AKA = { organ: 'organo', synth: 'sinteAncho' }, DIBUJO = { perc: 'percusion', raspa: 'guacharaca', drums: 'bateria', efectos: 'pads', loops: 'pads', loopsRitmo: 'pads' };
 const SUENA = 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 8.800q3.200 3.200 0 6.400M18 6q6 6 0 12', CALLA = 'M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.800 9.500l5 5M20.800 9.500l-5 5', OIDO = 'M4.500 16v-3.500a7.500 7.500 0 0 1 15 0V16M4.500 14.500h3v5h-1.500a1.500 1.500 0 0 1-1.500-1.500zM19.500 14.500h-3v5h1.500a1.500 1.500 0 0 0 1.500-1.500z';
 // Los instrumentos que un músico de la banda sabe tocar, en las mismas familias, y al final los que creó la persona.
 function familias(M, role) {

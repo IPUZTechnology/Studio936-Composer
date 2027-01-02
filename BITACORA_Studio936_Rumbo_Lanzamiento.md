@@ -1946,7 +1946,7 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
 
 ## Vallenato, bachata y corrido tumbado, y un afrobeats mejor (2 ene 2027, construido, SIN publicar)
-El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nombró los cuatro aires (puya, paseo, merengue y son) y dejó escoger: van paseo, merengue y son. La puya no se hizo. También pidió los africanos «de buena calidad»: el afrobeats ya existía y se mejoró. Son treinta y tres estilos, todos los nuevos en «Latinos».
+El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nombró los cuatro aires (puya, paseo, merengue y son) y dejó escoger: van paseo, merengue y son. La puya no se hizo. También pidió los africanos «de buena calidad»: el afrobeats ya existía y se mejoró. La puya la pidió después, para cuando el paseo esté bien. Son treinta y tres estilos, todos los nuevos en «Latinos».
 
 | Estilo | Por dentro | Cuenta | Tempo | Qué lo hace |
 |---|---|---|---|---|
@@ -1987,7 +1987,9 @@ Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se exp
 - **Pitos de bajo:** las muestras graves del acordeón se dejan con todos sus armónicos (antes se les quitaban y quedaba casi una sola onda). Van de la2 para arriba y más cortos. El soplo del fuelle que traía la grabación se quitó de entre los armónicos: el Owner no lo quiere en estudio.
 - **Guitarra:** `tono` en cada estilo quita brillo a un músico; en el paseo, 4 decibeles de 2200 Hz para arriba. Con la guitarra eléctrica, el mismo golpe va sin rasgar y sin el toque apagado.
 
-**Sexta vuelta (2 ene): la guacharaca.** El Owner: las guitarras y la caja, bien; la raspa parece un grillo, y la de verdad es un tubo de metal con huecos salidos y un trinche de alambres. Tenía razón: era casi una sola nota en 3500 Hz con un pulso parejo. Ahora son nueve alambres que saltan cada uno a su aire, con el peso de cada banda ajustado a su video de la metálica (solo medido). Cambia también en la cumbia, la bachata y los otros vallenatos. En la Orquesta la caja y la guacharaca comparten el control «Percusión»; en la Batería cada una tiene su línea. Falta, si él lo pide, un volumen para cada una.
+**Sexta vuelta (2 ene): la guacharaca.** El Owner: las guitarras y la caja, bien; la raspa parece un grillo, y la de verdad es un tubo de metal con huecos salidos y un trinche de alambres. Tenía razón: era casi una sola nota en 3500 Hz con un pulso parejo. Ahora son nueve alambres que saltan cada uno a su aire, con el peso de cada banda ajustado a su video de la metálica (solo medido). Cambia también en la cumbia, la bachata y los otros vallenatos. 
+
+**La guacharaca es otro músico (2 ene).** El Owner: «si quiero bajarle a la guacharaca, se daña la caja». En `orquesta.js` nace el músico `raspa` («Raspa» en la Orquesta), para los cinco ritmos que la llevan: los tres vallenatos, la cumbia y la bachata. Tiene su volumen, su silencio y su solo, sale en su propio canal al exportar (audio y MIDI), se invita aparte en el Estudio y tiene su fila en la consola. Una canción de antes con la percusión bajada o callada trae la raspa igual, hasta que se toque una de las dos. El redoble y los bajos seguidos siguen en «Percusión». Subieron unos 2 decibeles, porque el Owner no los había alcanzado a oír. Pendiente, pedido por él: cada instrumento del vallenato suelto, para ponerlo en su canal y escribirlo.
 
 **Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 

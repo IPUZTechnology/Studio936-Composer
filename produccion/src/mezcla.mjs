@@ -11,7 +11,7 @@ const five = (e) => (Array.isArray(e) && e.length === 3 ? [e[0], 50, e[1], 50, e
 const volAt = (db) => Math.round(volOf(Math.pow(10, db / 20)));
 
 export function family(sound, id = '') {
-  const s = String(sound || '').toLowerCase(), i = String(id); if (/^canal:voz/.test(i) || /^voz/.test(s)) return 'voz'; if (/perc|conga|bongo|shaker|maraca/.test(s + i)) return 'perc'; if (/bateria|drum/.test(s)) return 'bateria'; if (/bass|bajo/.test(s)) return 'bajo';
+  const s = String(sound || '').toLowerCase(), i = String(id); if (/^canal:voz/.test(i) || /^voz/.test(s)) return 'voz'; if (/perc|raspa|conga|bongo|shaker|maraca/.test(s + i)) return 'perc'; if (/bateria|drum/.test(s)) return 'bateria'; if (/bass|bajo/.test(s)) return 'bajo';
   if (/guitar|lead|tres|ukulele|banjo|tiple|bandola|acustica/.test(s)) return 'guitarra'; if (/piano|rhodes|organ|teclado|pluck|stab|midi/.test(s)) return 'teclas'; if (/violin|cello|cuerdas|pad|colchon/.test(s)) return 'colchon'; return 'viento';
 }
 // Cuánto por debajo de la voz, a qué lado, qué tan lejos, tono y parejo.

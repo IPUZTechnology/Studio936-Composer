@@ -14,7 +14,7 @@ const PART = ['verse', 'solo', 'chorus'], mod = (n, m = 12) => ((n % m) + m) % m
 // Cómo se llama y se dibuja cada músico.
 const WHO = { bass: ['Bajo', 'bass'], contrabajo: ['Contrabajo', 'bass'], tuba: ['Tuba', 'bass'], piano: ['Piano', 'piano'], rhodes: ['Rhodes', 'rhodes'], organo: ['Órgano', 'organ'], acordeon: ['Acordeón', 'acordeon'], tres: ['Tres', 'tres'], tiple: ['Tiple', 'tiple'], tipleSolo: ['Tiple', 'tiple'], guitar: ['Guitarra', 'guitar'], guitarSteel: ['Acústica', 'guitarSteel'], guitarElectric: ['Guitarra', 'guitarElectric'], ukulele: ['Ukelele', 'ukulele'], cuerdas: ['Cuerdas', 'violin'], trombones: ['Metales', 'trombones'], metales: ['Metales', 'metales'], sordina: ['Trompeta', 'sordina'], gaita: ['Gaita', 'gaita'], gaitaMacho: ['Gaita', 'gaitaMacho'], millo: ['Millo', 'millo'], sinteAncho: ['Sinte', 'synth'], stab: ['Golpes', 'synth'], pluck: ['Notas', 'pluck'], colchon: ['Fondo', 'colchon'], rhodes70: ['Rhodes', 'rhodes'], rhodesFase: ['Rhodes', 'rhodes'], clavi: ['Clavinete', 'rhodes'], cuerdas70: ['Cuerdas', 'synth'], metales80: ['Metales', 'synth'], cristal80: ['Cristal', 'rhodes'], campanas80: ['Campanas', 'synth'], colchon80: ['Fondo', 'synth'], lider80: ['Líder', 'synth'], bajo70: ['Bajo', 'bass'], bajo80: ['Bajo', 'bass'] };
 export function players(style, cast, O) {
-  const kit = !O.BANDS[style].sinKit, out = [], put = (id, name, art) => out.push({ id, name, art }); if (kit) put('drums', 'Batería', 'drums'); if (cast.perc) put('perc', kit ? 'Percusión' : 'Tambores', 'drums');
+  const kit = !O.BANDS[style].sinKit, out = [], put = (id, name, art) => out.push({ id, name, art }); if (kit) put('drums', 'Batería', 'drums'); if (cast.perc) put('perc', kit ? 'Percusión' : 'Tambores', 'drums'); if (cast.raspa) put('raspa', 'Guacharaca', 'guacharaca');
   ['bajo', 'acomp', 'adorno', 'colchon'].forEach((r) => { if (!cast[r]) return; const [n, a] = WHO[cast[r]] || (r === 'bajo' ? ['Bajo', 'bass'] : [cast[r], 'synth']); put(r, r === 'adorno' && style === 'metal' ? 'Solos' : r === 'adorno' && style === 'rock' ? 'Arpegios' : r === 'colchon' ? 'Fondo' : n, a); }); return out;
 }
 
@@ -55,11 +55,11 @@ export function play(b, bar, s, c, O, R) {
   if (act?.kind === 'Corte' && on === 0) { if (!s) { out.push(...band({ since: 0 }).map((e) => ({ ...e, dur: e.lane ? undefined : 1.6 }))); hit('crash', .9); if (kit) hit('kick', .95); } else if (s > 11) out.push(...drums(true)); return out; }
   if (act?.kind === 'Final' && on >= 0) { if (!on && !s) { b.cast.tu = null; out.push(...band({ since: 0, left: 16 }).filter((e) => !e.lane).map((e) => ({ ...e, dur: 14 }))); hit('crash', 1); if (kit) hit('kick', 1); else hit('timbal', .9); } else if (on || s > 14) b.over = true; return out; }
   // Dos compases que van creciendo, sin bombo ni bajo, y se cae con todo.
-  if (act?.kind === 'Subida' && (on === 0 || on === 1)) { const k = (on * 16 + s) / 32; if (!on && !s) out.push({ role: 'efecto', kind: 'subida', dur: 32, vel: 1 }); if (on ? true : s % 2 === 0) hit(kit ? 'snare' : s % 4 < 2 ? 'timbal' : 'timbalBajo', .3 + .62 * k); if (on && s > 13) return []; out.push(...band().filter((e) => e.role !== 'perc' && (e.role !== 'bajo' || !on))); return out; }
+  if (act?.kind === 'Subida' && (on === 0 || on === 1)) { const k = (on * 16 + s) / 32; if (!on && !s) out.push({ role: 'efecto', kind: 'subida', dur: 32, vel: 1 }); if (on ? true : s % 2 === 0) hit(kit ? 'snare' : s % 4 < 2 ? 'timbal' : 'timbalBajo', .3 + .62 * k); if (on && s > 13) return []; out.push(...band().filter((e) => e.role !== 'perc' && e.role !== 'raspa' && (e.role !== 'bajo' || !on))); return out; }
   const drop = act?.kind === 'Subida' && on === 2; if (drop && !s) { b.force = 2; b.act = null; } const roll = (act?.kind === 'Redoble' && on === 0 && s > 7) || (act?.kind === 'Final' && on === -1 && s > 7); if (act && act.kind !== 'Final' && on > (act.kind === 'Subida' ? 2 : 0)) b.act = null;
   const crash = !s && (drop || (b.force === 2 && bar % 8 === 0) || b.back); if (!s) b.back = false; if (roll || (act && on === 0 && act.kind === 'Corte')) b.back = true;
   if (kit) out.push(...drums(roll, crash)); else if (roll) out.push(...drums(true)); else if (crash) hit('crash', .6);
-  out.push(...band().filter((e) => !(roll && !kit && e.role === 'perc'))); return out;
+  out.push(...band().filter((e) => !(roll && !kit && (e.role === 'perc' || e.role === 'raspa')))); return out;
 }
 // Cómo se ve su onda: cuatro compases, en graves, medios y agudos.
 const LOW = /kick|dundun|yembeBajo|tumba|tambora$|alegreBajo|cajaFondo|tomLow/, HIGH = /hat|ride|crash|shaker|guiro|guacharaca|maracon|claves|tambourine|cascara|campana|cowbell|hierro|shekere|agogo/;
@@ -84,8 +84,8 @@ let hiss = null;
 export function group(c, out) {
   const O = w().Studio936Orquesta; let rows = {}, bus = null, pump = null, cut = null; const room = c.createGain(); room.connect(out);
   const open = () => { bus = c.createGain(); cut = c.createGain(); pump = c.createGain(); pump.connect(cut); cut.connect(bus); bus.connect(out); };
-  const row = (style, role, off) => { const dirt = O.BANDS[style].sucio?.[role] || 0, r = rows[role]; if (r && r.dirt === dirt) return r; const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = off ? 0 : gain(style, role); p.pan.value = O.PAN[role] || 0; g.connect(p); p.connect(role === 'drums' || role === 'perc' || role === 'bajo' || role === 'efecto' ? cut : pump); return (rows[role] = { g, p, dirt, in: dirt ? O.dirty(c, g, dirt) : g }); };
-  const gain = (style, role) => (O.LEVEL[role] ?? .5) * (role === 'perc' && O.BANDS[style].percVol || O.BANDS[style].vol?.[role] || 1);
+  const row = (style, role, off) => { const dirt = O.BANDS[style].sucio?.[role] || 0, r = rows[role]; if (r && r.dirt === dirt) return r; const g = c.createGain(), p = c.createStereoPanner(); g.gain.value = off ? 0 : gain(style, role); p.pan.value = O.PAN[role] || 0; g.connect(p); p.connect(role === 'drums' || role === 'perc' || role === 'raspa' || role === 'bajo' || role === 'efecto' ? cut : pump); return (rows[role] = { g, p, dirt, in: dirt ? O.dirty(c, g, dirt) : g }); };
+  const gain = (style, role) => (O.LEVEL[role] ?? .5) * ((role === 'perc' || role === 'raspa') && O.BANDS[style].percVol || O.BANDS[style].vol?.[role] || 1);
   return {
     hush() { if (!bus) return; const b = bus; b.gain.setTargetAtTime(0, c.currentTime, .02); setTimeout(() => b.disconnect(), 400); bus = null; rows = {}; },
     level(style, off) { Object.entries(rows).forEach(([r, x]) => x.g.gain.setTargetAtTime(off[r] ? 0 : gain(style, r), c.currentTime, .015)); },
