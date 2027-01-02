@@ -1,5 +1,5 @@
 // node pruebas/exportar.prueba.js — los archivos que salen de Exportar (js/exportar.js) se pueden volver a leer.
-const assert = require('assert'), { wav, zip, unzip, midi, fileName } = require('../js/exportar.js'), { parseMidi } = require('../js/traer.js');
+const assert = require('assert'), { wav, zip, unzip, midi, fileName, owed, creditLines } = require('../js/exportar.js'), { parseMidi } = require('../js/traer.js');
 (async () => {
   // WAV: 24 bits, estéreo, sin pasarse del tope.
   const w = wav([Float32Array.of(0, .5, 2), Float32Array.of(-.5, 0, -2)], 48000), v = new DataView(w.buffer), at = (i) => (v.getUint8(44 + i * 3) | v.getUint8(45 + i * 3) << 8 | v.getInt8(46 + i * 3) << 16) / 8388607;
@@ -18,5 +18,10 @@ const assert = require('assert'), { wav, zip, unzip, midi, fileName } = require(
   assert(Math.abs(m.bpm - 95) < .01); assert.strictEqual(m.tracks.length, 13); const mel = m.tracks.find((t) => t.name === 'Letra y melodía');
   assert.deepStrictEqual(mel.notes.map((n) => [n.midi, n.at, n.dur]), [[69, 0, 1], [69, 1, 1]]); assert.deepStrictEqual(m.tracks.filter((t) => t.drums).map((t) => t.name), ['Batería']); // ninguna otra pista cae en el canal 10
   assert.strictEqual(fileName(' Mi: canción / 1? '), 'Mi canción 1');
+  // Los créditos que pide la licencia: solo de lo que suena.
+  assert.deepStrictEqual(owed(['studio', 'soft'], [{ label: 'Saxo · 0:12' }, { label: 'Batería · 0:08 · Cántalo: Batería', drums: { kit: 'studio', name: 'Funk' } }]), []); // un saxo de verdad no debe nada
+  assert.deepStrictEqual(owed(['rock'], []), ['rock']); assert.deepStrictEqual(owed([], [{ label: 'Solo', cantalo: 'Violín' }, { label: 'Batería · 0:08 · Cántalo: Batería rock' }]), ['rock', 'cantalo']);
+  assert.deepStrictEqual(owed([], [{ drums: { kit: 'studio', name: 'Samba · 112 · baterista 7' } }]), ['bateristas']); assert.deepStrictEqual(owed([], [{ drums: { kit: 'soft', name: 'Pop', tail: { name: 'Funk · 90 · baterista 1' } } }]), ['bateristas']);
+  assert.ok(creditLines(['cantalo', 'rock', 'rock'])[0].includes('Drum samples provided by DrumGizmo.org') && creditLines(['cantalo', 'rock', 'rock']).length === 2 && !creditLines().length);
   console.log('exportar: todo bien');
 })().catch((e) => { console.error(e); process.exit(1); });

@@ -53,7 +53,7 @@
       box = document.createElement('div'); box.id = 's936Cantalo';
       box.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#050505;display:flex;border-top:1px solid #333';
       frame = document.createElement('iframe'); frame.title = 'Cántalo'; frame.allow = 'microphone; midi; autoplay';
-      frame.src = 'cantalo/index.html?estudio=1&v=16'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
+      frame.src = 'cantalo/index.html?estudio=1&v=17'; frame.style.cssText = 'flex:1;border:0;width:100%;height:100%';
       box.appendChild(frame); document.body.appendChild(box);
     } else { box.style.display = 'flex'; dock(abajo); tell('abrir'); }
     try { frame.focus(); } catch (_) {}

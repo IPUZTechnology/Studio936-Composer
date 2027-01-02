@@ -20,7 +20,7 @@ async function packSoft(x) { const g = packing(x); let r = g.next(), t = perform
 export function unpack({ n, top, parts }) { const x = new Float32Array(n), g = top / FULL; for (const [a, o] of parts) for (let k = 0, i = a; k < o.length; k += 3) x[i++] = ((o[k] | (o[k + 1] << 8) | (o[k + 2] << 16)) << 8 >> 8) * g; return x; }
 
 export async function list() { let l = []; try { l = await run('canciones', 'readonly', (s) => s.getAll()) || []; } catch (_) {} for (const v of spare.values()) l = [...l.filter((x) => x.id !== v.meta.id), v.meta]; return l.sort((a, b) => b.at - a.at); }
-const sheet = ({ tracks, ...head }) => ({ ...head, tracks: tracks.map(({ id, name, sound, gain, pan, lane, fx, guest, plays, h, sounds }) => ({ id, name, sound, gain, pan, lane, fx, guest, plays, h, sounds: sounds.map((x) => ({ rate: x.rate, chans: x.chans.length })) })) });
+const sheet = ({ tracks, ...head }) => ({ ...head, tracks: tracks.map(({ id, name, sound, gain, pan, lane, fx, guest, plays, owes, h, sounds }) => ({ id, name, sound, gain, pan, lane, fx, guest, plays, owes, h, sounds: sounds.map((x) => ({ rate: x.rate, chans: x.chans.length })) })) });
 // song.tracks[].sounds: [{ rate, chans: [Float32Array…] }], primero como sonó y después cada toma por separado. Falso: no cupo, y queda solo mientras la página siga abierta.
 export async function put(meta, song) { const m = await copyIn(meta, song); if (!m.loose) return m; spare.delete(m.id); await clean(); return copyIn(meta, song); } // si no cupo, se suelta lo ya hecho (se puede rehacer) y se prueba otra vez
 async function copyIn(meta, song) {

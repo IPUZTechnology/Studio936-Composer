@@ -7,7 +7,7 @@ for (const t of TEMAS) {
   for (const l of ['es', 'en']) { const c = t[l]; assert.ok(c.n && c.d && c.abre && c.busca, t.id + ' ' + l); assert.equal(c.pasos.length, t.ver.length, t.id + ' ' + l + ': un lugar por paso'); assert.equal(c.notas.length, 2, t.id + ' ' + l); for (const [n, d] of [...c.pasos, ...c.notas]) assert.ok(n && d && n.length < 48 && /[.?!”»)]$/.test(d), t.id + ' ' + l + ': ' + n); }
   for (const [f, k] of t.ver) { used.add(f); const b = M[f]?.[k]; assert.ok(b, t.id + ': falta medir ' + f + '.' + k); assert.ok(b[2] > 1 && b[3] > 1 && b[0] + b[2] <= 100.1 && b[1] + b[3] <= 100.1, f + '.' + k + ' se sale: ' + b); }
 }
-for (const d of DUDAS) assert.ok(ids.includes(d.ver) && d.es.length === 2 && d.en.length === 2);
+for (const d of DUDAS) assert.ok((ids.includes(d.ver) || d.ver === 'creditos') && d.es.length === 2 && d.en.length === 2);
 const have = fs.readdirSync(new URL('guia/fotos', root)).map((f) => f.replace('.webp', '')); for (const f of used) assert.ok(have.includes(f), 'falta la foto ' + f); assert.deepEqual(have.filter((f) => !used.has(f) && !M[f]), [], 'fotos que nadie usa');
 const words = JSON.stringify([TEMAS, DUDAS]); assert.ok(!/BotPenguin|Demucs|Claude|Anthropic|OpenAI|Moises/i.test(words), 'sin nombres de proveedores'); 
 // La guía va al día con el estudio. Una aplicación nueva necesita su tema aquí; las que dicen '' son piezas de otra pantalla.
@@ -18,4 +18,10 @@ for (const d of dirs) { assert.ok(d in TEMA, `«${d}» es nueva y la guía no la
 const DE_FUERA = ['Agregar a inicio'], code = [], lee = (u) => { for (const d of fs.readdirSync(u, { withFileTypes: true })) { const at = new URL(d.name + (d.isDirectory() ? '/' : ''), u); if (d.isDirectory()) { if (d.name !== 'node_modules') lee(at); } else if (/\.(m?js|jsx|html)$/.test(d.name) && d.name !== 'app.js') code.push(fs.readFileSync(at, 'utf8')); } };
 code.push(fs.readFileSync(new URL('index.html', root), 'utf8')); lee(new URL('js/', root)); for (const d of dirs) if (d !== 'guia') lee(new URL(d + '/', root)); const texto = code.join('\n');
 const sinBoton = [...new Set([...TEMAS, ...DUDAS].flatMap((t) => ['es', 'en'].flatMap((l) => [...JSON.stringify(t[l]).matchAll(/«([^»]+)»/g)].filter((m) => !DE_FUERA.includes(m[1]) && !texto.includes(m[1])).map((m) => (t.id || t.ver) + ': «' + m[1] + '»'))))];
-assert.deepEqual(sinBoton, [], 'la guía nombra botones que ya no dicen eso'); console.log('TODO BIEN');
+assert.deepEqual(sinBoton, [], 'la guía nombra botones que ya no dicen eso'); 
+// Créditos y licencias: lo que hay que nombrar dice lo mismo en la guía y en Exportar, y cada fuente de los CREDITOS.md tiene su ficha.
+const { CREDITOS } = await import('../guia/src/creditos.mjs'), { default: X } = await import('../js/exportar.js'), pide = CREDITOS.find((g) => g.id === 'pide').l;
+assert.deepEqual(pide.map((x) => x.copia).sort(), X.creditLines(['rock', 'cantalo', 'bateristas']).sort(), 'la línea para copiar es la misma en los dos lados');
+for (const g of CREDITOS) for (const x of g.l) assert.ok(x.n && x.de && x.es && x.en && /^https:/.test(x.url) && x.lic[0] && /^https:/.test(x.lic[1]) && (g.id === 'pide') === !!x.copia, x.n);
+const fichas = JSON.stringify(CREDITOS); for (const f of ['js/baterias/CREDITOS.md', 'js/guitarras/CREDITOS.md', 'cantalo/sonidos/CREDITOS.md']) for (const [, u] of fs.readFileSync(new URL(f, root), 'utf8').matchAll(/https:\/\/github\.com\/([\w-]+\/[\w.-]+\w)/g)) assert.ok(u.startsWith('freepats/') || fichas.includes(u), f + ': falta ' + u + ' en guia/src/creditos.mjs');
+console.log('TODO BIEN');

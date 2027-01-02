@@ -43,4 +43,4 @@ Un estudio para componer en el navegador: se canta o se toca una idea y queda en
 - Claves y secretos: el dueño los carga en Cloudflare.
 - El motor de separar canales (`*.onnx` de Demucs): su licencia es solo para investigar. Hay que cambiarlo antes de vender.
 - Canciones, letras o grabaciones con derechos de otros. Las pruebas usan letra inventada.
-- Todo sonido o código de terceros lleva su crédito y una licencia que permita vender.
+- Todo sonido o código de terceros lleva su crédito y una licencia que permita vender. El crédito va en `guia/src/creditos.mjs` («Créditos y licencias», en la guía), no en las pantallas de trabajo; si obliga a nombrarlo en la canción, también en `CREDIT` de `js/exportar.js`.

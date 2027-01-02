@@ -62,7 +62,20 @@
     return new Uint8Array([77, 84, 104, 100, 0, 0, 0, 6, 0, 1, 0, out.length, PPQ >> 8, PPQ & 255].concat(...out));
   }
   const fileName = (s) => String(s || '').replace(/[\\/:*?"<>|\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 90) || 'Canción';
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { wav, zip, unzip, midi, fileName }; return; }
+
+  // ── Los créditos que obliga la licencia ── Estos sonidos piden nombrarlos en la canción que se publique. La lista completa está en la guía, en «Créditos y licencias».
+  const CREDIT = { rock: 'Drum samples provided by DrumGizmo.org (MuldjordKit, Lars Muldjord, CC BY 4.0)', cantalo: 'Saxo y violín: tonejs-instruments, Nicholaus P. Brosowsky, CC BY 3.0', bateristas: 'Ritmos de batería: Groove MIDI Dataset, Google LLC, CC BY 4.0' };
+  // kits: las baterías que tocan con los acordes. takes: las grabaciones que suenan. Devuelve las claves de CREDIT.
+  function owed(kits, takes) {
+    const out = new Set(kits.includes('rock') ? ['rock'] : []);
+    for (const t of takes) {
+      const from = t.cantalo || (/Cántalo: (.+)$/.exec(t.label || '') || [])[1], d = t.drums || {};
+      if (from === 'Batería rock' || d.kit === 'rock') out.add('rock'); if (from === 'Saxo' || from === 'Violín') out.add('cantalo'); if (/ · baterista \d+$/.test(d.name || '') || d.tail?.name) out.add('bateristas');
+    }
+    return Object.keys(CREDIT).filter((k) => out.has(k));
+  }
+  const creditLines = (keys) => Object.keys(CREDIT).filter((k) => (keys || []).includes(k)).map((k) => CREDIT[k]);
+  if (typeof module !== 'undefined' && module.exports) { module.exports = { wav, zip, unzip, midi, fileName, owed, creditLines }; return; }
 
   // ── La canción, lista para armar ──
   const ctx = () => root.__studio936AudioCtx, chart = () => root.Studio936SuiteProChart, T = () => root.Studio936TrackRecorder, bridge = () => root.Studio936AppBridge, orq = () => root.Studio936Orquesta, wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -82,6 +95,8 @@
     if (P.melody.gain > 0 && P.melody.notes.length) tracks.push({ melody: true, name: 'Melodía guía' }); P.players.forEach((l) => tracks.push({ player: l, name: l.label })); P.lanes.forEach((l) => tracks.push({ lane: l, name: l.label + ' (grabación)' }));
     return Object.assign(P, { tracks });
   }
+  // Qué créditos pide lo que de verdad suena en esa canción.
+  const owes = (P) => owed(P.chart.on && (P.role ? P.role === 'drums' : P.tracks.some((t) => t.role === 'drums')) ? dressed(P, () => [...new Set(P.steps.map((s) => bridge().drumKit(s.section)))]) : [], P.lanes.flatMap((l) => l.hits.map((h) => h.take)));
   // Deja listos los sonidos y las grabaciones. Devuelve lo que no se pudo conseguir.
   async function ready(P) {
     const missing = [], E = root.Studio936SampleEngine, S = root.Studio936Sintes, need = new Set([...(P.chart.on ? (P.role ? [P.cast[P.role], P.role === 'adorno' && P.cast.turno] : Object.values(P.cast)) : []), P.melody.gain > 0 && P.melody.notes.length ? P.melody.inst : null, ...(P.role ? [] : P.players.map((l) => l.inst))].filter((i) => typeof i === 'string' && i !== 'drums' && !(S && S.has(i))));
@@ -157,7 +172,7 @@
         if (root.Studio936Pedales?.active(t.lane.fx)) { s.fx = JSON.parse(JSON.stringify(t.lane.fx)); if (same) s.gain *= Math.SQRT2; } } done[i] = s;
     } };
     await Promise.all([hand(), hand(), hand()]); const out = done.filter(Boolean);
-    if (!out.length) throw new Error('muda'); return { title: P.title, bpm: P.bpm, dur: P.total, spans: P.spans, notes, tracks: out, tune: P.melody.notes.map((n) => ({ start: n.at, dur: n.dur, midi: n.midi, word: n.word || '' })) };
+    if (!out.length) throw new Error('muda'); return { title: P.title, bpm: P.bpm, dur: P.total, spans: P.spans, notes, owes: owes(P), tracks: out, tune: P.melody.notes.map((n) => ({ start: n.at, dur: n.dur, midi: n.midi, word: n.word || '' })) };
   }
   // Lo que toca un invitado que sigue una grabación (ear, de js/pulso.js) o el Chart a otra velocidad. Cada tiempo lleva su segundo (t) y su tempo.
   // La fuerza se pide como la pediría una parte: suave, la de una entrada; normal, la de un verso; fuerte, la de un coro.
@@ -198,7 +213,7 @@
     P.style = style === songStyle() ? '' : style; P.role = role; P.band = P.flat = true; P.open = true; P.cast = cast; P.chart = { on: true, gain: 1, pan: 0 }; P.melody.gain = 0; P.lanes = []; P.players = []; P.pace = (ear?.bpm || P.bpm) * (plays.speed || 1);
     if (plays.from === 'grabacion' || (plays.speed || 1) !== 1 || (plays.force && plays.force !== 'partes')) P.steps = follow(P, role, plays, ear); if (!P.steps.some((s) => s.chord)) throw new Error('vacia');
     const [name, sound] = named(role, cast[role], role === 'adorno' && cast.turno); await ready(P); const b = await render(P, { role, name }, job, tell); if (peak(b) < .0005) throw new Error('callado');
-    return { id, name, sound, gain: 1, pan: 0, guest: true, buffer: slim(b) };
+    return { id, name, sound, gain: 1, pan: 0, guest: true, owes: owes(P), buffer: slim(b) };
   }
   const peak = (b) => { let top = 0; for (let c = 0; c < b.numberOfChannels; c++) { const x = b.getChannelData(c); for (let i = 0; i < x.length; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > top) top = v; } } return top; };
   const toWav = (b, gain) => wav([b.getChannelData(0), b.getChannelData(1)], b.sampleRate, gain);
@@ -207,7 +222,7 @@
   const MAKE = {
     async cancion(P, job, tell) {
       const notes = await ready(P), b = await render(P, null, job, tell), top = peak(b); if (top < .0005) throw new Error('muda');
-      return { name: fileName(P.title) + '.wav', blob: new Blob([toWav(b, Math.min(4, .89 / top))], { type: 'audio/wav' }), notes, listen: true }; // a buen volumen, sin pasarse
+      return { name: fileName(P.title) + '.wav', blob: new Blob([toWav(b, Math.min(4, .89 / top))], { type: 'audio/wav' }), notes, listen: true, credits: creditLines(owes(P)) }; // a buen volumen, sin pasarse
     },
     async canales(P, job, tell) {
       const notes = await ready(P), files = [], hot = [];
@@ -216,7 +231,8 @@
         files.push({ name: fileName(P.title) + '/' + String(files.length + 1).padStart(2, '0') + ' ' + fileName(t.name) + '.wav', data: new Blob([toWav(b, top > .99 ? .99 / top : 1)]) });
       }
       if (!files.length) throw new Error('muda'); notes.unshift(files.length + ' canales, todos del mismo largo y desde el compás 1: ponlos juntos en cualquier programa y quedan cuadrados.'); if (hot.length) notes.push('Bajé un poco para que no se distorsione: ' + hot.join(', ') + '.');
-      return { name: fileName(P.title) + ' - canales.zip', blob: await zip(files), notes };
+      const credits = creditLines(owes(P)); if (credits.length) files.push({ name: fileName(P.title) + '/Créditos.txt', data: text('\ufeff' + credits.join('\r\n') + '\r\n') });
+      return { name: fileName(P.title) + ' - canales.zip', blob: await zip(files), notes, credits };
     },
     async midi(P) {
       const by = new Map(), add = (key, name, more, n) => { if (!by.has(key)) by.set(key, { name, notes: [], ...more }); by.get(key).notes.push({ ...n, at: n.at - 1 }); };
@@ -291,6 +307,9 @@
 .s936ex-notes{gap:6px;padding:12px 14px;border-radius:12px;background:#151d20}
 .s936ex-notes p{color:#cfe0dc}
 .s936ex-notes.is-bad p{color:#ffb4a8}
+.s936ex-credit{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:12px 14px;border-radius:12px;background:#152c2e;box-shadow:inset 0 0 0 1px rgba(38,232,224,.35)}
+.s936ex-credit>div{display:flex;flex-direction:column;flex:1 1 300px;gap:4px;min-width:0}
+.s936ex-credit b{color:#fff}.s936ex-credit p{color:#cfe0dc;overflow-wrap:anywhere;user-select:text}
 .s936ex audio{width:100%;height:44px;color-scheme:dark}
 .s936ex-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px}
 .s936ex-end>.is-left{margin-right:auto}`; document.head.append(s);
@@ -321,6 +340,7 @@
       if (D.job) { const bar = el('div', 's936ex-bar'); D.bar = el('i'); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', 'Avance'); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', 100); bar.setAttribute('aria-valuenow', 0); bar.append(D.bar); inn.append(bar); end.append(button('Cancelar', cancel)); inn.append(end); }
     } else if (r) {
       if (r.blob) head.append(el('p', '', r.name + ' · ' + size(r.blob.size))); if (r.listen) { const a = el('audio'); a.controls = true; a.src = D.url; a.setAttribute('aria-label', 'Oír ' + r.name); inn.append(a); } if (r.notes.length) note(r.notes);
+      if (r.credits?.length) { const c = el('div', 's936ex-credit'), w = el('div'), b = button('Copiar', async () => { try { await navigator.clipboard.writeText(r.credits.join('\n')); b.textContent = 'Copiado'; } catch (_) { getSelection().selectAllChildren(w); b.textContent = 'Cópialo a mano'; } }); w.append(el('b', '', 'Si la publicas, pon esto en los créditos'), ...r.credits.map((t) => el('p', '', t))); c.append(w, b); inn.append(c); }
       if (r.blob) {
         const back = button('Exportar otra cosa', () => { clean(D); D.done = null; draw(); }, 'is-left'); end.append(back); let file = null; try { file = new File([r.blob], r.name, { type: r.blob.type }); } catch (_) {}
         if (file && navigator.canShare?.({ files: [file] })) end.append(button('Compartir', () => navigator.share({ files: [file], title: r.name }).catch(() => {}))); end.append(button('Guardar archivo', () => save(r), 'pri'));
@@ -332,5 +352,5 @@
     }
     if (!D.busy) { const x = button('✕', close); x.setAttribute('aria-label', 'Cerrar'); top.append(x); } D.box.replaceChildren(inn);
   }
-  root.Studio936Exportar = { render, ready, open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, channels, invite, crew, choices, styles: STYLES, passOf, wav, zip, fileName };
+  root.Studio936Exportar = { render, ready, open, openFile, read, make: async (kind, tell) => MAKE[kind](plan(), {}, tell || (() => {})), plan, piece, stems, channels, invite, crew, choices, styles: STYLES, passOf, wav, zip, fileName, creditLines, owes: () => owes(plan()) };
 })(typeof window !== 'undefined' ? window : globalThis);
