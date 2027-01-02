@@ -36,17 +36,23 @@ def golpes():
     def quemado(v, i): return arma(.15, QUEMADO, v, (cae(toma('alegreQuemado', v, i, 1.2), .02), .35), .4, (mano(v, .011), 2))
     def fondo(v, i): return arma(.24, FONDEO, v, (cae(toma('alegreBajo', v, i, 1.1), .04), .25), .05, (mano(v, .003, 3000), .6))
     def canto(v, i): return arma(.32, CANTEO, v, (cae(toma('alegreTapado', v, i, 1.9), .015), .25), .07, (mano(v, .004), .9))
-    return dict(cajaAbierto=(capas(4, abierto), .32), cajaQuemado=(capas(4, quemado), .15), cajaFondo=(capas(4, fondo), .24), cajaCanto=(capas(4, canto), .32), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .135), guacharacaCorta=(capas(4, lambda v, i: raspa(v, False, i)), .1))
+    return dict(cajaAbierto=(capas(4, abierto), .32), cajaQuemado=(capas(4, quemado), .15), cajaFondo=(capas(4, fondo), .24), cajaCanto=(capas(4, canto), .32), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .19), guacharacaCorta=(capas(4, lambda v, i: raspa(v, False, i)), .13))
 
-# La guacharaca, limpia: el trinche baja y sube por las rayas de la caña. Cada pasada se corta en seco, con unas 160 rayas por segundo y el centro en 3500 Hz (medido en una guacharaca de caña; aquí no hay audio de ella).
-# La larga es hacia abajo, en el tiempo. Las cortas se turnan: arriba, que aclara al subir, y abajo, que se oscurece.
+# La guacharaca es un tubo de metal con huecos salidos, raspado por un trinche de alambres tensados. Cada alambre salta por los huecos a su aire, así que suena a raspa ancha y no a una nota: con dos alambres parejos parecía un grillo.
+# Las medidas son de una guacharaca de metal (solo se midió: aquí no hay audio de ella): lo que pesa cada banda, entrada de unos 15 milésimas, cola corta del tubo. La larga es hacia abajo, en el tiempo; las cortas se turnan: arriba, más clara, y abajo.
+BANDAS = (1000, 1400, 2000, 2800, 4000, 5600, 8000, 11300, 16000)
+METAL = (-18, -11.5, -13.5, -10, -7, -3.7, -11.2, -11.5)
+TUBO = ((1620, .05), (2950, .035), (4350, .04), (5250, .03), (6350, .045), (7080, .04), (7750, .03), (9400, .02))
 def raspa(v, larga, i=0):
-    d, rayas = (.105, 17) if larga else (.07, 11); arriba = not larga and i % 2 == 0; y = np.zeros(int((d + .03) * SR)); n = 260
-    for alambre in range(2):
-        for k in range(rayas):
-            u = (k + alambre * .28 + rng.normal(0, .025)) / rayas; at = int(d * max(0, u) * SR); g = (.75 + .25 * np.sin(np.pi * min(1, .1 + u))) * (1 + .35 * (k == 0)) * (1 + rng.normal(0, .08)) * (1, .6)[alambre]; m = min(n, len(y) - at); tono = 3500 * (1 + (.16 if arriba else -.14) * (u - .5) * 2) * (1.07 if arriba else .97)
-            if m > 0: a = np.arange(n); y[at:at + m] += ((rng.normal(size=n) * .55 * np.exp(-a / 22) + np.sin(2 * np.pi * tono * a / SR + rng.uniform(0, 6.28)) * np.exp(-a / 48) + .4 * np.sin(2 * np.pi * tono * 1.86 * a / SR) * np.exp(-a / 30)) * g)[:m]
-    return eq(lp(hp(y, 1700, 3), (9000, 11500, 13500)[v]), (3500, 4, .5))
+    d, arriba = (.08, .056)[not larga], not larga and i % 2 == 0; n = int((d + (.11 if larga else .075)) * SR); y = np.zeros(n + 400)
+    for alambre in range(9):
+        paso = rng.uniform(.0052, .0078); t = rng.uniform(0, paso)
+        while t < d:
+            at = int(t * SR); y[at:at + 120] += rng.normal(size=120) * np.exp(-np.arange(120) / rng.uniform(10, 30)) * rng.uniform(.5, 1.2) * min(1, .25 + t / .014) * (1 - .5 * t / d); t += paso * rng.uniform(.75, 1.3)
+    y = y[:n]; resuena = np.zeros(n); q = np.arange(int(.09 * SR))
+    for f, t in TUBO: k = np.sin(2 * np.pi * f * rng.uniform(.985, 1.015) * q / SR) * np.exp(-q / SR / (t * .3)); z = 1 << 15; r = np.fft.irfft(np.fft.rfft(y, z) * np.fft.rfft(k, z), z)[:n]; resuena += r / np.abs(r).max()
+    y = y / np.abs(y).max() + .11 * resuena; g = np.fft.rfftfreq(1 << 15, 1 / SR); F = np.fft.rfft(y, 1 << 15); P = np.abs(F) ** 2; quiero = [m + (1.5 if arriba and b >= 5600 else 0) + (v - 1) * (1.5 if b >= 5600 else 0) for m, b in zip(METAL, BANDAS)]
+    sube = [w - 10 * np.log10(P[(g >= a) & (g < b)].sum() / P.sum()) for w, a, b in zip(quiero, BANDAS, BANDAS[1:])]; F *= 10 ** (np.interp(np.log(np.maximum(g, 1)), [np.log((a * b) ** .5) for a, b in zip(BANDAS, BANDAS[1:])], sube) / 20); return hp(np.fft.irfft(F, 1 << 15)[:n], 900) * np.minimum(1, np.arange(n)[::-1] / 300)
 
 if __name__ == '__main__':
     MAPA['vallenata'] = save('vallenata', golpes(), '96k'); open(P, 'w').write(S[:M.start()] + '= ' + json.dumps(MAPA, separators=(',', ':')) + S[M.end() - 1:]); print(os.path.getsize(os.path.join(JS, 'vallenata.mp3')) // 1024, 'KB')

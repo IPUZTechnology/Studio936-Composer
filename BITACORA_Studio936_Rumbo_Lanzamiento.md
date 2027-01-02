@@ -1987,6 +1987,8 @@ Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se exp
 - **Pitos de bajo:** las muestras graves del acordeón se dejan con todos sus armónicos (antes se les quitaban y quedaba casi una sola onda). Van de la2 para arriba y más cortos. El soplo del fuelle que traía la grabación se quitó de entre los armónicos: el Owner no lo quiere en estudio.
 - **Guitarra:** `tono` en cada estilo quita brillo a un músico; en el paseo, 4 decibeles de 2200 Hz para arriba. Con la guitarra eléctrica, el mismo golpe va sin rasgar y sin el toque apagado.
 
+**Sexta vuelta (2 ene): la guacharaca.** El Owner: las guitarras y la caja, bien; la raspa parece un grillo, y la de verdad es un tubo de metal con huecos salidos y un trinche de alambres. Tenía razón: era casi una sola nota en 3500 Hz con un pulso parejo. Ahora son nueve alambres que saltan cada uno a su aire, con el peso de cada banda ajustado a su video de la metálica (solo medido). Cambia también en la cumbia, la bachata y los otros vallenatos. En la Orquesta la caja y la guacharaca comparten el control «Percusión»; en la Batería cada una tiene su línea. Falta, si él lo pide, un volumen para cada una.
+
 **Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 
 **Sin probar.** Cómo suena: lo dice el oído del Owner, sobre todo la caja. Un iPad y un celular de verdad, y Safari.
