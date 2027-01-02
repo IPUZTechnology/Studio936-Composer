@@ -40,8 +40,13 @@ function demo() {
 // En cuánto cuenta la canción (js/compas.js): cuatro negras por compás, o tres en el bambuco y el pasillo. En 6/8 el tempo se muestra en negras con puntillo.
 const K = () => song?.compas || { id: '4/4', n: 4, pulso: 4, pasos: 16 }, hoja = () => 8 * K().n;
 export const seVe = (bpm) => Math.round(bpm * 4 / K().pulso * 10) / 10;
+// Un tarareo que había quedado en otro alfabeto pasa a nuestras letras, sin mover sus notas (js/letra.js).
+function ours(t) {
+  const L = window.Studio936Letra, r = L?.repair?.((t.notes || []).map((q, i) => ({ bar: 0, beat: q.beat, syllable: q.syl || '', i }))); if (!r) return;
+  r.forEach((n) => { const q = t.notes[n.i]; q.syl = n.syllable; if (q.w != null && t.raw?.notes[q.w]) t.raw.notes[q.w].syllable = q.syl; }); if (t.lyr?.words) t.lyr.words.forEach((w) => { w.t = L.latin(w.t); });
+}
 function restore() {
-try { const o = JSON.parse(localStorage.getItem(STORE)); if (o && o.tracks && o.tracks.every((t) => I[t.inst])) { S = o; uid = 1 + Math.max(...o.tracks.map((t) => +t.id.slice(1))); view = o.view || view; src = o.src || src; S.tracks.forEach((t) => { t.sound = 'inst'; t.take = null; t.tone = t.tone || { brillo: 50, ataque: 20, mueve: 35 }; t.voz = t.voz || { tuned: true, robot: .3, clean: false }; }); } } catch (_) {}
+try { const o = JSON.parse(localStorage.getItem(STORE)); if (o && o.tracks && o.tracks.every((t) => I[t.inst])) { S = o; uid = 1 + Math.max(...o.tracks.map((t) => +t.id.slice(1))); view = o.view || view; src = o.src || src; S.tracks.forEach((t) => { t.sound = 'inst'; t.take = null; t.tone = t.tone || { brillo: 50, ataque: 20, mueve: 35 }; t.voz = t.voz || { tuned: true, robot: .3, clean: false }; ours(t); }); } } catch (_) {}
 }
 restore(); const fresh = !S; if (!S) S = { bpm: 96, key: 'auto', found: null, cur: 0, tracks: [demo()] };
 const T = () => S.tracks[S.cur], C = () => I[T().inst];

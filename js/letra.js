@@ -57,7 +57,46 @@
     const all = index(list, syl), n = lastBefore(all, at); if (!n || n.s == null || n.e + 1 >= syl.length) return null; const after = all.find((m) => m.s != null && pos(m) > pos(n));
     return shift(all, syl, pos(n), after && after.s <= n.e + 1 ? 1 : 0).map((m) => (pos(m) === pos(n) ? put(m, syl, n.s, n.e + 1) : m));
   }
-  const api = { split, syllables, index, next, give, hold, joinNext, textOf };
+  // ── Siempre en nuestras letras ──
+  // Al oír un tarareo («ba ba ba») la IA a veces adivina otro idioma y lo escribe en árabe, ruso o japonés. Aquí se pasa, por su sonido, a letras latinas.
+  const FAR = /(?![\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}])\p{L}/u, foreign = (t) => FAR.test(String(t || ''));
+  const pairs = (a, b) => Object.fromEntries([...a].map((c, i) => [c, b.split(' ')[i]]));
+  const SOUND = {
+    ...pairs('ابپتثجچحخدذرزژسشصضطظعغفقکكگلمنهةوؤیيىئآأإءں', 'a b p t s y ch j j d d r s y s sh s d t s a g f k k k g l m n h a u u i i a i a a i a n'),
+    ...pairs('אבגדהוזחטיכךלמםנןסעפףצץקרשת', 'a b g d h u s j t i k k l m m n n s a p f ts ts k r sh t'),
+    ...pairs('абвгґдеёєжзиіїйклмнопрстуўфхцчшщыэюя', 'a b v g g d e yo ye y s i i yi i k l m n o p r s t u u f j ts ch sh sh i e yu ya'), ъ: '', ь: '',
+    ...pairs('αβγδεζηθικλμνξοπρσςτυφχψω', 'a v g d e s i t i k l m n x o p r s s t i f j ps o')
+  };
+  const HINDI = pairs('कखगघङचछजझञटठडढणतथदधनपफबभमयरलवशषसह', 'k k g g n ch ch y y ñ t t d d n t t d d n p f b b m y r l v sh sh s h'), SIGN = pairs('ािीुूेैोौृ', 'a i i u u e ai o au ri'), ALONE = pairs('अआइईउऊएऐओऔ', 'a a i i u u e ai o au');
+  const KANA = pairs('あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをんっゃゅょぁぃぅぇぉ', 'a i u e o ka ki ku ke ko sa shi su se so ta chi tsu te to na ni nu ne no ha hi fu he ho ma mi mu me mo ya yu yo ra ri ru re ro wa o n  ya yu yo a i u e o'), THICK = { k: 'g', s: 's', t: 'd', h: 'b', f: 'b', c: 'y' };
+  const H1 = 'g kk n d tt r m b pp s ss  ch ch ch k t p h'.split(' '), H2 = 'a e ya ye o e yo ye o wa we we yo u wo we wi yu u ui i'.split(' '), H3 = ' k k k n n n t l k m l l l p l m p p t t ng t t k t p t'.split(' ');
+  function word(w) {
+    let out = ''; const l = [...w.normalize('NFC').toLowerCase()]; l.forEach((c, i) => {
+      const code = c.charCodeAt(0), kana = code >= 0x30a1 && code <= 0x30f6 ? String.fromCharCode(code - 96) : c, [base, mark] = kana.normalize('NFD');
+      if (code >= 0xac00 && code <= 0xd7a3) { const k = code - 0xac00; out += H1[Math.floor(k / 588)] + H2[Math.floor(k % 588 / 28)] + H3[k % 28]; }
+      else if (KANA[base] != null) { const s = KANA[base]; out += mark === '\u309a' ? 'p' + s.slice(1) : mark ? (THICK[s[0]] || s[0]) + s.slice(/^(sh|ch|ts)/.test(s) ? 2 : 1) : s; }
+      else if (HINDI[c]) out += HINDI[c] + (SIGN[l[i + 1]] || l[i + 1] === '्' ? '' : 'a');
+      else if (c === 'ं' || c === 'ँ') out += 'n'; else if (SIGN[c] || ALONE[c]) out += SIGN[c] || ALONE[c];
+      else if (SOUND[c] != null) { const s = SOUND[c], p = out.slice(-1); // el árabe y el hebreo no escriben las vocales cortas: se pone una «a» donde no se podría cantar
+        if (/[\u0590-\u06ff]/.test(c) && /^[^aeiou]/.test(s) && /[^aeiou]/.test(p) && !(/[pbtdkgf]/.test(p) && /^[rl]/.test(s))) out += 'a'; out += s; }
+      else if (/\p{M}/u.test(c) || c === 'ー') { /* un signo suelto no suena */ } else if (foreign(c)) out += /\p{Script=Han}/u.test(c) ? 'la' : out.endsWith('la') ? '' : 'la'; else out += c;
+    });
+    if (/\p{L}/u.test(out) && !/[aeiouáéíóú]/i.test(out)) out += 'a'; return out.replace(/a{3,}/g, 'aa');
+  }
+  const latin = (text) => String(text || '').split(/(\s+|-)/).map((w) => (foreign(w) ? word(w) : w)).join('');
+  // ¿Es un tarareo? Casi todo es la misma sílaba, o unas pocas que vuelven. Una letra de verdad en otro idioma no lo es, y no se toca. few: tres o cuatro sílabas sueltas también cuentan.
+  function hummed(text, few) { const l = syllables(latin(text)).map((s) => plain(s.text)), n = {}; l.forEach((s) => { n[s] = (n[s] || 0) + 1; }); if (l.length < 5 && few) return l.length > 0; return l.length > 3 && (Math.max(...Object.values(n)) / l.length >= .6 || (l.length > 5 && Object.keys(n).length <= l.length / 2)); }
+  // El tarareo que ya quedó en otro alfabeto: una sílaba por nota, sin mover ni una nota. Devuelve la lista nueva, o null si no hay nada que corregir.
+  function repair(list) {
+    const l = sorted(list), odd = (n) => !n.asis && foreign(n.syllable), said = (a) => a.map((n) => String(n.syllable || '')).filter(Boolean).map((s) => (s.endsWith('-') ? s.slice(0, -1) : s + ' ')).join(''); if (!hummed(said(l.filter(odd)))) return null;
+    const out = l.slice(); for (let i = 0; i < l.length; i++) {
+      if (!odd(l[i])) continue; let z = i + 1; while (z < l.length && (odd(l[z]) || !l[z].syllable)) z++;
+      const s = syllables(latin(said(l.slice(i, z)))); for (let k = 1; s.length > z - i && k < s.length;) { if (plain(s[k].text) === plain(s[k - 1].text)) { s[k - 1].join = s[k].join; s.splice(k, 1); } else k++; } // sobran «ba»: una por nota basta
+      for (let k = i; k < z; k++) { const { s: a, e: b, ...n } = l[k]; out[k] = { ...n, syllable: k - i >= s.length ? '' : textOf(s, k - i, k === z - 1 ? s.length - 1 : k - i) }; } i = z - 1;
+    }
+    return out;
+  }
+  const api = { split, syllables, index, next, give, hold, joinNext, textOf, foreign, latin, hummed, repair };
   if (typeof module !== 'undefined' && module.exports) { module.exports = api; return; }
 
   // La letra de una parte. Los textos de muestra («Escribe aquí la letra…») no son letra.
@@ -68,4 +107,17 @@
     return syllables(t);
   };
   root.Studio936Letra = api;
+
+  // Una canción que ya tenía el tarareo en otro alfabeto se corrige al abrirla, y se dice. «Deshacer» la deja como estaba y no se vuelve a tocar.
+  const NOTES = 's936_section_pentagram_v1', notes = () => { try { return JSON.parse(localStorage.getItem(NOTES) || '{}') || {}; } catch (_) { return {}; } };
+  function mend() {
+    const P = root.Studio936Pentagram, say = root.Studio936Tono?.say; if (!P?.setNotes || !say) return; const all = notes(), was = []; // en Cántalo no hay pentagrama: allá lo corrige su propia sesión
+    Object.keys(all).forEach((key) => { const l = all[key]?.notes, r = !key.includes('__quitada_') && Array.isArray(l) && repair(l); if (r) { was.push([key, l, JSON.stringify(r)]); P.setNotes(key, r); } }); if (!was.length) return;
+    const draw = () => root.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } })), en = document.documentElement.lang === 'en'; draw();
+    say(en ? ['Your humming was in another alphabet', 'It is now written in our letters, on the same notes. Save the song to keep it.'] : ['Tu tarareo estaba en otro alfabeto', 'Ya quedó en nuestras letras, en las mismas notas. Guarda la canción para que quede así.'], '', () => {
+      const now = notes(); was.forEach(([key, l, r]) => { if (JSON.stringify(now[key]?.notes) === r) P.setNotes(key, l.map((n) => (foreign(n.syllable) ? { ...n, asis: 1 } : n))); }); draw(); root.Studio936Tono.close();
+    });
+  }
+  let soon = 0; const look = () => { clearTimeout(soon); soon = setTimeout(mend, 400); };
+  root.addEventListener?.('load', look); ['studio936:chart-drawn', 'studio936:chart-mounted'].forEach((n) => root.addEventListener?.(n, look));
 })(typeof window !== 'undefined' ? window : globalThis);
