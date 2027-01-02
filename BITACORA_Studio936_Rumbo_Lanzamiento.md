@@ -61,6 +61,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Bongós para tocar y escoger** (2 ene): construidos en borrador, sin publicar. Falta su oído. Sección «Bongós».
 - **El icono del iPad en blanco** (1 ene): arreglado y publicado con su sí. Falta que el Owner lo abra en su iPad. Sección «El icono en blanco».
 - **Registrar la canción** (pedido del Owner, 1 ene): publicada el 1 ene para Colombia. Faltan los otros países, el abogado y el oído del Owner en el MP3. Sección «Registrar la canción».
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
@@ -1944,3 +1945,25 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## Bongós para tocar y escoger (2 ene 2027, en borrador)
+
+**Pedido.** «No pusimos los bongoes, no sé por qué no pusimos instrumentos, debe estar por ahí. Los quiero de buena calidad.»
+
+**Qué había.** Solo dentro de la Batería y de la percusión de la banda: macho, hembra (una sola fuerza) y tapado, opacos. En el ataque, menos del 3 % de la energía estaba por encima de 1,5 kHz. No se podían escoger como instrumento.
+
+**Qué hace**
+- Sonido nuevo, `js/baterias/bongos.mp3`: macho abierto, quemado y tapado, hembra abierta y tapada. Tres o cuatro fuerzas y tres tomas por golpe; con más fuerza, más brillo. Lo arma `herramientas/bongos.py`. Créditos en `js/baterias/CREDITOS.md`.
+- «Agregar instrumento», familia «Percusión», **Bongós**. Papeles: «Ritmo», el golpe del estilo con su remate, y «Mis golpes». Melodía y Segunda voz no salen: un bongó no las toca.
+- «Mis golpes» abre cinco pads en vez del piano. Cada golpe es una nota: 60 macho, 62 quemado, 64 tapado, 65 hembra, 67 hembra tapada, en cualquier octava. «Partir del ritmo del estilo» lo deja escrito para cambiarlo.
+- Si el canal toca «Ritmo», la percusión de la banda deja de tocar su bongó, para que no suene doble.
+- En la Batería tienen su botón, aparte de los latinos, y tres ritmos listos: Martillo, Repicado y Tribal. Las cajas latina y africana los reciben.
+- En el archivo MIDI van al canal de batería.
+
+**Decisión.** No están en «Instrumento» ni en Practicar: ahí el instrumento lleva los acordes, y el bongó no los da.
+
+**De dónde salen los golpes.** El martillo, de las guías de percusión de Dummies y de Salloum; el derecho de bachata, de la lección de Rocksmith. Los dibujos por estilo están en `js/bongos.js` y son arreglos nuestros.
+
+**Sin probar.** El oído del Owner, pads MIDI de verdad, un iPad o celular reales, y Safari. No son una sesión grabada de bongós: son tomas libres de derechos, mezcladas y tratadas.
+
+**Pruebas.** `pruebas/bongos.prueba.js` y `pruebas/pantalla/bongos.pantalla.js`.

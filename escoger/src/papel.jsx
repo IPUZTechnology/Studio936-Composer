@@ -1,13 +1,15 @@
 // Un instrumento con su propio canal: escogerlo, qué toca y en qué partes entra. Lo abre js/suite-pro-track-recorder.js; las cuentas están en js/papeles.js.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { FAMILIES, itemOf } from './catalogo.mjs';
+import { CANALES, esMano, itemOf } from './catalogo.mjs';
 import { hear, hush } from './oir.js';
 import { Art, Items, Tuning } from './piezas.jsx';
 import { tr } from './ingles.mjs';
 
 const ROLES = [['acordes', 'Acordes', 'Acompaña, junto a la banda'], ['melodia', 'Melodía', 'Lleva la voz principal'], ['segunda', 'Segunda voz', 'Canta por debajo de la melodía'], ['mias', 'Mis notas', 'Lo que tú le escribas o toques']];
 const needsTune = (p) => p === 'melodia' || p === 'segunda';
+// Un tambor no lleva acordes ni melodía: toca el golpe del estilo, o los que se le escriban.
+const HAND = { '': ['Callado', 'Aquí no suena'], acordes: ['Ritmo', 'El golpe del estilo, con su remate'], mias: ['Mis golpes', 'Los que tú toques'] }, rolesOf = (inst) => (esMano(inst) ? ROLES.filter(([id]) => HAND[id]).map(([id]) => [id, ...HAND[id]]) : ROLES), infoOf = (inst, p) => (esMano(inst) && HAND[p] || (esMano(inst) ? HAND.acordes : INFO[p])), paperOf = (inst, p) => (esMano(inst) && needsTune(p) ? 'acordes' : p);
 // La ventana al lado de su botón, sin salirse de la pantalla. En el teléfono, abajo y a todo el ancho.
 function Card({ from, label, cls, close, children }) {
   const box = useRef(null), [at, setAt] = useState(null);
@@ -43,10 +45,10 @@ const Ico = ({ d }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={d} /
 
 // Las tarjetas de «¿Qué va a tocar?». Cada una enseña lo que haría ese instrumento en esta canción, y con ▶ se oye.
 function Cards({ now, set, inst, keys, taste, hasTune, halt, quiet, label }) {
-  const [on, setOn] = useState([null]), [bad, setBad] = useState(''), list = [...(quiet ? [['', ...INFO['']]] : []), ...ROLES], where = keys.join(), all = useMemo(() => Object.fromEntries(ROLES.map(([id]) => [id, taste(id, inst || 'piano', keys)])), [inst, where, now]);
+  const [on, setOn] = useState([null]), [bad, setBad] = useState(''), roles = rolesOf(inst), list = [...(quiet ? [['', ...INFO['']]] : []), ...roles], where = keys.join(), all = useMemo(() => Object.fromEntries(roles.map(([id]) => [id, taste(id, inst || 'piano', keys)])), [inst, where, now]);
   useEffect(() => hush, [inst, where]);
   const listen = (id) => { setBad(''); if (halt?.() === false) return setBad('Termina de grabar y después oyes los sonidos.'); const t = all[id]; hear('frase', id, (...x) => setOn(x), setBad, [{ inst, notes: t.notes, beat: t.beat, vol: 1 }, ...(t.con.length ? [{ inst: 'piano', notes: t.con, beat: t.beat, vol: .55 }] : [])]); };
-  return <><div className={'es-papeles' + (quiet ? ' is-cinco' : '')} role="group" aria-label={label}>{list.map(([id, n, say]) => { const t = id && all[id], plays = on[0] === id && on[1]; return <div key={id} className={'es-papel is-' + (id || 'callado') + (now === id ? ' is-on' : '') + (id && !t ? ' is-demo' : '')}>
+  return <><div className={'es-papeles' + (esMano(inst) ? ' is-manos' : quiet ? ' is-cinco' : '')} role="group" aria-label={label}>{list.map(([id, n, say]) => { const t = id && all[id], plays = on[0] === id && on[1]; return <div key={id} className={'es-papel is-' + (id || 'callado') + (now === id ? ' is-on' : '') + (id && !t ? ' is-demo' : '')}>
     <button type="button" className="es-toma" aria-pressed={now === id} onClick={() => { hush(); set(id); }}>{id ? <Notes notes={t ? t.notes : DEMO[id]} con={t ? t.con : id === 'segunda' ? DEMO.melodia : []} beats={t ? t.beats : 8} run={plays === 'suena' && t && t.beats * t.beat} /> : <Rest />}<strong>{tr(n)}</strong><small>{tr(say)}</small></button>
     {t && inst && <button type="button" className={'es-hear' + (plays ? ' is-' + plays : '')} aria-label={tr(plays ? 'Parar' : 'Oír') + ' ' + tr(n)} onClick={() => listen(id)}><Ico d={plays === 'suena' ? 'M7 7h10v10H7z' : 'M8 5v14l11-7z'} /></button>}</div>; })}</div>
     {bad && <p role="alert">{tr(bad)}</p>}</>;
@@ -55,33 +57,33 @@ function Cards({ now, set, inst, keys, taste, hasTune, halt, quiet, label }) {
 // La canción de izquierda a derecha: cada parte con su color, a lo largo según sus compases, y adentro lo que toca ahí el instrumento.
 function Song({ parts, state, inst, look, beats, picked, pick, label }) {
   const bar = beats(1);
-  return <div className="es-cancion" role="group" aria-label={label}>{parts.map((p) => { const { p: papel, off = [] } = state(p.key), notes = papel ? look(papel, inst || 'piano', p.key) : []; return <button type="button" key={p.key} className={'es-tramo is-' + (papel || 'callado')} aria-pressed={picked(p.key)} aria-label={p.label + ': ' + tr(INFO[papel][0])} style={{ '--c': p.color, flexGrow: p.bars }} onClick={() => pick(p.key)}>
-    <span><b>{p.label}</b><i>{p.bars}</i></span><em>{papel ? notes.length ? <Notes notes={notes} beats={beats(p.bars)} off={off} bar={bar} w={p.bars * 26} h={40} /> : <u>{tr(papel === 'mias' ? 'Sin notas todavía' : papel === 'acordes' ? 'Sin acordes' : 'Sin melodía')}</u> : <u>{tr('Callado')}</u>}</em></button>; })}</div>;
+  return <div className="es-cancion" role="group" aria-label={label}>{parts.map((p) => { const { p: papel, off = [] } = state(p.key), notes = papel ? look(papel, inst || 'piano', p.key) : []; return <button type="button" key={p.key} className={'es-tramo is-' + (papel || 'callado')} aria-pressed={picked(p.key)} aria-label={p.label + ': ' + tr(infoOf(inst, papel)[0])} style={{ '--c': p.color, flexGrow: p.bars }} onClick={() => pick(p.key)}>
+    <span><b>{p.label}</b><i>{p.bars}</i></span><em>{papel ? notes.length ? <Notes notes={notes} beats={beats(p.bars)} off={off} bar={bar} w={p.bars * 26} h={40} /> : <u>{tr(papel === 'mias' ? (esMano(inst) ? 'Sin golpes todavía' : 'Sin notas todavía') : papel === 'acordes' ? 'Sin acordes' : 'Sin melodía')}</u> : <u>{tr('Callado')}</u>}</em></button>; })}</div>;
 }
 
 // Por dónde entran las notas propias.
-const KEYB = 'M3 6h18v12H3zM8 6v7M12 6v7M16 6v7', NECK = 'M3 8h18M3 12h18M3 16h18M8 6v12M14 6v12M19 6v12', PLUG = 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3', MIC = 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3';
+const HANDS = 'M3 8c0-3 10-3 10 0l-1.500 10h-7zM14.500 9c0-2.500 7-2.500 7 0l-1 8h-5zM3 8c0 3 10 3 10 0M14.500 9c0 2.500 7 2.500 7 0', KEYB = 'M3 6h18v12H3zM8 6v7M12 6v7M16 6v7', NECK = 'M3 8h18M3 12h18M3 16h18M8 6v12M14 6v12M19 6v12', PLUG = 'M9 3v5M15 3v5M6 8h12v4a6 6 0 0 1-12 0zM12 18v3', MIC = 'M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3';
 function Inputs({ inst, neck, now, go }) {
-  const on = neck(inst); return <div className="es-entradas" role="group" aria-label={tr('¿Cómo le metes las notas?')}>{[['pantalla', on ? NECK : KEYB, on ? 'En su mástil' : 'En la pantalla', on ? 'Tocas cada traste' : 'Tocas las teclas'], ['midi', PLUG, 'Teclado MIDI', 'Conectado por USB'], ['oido', MIC, 'Cantando o por cable', 'El estudio oye las notas']].map(([id, d, n, say]) => <button type="button" key={id} aria-pressed={now === undefined ? undefined : now === id} onClick={() => go(id)}><Ico d={d} /><span><strong>{tr(n)}</strong><small>{tr(say)}</small></span></button>)}</div>;
+  const on = neck(inst), hand = esMano(inst); return <div className="es-entradas" role="group" aria-label={tr('¿Cómo le metes las notas?')}>{[['pantalla', hand ? HANDS : on ? NECK : KEYB, on ? 'En su mástil' : 'En la pantalla', hand ? 'Cinco golpes, con el dedo' : on ? 'Tocas cada traste' : 'Tocas las teclas'], ['midi', PLUG, hand ? 'Teclado o pads MIDI' : 'Teclado MIDI', 'Conectado por USB'], ...(hand ? [] : [['oido', MIC, 'Cantando o por cable', 'El estudio oye las notas']])].map(([id, d, n, say]) => <button type="button" key={id} aria-pressed={now === undefined ? undefined : now === id} onClick={() => go(id)}><Ico d={d} /><span><strong>{tr(n)}</strong><small>{tr(say)}</small></span></button>)}</div>;
 }
 const Step = ({ n, children, more }) => <div className="es-paso"><i>{n}</i><h3>{children}</h3>{more}</div>;
 
 function Player({ from, parts, hasTune, look, taste, beats, neck, halt, pick, close }) {
-  const all = useMemo(parts, []), tuned = hasTune(), [fam, setFam] = useState('tipicos'), [inst, setInst] = useState(''), [papel, setPapel] = useState(tuned ? 'melodia' : 'acordes'), [keys, setKeys] = useState([]), [by, setBy] = useState('pantalla'), [on, setOn] = useState([null]), [bad, setBad] = useState(''), show = FAMILIES.find((f) => f[0] === fam), name = inst && tr(itemOf(inst)?.[1]), lack = needsTune(papel) && !tuned, here = keys.length ? keys : all.map((p) => p.key);
+  const all = useMemo(parts, []), tuned = hasTune(), [fam, setFam] = useState('tipicos'), [inst, setInst] = useState(''), [papel, setPapel] = useState(tuned ? 'melodia' : 'acordes'), [keys, setKeys] = useState([]), [by, setBy] = useState('pantalla'), [on, setOn] = useState([null]), [bad, setBad] = useState(''), show = CANALES.find((f) => f[0] === fam), name = inst && tr(itemOf(inst)?.[1]), lack = needsTune(papel) && !tuned, here = keys.length ? keys : all.map((p) => p.key);
   const listen = (id) => { setBad(''); if (halt?.() === false) return setBad('Termina de grabar y después oyes los sonidos.'); hear('instrumento', id, (...x) => setOn(x), setBad); };
   // En el teléfono todo va en una sola columna: al escoger el instrumento se pasa a lo que sigue.
-  const how = useRef(null), choose = (id) => { setInst(id); if (innerWidth < 760) how.current.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
+  const how = useRef(null), choose = (id) => { setInst(id); setPapel((p) => (esMano(id) ? paperOf(id, p) : p === 'acordes' && esMano(inst) && tuned ? 'melodia' : p)); if (innerWidth < 760) how.current.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'start' }); };
   const add = () => { close(); pick(inst, papel, keys, by); }, flip = (k) => setKeys((l) => { const next = all.map((p) => p.key).filter((x) => (x === k ? !l.includes(k) : l.includes(x))); return next.length === all.length ? [] : next; });
   return <Card from={from} label="Agregar un instrumento" cls="is-player" close={close}>
-    <div className="es-fams" role="group" aria-label="Familias">{FAMILIES.map(([id, n, art]) => <button type="button" key={id} className="es-fam" aria-pressed={fam === id} onClick={() => { hush(); setFam(id); }}><Art id={art} /><span>{tr(n)}</span></button>)}</div>
+    <div className="es-fams" role="group" aria-label="Familias">{CANALES.map(([id, n, art]) => <button type="button" key={id} className="es-fam" aria-pressed={fam === id} onClick={() => { hush(); setFam(id); }}><Art id={art} /><span>{tr(n)}</span></button>)}</div>
     <div className="es-side" key={fam}><Step n="1">{tr('Escoge el instrumento')}</Step>{show[3].map(([n, l]) => <section key={n}><h4>{tr(n)}</h4><div className="es-list"><Items all={l} now={inst} on={on} icons pick={choose} listen={listen} /></div><Tuning all={l} /></section>)}{bad && <p role="alert">{tr(bad)}</p>}</div>
     <div className="es-how" ref={how}><div className="es-pasos">
       <Step n="2">{tr('¿Qué va a tocar?')}</Step><Cards now={papel} set={setPapel} inst={inst} keys={here} taste={taste} halt={halt} label="Qué va a tocar" />
       {lack && <p>{tr('Esta canción todavía no tiene melodía escrita. Agrega el instrumento y créala después en «Letra y melodía».')}</p>}
       <Step n="3" more={<button type="button" className="es-toda" aria-pressed={!keys.length} onClick={() => setKeys([])}>{tr('Toda la canción')}</button>}>{tr('¿Dónde entra?')}</Step>
       <Song parts={all} state={(k) => ({ p: here.includes(k) ? papel : '' })} inst={inst} look={look} beats={beats} picked={(k) => keys.includes(k)} pick={flip} label="Dónde entra" />
-      {papel === 'mias' && <><Step n="4">{tr('¿Cómo le metes las notas?')}</Step><Inputs inst={inst} neck={neck} now={by} go={setBy} /></>}</div>
-      <div className="es-fin"><span className={'es-elegido is-' + papel}>{inst ? <Art id={inst} /> : null}<span><strong>{name || tr('Escoge un instrumento')}</strong><small>{tr(INFO[papel][0])} · {keys.length ? all.filter((p) => keys.includes(p.key)).map((p) => p.label).join(', ') : tr('Toda la canción')}</small></span></span><button type="button" className="es-go" disabled={!inst} onClick={add}>{tr('Agregar')}</button></div></div></Card>;
+      {papel === 'mias' && <><Step n="4">{tr(esMano(inst) ? '¿Cómo le metes los golpes?' : '¿Cómo le metes las notas?')}</Step><Inputs inst={inst} neck={neck} now={by} go={setBy} /></>}</div>
+      <div className="es-fin"><span className={'es-elegido is-' + papel}>{inst ? <Art id={inst} /> : null}<span><strong>{name || tr('Escoge un instrumento')}</strong><small>{tr(infoOf(inst, papel)[0])} · {keys.length ? all.filter((p) => keys.includes(p.key)).map((p) => p.label).join(', ') : tr('Toda la canción')}</small></span></span><button type="button" className="es-go" disabled={!inst} onClick={add}>{tr('Agregar')}</button></div></div></Card>;
 }
 
 // Qué toca en cada parte: la misma cara. Arriba la canción, se toca una parte; abajo, su papel. Se oye al momento, aunque la canción esté sonando.
@@ -91,12 +93,12 @@ function Role({ from, name, inst, parts, focus, get, own, hasTune, wrote, look, 
   return <Card from={from} label={'Qué toca ' + name()} cls="is-role" close={close}><div className="es-head"><Art id={who} /><h3><small>{tr('Qué toca')}</small>{tr(name())}</h3><button type="button" className="es-x" aria-label="Cerrar" onClick={close}>{tr('Listo')}</button></div>
     <div className="es-pasos"><Step n="1" more={<button type="button" className="es-toda" aria-pressed={!part} onClick={() => setAt('')}>{tr('Toda la canción')}</button>}>{tr('Toca una parte')}</Step>
       <Song parts={all} state={get} inst={who} look={look} beats={beats} picked={(k) => k === at} pick={setAt} label="Partes de la canción" />
-      <Step n="2">{tr('Qué toca en')} {part ? part.label : tr('Toda la canción').toLowerCase()}</Step><Cards now={g.p} set={(p) => change({ p })} inst={who} keys={part ? [at] : all.map((p) => p.key)} taste={taste} halt={halt} quiet label={part ? part.label : 'Toda la canción'} />
-      {part && needsTune(g.p) && !wrote(at) && tuned && <p>{tr('En esta parte no hay melodía escrita.')}</p>}
-      {part && g.p === 'mias' && <><Step n="3">{mine ? mine + ' ' + tr(mine === 1 ? 'nota' : 'notas') + '. ' + tr('¿Cómo las cambias?') : tr('¿Cómo le metes las notas?')}</Step><Inputs inst={who} neck={neck} go={(by) => { close(); play(at, by); }} />{!mine && wrote(at) && <div className="es-ways"><button type="button" onClick={() => put(() => copy(at, 'melodia'))}>{tr('Partir de la melodía')}</button><button type="button" onClick={() => put(() => copy(at, 'segunda'))}>{tr('Partir de la segunda voz')}</button></div>}</>}
+      <Step n="2">{tr('Qué toca en')} {part ? part.label : tr('Toda la canción').toLowerCase()}</Step><Cards now={paperOf(who, g.p)} set={(p) => change({ p })} inst={who} keys={part ? [at] : all.map((p) => p.key)} taste={taste} halt={halt} quiet label={part ? part.label : 'Toda la canción'} />
+      {part && !esMano(who) && needsTune(g.p) && !wrote(at) && tuned && <p>{tr('En esta parte no hay melodía escrita.')}</p>}
+      {part && g.p === 'mias' && <><Step n="3">{mine ? mine + ' ' + tr(esMano(who) ? (mine === 1 ? 'golpe' : 'golpes') : mine === 1 ? 'nota' : 'notas') + '. ' + tr(esMano(who) ? '¿Cómo los cambias?' : '¿Cómo las cambias?') : tr(esMano(who) ? '¿Cómo le metes los golpes?' : '¿Cómo le metes las notas?')}</Step><Inputs inst={who} neck={neck} go={(by) => { close(); play(at, by); }} />{!mine && esMano(who) && <div className="es-ways"><button type="button" onClick={() => put(() => copy(at, 'acordes'))}>{tr('Partir del ritmo del estilo')}</button></div>}{!mine && !esMano(who) && wrote(at) && <div className="es-ways"><button type="button" onClick={() => put(() => copy(at, 'melodia'))}>{tr('Partir de la melodía')}</button><button type="button" onClick={() => put(() => copy(at, 'segunda'))}>{tr('Partir de la segunda voz')}</button></div>}</>}
       {part && g.p && <><Step n={g.p === 'mias' ? '4' : '3'} more={<span className="es-cuenta">{(g.off.length ? part.bars - g.off.length + ' ' + tr('de') + ' ' : '') + part.bars + ' ' + tr(part.bars === 1 ? 'compás' : 'compases')}</span>}>{tr('En qué compases')}</Step>
         <div className={'es-cells is-' + g.p} role="group" aria-label={'En qué compases suena en ' + part.label}>{Array.from({ length: part.bars }, (_, i) => <button type="button" key={i} aria-label={'Compás ' + (i + 1)} aria-pressed={!g.off.includes(i)} onClick={() => change({ off: g.off.includes(i) ? g.off.filter((x) => x !== i) : [...g.off, i] })}>{i + 1}</button>)}</div></>}
-      {!tuned && all.some((p) => needsTune(get(p.key).p)) && <div className="es-foot"><p>{tr('Esta canción todavía no tiene melodía. ¿Cómo la hacemos?')}</p><Ways tune={tune} go={(f) => { close(); f(); }} /></div>}</div></Card>;
+      {!tuned && !esMano(who) && all.some((p) => needsTune(get(p.key).p)) && <div className="es-foot"><p>{tr('Esta canción todavía no tiene melodía. ¿Cómo la hacemos?')}</p><Ways tune={tune} go={(f) => { close(); f(); }} /></div>}</div></Card>;
 }
 
 let now = null;

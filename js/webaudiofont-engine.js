@@ -188,7 +188,9 @@
   const MADE = { synth: 'sinteAncho', pad: 'colchon' };
   const made = (id) => { if (realGuitar(id)) return null; const S = global.Studio936Sintes, k = MADE[id] || id; return S && S.has(k) ? k : null; };
 
+  const drum = (id) => (global.Studio936Bongos?.es(id) ? global.Studio936Bongos : null); // el bongó: cada nota es un golpe (js/bongos.js)
   function ensureInstrumentLoaded(ctx, instrumentId) {
+    if (drum(instrumentId)) return drum(instrumentId).carga(ctx).catch(() => null);
     if (made(instrumentId)) return Promise.resolve(true);
     const real = realGuitar(instrumentId);
     if (real) return global.Studio936Guitarras.load(ctx, real).catch(() => { realGuitarFailed[instrumentId] = true; return ensureInstrumentLoaded(ctx, instrumentId); });
@@ -251,6 +253,7 @@
   // listo para sonar — app.js consulta esto antes de decidir si usa el
   // sample real o el sintetizador de respaldo.
   function hasSample(instrumentId) {
+    if (drum(instrumentId)) return drum(instrumentId).lista();
     if (made(instrumentId)) return true;
     const real = realGuitar(instrumentId);
     if (real) return global.Studio936Guitarras.ready(real);
@@ -274,7 +277,7 @@
     const limit = new Promise((ok) => setTimeout(() => ok(null), 20000)), real = realGuitar(instrumentId);
     if (!await Promise.race([ensureInstrumentLoaded(ctx, instrumentId).then(() => true), limit])) return false;
     if (real && realGuitar(instrumentId)) { await global.Studio936Guitarras.load(ctx, real, true).catch(() => {}); return hasSample(instrumentId); }
-    if (made(instrumentId) || !hasSample(instrumentId)) return hasSample(instrumentId);
+    if (drum(instrumentId) || made(instrumentId) || !hasSample(instrumentId)) return hasSample(instrumentId);
     for (let i = 0; i < 60 && !loadedInstruments[instrumentId].zones.every((z) => z.buffer); i++) await new Promise((ok) => setTimeout(ok, 50));
     return loadedInstruments[instrumentId].zones.some((z) => z.buffer);
   }
@@ -282,6 +285,7 @@
     const synth = made(instrumentId);
     if (synth) return !!global.Studio936Sintes.play(ctx, destination, synth, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume, roomOut: roomFor(ctx, destination) });
     warmUp(ctx, instrumentId);
+    if (drum(instrumentId)) return drum(instrumentId).toca(ctx, destination, midi, volume, time, roomFor(ctx, destination));
     const real = realGuitar(instrumentId);
     if (real) return !!global.Studio936Guitarras.play(ctx, destination, real, { midi, when: time, dur: duration, vel: Math.min(1, .25 + volume), volume: volume * 0.95, roomOut: roomFor(ctx, destination) });
     if (!hasSample(instrumentId) || !player) return false;

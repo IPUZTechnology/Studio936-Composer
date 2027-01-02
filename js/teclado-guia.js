@@ -17,10 +17,12 @@
 .s936tk [hidden]{display:none!important}.s936tk-letra{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;background:#11171a}.s936tk-line{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px}.s936tk-line+.s936tk-line{opacity:.55}
 .s936tk .s936tk-line button{min-height:36px;padding:0 3px;border:0;border-radius:8px;background:none;color:#e8f4f2;font-size:19px;font-weight:650}.s936tk .s936tk-line button.fin{margin-right:9px}.s936tk .s936tk-line button.ya{color:#6fcdb9}.s936tk .s936tk-line button.va{background:#ffe066;color:#0b0f10;padding:0 8px}.s936tk .s936tk-line+.s936tk-line button{font-size:15px;min-height:28px}
 .s936tk-tools{display:flex;flex-wrap:wrap;gap:6px}
+.s936tk-golpes{display:flex;flex:1;gap:8px;min-width:0}.s936tk .s936tk-golpes button{flex:1 1 0;min-width:0;min-height:clamp(110px,20vh,170px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 4px;border-radius:14px;font-size:15px;line-height:1.15;text-align:center;background:#1b1410;border-color:#8a5a2c;touch-action:none}.s936tk .s936tk-golpes .es-hembra{background:#14181f;border-color:#3d6f8c}.s936tk-golpes kbd{font:600 12px inherit;color:#a9bcb8}@media(hover:none){.s936tk-golpes kbd{display:none}}@media(max-width:700px){.s936tk .s936tk-golpes button{font-size:13px}}
 .key.is-down{background:var(--accent,#00ffcc)!important;color:#000}`;
   let box = null, S = null, midi = null, ports = [], held = new Map(), undo = [], rec = null, ui = {};
   const P = () => root.Studio936Pentagram, TR = () => root.Studio936TrackRecorder, now = () => root.__studio936AudioCtx ? root.__studio936AudioCtx.currentTime : 0, bpm = () => Number(root.Studio936AppBridge?.getBpm?.()) || 95, part = () => S.parts.find((p) => p.key === S.key) || S.parts[0];
-  const say = (t) => { if (ui.say) ui.say.textContent = t; }, name = (m) => NAMES[m % 12] + ' ' + (Math.floor(m / 12) - 1), N = () => root.Studio936Compas?.n?.() || 4, total = () => part().bars * N(); // N: negras por compás
+  const mano = () => (S && S.lane && root.Studio936Bongos?.es(TR().guideInstrument(S.key)) ? root.Studio936Bongos : null); // un bongó: cinco golpes en vez de un piano
+  const say = (t) => { if (ui.say) ui.say.textContent = t; }, name = (m) => mano()?.nombre(m) || NAMES[m % 12] + ' ' + (Math.floor(m / 12) - 1), N = () => root.Studio936Compas?.n?.() || 4, total = () => part().bars * N(); // N: negras por compás
   // ── La letra ──
   const L = () => root.Studio936Letra, words = () => (S.letra === false || S.lane || !L() ? [] : S.syl && S.sylKey === S.key ? S.syl : (S.sylKey = S.key, S.syl = L().of(S.key)));
   const nextSyl = () => (S.pick != null ? S.pick : L().next(P().getNotes(S.key), words(), rec ? rec.start : S.at) + (rec ? rec.sung || 0 : 0));
@@ -66,7 +68,7 @@
     if (rec && o.rec) { const spb = 60 / rec.bpm, at = (o.at - rec.t0) / spb; if (at > -.4) rec.notes.push({ at: Math.max(0, at), dur: (now() - o.at) / spb, midi: m }); }
   }
   const where = () => (S.at >= total() ? 'el final de la parte' : 'compás ' + (Math.floor(S.at / N()) + 1) + ', tiempo ' + (Math.floor(S.at % N()) + 1) + (S.at % 1 ? ' y ' + ({ .25: '¼', .5: '½', .75: '¾' }[+(S.at % 1).toFixed(2)] || '') : ''));
-  const light = (m, on) => { neck?.enciende(m, on); const k = document.querySelector('#piano .key[data-midi="' + m + '"]'); if (k) k.classList.toggle('is-down', on); };
+  const light = (m, on) => { neck?.enciende(m, on); const k = document.querySelector('#piano .key[data-midi="' + m + '"]') || pads?.querySelector('[data-midi="' + (mano()?.GOLPES.find((g) => g[2] === mano().nombre(m)) || [])[0] + '"]'); if (k) k.classList.toggle('is-down', on); };
   function move(d) { S.pick = null; S.at = Math.max(0, Math.min(total(), S.at + d)); say('Sigue ' + where() + '.'); paint(); }
   function back() { const u = undo.pop(); if (!u) return; S.key = u.back || u.key; S.at = u.at; S.pick = null; P().setNotes(u.key, u.notes); say('Deshecho. Sigue ' + where() + '.'); paint(); }
 
@@ -105,15 +107,20 @@
     if (!here) { neck?.quitar(); host?.remove(); neck = host = null; return; } if (host) return; const h = host = el('div'); h.style.cssText = 'display:flex;flex:1;min-width:0;min-height:190px'; ui.keys.append(h);
     root.Studio936PantallaAcordes.mastil(h, { inst: 'tiple', desliza: () => S.mode !== 'paso', sube: up, baja: (m) => { if (!S.lane && isTiple(mainInst())) TR().guideDefault('tipleSolo'); down(m); } }).then((n) => { if (host !== h) return n.quitar(); neck = n; setTimeout(tall, 60); }).catch(() => { if (host !== h || !box) return; S.neck = false; showKeys(); say('No pude abrir el mástil. Revisa el internet; mientras tanto, usa el piano.'); });
   }
+  let pads = null;
+  function golpes(here) {
+    if (!here) { pads?.remove(); pads = null; return; } if (pads) return; pads = el('div', 's936tk-golpes'); pads.setAttribute('role', 'group'); pads.setAttribute('aria-label', 'Los golpes del bongó');
+    mano().GOLPES.forEach(([m, , n], i) => { const b = el('button', 'key' + (i < 3 ? ' es-macho' : ' es-hembra')); b.type = 'button'; b.dataset.midi = m; b.append(el('b', '', n), el('kbd', '', 'ASDFG'[i])); b.onclick = (e) => { if (!e.detail) { down(m); setTimeout(() => up(m), 120); } }; pads.append(b); }); ui.keys.append(pads);
+  }
   const tall = () => { if (box) document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); };
   // Le cambiaron el instrumento al canal: el botón lo dice y, si es un tiple, sale su mástil.
   function lanes() { if (!box || !S.lane) return; ui.inst.textContent = 'Suena con ' + TR().laneInfo(S.lane).label + ' ▾'; showKeys(); }
-  function showKeys() { const on = S.keys == null ? !(ear || ui.midiName) : S.keys, nk = onNeck(), what = nk ? 'mástil' : 'piano'; ui.keys.style.display = on ? '' : 'none'; piano(on && !nk); mastil(on && nk); ui.surf.hidden = !tiple(); ui.surfB.forEach(([v, b]) => { b.classList.toggle('is-on', v === nk); b.setAttribute('aria-pressed', String(v === nk)); }); ui.eye.textContent = (on ? 'Ocultar ' : 'Mostrar ') + what; ui.eye.setAttribute('aria-expanded', String(on)); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); }
+  function showKeys() { const on = S.keys == null ? !(ear || ui.midiName) : S.keys, hand = !!mano(), nk = !hand && onNeck(), what = hand ? 'bongós' : nk ? 'mástil' : 'piano'; ui.keys.style.display = on ? '' : 'none'; piano(on && !nk && !hand); mastil(on && nk); golpes(on && hand); ui.surf.hidden = hand || !tiple(); ui.surfB.forEach(([v, b]) => { b.classList.toggle('is-on', v === nk); b.setAttribute('aria-pressed', String(v === nk)); }); ui.eye.textContent = (on ? 'Ocultar ' : 'Mostrar ') + what; ui.eye.setAttribute('aria-expanded', String(on)); document.documentElement.style.setProperty('--s936tk-h', box.offsetHeight + 'px'); }
   const status = () => { if (!box) return; showKeys(); const t = ear ? '● Oyendo ' + ear.name : ui.midiName ? '● ' + ui.midiName : ui.no || 'Conecta tu teclado por USB y préndelo'; ui.midi.textContent = t; ui.midi.style.color = ear || ui.midiName ? '#00ffcc' : ''; };
   const detector = () => root.CantaloDetector ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'cantalo/detector.js?v=8'; s.onload = ok; s.onerror = no; document.head.append(s); });
   function deaf() { if (!ear) return; const e = ear; ear = null; try { e.src.disconnect(); e.node.disconnect(); } catch (_) {} e.stream.getTracks().forEach((t) => t.stop()); if (e.now) up(e.now); }
   async function inputs() {
-    let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'); } catch (_) {} if (!box) return;
+    if (mano()) { ui.from.replaceChildren(new Option('Entra por USB (MIDI)', 'midi')); return; } let l = []; try { l = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default' && d.deviceId !== 'communications'); } catch (_) {} if (!box) return;
     ui.from.replaceChildren(new Option('Entra por USB (MIDI)', 'midi')); if (!l.length || !l[0].label) ui.from.append(new Option('Entra por sonido (Flow 8 o micrófono)', 'audio:')); else l.forEach((d) => ui.from.append(new Option('Entra por ' + d.label, 'audio:' + d.deviceId))); ui.from.value = ear ? 'audio:' + ear.id : 'midi'; if (ui.from.selectedIndex < 0) ui.from.selectedIndex = 1;
   }
   async function hear(id) {
@@ -148,7 +155,7 @@
     const hook = () => { if (!box) return; ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = [...midi.inputs.values()]; ports.forEach((i) => { i.addEventListener('midimessage', onMidi); if (i.open) i.open(); }); ui.midiName = ports.map((i) => i.name).join(' · '); status(); }; midi.onstatechange = hook; hook();
   }
   // El canal 10 es la batería de los ritmos del teclado: eso no es melodía.
-  function onMidi(e) { const [st, n, v] = e.data, c = st & 240; if ((st & 15) === 9) return; if (c === 144 && v) down(n, v / 127); else if (c === 128 || c === 144) up(n); }
+  function onMidi(e) { const [st, n, v] = e.data, c = st & 240; if ((st & 15) === 9 && !mano()) return; if (c === 144 && v) down(n, v / 127); else if (c === 128 || c === 144) up(n); }
   const typing = (t) => t && (/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName) || t.isContentEditable);
   function key(e) {
     if (!box || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return; const m = PC[e.code], dn = e.type === 'keydown'; let used = true;
@@ -174,7 +181,7 @@
     ui.inst = lane ? btn('Suena con ' + TR().laneInfo(lane).label + ' ▾', () => TR().playerSound(lane, ui.inst)) : TR().guideSoundButton('');
     ui.modes = [['paso', btn('Paso a paso', () => { S.mode = 'paso'; say('Elige la figura y toca: cada tecla escribe una nota.'); paint(); })], ['tiempo', btn('A tiempo', () => { S.mode = 'tiempo'; say('Pulsa Grabar, espera el compás de conteo y toca.'); paint(); })]];
     ui.from = el('select'); ui.from.setAttribute('aria-label', 'Por dónde entra tu teclado'); ui.from.append(new Option('Entra por USB (MIDI)', 'midi')); ui.from.onchange = () => { const v = ui.from.value; ui.from.blur(); if (v === 'midi') { deaf(); status(); say('Toca en tu teclado: cada nota queda escrita.'); } else hear(v.slice(6)); };
-    ui.midi = el('span', '', 'Buscando teclado…'); top.append(el('b', '', lane ? 'Las notas de ' + TR().laneInfo(lane).label : 'Tocar la melodía'), ui.from, ui.part, group(...ui.modes.map((m) => m[1])), ui.inst, ui.say = el('span', 's936tk-say'), ui.midi, btn('✕', close, 'Cerrar')); ui.say.setAttribute('role', 'status');
+    ui.midi = el('span', '', 'Buscando teclado…'); top.append(el('b', '', lane ? (mano() ? 'Los golpes de ' : 'Las notas de ') + TR().laneInfo(lane).label : 'Tocar la melodía'), ui.from, ui.part, group(...ui.modes.map((m) => m[1])), ui.inst, ui.say = el('span', 's936tk-say'), ui.midi, btn('✕', close, 'Cerrar')); ui.say.setAttribute('role', 'status');
     ui.figB = FIG.map(([d, t]) => [d, btn(t, () => { S.fig = d; paint(); })]); ui.figs = group(...ui.figB.map((f) => f[1])); ui.rest = btn('Silencio', () => { if (S.at < total()) move(Math.min(S.fig, N() - S.at % N())); }, 'Dejar un silencio y seguir'); ui.rec = btn('● Grabar', record);
     ui.grid = el('select'); ui.grid.setAttribute('aria-label', 'Ajustar a'); [[.5, 'Ajustar a corcheas'], [.25, 'Ajustar a semicorcheas'], [1, 'Ajustar a negras']].forEach(([v, t]) => ui.grid.append(new Option(t, v))); ui.grid.value = S.grid; ui.grid.onchange = () => { S.grid = Number(ui.grid.value); ui.grid.blur(); };
     ui.words = btn('Con letra', () => { S.letra = S.letra === false; S.pick = null; paint(); }, 'Que cada nota se lleve una sílaba de la letra'); ui.undo = btn('Deshacer', back); ui.eye = btn('Ocultar piano', () => { S.keys = ui.keys.style.display === 'none'; showKeys(); }); low.append(ui.figs, ui.rest, ui.rec, ui.grid, group(btn('◀', () => move(-(S.mode === 'paso' ? S.fig : N())), 'Atrás'), btn('▶', () => move(S.mode === 'paso' ? S.fig : N()), 'Adelante')), ui.undo, ui.words, ui.eye);
@@ -191,7 +198,7 @@
   }
   const where_ = where;
   function close() {
-    if (!box) return; if (rec) finish(); deaf(); [...held.keys()].forEach(up); piano(false); mastil(false); root.removeEventListener('resize', showKeys); root.removeEventListener('studio936:guide-changed', showKeys); root.removeEventListener('studio936:musicos', lanes); document.getElementById('instrumentSelect')?.removeEventListener('change', showKeys); ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = []; root.removeEventListener('pointerup', box._off); root.removeEventListener('pointercancel', box._off); document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', key, true); box.remove(); box = null; document.body.classList.remove('s936tk-open'); changed();
+    if (!box) return; if (rec) finish(); deaf(); [...held.keys()].forEach(up); piano(false); mastil(false); golpes(false); root.removeEventListener('resize', showKeys); root.removeEventListener('studio936:guide-changed', showKeys); root.removeEventListener('studio936:musicos', lanes); document.getElementById('instrumentSelect')?.removeEventListener('change', showKeys); ports.forEach((i) => i.removeEventListener('midimessage', onMidi)); ports = []; root.removeEventListener('pointerup', box._off); root.removeEventListener('pointercancel', box._off); document.removeEventListener('keydown', key, true); document.removeEventListener('keyup', key, true); box.remove(); box = null; document.body.classList.remove('s936tk-open'); changed();
     // Los acordes sugeridos se vuelven a mirar con la melodía nueva.
     root.dispatchEvent(new CustomEvent('studio936:section-chords-updated', { detail: { full: true } }));
   }
