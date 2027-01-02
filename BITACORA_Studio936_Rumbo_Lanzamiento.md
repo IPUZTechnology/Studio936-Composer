@@ -98,7 +98,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 
 - **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): publicado con su sí (PR 96 y PR 7 del servidor), apagado. Falta un dominio propio, la cuenta de Resend y sus claves. Sección «Confirmar el correo y recuperar la contraseña».
 
-- **Karaoke en la Rockola** (pedido del Owner, 1 ene): propuesta y maqueta, sin construir. Espera su sí. Sección «Karaoke en la Rockola».
+- **Karaoke en la Rockola** (pedido del Owner, 1 ene): maqueta guardada, sin construir. El Owner lo dejó para después: «No le veo valor». Sección «Karaoke en la Rockola».
 - **Crear un instrumento** (pedido del Owner, 1 ene): propuesta y maqueta, sin construir. Espera su sí y una pasada de bajo. Sección «Crear un instrumento».
 
 **Lo prueba el Owner**
@@ -1918,8 +1918,8 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Un icono ya trabado** recibe el arreglo solo: puede quedar en blanco una vez más y abre a la siguiente, sin quitar el icono.
 - **Pruebas:** `pruebas/pantalla/icono-safari.js`; con `ANTES=1` corre contra el `sw.js` anterior y queda en blanco. También `sin-internet-safari.js`. **Sin probar:** el iPad del Owner.
 
-## Karaoke en la Rockola (1 ene 2027, propuesta sin construir)
-Pedido del Owner: cantar karaoke con sus listas o videos de YouTube. Dijo sí a la maqueta; falta su sí para construir.
+## Karaoke en la Rockola (1 ene 2027, maqueta guardada para después)
+Pedido del Owner: cantar karaoke con sus listas o videos de YouTube. Vio la maqueta y lo dejó para después: «No le veo valor». No construir sin que lo vuelva a pedir.
 - **Cómo es:** en la Rockola se arma una lista y se toca «Cantar la lista». A cada video se le pone la letra una sola vez: se pega, una frase por renglón, y se marca con un toque cuando empieza cada frase. Queda guardada con el video.
 - **Al cantar:** el video a un lado y la letra al otro, o «Letra grande». Al terminar, «Ahora sigue» pasa a la siguiente. «Antes» y «Después» corren la letra si va corrida.
 - **Se reutiliza:** la letra grande (`js/karaoke.js`), marcar a toque y repartir las palabras (`sheet` y `tapped` de `karaoke/src/letra.mjs`) y las listas que los videos ya guardan (`playlists`). Con una marca por frase, las palabras se encienden con un reparto calculado, no con la voz.
