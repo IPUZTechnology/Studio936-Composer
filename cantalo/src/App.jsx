@@ -122,7 +122,6 @@ function App() {
     {made || m.rec ? <Stage m={m} /> : <Sing m={m} />}
     {m.rec && <div className="ct-dock is-rec"><button type="button" id="rec" className="ct-b is-stop" onClick={act.record}><i />Terminar</button><p id="say" role="status">{m.ui.say}</p></div>}
     {made && <><Tools m={m} /><Dock m={m} /></>}
-    {!made && !m.rec && <p className="ct-foot">Sonidos: <a href="https://github.com/nbrosowsky/tonejs-instruments">tonejs-instruments</a>, licencia CC BY 3.0. Guitarras: Meta Open Sound y Karoryfer, dominio público. Batería: Virtuosity Drums (Versilian Studios y Karoryfer), dominio público. Batería rock: MuldjordKit de Lars Muldjord, CC BY 4.0, mezcla y golpes elegidos por Studio 936; si publicas una canción con ella, pon en los créditos «Drum samples provided by DrumGizmo.org».</p>}
   </div>;
 }
 createRoot(document.getElementById('root')).render(<App />);

@@ -1449,7 +1449,7 @@ const whole = Number(s.take.durationSec) || s.clip.endSec;
     let kept = null; try { kept = original && await keepOriginal(original); } catch (e) { console.warn('[Pistas] no se guardó el original', e); }
     if (kept && old && old.original && old.original.id === kept.id) kept = old.original;
     const take = await saveOneSegmentTake(sectionKey, audioBufferToWavBlob(buffer), startSec || 0, buffer.duration, 'Cántalo: ' + name, null, 0, 1, { instrument: instrumentId, bar, original: kept || (old && old.original) || undefined, tune: (kept && tune) || undefined, onSaved: (t) => {
-      const store = readMetaStore(), list = store[sectionKey], mine = list.find(k => k.id === t.id);
+      const store = readMetaStore(), list = store[sectionKey], mine = list.find(k => k.id === t.id); mine.cantalo = name; // con qué sonido quedó, aunque le cambien el nombre: de ahí salen los créditos
       if (old) {
         if (old.clips && bar === old.bar) { const cuts = old.clips.length > 1; mine.clips = old.clips.map(c => ({ ...c, endSec: cuts ? Math.min(c.endSec, buffer.duration) : buffer.duration })).filter(c => c.endSec > c.startSec + 0.05); }
         store[sectionKey] = list.filter(k => k.id !== old.id); trashTake(old);

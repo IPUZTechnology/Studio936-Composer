@@ -37,7 +37,6 @@
 .s936tb .bt-card>button:first-child{display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:11px 13px;background:none;box-shadow:none;text-align:left;white-space:normal;border-radius:13px;min-height:0}
 .bt-name{display:flex;align-items:baseline;gap:8px;font-size:15px;font-weight:700;color:#fff}.bt-name b{margin-left:auto;font-size:14px;color:#7df5ec;font-weight:800;white-space:nowrap}.bt-info{font-size:12.500px;font-weight:500;color:#a3bab6}.bt-card svg{display:block;width:100%;height:46px}.bt-card.is-on svg{filter:brightness(1.2)}
 .s936tb .bt-card>.bt-next{align-self:stretch;margin:0 10px 10px;min-height:36px;font-size:13px}.bt-more{flex:1 1 100%;display:flex;justify-content:center;padding:6px}.bt-none{flex:1 1 100%;padding:26px;text-align:center;color:#a9bcb8;font-weight:500}
-.bt-foot{flex:none;font-size:12px;font-weight:500;color:#8aa39f}.bt-foot a{color:#8fe9e1}
 
 @media (max-width:1300px),(max-height:900px){.bt{flex:none}.bt-list{flex:none;max-height:310px}}
 @media (max-width:860px){.bt-list{max-height:56vh}.s936tb .bt input{width:100%}.bt-groups{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.bt-groups button{flex:none}.bt-top .end{margin-left:0}.bt-card{max-width:none}}`;
@@ -51,10 +50,9 @@
   // o: { box, before, seg, bpm, style, pattern(), beat(pattern, dicho), tail(t, dicho), close() }
   async function open(o) {
     if (!document.getElementById('s936btCss')) { const s = el('style'); s.id = 's936btCss'; s.textContent = CSS; document.head.append(s); }
-    const box = el('section', 'bt'); box.setAttribute('aria-label', 'Bateristas reales'); const back = el('button', 'tb-back', '← Volver · Batería'), top = el('div', 'bt-top'), two = el('div', 'bt-top'), groups = el('div', 'bt-groups'), list = el('div', 'bt-list'), foot = el('p', 'bt-foot'), find1 = el('input'), count = el('span', 'tb-say end');
+    const box = el('section', 'bt'); box.setAttribute('aria-label', 'Bateristas reales'); const back = el('button', 'tb-back', '← Volver · Batería'), top = el('div', 'bt-top'), two = el('div', 'bt-top'), groups = el('div', 'bt-groups'), list = el('div', 'bt-list'), find1 = el('input'), count = el('span', 'tb-say end');
     const close = () => { box.remove(); o.box.classList.remove('is-lib'); o.close(); }; back.onclick = close; find1.type = 'search'; find1.placeholder = 'Buscar: samba, ride, toms…'; find1.maxLength = 60; find1.setAttribute('aria-label', 'Buscar un ritmo'); find1.value = q.text; count.setAttribute('role', 'status');
-    foot.style.margin = 0; foot.append('Tocados por bateristas reales. Fuente: '); const a = (t, u) => { const e = el('a', '', t); e.href = u; e.target = '_blank'; e.rel = 'noopener'; return e; }; foot.append(a('Groove MIDI Dataset', 'https://magenta.tensorflow.org/datasets/groove'), ', de Google LLC, licencia ', a('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/deed.es'), '. Pasados a la cuadrícula del estudio.');
-    top.append(back, el('h3', '', 'Bateristas reales'), count); box.append(top, two, groups, list, foot); o.box.insertBefore(box, o.before); o.box.classList.add('is-lib'); list.append(el('p', 'bt-none', 'Trayendo los ritmos…')); back.focus({ preventScroll: true });
+    top.append(back, el('h3', '', 'Bateristas reales'), count); box.append(top, two, groups, list); o.box.insertBefore(box, o.before); o.box.classList.add('is-lib'); list.append(el('p', 'bt-none', 'Trayendo los ritmos…')); back.focus({ preventScroll: true });
     let data; try { data = await load(); } catch (_) { if (box.isConnected) list.replaceChildren(el('p', 'bt-none', 'No pude traer los ritmos. Revisa el internet y vuelve a abrir la biblioteca.')); return close; } if (!box.isConnected) return close;
     if (q.group === null) q.group = NEAR[o.style] && data.some((x) => x.group === NEAR[o.style]) ? NEAR[o.style] : '';
     const again = (more) => { q = { ...q, ...more }; shown = 48; draw(); list.scrollTop = 0; }, tempo = o.bpm();

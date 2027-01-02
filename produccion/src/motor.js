@@ -107,7 +107,7 @@ const homeProject = () => { try { const { produccion, ...p } = W.Studio936AppBri
 // Cada canal de la canción que está abierta en el DAW, listo para guardarse como copia.
 async function tracksNow(me) {
   let last = 0; const s = await X().stems(me, (f, name) => { M.part = f * .9; M.what = name; if (performance.now() - last > 90) { last = performance.now(); tell(); } }); if (job !== me) return null;
-  const key = document.getElementById('s936KeySelect'), at = key?.selectedIndex ?? -1; return { spans: s.spans, tune: s.tune, notes: s.notes, bpm: s.bpm, dur: s.dur, key: at >= 0 ? { root: at, minor: /m$/.test(key.selectedOptions[0].textContent), name: key.selectedOptions[0].textContent.trim() } : null, tracks: s.tracks.map(({ buffer, dry, takes, ...t }) => ({ ...t, sounds: [dry || buffer, ...(takes || [])].map(sound) })) };
+  const key = document.getElementById('s936KeySelect'), at = key?.selectedIndex ?? -1; return { owes: s.owes, spans: s.spans, tune: s.tune, notes: s.notes, bpm: s.bpm, dur: s.dur, key: at >= 0 ? { root: at, minor: /m$/.test(key.selectedOptions[0].textContent), name: key.selectedOptions[0].textContent.trim() } : null, tracks: s.tracks.map(({ buffer, dry, takes, ...t }) => ({ ...t, sounds: [dry || buffer, ...(takes || [])].map(sound) })) };
 }
 // Pasar: se arma cada canal, se guarda la copia y queda en la sala. Si ya había una, cambia el sonido y se conserva lo hecho.
 export async function pass() {
@@ -236,7 +236,7 @@ export function readNotes(id, take) { const t = track(id), me = job, cut = !take
 // Los puestos vacíos: el bajo o la batería de la banda. Antes de tocar, oyen lo que se grabó: a qué velocidad va, dónde cae el «uno» y qué acordes trae.
 // plays: lo que sigue cada invitado. Qué sigue, la velocidad y el compás son de todos, para que vayan juntos; la fuerza es de cada uno.
 export const guests = () => M.song.tracks.filter((t) => t.guest), PLAYS = { from: 'chart', speed: 1, meter: 4, shift: 0, force: 'partes' };
-const copyNow = () => ({ spans: M.song.spans, tune: M.song.tune, notes: M.song.notes, bpm: M.song.bpm, dur: M.song.dur, key: M.song.key, tracks: M.song.tracks.map((x) => ({ ...x, sound: x.kind, sounds: [x.dry, ...x.takes].map(sound) })) });
+const copyNow = () => ({ owes: M.song.owes, spans: M.song.spans, tune: M.song.tune, notes: M.song.notes, bpm: M.song.bpm, dur: M.song.dur, key: M.song.key, tracks: M.song.tracks.map((x) => ({ ...x, sound: x.kind, sounds: [x.dry, ...x.takes].map(sound) })) });
 export const ear = () => M.song?.ear || null;
 async function hearSong(me) {
   const s = M.song; if (s.ear !== undefined) return; const all = lanes(), play = all.filter((t) => who(t) !== 'voz'), use = play.length ? play : all, w = tagOf('pulso'); if (!use.length) { s.ear = null; return; } const old = await Sala.kept(M.reel, 'pulso', w); if (job !== me) return; if (old) { s.ear = old.facts.e; return; }
@@ -273,7 +273,7 @@ export async function replay(id, o) {
   if (M.inviting) return false; const me = job, one = Object.keys(o).every((k) => k === 'force' || k === 'inst'), list = guests().filter((t) => !one || t.id === id); M.inviting = id; M.part = 0; M.bad = ''; tell(); let ok = true; const mine = (o.from || track(id).plays?.from) === 'grabacion'; try {
     if (mine) { await hearSong(me); if (job !== me) return; if (!M.song.ear) { M.bad = 'No le encontré un pulso claro a tu grabación. La banda sigue con el Chart.'; M.inviting = ''; tell(); return false; } }
     const fresh = []; for (const t of list) { const was = t.plays || PLAYS, turn = o.from && o.from !== was.from ? { speed: 1, shift: 0, meter: mine ? M.song.ear.meter : 4, force: mine ? 'normal' : 'partes' } : {}, plays = { ...was, ...turn, ...o }; if (turn.force) plays.force = o.force || forceOf(t.id.slice(6), o.from); if ('style' in o) delete plays.inst; for (const k of ['style', 'inst']) if (!plays[k]) delete plays[k]; const g = await learn(t.id.slice(6), plays); if (job !== me) return false; fresh.push([t, plays, g.buffer, await measure(t, g.buffer), g]); if (job !== me) return false; }
-    const on = M.playing, at = now(); halt(); fresh.forEach(([t, plays, dry, base, g]) => { if (!g.rest) Object.assign(t, { name: g.name, sound: g.sound, kind: g.sound }); Object.assign(t, { plays, dry, base, done: null, have: '', ears: null, cut: '', heard: null }); wear(t, base); holdBase(t); }); M.past = []; unwire(); wire(); save(); await Sala.rewrite(M.reel, copyNow(), Math.min(...list.map((t) => M.song.tracks.indexOf(t)))); if (on && job === me) play(at);
+    const on = M.playing, at = now(); halt(); fresh.forEach(([t, plays, dry, base, g]) => { if (!g.rest) Object.assign(t, { name: g.name, sound: g.sound, kind: g.sound }); Object.assign(t, { owes: g.owes, plays, dry, base, done: null, have: '', ears: null, cut: '', heard: null }); wear(t, base); holdBase(t); }); M.past = []; unwire(); wire(); save(); await Sala.rewrite(M.reel, copyNow(), Math.min(...list.map((t) => M.song.tracks.indexOf(t)))); if (on && job === me) play(at);
   } catch (e) { if (job !== me) return false; lost(e, mine); ok = false; } M.inviting = ''; tell(); guests().forEach((t) => refit(t)); return ok;
 }
 // Devuelve lo que hace falta para que vuelva tal como estaba (comeBack).
@@ -396,9 +396,12 @@ export const ROLES = [['preparar', 'Ingeniería de grabación', 'Las voces y los
 export const okState = (step) => { const o = M.st.oks[step]; return !o?.at ? '' : o.print === printOf(M.st, step) ? 'si' : 'cambio'; };
 export function setOk(step, o) { M.st = { ...M.st, oks: { ...M.st.oks, [step]: { who: '', at: 0, print: '', ...M.st.oks[step], ...o } } }; save(); tell(); }
 export const sign = (step) => (okState(step) === 'si' ? setOk(step, { at: 0, print: '' }) : setOk(step, { at: Date.now(), print: printOf(M.st, step) }));
+// Los créditos que piden las licencias de lo que suena (js/exportar.js). Una copia de antes no los trae anotados: se miran en la canción, si está abierta.
+export function owes() { let l = M.song.owes; if (!l) try { l = isHome(M.reel) ? X().owes() : []; } catch (_) { l = []; } return X().creditLines([...l, ...M.song.tracks.flatMap((t) => t.owes || [])]); }
 function credits() {
   const o = final(), num = (x) => x.toFixed(1).replace('.', ',').replace('-', '−'); const author = M.reel.author || '';
   const l = [M.song.title, author, ...((p) => (p.length ? ['Integrantes: ' + p.map((x) => x.name + (x.plays ? ' (' + x.plays + ')' : '')).join(', ')] : []))(W.Studio936Identidad?.name?.() === author ? W.Studio936Identidad.people() : []), '', 'Hecho en Studio 9:36', '', 'CRÉDITOS DE PRODUCCIÓN']; ROLES.forEach(([k, t]) => { const v = M.st.oks[k], s = okState(k); if (v?.who || s) l.push(t + ': ' + (v.who || 'sin nombre') + (s === 'si' ? ', aprobado el ' + new Date(v.at).toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' }) : s ? ', aprobado antes del último cambio' : ', sin visto bueno')); });
+  const must = owes(); if (must.length) l.push('', 'SONIDOS', ...must);
   l.push('', 'EL ARCHIVO', 'WAV de 24 bits, ' + num(o.buffer.sampleRate / 1000) + ' kHz, ' + num(o.lufs) + ' LUFS, pico ' + num(o.peak) + ' dB', 'Máster: ' + (best() === 'pro' ? 'motor profesional (RoEx)' : 'Studio 9:36')); return l.join('\r\n') + '\r\n';
 }
 export async function packAll() {

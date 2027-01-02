@@ -61,6 +61,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 ## Lo que sigue (30 dic 2026)
 
 **Esperan el sí del Owner**
+- **Créditos y licencias en su lugar** (2 ene): en borrador. Falta ver las capturas y dar el sí. Hay una licencia por resolver antes de vender, la de WebAudioFont. Sección «Créditos y licencias».
 - **El icono del iPad en blanco** (1 ene): arreglado y publicado con su sí. Falta que el Owner lo abra en su iPad. Sección «El icono en blanco».
 - **Registrar la canción** (pedido del Owner, 1 ene): publicada el 1 ene para Colombia. Faltan los otros países, el abogado y el oído del Owner en el MP3. Sección «Registrar la canción».
 - **Energía: bombeo, subidas y cambios dibujados** (1 ene): publicada con su sí. Falta su oído. Sección «Energía».
@@ -1944,3 +1945,17 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## Créditos y licencias (2 ene 2027, en borrador)
+Pedido del Owner, con una captura de «Toca tu idea»: ese letrero de licencias no debe estar ahí, sino en el manual o en un lugar de licencias. Y: «si es por obligación, sí lo damos».
+- **Fuera de las pantallas de trabajo.** Se quitó el letrero de Cántalo y el que había al pie de «Bateristas reales». No había más.
+- **Un solo lugar:** «Créditos y licencias» en la guía, al final de los temas y al pie del inicio. Dice de quién es cada sonido y cada programa, qué le cambiamos y su licencia. Los datos están en `guia/src/creditos.mjs`; la prueba de la guía falla si un `CREDITOS.md` nombra una fuente que no está ahí.
+- **El aviso sale cuando sirve.** Tres cosas obligan a nombrarlas en la canción: la batería «Rock» (MuldjordKit), el saxo y el violín de Cántalo (tonejs-instruments) y los ritmos de «Bateristas reales» (Groove MIDI Dataset). Antes solo se avisaba de la primera. Ahora el estudio mira lo que suena (`owed`, en `js/exportar.js`) y da la línea lista para copiar al exportar la canción o los canales, y en la Entrega. También va en `Créditos.txt`. Si no suena ninguna, no dice nada.
+- Cada toma de Cántalo guarda con qué sonido se hizo (`cantalo`), así que cambiarle el nombre no borra el crédito. El Estudio lo guarda con la copia (`owes`).
+- **Los nombres de los instrumentos no estaban cortados:** en la captura los tapa la raya roja. Medido en cinco tamaños.
+
+**Por resolver antes de vender.** El piano eléctrico, el banjo y el órgano todavía suenan con WebAudioFont, que se baja de su página y tiene licencia GPL 3.0. Esa licencia puede obligar a abrir el código de lo que se vende con ella: que lo mire el abogado, o se cambian esos tres sonidos por otros y se quita.
+
+**No cubre.** El audio que sale del Looper o de la consola DJ, lo que se sube al Escenario, y las canciones que ya estaban en el Estudio si la canción no está abierta. El saxo y el violín de los canales son de dominio público: si Cántalo usara esos, no habría que nombrarlos, pero cambia el sonido y eso lo decide el oído del Owner.
+
+**Pruebas.** `creditos.pantalla.js`, nueva; `exportar.prueba.js` y `guia.prueba.mjs`, con lo de los créditos.
