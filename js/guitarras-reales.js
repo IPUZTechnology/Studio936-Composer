@@ -1,7 +1,7 @@
 // Guitarras, ukelele, piano, bajo, tres, tiple, acordeón y vientos grabados de verdad (js/guitarras/, dominio público). Las usan los acordes de la app y Cántalo.
 // Cada nota tiene tres fuerzas; al repetir una nota se alterna la grabación para que no suene a máquina.
 (function () {
-  const BASE = new URL('guitarras/', document.currentScript.src).href, V = '?v=6', WIND = { gaita: .5, gaitaMacho: .3, millo: .6, sordina: .35, sordinaRecta: .3, trompeta: .3, saxo: .4, violin: .12, trombones: .2 }, LOUD = { acordeon: 1.2, gaita: 2, gaitaMacho: 1.9, millo: 1.9, sordina: 2.1, sordinaRecta: 1.9, trompeta: 2, saxo: 2, violin: 1.7, chelo: 1.6, cuerdas: 1.25, lead: 2.1, trombones: .9 }; // cuánto sube la nota al entrar, en semitonos
+  const BASE = new URL('guitarras/', document.currentScript.src).href, V = '?v=7', WIND = { gaita: .5, gaitaMacho: .3, millo: .6, sordina: .35, sordinaRecta: .3, trompeta: .3, saxo: .4, violin: .12, trombones: .2 }, LOUD = { acordeon: 1.2, gaita: 2, gaitaMacho: 1.9, millo: 1.9, sordina: 2.1, sordinaRecta: 1.9, trompeta: 2, saxo: 2, violin: 1.7, chelo: 1.6, cuerdas: 1.25, lead: 2.1, trombones: .9 }; // cuánto sube la nota al entrar, en semitonos
   // Piano y bajo: siempre la grabación más cercana (alternar cambiaría el timbre) y sin desafinar al azar.
   // Los que ya vibran en la grabación, por fuerza: a esos no se les suma otro vibrato.
   const REC_VIB = { trompeta: [1, 1, 0], saxo: [0, 1, 0], violin: [1, 1, 1] };

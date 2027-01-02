@@ -162,8 +162,8 @@ def acordeon():
         # Pito de tres coronas. Las medidas son de un acordeón vallenato de botones: la nota manda, los armónicos quedan unos 23 dB abajo y todos los pitos asoman alrededor de los 2750 Hz, que es lo nasal. Tres lengüetas separadas (-14, +2 y +17 centésimas) le dan el temblor.
         y = norm(hp(y, 150)); f0 = 440 * 2 ** ((q - 69) / 12); n = len(y); F = np.abs(np.fft.rfft(y[6000:6000 + 65536] * np.hanning(65536))); H = [h for h in range(1, 31) if f0 * h < 15000]; pk = [20 * np.log10(F[max(0, int(f0 * h * .985 * 65536 / SR)):int(f0 * h * 1.015 * 65536 / SR) + 2].max()) for h in H]
         quiero = lambda h: 0 if h == 1 else -23 + 9.5 * np.exp(-(np.log2(f0 * h / 2750) / .5) ** 2) - 14 * max(0, np.log2(f0 * h / 3600)); g = [max(-26, min(16, quiero(h) - (p - pk[0]))) for h, p in zip(H, pk)]
-        # De do central para abajo son los pitos de bajo de la mano izquierda: se dejan con todos sus armónicos, que es lo que suena a lengüeta. Sin ellos parecían una tuba.
-        if q < 60.5: y = norm(lp(y, 5200)); y *= 1 + .5 * np.exp(-np.arange(n) / SR / .018); notes.append((int(round(q)), q, y)); continue
+        # De do central para abajo son los pitos de bajo de la mano izquierda: se dejan con todos sus armónicos, que es lo que suena a lengüeta, y sin el soplo del fuelle, que queda entre un armónico y otro. Sin armónicos parecían una tuba.
+        if q < 60.5: y = norm(lp(spec(y, lambda f: np.where(f > 1.5 * f0, 10 ** (-22 * np.clip((np.abs(f / f0 - np.round(f / f0)) - .14) / .1, 0, 1) / 20), 1)), 5200)); y *= 1 + .5 * np.exp(-np.arange(n) / SR / .018); notes.append((int(round(q)), q, y)); continue
         y = spec(y, lambda f: 10 ** (np.interp(f, [f0 * h for h in H], g) / 20)); t = np.zeros(n)
         for c, k, d in ((-14, .8, 0), (2, 1, 90), (17, .8, 210)): z = speed(y, 2 ** (c / 1200)); z = np.pad(z, (d, max(0, n - len(z))))[:n]; t += k * z
         y = norm(t)

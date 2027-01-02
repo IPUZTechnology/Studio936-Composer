@@ -1984,7 +1984,7 @@ Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se exp
 
 **Quinta vuelta (2 ene).** El Owner: el paseo va muy bien y la guitarra al 95 %, pero suena algo como un platillo o timbal, el bajo del acordeón parece una tuba y la acústica brilla mucho.
 - **El golpe raro:** era el canteo de la caja, dos veces por compás, con una cola metálica en 2250 Hz. Ahora es el armónico del borde, «¡tum!», en 530 y 748, sin esa cola. También salió la campana del coro del paseo.
-- **Pitos de bajo:** las muestras graves del acordeón se dejan con todos sus armónicos (antes se les quitaban y quedaba casi una sola onda). Van de la2 para arriba y más cortos.
+- **Pitos de bajo:** las muestras graves del acordeón se dejan con todos sus armónicos (antes se les quitaban y quedaba casi una sola onda). Van de la2 para arriba y más cortos. El soplo del fuelle que traía la grabación se quitó de entre los armónicos: el Owner no lo quiere en estudio.
 - **Guitarra:** `tono` en cada estilo quita brillo a un músico; en el paseo, 4 decibeles de 2200 Hz para arriba. Con la guitarra eléctrica, el mismo golpe va sin rasgar y sin el toque apagado.
 
 **Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
