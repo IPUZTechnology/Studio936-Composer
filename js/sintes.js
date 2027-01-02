@@ -7,6 +7,8 @@
   // a/d/s/r volumen, sub octava abajo, rev/eco efectos, g nivel, hp quita graves, vib vibrato.
   const V = {
     bajoSub: { w: 'triangle', f: [500, 900, 420], fd: .08, a: .004, d: .3, s: .8, r: .05, sub: .5, g: .62 },
+    // El del reguetón: graves redondos y calientes, con armónicos para que también se oiga en un celular.
+    bajoUrbano: { w: 'sawtooth', q: 1.1, f: [300, 1500, 380], fd: .07, a: .004, d: .45, s: .78, r: .04, sub: .9, sat: 2.4, g: .5 },
     bajoAcido: { w: 'sawtooth', q: 11, f: [140, 1700, 210], fd: .09, a: .003, d: .14, s: .5, r: .035, sub: .5, g: .4 },
     bajoReese: { w: 'sawtooth', n: 3, spread: 22, f: [380, 900, 620], fd: .5, a: .012, d: .4, s: .9, r: .07, sub: .7, g: .3 },
     bajoWobble: { w: 'sawtooth', n: 3, spread: 14, q: 7, f: [300, 700, 700], fd: .3, a: .008, d: .3, s: 1, r: .06, sub: .8, g: .3, wob: 1 },
@@ -59,7 +61,7 @@
 
   // Para que todos queden a la altura de los instrumentos grabados (medido con pruebas de nivel).
   const EVEN = { bajoSub: .42, bajoAcido: .66, bajoReese: .55, bajoWobble: .45, rhodes: .34, pluck: .75, stab: .72, metales: .85, cuerdas: 1.2, cuerdas70: .78, metales80: 1.12, cristal80: .24, campanas80: .6 };
-  const LAST = { rhodes70: .3, rhodesFase: .34, clavi: .3, lider80: .54, bajo70: .38, bajo80: .4 }; // los que se calientan se nivelan después, para no perder el calor
+  const LAST = { rhodes70: .3, rhodesFase: .34, clavi: .3, lider80: .54, bajo70: .38, bajoUrbano: .4, bajo80: .4 }; // los que se calientan se nivelan después, para no perder el calor
   const own = (id) => { const S = window.Studio936Sintetizador; return S && S.has(id) ? S : null; }; // los que hizo la persona (js/sintetizador.js)
   // o: { midi, dur, vel (0 a 1), volume, when, roomOut, bpm }
   function play(ctx, dest, id, o) {

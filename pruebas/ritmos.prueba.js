@@ -28,4 +28,8 @@ assert.strictEqual(R.genreFor('worship'), 'ballad'); assert.strictEqual(R.genreF
 // Un solo libro: en salsa, cumbia y bolero, el ritmo del panel es golpe por golpe el de la banda, en el verso y en el coro.
 { const O = require('../js/orquesta.js'), same = (g, v, section, bars) => { const p = R.preset(g, v); assert.strictEqual(p.bars, bars, g + ' ' + v); for (let s = 0; s < bars * 16; s++) assert.deepStrictEqual(R.at(p, s, bars).map((h) => [h.id, h.vel]).sort(), O.percAt(g, section, Math.floor(s / 16), s % 16).sort(), g + ' ' + v + ' ' + s); };
   same('cumbia', 'Normal', 'verse1', 4); same('cumbia', 'Revuelo', 'chorus', 4); same('salsa', 'Normal', 'verse1', 1); same('salsa', 'Montuno', 'chorus', 1); same('bolero', 'Normal', 'verse1', 1); }
+// Reguetón: su batería propia, el bombo en cada tiempo, la caja en su sitio, compases que cambian y un remate sin bombo.
+{ const on = (p, id, bar) => Object.keys(p.hits[id] || {}).map(Number).filter((x) => x >> 4 === bar).map((x) => x % 16), n = R.preset('dembow', 'Normal'), f = R.preset('dembow', 'Fuerte');
+  [n, f].forEach((p) => { assert.strictEqual(p.kit, 'perreo'); assert.strictEqual(p.bars, 4); for (let b = 0; b < 4; b++) { assert.deepStrictEqual(on(p, 'kick', b), [0, 4, 8, 12]); [3, 6, 11, 14].forEach((x) => assert(on(p, 'snare', b).includes(x))); } });
+  assert.notDeepStrictEqual(on(f, 'tomLow', 0), on(f, 'tomLow', 3)); const end = R.expand({ ...f, fill: 2 }, 4).filter((h) => h.at >= 56); assert(end.length && !end.some((h) => h.id === 'kick') && end.some((h) => h.id === 'tomLow')); }
 console.log('ritmos: todo bien (' + R.GENRES.reduce((n, g) => n + g.variants.length, 0) + ' ritmos)');

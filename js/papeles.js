@@ -11,7 +11,7 @@
   const used = (st, sections) => sections.filter((k) => at(st, k).p);
 
   // ── La altura cómoda de cada instrumento ── La melodía sube o baja octavas enteras hasta quedar cerca.
-  const HOME = { lead: 70, trumpet: 69, sordina: 69, sordinaRecta: 69, sax: 62, violin: 74, cello: 55, cuerdas: 67, bass: 43, contrabajo: 43, bajoSub: 40, bajoAcido: 40, bajoReese: 40, bajoWobble: 40, bajo70: 40, bajo80: 40, gaitaMacho: 67, trombones: 60 };
+  const HOME = { lead: 70, trumpet: 69, sordina: 69, sordinaRecta: 69, sax: 62, violin: 74, cello: 55, cuerdas: 67, bass: 43, contrabajo: 43, bajoSub: 40, bajoUrbano: 40, bajoAcido: 40, bajoReese: 40, bajoWobble: 40, bajo70: 40, bajo80: 40, gaitaMacho: 67, trombones: 60 };
   const BASS = /^(bass|contrabajo|bajo)/;
   function lift(inst, midis, below) {
     if (!midis.length) return 0; const m = [...midis].sort((a, b) => a - b), up = 12 * Math.round(((HOME[inst] || 67) - m[m.length >> 1]) / 12); return below ? Math.min(0, up) : up;
