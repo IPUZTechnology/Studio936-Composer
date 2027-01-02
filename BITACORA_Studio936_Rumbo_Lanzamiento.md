@@ -1950,7 +1950,7 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 
 | Estilo | Por dentro | Cuenta | Tempo | Qué lo hace |
 |---|---|---|---|---|
-| Paseo vallenato | `vallenato` | 4/4 | 130 | bajo con adornos, con silencio en el 3; guacharaca sin parar, abajo y arriba; guitarra con pulgar y rasgueo; acordeón de pitos que responde |
+| Paseo vallenato | `vallenato` | 4/4 | 140 | bajo con adornos, con silencio en el 3; guacharaca sin parar, abajo y arriba; guitarra con pulgar y rasgueo; acordeón de pitos que responde |
 | Merengue vallenato | `merenguev` | 6/8 | 118 | bajo en corcheas 1, 2, 3 y 5; guacharaca con acento en la 1 y la 3; la caja fondea en la 1 y contesta en la 3 y la 5 |
 | Son vallenato | `sonv` | 4/4 | 108 | bajo de negra con puntillo, corchea y dos negras; la caja fondea después del 2 y los quemados contestan |
 | Bachata | `bachata` | 4/4 | 126 | requinto punteado también en el verso, segunda a contratiempo, bongó derecho y majao en el coro |
@@ -1979,6 +1979,8 @@ El Owner dijo que sí a vallenato, bachata y corrido tumbado. Del vallenato nomb
 Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se explica hablando no se usó nada, porque Claude no oye.
 
 **Cuarta vuelta (2 ene), solo el acordeón.** El Owner: «mejoró mucho», pero suena chillón y le faltan los pitos de bajo de la mano izquierda, a veces en octavas, «muy suavecito». Se agregó `zurda` en `orquesta.js`: bordón, octava y quinta, cada uno con su octava, solo mientras la derecha frasea; en los tres vallenatos. En su grabación casi no hay bajos de la izquierda, así que el dibujo es nuestro. Al pito se le bajó un poco el realce de 2750 Hz y lo que va de 3600 para arriba (también cambia en la norteña).
+
+**La guitarra del paseo es la del Owner (2 ene).** Grabó unos tres compases en do, en un canal del estudio, a unos 143. Se midió golpe por golpe: la raíz con su octava, larga, en el 1; la quinta en la corchea 4; la tercera en el 3; un rasgueo corto en la corchea 6; un toque apagado en el 4 y la quinta en la última corchea. Es el `golpe` del paseo; `cuerda` acepta 'R', '5' y '3', que buscan esas notas en cada acorde. La segunda guitarra calla en el verso y rasguea en el coro (`golpeCoro`). El paseo vuelve a 140, porque él lo toca a esa velocidad. Su grabación no está aquí. El merengue y el son siguen con la guitarra de la tercera vuelta.
 
 **Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 
