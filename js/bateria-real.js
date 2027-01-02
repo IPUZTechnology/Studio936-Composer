@@ -1,16 +1,17 @@
 // Baterías grabadas de verdad (js/baterias/). Las usan el ritmo de la app, el editor de batería y Cántalo.
 // Cada batería se descarga por su lado, sin hacer fila con los demás instrumentos.
 (function () {
-  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=3';
+  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=cajon-1';
   const bufs = {}, loads = {}, last = {}, open = new WeakMap(), rooms = new WeakMap();
   const map = () => window.Studio936BateriasMapa || {};
   // Qué tan fuerte va cada pieza en la mezcla, en decibeles.
   const MIX = { kick: 1, snare: 0, aro: -5, hatClosed: -13, hatOpen: -11, tomHigh: -2, tomMid: -2, tomLow: -1, crash: -7, ride: -13, conga: -4, tumba: -3, bongo: -5, cowbell: -9, claves: -9, shaker: -13, guiro: -10, tambourine: -10, clap: -4,
-    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -11, guacharacaCorta: -12, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12,
+    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -11, guacharacaCorta: -12, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -9, palmaSeca: -8, palmaSorda: -12,
     yembeBajo: -5, yembe: -3, yembePalmada: -4, dundun: -2, sangban: -3, kenkeni: -5, hierro: -15, shekere: -12, agogo: -14, agogoBajo: -14, hablador: -6 };
   const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
+  // Los palmeros van a los lados del cajón.
   // Los de la cumbia se sientan como en una rueda: cada tambor en su lado, la tambora al centro.
-  const SIDE = { llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6,
+  const SIDE = { palmaSeca: .3, palmaSorda: -.34, llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6,
     yembeBajo: .08, yembe: .12, yembePalmada: .12, sangban: -.22, kenkeni: -.42, hierro: .45, shekere: -.55, agogo: .6, agogoBajo: .5, hablador: -.25 };
   const AFRICA = ['yembeBajo', 'yembe', 'yembePalmada', 'dundun', 'sangban', 'kenkeni', 'hierro', 'shekere', 'agogo', 'agogoBajo', 'hablador']; // los fabrica herramientas/africa.py
   const CAJON = ['cajonGrave', 'cajonAgudo', 'cajonSuave', 'palmaSeca', 'palmaSorda'], MACHINE = { urban: 'urbana', club: 'club' };
@@ -54,11 +55,11 @@
     const soft = o.kit === 'soft', vel = Math.max(.03, Math.min(1, (o.vel == null ? .8 : o.vel) * (soft ? .72 : 1) * (.95 + Math.random() * .1)));
     const layers = b.lanes[lane], takes = layers[Math.min(layers.length - 1, Math.floor(Math.pow(vel, 1.15) * layers.length))], key = file + lane; let i = Math.floor(Math.random() * takes.length);
     if (takes.length > 1 && takes[i] === last[key]) i = (i + 1) % takes.length; const s = last[key] = takes[i];
-    const when = Math.max(o.when || 0, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b.buf; src.playbackRate.value = .992 + Math.random() * .016;
+    const when = Math.max(o.when || 0, ctx.currentTime), src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = b.buf; const wide = file === 'cajon' ? .026 : .016; src.playbackRate.value = 1 - wide / 2 + Math.random() * wide;
     g.gain.value = s.gain * Math.pow(10, (MIX[lane] || 0) / 20) * Math.pow(vel, 1.25) * (o.volume == null ? 1 : o.volume);
     let end = src; if (soft) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 6500; src.connect(lp); end = lp; }
     if (SIDE[lane] && ctx.createStereoPanner) { const p = ctx.createStereoPanner(); p.pan.value = SIDE[lane]; end.connect(p); end = p; }
-    end.connect(g); g.connect(dest); if (o.roomOut && !MACHINE[o.kit]) { const w = ctx.createGain(); w.gain.value = file === 'rock' ? .16 : .1; g.connect(w); w.connect(room(ctx, o.roomOut)); }
+    end.connect(g); g.connect(dest); if (o.roomOut && !MACHINE[o.kit]) { const w = ctx.createGain(); w.gain.value = file === 'rock' || file === 'cajon' ? .16 : .1; g.connect(w); w.connect(room(ctx, o.roomOut)); }
     src.start(when, s.on, s.dur);
     const h = { src, stop(t) { try { g.gain.setTargetAtTime(0, t, .02); src.stop(t + .15); } catch (_) {} } };
     // El pie cierra el platillo: un golpe cerrado calla al abierto. Cada loop (aparte) tiene sus propios platillos.
