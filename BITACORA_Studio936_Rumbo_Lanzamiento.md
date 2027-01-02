@@ -94,6 +94,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 - **Trabajar sin internet** (pedido del Owner, 1 ene): publicado con su sí (PR 93). Falta probarlo en su iPad, su Mac y su Windows en modo avión. Ahí mismo está la propuesta de aplicación de computador, sin aprobar. Sección «Trabajar sin internet».
 - **Calíope, la ayudante del estudio** (pedido del Owner, 31 dic): primera parte publicada con el sí del Owner (canales, por texto). La voz y la cabina, también (1 ene); falta su oído para las voces. Falta probar sus consejos con la IA real y que el Owner corrija su cuaderno de oficio. Sección «Calíope».
 - **Grabar los canales sin comprimir y a tiempo** (pedido del Owner, 1 ene): publicado con su sí (PR 94). Falta su oído y probarlo con el Flow 8 y su iPad. Sección «El ● de los canales».
+- **¿Por dónde suena?** (pedido del Owner, 2 ene): construido, en borrador. Espera su sí para publicar y su oído con el bafle y el Flow 8. Sección «¿Por dónde suena?».
 - **«Conectar mi equipo»** (1 ene): publicada con el sí del Owner (PR 97). Falta que la pruebe con su Flow 8. Sección «Conectar mi equipo».
 
 - **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): publicado con su sí (PR 96 y PR 7 del servidor), apagado. Falta un dominio propio, la cuenta de Resend y sus claves. Sección «Confirmar el correo y recuperar la contraseña».
@@ -1944,3 +1945,13 @@ Salió de la segunda revisión. El Owner recibió los audios de antes y después
 - **Pasillo lento:** los mismos golpes, más firmes (`MANOS.pasillolento` y «Suave» en `ritmos.js`), y `percVol` 1.7 en `orquesta.js`, como el bolero. Dentro de la banda sube unos 11 decibeles en el verso y 10 en el coro; queda apenas por debajo de la del bolero. Sola, en el panel de tambores, sube entre 5 y 6.
 - **House:** el sacudidor de la banda (`percVol` 3.2) sube 10 decibeles. El bombo y los platos no cambian.
 - El resto de la banda no se tocó. `cajon.pantalla.js` vuelve a pedirle al pasillo lento lo mismo que a los demás.
+
+## ¿Por dónde suena? (2 ene 2027, en borrador)
+Pedido del Owner: escoger desde el estudio el bafle, el Flow 8 o los audífonos, sin salir a Windows.
+- **Dónde:** en «Conectar», abajo, junto a Teclado y Pedal. «Escoger» muestra las salidas que el computador ya ve, con nombres cortos y qué esperar de cada una. Al tocar una suena una prueba por ahí: izquierda, derecha y las dos. «Lo que oyes» cambia de dibujo y dice el nombre.
+- **Vale para todo:** canales, banda, Práctica, Looper, Consola, Caja, Cabina, Librería, Radio, Cántalo y Karaoke. `js/salida.js` va antes que cualquier sonido y le pone la salida a cada `AudioContext` y a cada reproductor que se cree; lo nuevo no tiene que hacer nada. Una página nueva en su propia ventana sí debe cargarlo.
+- **Se recuerda** en el equipo (`s936_salida_v1`). Si el aparato no está, suena por la del sistema y lo dice; al volver, regresa solo.
+- **Permiso:** el navegador solo muestra las salidas a quien ya dio permiso de micrófono. La pantalla lo explica antes de pedirlo, y lo suelta enseguida. Si no hay ningún micrófono conectado, Chrome no las muestra.
+- **Límites (caniuse, leído el 2 ene):** escoger la salida del motor de sonido solo existe en Chrome y Edge 110 o más. En Safari, el iPad y Firefox manda el sistema y la pantalla lo dice. AirPlay desde Windows no se puede. YouTube suena aparte, por la salida del sistema. El Escenario público no lo usa.
+- **Pruebas:** `pruebas/salida.prueba.js`; `pruebas/pantalla/salida.pantalla.js` (con aparatos de mentira, cuatro tamaños); `pruebas/pantalla/salida-suena.js` graba lo que llega a dos salidas de Linux: el sonido llega solo a la escogida, también al abrir otra vez, y vuelve a la del sistema si se suelta.
+- **Sin probar:** Windows, el Flow 8, un bafle y unos audífonos de verdad, y los nombres exactos que les pone Windows. El aviso automático al soltar un aparato se probó mandándolo a mano: esta Linux no lo da.
