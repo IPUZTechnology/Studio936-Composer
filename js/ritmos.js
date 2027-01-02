@@ -4,10 +4,11 @@
 (function (root) {
   'use strict';
   const PIECES = [['crash', 'Crash'], ['ride', 'Ride'], ['hatOpen', 'Hi-hat abierto'], ['hatClosed', 'Hi-hat'], ['tomHigh', 'Tom alto'], ['tomMid', 'Tom medio'], ['tomLow', 'Tom de piso'], ['snare', 'Redoblante'], ['aro', 'Aro'], ['kick', 'Bombo'],
-    ['conga', 'Conga'], ['tumba', 'Tumba'], ['bongo', 'Bongó'], ['cowbell', 'Campana'], ['claves', 'Claves'], ['shaker', 'Maraca'], ['guiro', 'Güiro'], ['tambourine', 'Pandereta'], ['clap', 'Palmas'],
+    ['conga', 'Conga'], ['tumba', 'Tumba'], ['bongo', 'Bongó macho'], ['cowbell', 'Campana'], ['claves', 'Claves'], ['shaker', 'Maraca'], ['guiro', 'Güiro'], ['tambourine', 'Pandereta'], ['clap', 'Palmas'],
     ['congaQuemado', 'Conga quemada'], ['congaTapada', 'Conga tapada'], ['bongoBajo', 'Bongó hembra'], ['bongoTapado', 'Bongó tapado'], ['timbal', 'Timbal'], ['timbalBajo', 'Timbal bajo'], ['cascara', 'Cáscara'], ['campana', 'Campana de mano'], ['llamador', 'Llamador'], ['alegre', 'Alegre'], ['alegreQuemado', 'Alegre quemado'], ['alegreTapado', 'Alegre tapado'], ['alegreBajo', 'Alegre bajo'], ['tambora', 'Tambora'], ['tamboraPalo', 'Tambora, palo'], ['guacharaca', 'Guacharaca'], ['guacharacaCorta', 'Guacharaca corta'], ['maracon', 'Maracón'], ['cajonGrave', 'Cajón grave'], ['cajonAgudo', 'Cajón seco'], ['cajonSuave', 'Cajón suave'], ['palmaSeca', 'Palma seca'], ['palmaSorda', 'Palma sorda'],
-    ['yembeBajo', 'Yembé grave'], ['yembe', 'Yembé'], ['yembePalmada', 'Yembé palmada'], ['dundun', 'Dundún'], ['sangban', 'Sangbán'], ['kenkeni', 'Kenkení'], ['hierro', 'Campana de hierro'], ['shekere', 'Shékere'], ['agogo', 'Agogó'], ['agogoBajo', 'Agogó bajo'], ['hablador', 'Tambor que habla']];
-  const IDS = PIECES.map((p) => p[0]), KIT = IDS.slice(0, 10), PERC = IDS.slice(10), LATIN = IDS.slice(19, 37), CAJON = IDS.slice(37, 42), AFRICA = IDS.slice(42);
+    ['yembeBajo', 'Yembé grave'], ['yembe', 'Yembé'], ['yembePalmada', 'Yembé palmada'], ['dundun', 'Dundún'], ['sangban', 'Sangbán'], ['kenkeni', 'Kenkení'], ['hierro', 'Campana de hierro'], ['shekere', 'Shékere'], ['agogo', 'Agogó'], ['agogoBajo', 'Agogó bajo'], ['hablador', 'Tambor que habla'],
+    ['bongoQuemado', 'Bongó quemado'], ['bongoBajoTapado', 'Hembra tapada']];
+  const IDS = PIECES.map((p) => p[0]), KIT = IDS.slice(0, 10), PERC = IDS.slice(10), BONGO = ['bongo', 'bongoQuemado', 'bongoTapado', 'bongoBajo', 'bongoBajoTapado'], LATIN = IDS.slice(19, 37).filter((id) => !BONGO.includes(id)), CAJON = IDS.slice(37, 42), AFRICA = IDS.slice(42, 53);
   const KITS = [['studio', 'Acústica'], ['rock', 'Rock'], ['soft', 'Suave'], ['electronic', 'Electrónica'], ['urban', 'Urbana'], ['club', 'Club']], MACHINE = ['electronic', 'urban', 'club'];
   // Fuerzas: g fantasma, o suave, x normal, X fuerte.
   const V = { g: .24, o: .42, x: .68, X: .94 };
@@ -90,6 +91,10 @@
       Normal: listo('salsa', false, 1),
       Bongó: { claves: '..x.x...x..x..x.', bongo: 'X...x...X...x...X...x...X.xxx.x.', bongoBajo: '......X.......X.......X........X', bongoTapado: '.ooo.o.o.ooo.o.o.ooo.o.o.o...o..', shaker: 'x.o.x.o.x.o.x.o.' },
       Montuno: listo('salsa', true, 1) }],
+    ['bongos', 'Bongós', { kit: 'studio' }, {
+      Martillo: { bongo: 'X...o...X.......', bongoTapado: '..o...o...o...o.', bongoBajo: '............x...' },
+      Repicado: { bongo: 'X..oo...X..o....X..oo...X.......', bongoTapado: '..o...o...o...o...o...o.......o.', bongoBajo: '............X...............X.X.', bongoQuemado: '........................X.xx....' },
+      Tribal: { bongo: 'x.xo.x..x.xo.x..x.xo.x..x.xo.xx.', bongoBajoTapado: '....o...o...o.......o...o.......', bongoBajo: '......X.......X.......X.......X.', bongoQuemado: '............x...............X...' } }],
     ['cumbia', 'Cumbia', { kit: 'studio' }, {
       Suave: { llamador: '..x...x...x...x.', guacharaca: 'x...x...x...x...', guacharacaCorta: '..xo..xo..xo..xo', maracon: '..x...x...x...x.' },
       Normal: listo('cumbia', false, 4),
@@ -334,6 +339,6 @@
     // Una idea más corta que el ritmo se repite hasta llenarlo.
     q.forEach((n) => { if (n.s >= N * 4) { left++; return; } for (let k = n.s; k < out.bars * N; k += need * N) (out.hits[n.id] = out.hits[n.id] || {})[k] = n.vel; }); return { pattern: out, added: q.length - left, left };
   }
-  const API = { MANOS, manos, pasos, medida, PIECES, KIT, PERC, LATIN, CAJON, AFRICA, KITS, MACHINE, GENRES: G.map(([id, name, kit, v]) => ({ id, name, variants: Object.keys(v), ...doce(pasos(kit)) })), NOTE, blank, preset, clean, cleanTail, count, resize, at, expand, nearest, pour, genreFor };
+  const API = { MANOS, manos, pasos, medida, PIECES, KIT, PERC, LATIN, CAJON, AFRICA, BONGO, KITS, MACHINE, GENRES: G.map(([id, name, kit, v]) => ({ id, name, variants: Object.keys(v), ...doce(pasos(kit)) })), NOTE, blank, preset, clean, cleanTail, count, resize, at, expand, nearest, pour, genreFor };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else root.Studio936Ritmos = API;
 })(typeof window !== 'undefined' ? window : globalThis);

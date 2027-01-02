@@ -1,21 +1,22 @@
 // Baterías grabadas de verdad (js/baterias/). Las usan el ritmo de la app, el editor de batería y Cántalo.
 // Cada batería se descarga por su lado, sin hacer fila con los demás instrumentos.
 (function () {
-  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=3';
+  const BASE = new URL('baterias/', document.currentScript.src).href, V = '?v=4';
   const bufs = {}, loads = {}, last = {}, open = new WeakMap(), rooms = new WeakMap();
   const map = () => window.Studio936BateriasMapa || {};
   // Qué tan fuerte va cada pieza en la mezcla, en decibeles.
   const MIX = { kick: 1, snare: 0, aro: -5, hatClosed: -13, hatOpen: -11, tomHigh: -2, tomMid: -2, tomLow: -1, crash: -7, ride: -13, conga: -4, tumba: -3, bongo: -5, cowbell: -9, claves: -9, shaker: -13, guiro: -10, tambourine: -10, clap: -4,
-    congaQuemado: -7, congaTapada: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -11, guacharacaCorta: -12, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12,
+    congaQuemado: -7, congaTapada: -13, bongoQuemado: -5, bongoBajoTapado: -13, bongoBajo: -5, bongoTapado: -14, timbal: -5, timbalBajo: -4, cascara: -12, campana: -7, llamador: -5, alegre: -2, alegreQuemado: -7, alegreTapado: -8, alegreBajo: -5, tambora: 0, tamboraPalo: -12, guacharaca: -11, guacharacaCorta: -12, maracon: -12, cajonGrave: 0, cajonAgudo: -3, cajonSuave: -13, palmaSeca: -8, palmaSorda: -12,
     yembeBajo: -5, yembe: -3, yembePalmada: -4, dundun: -2, sangban: -3, kenkeni: -5, hierro: -15, shekere: -12, agogo: -14, agogoBajo: -14, hablador: -6 };
-  const PERC = ['conga', 'tumba', 'bongo', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'bongoBajo', 'bongoTapado', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
+  const BONGO = ['bongo', 'bongoQuemado', 'bongoTapado', 'bongoBajo', 'bongoBajoTapado']; // los arma herramientas/bongos.py
+  const PERC = ['conga', 'tumba', 'cowbell', 'claves', 'shaker', 'guiro', 'tambourine', 'clap'], LATIN = ['congaQuemado', 'congaTapada', 'timbal', 'timbalBajo', 'cascara', 'campana', 'llamador', 'alegre', 'alegreQuemado', 'alegreTapado', 'alegreBajo', 'tambora', 'tamboraPalo', 'guacharaca', 'guacharacaCorta', 'maracon'];
   // Los de la cumbia se sientan como en una rueda: cada tambor en su lado, la tambora al centro.
-  const SIDE = { llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6,
+  const SIDE = { bongo: -.14, bongoQuemado: -.14, bongoTapado: -.14, bongoBajo: .12, bongoBajoTapado: .12, llamador: -.35, alegre: .28, alegreQuemado: .28, alegreTapado: .28, alegreBajo: .28, guacharaca: .55, guacharacaCorta: .55, maracon: -.6,
     yembeBajo: .08, yembe: .12, yembePalmada: .12, sangban: -.22, kenkeni: -.42, hierro: .45, shekere: -.55, agogo: .6, agogoBajo: .5, hablador: -.25 };
   const AFRICA = ['yembeBajo', 'yembe', 'yembePalmada', 'dundun', 'sangban', 'kenkeni', 'hierro', 'shekere', 'agogo', 'agogoBajo', 'hablador']; // los fabrica herramientas/africa.py
   const CAJON = ['cajonGrave', 'cajonAgudo', 'cajonSuave', 'palmaSeca', 'palmaSorda'], MACHINE = { urban: 'urbana', club: 'club' };
   // La batería «electrónica» sigue con su sonido de máquina: esa es su gracia.
-  const fileOf = (lane, kit) => (CAJON.includes(lane) ? 'cajon' : AFRICA.includes(lane) ? 'africa' : LATIN.includes(lane) ? 'latina' : MACHINE[kit] && map()[MACHINE[kit]]?.[lane] ? MACHINE[kit] : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
+  const fileOf = (lane, kit) => (CAJON.includes(lane) ? 'cajon' : BONGO.includes(lane) ? 'bongos' : AFRICA.includes(lane) ? 'africa' : LATIN.includes(lane) ? 'latina' : MACHINE[kit] && map()[MACHINE[kit]]?.[lane] ? MACHINE[kit] : kit === 'electronic' ? null : PERC.includes(lane) ? 'percusion' : kit === 'rock' ? 'rock' : 'studio');
 
   function load(ctx, file) {
     if (!map()[file]) return Promise.reject(new Error('Batería desconocida'));
@@ -35,7 +36,7 @@
     }
     return loads[file];
   }
-  const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion', 'latina', map().cajon && 'cajon'].filter(Boolean).map((f) => load(ctx, f)));
+  const loadKit = (ctx, kit) => Promise.all([fileOf('kick', kit), 'percusion', 'latina', 'bongos', map().cajon && 'cajon'].filter(Boolean).map((f) => load(ctx, f)));
 
   // Los tambores africanos pesan aparte: se traen solo cuando hay algo que los toca.
   const trae = (ctx, lanes) => (lanes.some((l) => AFRICA.includes(l)) ? load(ctx, 'africa') : Promise.resolve());
@@ -48,7 +49,7 @@
   }
   // Un golpe. o: { vel (0 a 1), volume, when, kit, roomOut }. Devuelve cómo apagarlo, o null si todavía no cargó (y la pide).
   function hit(ctx, dest, lane, o) {
-    if (lane === 'percussion') lane = PERC.includes(o.voice) || AFRICA.includes(o.voice) ? o.voice : 'conga';
+    if (lane === 'percussion') lane = PERC.includes(o.voice) || BONGO.includes(o.voice) || AFRICA.includes(o.voice) ? o.voice : 'conga';
     const file = fileOf(lane, o.kit); if (!file || !map()[file]) return null;
     const b = bufs[file]; if (!b || !b.lanes[lane]) { load(ctx, file).catch(() => {}); return null; }
     const soft = o.kit === 'soft', vel = Math.max(.03, Math.min(1, (o.vel == null ? .8 : o.vel) * (soft ? .72 : 1) * (.95 + Math.random() * .1)));

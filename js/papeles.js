@@ -3,7 +3,7 @@
 (function (root) {
   'use strict';
   const mod = (n) => ((n % 12) + 12) % 12, N = () => root.Studio936Compas?.n?.() || 4; // negras por compás
-  const NAMES = { acordes: 'Acordes', melodia: 'Melodía', segunda: 'Segunda voz', mias: 'Mis notas' };
+  const NAMES = { acordes: 'Acordes', melodia: 'Melodía', segunda: 'Segunda voz', mias: 'Mis notas' }, drum = (inst) => !!root.Studio936Bongos?.es(inst), nameOf = (papel, inst) => (drum(inst) ? { mias: 'Mis golpes' }[papel] || 'Ritmo' : NAMES[papel]); // un tambor no lleva acordes ni melodía: toca el golpe del estilo
   // ── Cada músico es un canal: musico, musico2… Sus notas propias van con las de la melodía, en la llave «parte~canal». ──
   const isPlayer = (id) => /^musico\d*$/.test(id || ''), keyOf = (section, lane) => section + '~' + lane, split = (key) => { const i = String(key).indexOf('~'); return i < 0 ? [key, ''] : [key.slice(0, i), key.slice(i + 1)]; };
   // Qué hace en una parte: { p: papel, off: compases en que se calla }. st: { papel: el de toda la canción, en: { parte: {…} } }.
@@ -58,7 +58,7 @@
     });
     return out;
   }
-  const API = { NAMES, isPlayer, keyOf, split, at, used, HOME, lift, scale, second, chords, ONE };
+  const API = { NAMES, nameOf, drum, isPlayer, keyOf, split, at, used, HOME, lift, scale, second, chords, ONE };
   if (typeof module !== 'undefined' && module.exports) { module.exports = API; return; }
 
   // ── En el estudio ──
@@ -77,7 +77,8 @@
   // Lo que toca en una parte, en compases y tiempos: [{ bar, beat, duration, midi, v, off }].
   function part(papel, inst, key, lane) {
     if (!papel || !P() || !O()) return []; const s = song();
-    if (papel === 'mias') return tune(keyOf(key, lane), s.tone).map((n) => ({ ...n, v: .8 }));
+    if (papel === 'mias') return tune(keyOf(key, lane), drum(inst) ? 0 : s.tone).map((n) => ({ ...n, v: drum(inst) ? (n.beat % 1 < .01 ? .92 : n.beat % .5 < .01 ? .7 : .58) : .8 })); // a un tambor sin acentos se le oye la máquina
+    if (drum(inst)) { if (!s.comp[inst]) s.comp[inst] = root.Studio936Bongos.ritmo(s.steps, s.style, root.Studio936Compas?.ahora?.().pasos); return s.comp[inst][key] || []; }
     if (papel === 'acordes') { const k = inst; if (!s.comp[k]) s.comp[k] = chords(s.steps, inst, s.style, s.bpm, O(), (root.Studio936Rhythms || {})[s.style] || {}); return s.comp[k][key] || []; }
     const all = whole(s); if (!all.length) return []; const mine = tune(key, s.tone), up = lift(inst, all.map((n) => n.midi), papel === 'segunda');
     return (papel === 'segunda' ? second(mine, (n) => s.chord(key, n), keyNow(s, all)) : mine).map(({ syllable, ...n }) => ({ ...n, midi: n.midi + up, v: papel === 'segunda' ? .62 : .8 }));

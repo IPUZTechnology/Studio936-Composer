@@ -1,7 +1,7 @@
 // Las piezas de las ventanas de escoger: las usan Practicar (main.jsx) y la fila de arriba del Composer (arriba.jsx).
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { FAMILIES, STYLES, inFamily, styleName } from './catalogo.mjs';
+import { CANALES, FAMILIES, STYLES, inFamily, styleName } from './catalogo.mjs';
 import { tr, english } from './ingles.mjs';
 import { hear, hush } from './oir.js';
 
@@ -17,7 +17,7 @@ export function Tuning({ all }) {
 }
 // Con qué suena un canal: las familias a la izquierda y sus instrumentos a la derecha. Sale al lado de su botón, o debajo con `below`.
 // listen(id, tell, fail): otra manera de oír; si devuelve falso, suena por fuera de la canción. extra: { familia: algo más al final }. head: debajo del título.
-export function Sound({ from, title, now, pick, close, halt, below, all = FAMILIES, style, listen: own, extra, head }) {
+export function Sound({ from, title, now, pick, close, halt, below, manos, all = manos ? CANALES : FAMILIES, style, listen: own, extra, head }) {
   const box = useRef(null), [at, setAt] = useState(null), [fam, setFam] = useState((all.find((f) => inFamily(f).some(([x]) => x === now)) || all[0])[0]), [on, setOn] = useState([null]), [bad, setBad] = useState(''), show = all.find((f) => f[0] === fam);
   useLayoutEffect(() => {
     const place = () => { const a = from.getBoundingClientRect(), b = box.current; if (!b) return; if (innerWidth < 760) return setAt({}); if (below) { const top = a.bottom + 11, w = b.offsetWidth; return setAt({ left: Math.max(16, Math.min(innerWidth - w - 16, a.left + a.width / 2 - w / 2)), top, maxHeight: innerHeight - top - 14 }); } const h = b.offsetHeight, right = a.right + 14, left = right + b.offsetWidth > innerWidth - 16 ? Math.max(16, innerWidth - 16 - b.offsetWidth) : right, over = left < right, top = over ? (a.bottom + 12 + h < innerHeight ? a.bottom + 12 : a.top - h - 12) : a.top + a.height / 2 - h / 2; setAt({ left, top: Math.max(14, Math.min(innerHeight - h - 14, top)) }); };
