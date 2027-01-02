@@ -21,7 +21,8 @@ def cae(x, t): return x * np.exp(-np.arange(len(x)) / SR / t)
 # Cada golpe: (frecuencia, fuerza en decibeles, cuánto dura).
 FONDEO = ((154, 0, .03), (363, -5, .018), (420, -7, .018), (92, -14, .03))
 ABIERTO = ((365, -1, .05), (434, 0, .062), (611, -6, .035), (152, -12, .03), (979, -14, .02), (1124, -13, .018))
-CANTEO = ((530, 0, .1), (748, -1, .1), (425, -11, .06), (1285, -9, .07), (1372, -8, .065), (1417, -7, .07), (1952, -9, .05), (2212, -5, .055), (2254, -4, .055), (2444, -9, .045))
+# El canteo es el armónico del borde: «¡tum!». Los parciales de 1300 para arriba van bajos y cortos; cuando sonaban largos parecían un platillo.
+CANTEO = ((530, 0, .085), (748, -2, .07), (365, -7, .05), (425, -9, .05), (1285, -15, .018), (1417, -14, .018), (2212, -15, .012), (2254, -15, .012))
 QUEMADO = ((711, -3, .022), (817, 0, .022), (1106, -1, .02), (633, -6, .02), (1587, -4, .016), (2091, -6, .014), (2196, -7, .014), (154, -7, .02))
 def T_(d): return np.arange(int(d * SR)) / SR
 def lamina(d, modos, a, duro): return sum(10 ** ((g + (duro if f > 1000 else 0)) / 20) * np.sin(2 * np.pi * np.cumsum(f * a * rng.uniform(.997, 1.003) * (1 + .035 * np.exp(-T_(d) / .01))) / SR + rng.uniform(-.4, .4)) * env(d, t * rng.uniform(.92, 1.08), .0005) for f, g, t in modos)
@@ -34,8 +35,8 @@ def golpes():
     def abierto(v, i): return arma(.32, ABIERTO, v, (cae(toma('alegre', v, i, 1.5), .05), .25), .16, (mano(v, .004), 1))
     def quemado(v, i): return arma(.15, QUEMADO, v, (cae(toma('alegreQuemado', v, i, 1.2), .02), .35), .4, (mano(v, .011), 2))
     def fondo(v, i): return arma(.24, FONDEO, v, (cae(toma('alegreBajo', v, i, 1.1), .04), .25), .05, (mano(v, .003, 3000), .6))
-    def canto(v, i): return arma(.42, CANTEO, v, (cae(toma('alegreTapado', v, i, 1.9), .015), .15), .2, (mano(v, .004), .9))
-    return dict(cajaAbierto=(capas(4, abierto), .32), cajaQuemado=(capas(4, quemado), .15), cajaFondo=(capas(4, fondo), .24), cajaCanto=(capas(4, canto), .42), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .135), guacharacaCorta=(capas(4, lambda v, i: raspa(v, False, i)), .1))
+    def canto(v, i): return arma(.32, CANTEO, v, (cae(toma('alegreTapado', v, i, 1.9), .015), .25), .07, (mano(v, .004), .9))
+    return dict(cajaAbierto=(capas(4, abierto), .32), cajaQuemado=(capas(4, quemado), .15), cajaFondo=(capas(4, fondo), .24), cajaCanto=(capas(4, canto), .32), guacharaca=(capas(5, lambda v, i: raspa(v, True)), .135), guacharacaCorta=(capas(4, lambda v, i: raspa(v, False, i)), .1))
 
 # La guacharaca, limpia: el trinche baja y sube por las rayas de la caña. Cada pasada se corta en seco, con unas 160 rayas por segundo y el centro en 3500 Hz (medido en una guacharaca de caña; aquí no hay audio de ella).
 # La larga es hacia abajo, en el tiempo. Las cortas se turnan: arriba, que aclara al subir, y abajo, que se oscurece.

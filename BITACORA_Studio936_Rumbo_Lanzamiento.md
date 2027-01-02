@@ -1982,6 +1982,11 @@ Sus cinco videos solo se midieron: no hay audio de ellos aquí. De lo que se exp
 
 **La guitarra del paseo es la del Owner (2 ene).** Grabó unos tres compases en do, en un canal del estudio, a unos 143. Se midió golpe por golpe: la raíz con su octava, larga, en el 1; la quinta en la corchea 4; la tercera en el 3; un rasgueo corto en la corchea 6; un toque apagado en el 4 y la quinta en la última corchea. Es el `golpe` del paseo; `cuerda` acepta 'R', '5' y '3', que buscan esas notas en cada acorde. La segunda guitarra calla en el verso y rasguea en el coro (`golpeCoro`). El paseo vuelve a 140, porque él lo toca a esa velocidad. Su grabación no está aquí. El merengue y el son siguen con la guitarra de la tercera vuelta.
 
+**Quinta vuelta (2 ene).** El Owner: el paseo va muy bien y la guitarra al 95 %, pero suena algo como un platillo o timbal, el bajo del acordeón parece una tuba y la acústica brilla mucho.
+- **El golpe raro:** era el canteo de la caja, dos veces por compás, con una cola metálica en 2250 Hz. Ahora es el armónico del borde, «¡tum!», en 530 y 748, sin esa cola. También salió la campana del coro del paseo.
+- **Pitos de bajo:** las muestras graves del acordeón se dejan con todos sus armónicos (antes se les quitaban y quedaba casi una sola onda). Van de la2 para arriba y más cortos.
+- **Guitarra:** `tono` en cada estilo quita brillo a un músico; en el paseo, 4 decibeles de 2200 Hz para arriba. Con la guitarra eléctrica, el mismo golpe va sin rasgar y sin el toque apagado.
+
 **Medido.** Cada banda completa queda entre -18 y -19,6 decibeles, como la cumbia y la salsa; el afrobeats, en -16,7. Ningún sonido faltó.
 
 **Sin probar.** Cómo suena: lo dice el oído del Owner, sobre todo la caja. Un iPad y un celular de verdad, y Safari.

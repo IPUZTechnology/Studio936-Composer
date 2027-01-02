@@ -41,7 +41,7 @@
     vallenato: {
       siempre: { guacharaca: 'X...x...X...x...', guacharacaCorta: '..ox..ox..ox..ox' },
       verso: { cajaCanto: 'X.......X.......', cajaFondo: '..x.............', cajaQuemado: ['....x.x...x.x...', '....x.x...x.x...', '....x.x...x.x...', '....x.x...x.....'], cajaAbierto: ['................', '................', '................', '............X.o.'] },
-      coro: { cajaCanto: 'X.......X.......', cajaFondo: '..X.............', cajaQuemado: '....X.x...X.x...', cajaAbierto: ['............x...', '............X.x.'], conga: '............x.x.', congaTapada: 'o.o...o.o.o.....', campana: 'x.......x.......' },
+      coro: { cajaCanto: 'X.......X.......', cajaFondo: '..X.............', cajaQuemado: '....X.x...X.x...', cajaAbierto: ['............x...', '............X.x.'], conga: '............x.x.', congaTapada: 'o.o...o.o.o.....' },
       remate: { cajaAbierto: '......x.x.xxX.X.', cajaQuemado: 'X...x........x..' } },
     // Son vallenato: más lento. El fondeo cae después del dos, y cada dos compases también en el cuatro; los quemados contestan al final del primero (transcripción de Bermúdez). En el coro la caja abre en los tiempos flojos.
     sonv: {
