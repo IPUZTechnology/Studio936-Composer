@@ -98,6 +98,7 @@ Pedido de Rafael: en los canales no podía agregar un tiple, y al escoger un ins
 
 - **Confirmar el correo y recuperar la contraseña** (pedido del Owner, 31 dic): publicado con su sí (PR 96 y PR 7 del servidor), apagado. Falta un dominio propio, la cuenta de Resend y sus claves. Sección «Confirmar el correo y recuperar la contraseña».
 
+- **Karaoke en la Rockola** (pedido del Owner, 1 ene): propuesta y maqueta, sin construir. Espera su sí. Sección «Karaoke en la Rockola».
 - **Crear un instrumento** (pedido del Owner, 1 ene): propuesta y maqueta, sin construir. Espera su sí y una pasada de bajo. Sección «Crear un instrumento».
 
 **Lo prueba el Owner**
@@ -1916,3 +1917,14 @@ Freno para todo el estudio: 100 GB, menos de US$2 al mes. Hay que subirlo cuando
 - **Nunca en blanco:** si falta una parte del programa, `index.html` muestra «El estudio no terminó de abrir» con el botón «Actualizar». Ese botón suelta solo la copia del programa (`s936-app-`) y vuelve a traerla; las canciones y las grabaciones viven en otro lado y no se tocan. Sin internet no suelta nada. Sin red y sin copia, el aviso lo da `sw.js` a los 20 segundos.
 - **Un icono ya trabado** recibe el arreglo solo: puede quedar en blanco una vez más y abre a la siguiente, sin quitar el icono.
 - **Pruebas:** `pruebas/pantalla/icono-safari.js`; con `ANTES=1` corre contra el `sw.js` anterior y queda en blanco. También `sin-internet-safari.js`. **Sin probar:** el iPad del Owner.
+
+## Karaoke en la Rockola (1 ene 2027, propuesta sin construir)
+Pedido del Owner: cantar karaoke con sus listas o videos de YouTube. Dijo sí a la maqueta; falta su sí para construir.
+- **Cómo es:** en la Rockola se arma una lista y se toca «Cantar la lista». A cada video se le pone la letra una sola vez: se pega, una frase por renglón, y se marca con un toque cuando empieza cada frase. Queda guardada con el video.
+- **Al cantar:** el video a un lado y la letra al otro, o «Letra grande». Al terminar, «Ahora sigue» pasa a la siguiente. «Antes» y «Después» corren la letra si va corrida.
+- **Se reutiliza:** la letra grande (`js/karaoke.js`), marcar a toque y repartir las palabras (`sheet` y `tapped` de `karaoke/src/letra.mjs`) y las listas que los videos ya guardan (`playlists`). Con una marca por frase, las palabras se encienden con un reparto calculado, no con la voz.
+- **Lo que no se puede:** quitarle la voz al video ni cambiarle el tono. [Las políticas de YouTube](https://developers.google.com/youtube/terms/developer-policies) prohíben bajarlo sin permiso, separar o modificar su sonido, tocarlo con el reproductor escondido y cobrar por verlo.
+- **Reglas del reproductor** ([funciones mínimas](https://developers.google.com/youtube/terms/required-minimum-functionality)): nada encima del video y mínimo 200 × 200 px. Por eso la letra va al lado, y en celular no hay «Letra grande». **Ojo:** el cuadro flotante de la Librería de hoy mide 300 px de ancho (210 en celular), menos de 200 de alto; hay que agrandarlo.
+- **Por decidir o averiguar:** mostrar letras de otros artistas puede necesitar licencia (preguntarle al abogado); qué pasa con los anuncios, y los videos cuyo dueño no deja verlos fuera de YouTube.
+- **Maqueta:** `maquetas/rockola-karaoke/` (`npm install` en `libreria/` y `sh armar.sh <carpeta>`; `#lista`, `#letra`, `#marcar`, `#cantar`, `#grande`, `#sigue`). Canciones y letra inventadas; el video es un dibujo nuestro. `fotos.js` saca las capturas.
+- Sin probar: un video real de YouTube, un iPad y un celular de verdad.
